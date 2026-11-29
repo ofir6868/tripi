@@ -129,7 +129,7 @@ const DATEPICKER = (() => {
       if (!b) return;
       view = parse(b.dataset.m);
       renderMonth(true);
-      window.TRIPMAKER?.track?.('dp_month_jump', { ahead: +b.dataset.i });
+      (typeof TRIPMAKER !== 'undefined' ? TRIPMAKER : null)?.track?.('dp_month_jump', { ahead: +b.dataset.i });
     });
 
     // the range as it stands right now — including the one being dragged out, so the

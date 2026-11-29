@@ -29,7 +29,7 @@
 
   // the click leaves the page, so it can't wait for a batch
   link.addEventListener('click', () => {
-    window.TRIPMAKER?.trackNow?.('seo_sticky_cta', {
+    (typeof TRIPMAKER !== 'undefined' ? TRIPMAKER : null)?.trackNow?.('seo_sticky_cta', {
       path: location.pathname,
       depth: Math.round((window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)) * 100),
     });
