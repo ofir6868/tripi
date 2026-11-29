@@ -1419,11 +1419,16 @@ const TripPlan = (() => {
     // watched a compass and a line of quips for 69 seconds — no clock, no bar, nothing
     // that said how far along it was — and left 48 seconds before their route was ready.
     // So the screen now says roughly how long, shows how far, and names the step it is on.
-    const buildEstimate = (days) => Math.min(280, Math.max(45, 12 + 15 * (days || 4)));
-    const estimateWords = (sec) => (sec < 75 ? 'כדקה' : sec < 150 ? 'כשתי דקות' : sec < 210 ? 'כשלוש דקות' : 'כמה דקות');
+    //
+    // 2026-11-29: the lookups were most of the wait because the geocoder was mostly not
+    // answering (lib/places.js) — with that fixed a 6-day Barcelona landed in 26 s, half
+    // of it the model. The estimate follows what builds take now; a clock that promises
+    // two minutes for half a minute's work reads as a reason to leave.
+    const buildEstimate = (days) => Math.min(120, Math.max(25, 14 + 4 * (days || 4)));
+    const estimateWords = (sec) => (sec < 45 ? 'כחצי דקה' : sec < 80 ? 'כדקה' : 'כשתי דקות');
     const BUILD_STEPS = [
       [0, 'כותבים את הימים, אחד אחד'],
-      [0.2, 'מאמתים כל מקום על המפה'],
+      [0.45, 'מאמתים כל מקום על המפה'],
       [0.85, 'בודקים שעות פתיחה ומרחקים'],
     ];
 

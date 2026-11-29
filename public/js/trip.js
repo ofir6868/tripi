@@ -629,7 +629,7 @@
       if (restRun) {
         const span = restRun.from === restRun.to ? `יום ${restRun.from}` : `ימים ${restRun.from}–${restRun.to}`;
         bar.innerHTML = `
-          <p><b>ה-AI בונה עכשיו את ${span}…</b> זה לוקח דקה או שתיים. אפשר להמשיך לקרוא — הימים יופיעו כאן לבד.</p>
+          <p><b>ה-AI בונה עכשיו את ${span}…</b> זה לוקח פחות מדקה. אפשר להמשיך לקרוא — הימים יופיעו כאן לבד.</p>
           <div class="nw-progress" role="progressbar" aria-label="בניית הימים הבאים"><span></span></div>`;
         return;
       }
@@ -680,8 +680,13 @@
         }
         TRIPMAKER.track?.('rest_build', { code: trip.share_code, from, to: restRun.to, seconds, days: trip.days, ...(r.timing ? { t_model: r.timing.ai, t_places: r.timing.places } : {}) });
         if (r.state) trip.plan_state = r.state;
+        const landed = restRun;
         restRun = null;
         pageCtx.replaceItems(r.items || []);
+        // the days arrive under whatever is being read, so say so where the eyes are
+        if (typeof TripPages !== 'undefined' && TripPages.toast) {
+          TripPages.toast(firstEmptyDay() > trip.days ? `✓ כל ${trip.days} הימים בנויים` : `✓ ימים ${landed.from}–${landed.to} נוספו למסלול`, 'ok');
+        }
         // a build that wrote nothing for its first day would ask for the same days forever
         if (firstEmptyDay() === from) { restNote = 'הבנייה לא הוסיפה ימים חדשים.'; break; }
       }

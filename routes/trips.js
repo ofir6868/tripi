@@ -1105,7 +1105,7 @@ router.get('/api/my-drafts/waiting', authRequired, async (req, res) => {
     const copy = draftNudge.nudgeCopy(d);
     res.json({ draft: {
       share_code: d.share_code, title: d.title, destination: d.destination, cover_image: d.cover_image,
-      days: d.days, filled_days: d.filled_days, last_active: d.last_active, headline: copy.title, line: copy.body,
+      days: d.days, filled_days: d.filled_days, last_active: d.last_active, headline: copy.title, line: copy.body, path: copy.path,
     } });
   } catch (err) {
     console.error(err);

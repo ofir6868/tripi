@@ -1,7 +1,8 @@
 // The draft that stopped, offered back (lib/draft-nudge.js): on the homepage and in the
 // wizard, whoever has a recent draft sees it as one card — what is already planned, and
-// a way straight into the planning chat where it left off. Guests too: their trips live
-// on the token in this browser, and this card is how they find them again.
+// a way straight back: to the route when days are built, to the planning chat when not.
+// Guests too: their trips live on the token in this browser, and this card is how they
+// find them again.
 //
 // "לא עכשיו" hides it for this draft for three days; a draft touched again since is a
 // new reason to show it.
@@ -23,11 +24,11 @@ const DraftNudge = (() => {
     const esc = TRIPMAKER.esc;
     const el = document.createElement('a');
     el.className = 'draft-waiting glass';
-    el.href = `/trip/${encodeURIComponent(d.share_code)}#plan`;
+    el.href = `/trip/${encodeURIComponent(d.share_code)}${d.filled_days ? '' : '#plan'}`;
     el.innerHTML = `
       <span class="dw-ic" aria-hidden="true">✍️</span>
       <span class="dw-text"><b>${esc((typeof lead === 'function' ? lead(d) : lead) || d.headline)}</b><small>${esc(d.line)}</small></span>
-      <span class="dw-go">להמשיך לתכנן ›</span>
+      <span class="dw-go">${d.filled_days ? 'לפתוח את המסלול' : 'להמשיך לתכנן'} ›</span>
       <button type="button" class="dw-x" aria-label="לא עכשיו">✕</button>`;
     el.querySelector('.dw-x').addEventListener('click', (e) => {
       e.preventDefault();
