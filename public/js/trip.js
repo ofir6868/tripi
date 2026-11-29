@@ -678,7 +678,7 @@
           TRIPMAKER.track?.('rest_build_failed', { code: trip.share_code, from, seconds });
           break;
         }
-        TRIPMAKER.track?.('rest_build', { code: trip.share_code, from, to: restRun.to, seconds, days: trip.days });
+        TRIPMAKER.track?.('rest_build', { code: trip.share_code, from, to: restRun.to, seconds, days: trip.days, ...(r.timing ? { t_model: r.timing.ai, t_places: r.timing.places } : {}) });
         if (r.state) trip.plan_state = r.state;
         restRun = null;
         pageCtx.replaceItems(r.items || []);

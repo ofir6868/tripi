@@ -1253,7 +1253,7 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     await client.query('COMMIT');
     const fresh = await loadItems(pool, trip.id);
     const { rows: t } = await pool.query('SELECT description, emoji, cover_image FROM trips WHERE id = $1', [trip.id]);
-    res.json({ items: fresh, plan: built.plan, message: row, state, trip: t[0], part });
+    res.json({ items: fresh, plan: built.plan, message: row, state, trip: t[0], part, timing: built.timing || null });
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
     console.error(err);

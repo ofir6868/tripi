@@ -1316,7 +1316,7 @@ const TripPlan = (() => {
         state = r.state;
         ctx.trip.plan_state = state;
         await promoteAreas(r.plan);
-        TRIPMAKER.track?.('plan_build', { code: ctx.trip.share_code, fill, auto, count: (r.items || []).length, seconds: overlay.seconds(), away: left, days: ctx.trip.days, part: r.part ? r.part.to : 0 });
+        TRIPMAKER.track?.('plan_build', { code: ctx.trip.share_code, fill, auto, count: (r.items || []).length, seconds: overlay.seconds(), away: left, days: ctx.trip.days, part: r.part ? r.part.to : 0, ...(r.timing ? { t_model: r.timing.ai, t_places: r.timing.places, t_road: r.timing.road, t_hours: r.timing.hours, photon: r.timing.photon, photon_bad: r.timing.photon_bad } : {}) });
         // the free days' picks start now, behind the same screen. The screen waits for
         // the first of them and no longer: on a month-long trip the picks are minutes
         // of model calls, and holding the traveller in front of a loading screen for

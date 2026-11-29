@@ -5,7 +5,7 @@ const { pool } = require('../lib/db');
 const { authRequired, authOptional, isAdmin } = require('../lib/auth');
 const { rateLimiter } = require('../lib/rate-limit');
 const { tripWithEditAuth, cleanDestinations, isParticipant, tripPrefsBlock } = require('../lib/trips');
-const { verifyPlaces } = require('../lib/places');
+const { verifyPlaces, statsSnapshot: geoStats } = require('../lib/places');
 const { stopPhoto } = require('../lib/stop-photos');
 const { fitItinerary } = require('../lib/hours-fit');
 const travelFit = require('../lib/travel-fit');
@@ -1104,7 +1104,8 @@ function foreignCountryStops(entries, dests, areaName = null) {
 }
 
 // one OpenAI call for ONE area and a fixed day range — the shape that stays coherent
-async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], ph }) {
+async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], timing = null, ph }) {
+  const began = Date.now();
   // every block gets the strong model: the 2026-08 places audit put weak-model blocks
   // at 19-38% unfound places against 4-11% on the strong one — short trips were the
   // worst offenders, not the safe case. The itinerary is the product; the weak model
@@ -1199,6 +1200,7 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
       },
     },
   });
+  const answered = Date.now();
   const items = parsed.items || [];
   // city/country context guaranteed on every map query — Google Maps sometimes resolves
   // an unqualified place name to the wrong country. The prompt asks for "Name, City, Country";
@@ -1267,6 +1269,11 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
   // same rules (travel days stay exempt); two passes total, never a loop.
   if (daySpreadOutliers(cleaned).length) {
     await repairPlaces(cleaned, { where: area, ph, dests, flagMore: (entries) => daySpreadOutliers(entries) });
+  }
+  // blocks run side by side, so the build waited for the slowest of each stage
+  if (timing) {
+    timing.ai = Math.max(timing.ai || 0, answered - began);
+    timing.places = Math.max(timing.places || 0, Date.now() - answered);
   }
   for (const it of cleaned) if (it.newTitle) it.title = it.newTitle;
   const kept = cleaned.filter((it) => !it.drop);
@@ -1415,6 +1422,10 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
     to: only ? Math.min(b.to, only.to) : b.to,
     transferFrom: i > 0 && (!only || b.from >= only.from) ? blocks[i - 1].dest.name : null,
   })).filter((j) => j.to >= j.from);
+  // where a build's seconds go, stage by stage — logged below and handed back, so the
+  // page can report it with its own plan_build event (public/js/trip-plan.js)
+  const timing = {};
+  const geo0 = geoStats();
   const [results, meta] = await Promise.all([
     Promise.all(jobs.map((j) =>
       aiGenerateBlock({
@@ -1431,6 +1442,7 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
           ? existing.filter((it) => it.area === j.area && it.category !== 'נסיעה' && (it.day_number < j.from || it.day_number > j.to))
             .map((it) => String(it.title)).slice(0, 60)
           : [],
+        timing,
         ph,
       })
     )),
@@ -1446,6 +1458,7 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
   // stop (public/js/travel-rules.js, the same rule the page marks by). Before the hours
   // pass on purpose: a stop pushed later by the road may land on a closed door, and the
   // hours pass below is the one that knows where the door opens.
+  let mark = Date.now();
   try {
     const road = await travelFit.fitItinerary(items);
     if (road.moved.length) {
@@ -1467,6 +1480,8 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
   // 10:00, and a dinner-only sushi bar booked for breakfast. Each one moves within its
   // own day to an hour that works, or is left alone and reported. Best effort on a
   // clock, and skipped entirely for a trip with no dates (lib/hours-fit.js).
+  timing.road = Date.now() - mark;
+  mark = Date.now();
   if (startDate) {
     try {
       const fit = await fitItinerary(items, { startDate });
@@ -1484,8 +1499,19 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
     }
   }
 
+  timing.hours = Date.now() - mark;
+  const geo1 = geoStats();
+  const geo = {};
+  for (const k of Object.keys(geo1)) geo[k] = geo1[k] - geo0[k];
+  for (const k of Object.keys(timing)) timing[k] = Math.round(timing[k] / 100) / 10; // seconds
+  timing.photon = geo.photon;
+  timing.photon_bad = geo.photonTimeout + geo.photonHttp;
+  console.log(`build timing: ${items.length} stops — model ${timing.ai}s, places ${timing.places}s, road ${timing.road}s, hours ${timing.hours}s; ` +
+    `photon ${geo.photon} calls ${geo.photonMs}ms (${geo.photonTimeout} failed, ${geo.photonHttp} refused, queued ${geo.queueMs}ms), google ${geo.google} calls ${geo.googleMs}ms`);
+
   return {
     items,
+    timing,
     // cities ride along so the client can place an area on the map — a region name
     // on its own geocodes to nothing, or to the wrong continent
     plan: blocks.map((b) => ({
