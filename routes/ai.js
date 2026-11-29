@@ -1507,7 +1507,7 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
   timing.photon = geo.photon;
   timing.photon_bad = geo.photonTimeout + geo.photonHttp;
   console.log(`build timing: ${items.length} stops — model ${timing.ai}s, places ${timing.places}s, road ${timing.road}s, hours ${timing.hours}s; ` +
-    `photon ${geo.photon} calls ${geo.photonMs}ms (${geo.photonTimeout} failed, ${geo.photonHttp} refused, queued ${geo.queueMs}ms), google ${geo.google} calls ${geo.googleMs}ms`);
+    `photon ${geo.photon} calls ${geo.photonMs}ms (${geo.photonTimeout} failed, ${geo.photonHttp} refused, queued ${geo.queueMs}ms), google ${geo.google} calls ${geo.googleMs}ms (${geo.googleMiss} not vouched)`);
 
   return {
     items,
