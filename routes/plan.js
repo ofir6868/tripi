@@ -1132,9 +1132,9 @@ const partBuiltText = (part, n, days, fill) => {
 // answers, written straight into the trip. Costs a build from the daily build quota.
 router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) => {
   let client = null;
+  let phase = 'read'; // read → build → write: which of them failed decides what the traveller is told
   try {
     if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'בניית AI לא זמינה כרגע' });
-    client = await pool.connect();
     const trip = await draftWithAuth(req, res);
     if (!trip) return;
     if (!trip.dests.length) return res.status(400).json({ error: 'לטיול אין יעדים' });
@@ -1147,7 +1147,15 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     if (!spend) return exhausted(res, 'build', ai.BUILD_EXHAUSTED);
     const fill = !!(req.body && req.body.fill);
     const state = trip.plan_state;
-    const items = await loadItems(client, trip.id);
+    const items = await loadItems(pool, trip.id);
+    // The automatic build is for a trip that has nothing in it. It replaces every stop,
+    // so it is refused once a build has run: a page acting on a stale copy of the thread
+    // asked for it twice over a finished, hand-edited 24-day trip on 2026-11-30 and both
+    // times the days were deleted (see autobuildDue, public/js/trip-plan.js).
+    if (req.body && req.body.auto && !fill && items.length && state.stage === 'done') {
+      return res.status(409).json({ error: 'המסלול כבר בנוי — הוא מחכה בדף הטיול', already: true });
+    }
+    phase = 'build';
     // A long trip is written a week at a time. On 2026-11-20 a 30-day trip asked for all
     // of its days in one request: the model alone took 67 s, verifying ~100 places is
     // minutes more, the server gave up at its limit and the traveller — who had waited —
@@ -1191,6 +1199,12 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     if (!built.items.length) return res.status(503).json({ error: 'ה-AI החזיר מסלול ריק — נסו שוב' });
     spend();
 
+    // The connection is taken only now, for the write. It used to be checked out before
+    // the build and sit idle through it — half a minute of model and geocoder — and on
+    // 2026-11-29 a four-day build whose stages took 16 s answered after 150: the write
+    // went out on a connection the database had stopped listening to.
+    phase = 'write';
+    client = await pool.connect();
     await client.query('BEGIN');
     // a fresh build replaces whatever was there; a fill only adds around it
     if (!fill && items.length) await client.query('DELETE FROM trip_items WHERE trip_id = $1', [trip.id]);
@@ -1257,7 +1271,8 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
     console.error(err);
-    res.status(client ? 500 : 503).json({ error: client ? ai.buildErrorMessage(err) : 'מסד הנתונים לא זמין כרגע — נסו שוב בעוד רגע' });
+    const dbDown = phase === 'read' || (phase === 'write' && !client);
+    res.status(dbDown ? 503 : 500).json({ error: dbDown ? 'מסד הנתונים לא זמין כרגע — נסו שוב בעוד רגע' : ai.buildErrorMessage(err) });
   } finally {
     if (client) client.release();
   }

@@ -1484,6 +1484,8 @@
     // the stop sheet uses — so a recommendation lands in the itinerary like any other stop
     Object.assign(pageCtx, {
       trip, state, canEdit, inviteToken, requireSignup, addItem, dayDate,
+      // the live list, for whoever must know whether the trip already has a route
+      items: () => tripItems,
       dests: tripDests.length ? tripDests.map((d) => d.name) : [trip.destination].filter(Boolean),
       defaultArea: (day) => (multiDest() ? defaultAreaForDay(day) : (tripDests[0]?.name || trip.destination || null)),
       // the planning chat writes stops server-side and hands back the whole list —

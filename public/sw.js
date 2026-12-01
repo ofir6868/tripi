@@ -2,7 +2,7 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v111'; // my trips by date, the auth sheet, the homepage's next-trip card
+const VERSION = 'v112'; // the planning thread is never answered from the cache
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first
@@ -77,6 +77,12 @@ self.addEventListener('fetch', (e) => {
   // the day's pictures live in the traveller's Google Drive and nowhere else — not in
   // our database and not on this phone (routes/day-photos.js) — so they never enter a cache
   if (/^\/api\/(day-photos|connectors\/drive)\/|^\/api\/trips\/code\/[^/]+\/day-photos/.test(url.pathname)) return;
+
+  // The planning thread decides what the page DOES next — build, ask, wait — so an old
+  // copy of it is worse than no answer: on 2026-11-30 a dropped request was answered
+  // from this cache with the thread as it stood before the trip was built, and the page
+  // built the trip again over the traveller's finished days. It is never cached.
+  if (/^\/api\/trips\/code\/[^/]+\/plan$/.test(url.pathname)) return;
 
   // same-origin: network-first, fall back to cache (keeps last-viewed pages/trips offline)
   //

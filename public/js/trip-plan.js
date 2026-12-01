@@ -1298,7 +1298,7 @@ const TripPlan = (() => {
       try {
         let r;
         try {
-          r = await api(ctx, '/build', { method: 'POST', body: JSON.stringify({ fill }) });
+          r = await api(ctx, '/build', { method: 'POST', body: JSON.stringify({ fill, auto }) });
         } catch (err) {
           // a long build outlives the hops in front of the server: Cloudflare cuts the wait
           // at 100 s (524), a phone drops its connection, a proxy answers 502 — while the
@@ -1336,6 +1336,8 @@ const TripPlan = (() => {
         building = false;
         document.removeEventListener('visibilitychange', onHide);
         TRIPMAKER.track?.('plan_build_failed', { code: ctx.trip.share_code, fill, auto, seconds: overlay.seconds(), status: (err && err.status) || 0, quota: !!(err && err.quota) });
+        // the server found a route already standing (409): nothing failed — go and read it
+        if (err && err.status === 409 && auto) { landOnRoute(); return true; }
         if (err && err.quota) { outOfQuota(err.quota); return false; }
         msgs.push({ role: 'ai', text: '⚠️ ' + ((err && err.message) || 'הבנייה נכשלה — נסו שוב'), payload: {}, transient: true });
         paint();
@@ -1361,7 +1363,15 @@ const TripPlan = (() => {
       try { due = sessionStorage.getItem('tm_fill_next') === ctx.trip.share_code; sessionStorage.removeItem('tm_fill_next'); } catch { /* no mark */ }
       return due && !!state && state.stage === 'done' && ctx.trip.days > BUILD_WHOLE_MAX;
     };
-    const autobuildDue = () => !!(state && state.autobuild && state.stage !== 'done' && !lastBuiltId());
+    // ...and never over a route that exists. The automatic build replaces the trip's stops,
+    // and on 2026-11-30 it ran twice more on a 24-day China trip that was already built
+    // and edited: the thread came back from the phone's offline copy as it stood before
+    // the first build (public/sw.js answered a dropped request from its cache), said
+    // "not built yet", and the traveller's days were wiped to five, twice in ten minutes.
+    // What the thread says is no longer enough: the page must be holding an empty trip,
+    // and the server refuses an automatic build over stops as well (routes/plan.js).
+    const hasRoute = () => !!(ctx.items && ctx.items().length);
+    const autobuildDue = () => !!(state && state.autobuild && state.stage !== 'done' && !lastBuiltId() && !hasRoute());
     async function autobuild() {
       if (autoStarted()) {
         const overlay = showOverlay('את הטיול');
