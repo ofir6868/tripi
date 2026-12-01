@@ -263,7 +263,10 @@ router.get('/api/trips/code/:code/calendar.ics', authOptional, async (req, res) 
     }
     const trip = rows[0];
     if (!trip.start_date) return res.status(400).json({ error: 'לטיול אין תאריך התחלה — קובעים תאריך ואפשר לייצא ליומן' });
-    const { rows: items } = await pool.query(
+    // ?only=trip — one all-day banner with the link back to the trip and nothing else:
+    // a guest's way to find the route again without filling a calendar with every stop
+    const bannerOnly = req.query.only === 'trip';
+    const { rows: items } = bannerOnly ? { rows: [] } : await pool.query(
       'SELECT * FROM trip_items WHERE trip_id = $1 ORDER BY day_number, time_label NULLS LAST, sort_order, id', [trip.id]
     );
 
@@ -319,7 +322,8 @@ router.get('/api/trips/code/:code/calendar.ics', authOptional, async (req, res) 
     lines.push('END:VCALENDAR');
 
     res.set('Content-Type', 'text/calendar; charset=utf-8');
-    res.set('Content-Disposition', `attachment; filename="tripmaker-${trip.share_code}.ics"`);
+    // the banner opens straight in the phone's calendar; the full export is a file to keep
+    res.set('Content-Disposition', `${bannerOnly ? 'inline' : 'attachment'}; filename="tripmaker-${trip.share_code}.ics"`);
     res.send(lines.map(icsFold).join('\r\n') + '\r\n');
   } catch (err) {
     console.error(err);

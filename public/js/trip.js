@@ -553,9 +553,11 @@
     // for one to three minutes and left — none signed up, none came back, and nothing on
     // the route had told them it could be lost or offered a way to hold on to it: the
     // save card sits above the days, and the page lands below it. So the route offers it
-    // where it is being read, after the first day: send yourself the link on WhatsApp
-    // (no account, one tap, and the trip opens from the chat on this phone), or sign up
-    // and have it everywhere. Guests only, and gone for the session once dismissed.
+    // where it is being read, after the first day: put the trip in your calendar (no
+    // account, one tap, and the dates carry the link back here), or sign up and have it
+    // everywhere. Guests only, and gone for the session once dismissed.
+    // It first offered "send it to myself on WhatsApp": about 16 guests saw that over ten
+    // days and none tapped it, so the calendar took its place.
     const KEEP_KEY = 'tm_keep_off_' + trip.share_code;
     let keepSeen = false;
     function paintKeep() {
@@ -571,7 +573,7 @@
       // the middle of a route somebody had just started reading. The offer stays, quietly.
       card.innerHTML = `
         <span class="keep-sub">📌 המסלול שמור רק בדפדפן הזה.</span>
-        <button type="button" class="keep-link" id="keep-wa">לשלוח לעצמי בוואטסאפ</button>
+        ${trip.start_date ? '<button type="button" class="keep-link" id="keep-cal">📅 להוסיף ליומן</button>' : ''}
         <button type="button" class="keep-link" id="keep-signup">להירשם ולשמור</button>
         <button type="button" class="keep-x" aria-label="סגירה">✕</button>`;
       // after the first day in the list; above the calendar when the days are a grid
@@ -581,11 +583,24 @@
       if (!keepSeen) { keepSeen = true; TRIPMAKER.track?.('keep_card_shown', { code: trip.share_code, days: trip.days }); }
       const close = () => { try { sessionStorage.setItem(KEEP_KEY, '1'); } catch { /* this load only */ } card.remove(); };
       card.querySelector('.keep-x').onclick = () => { TRIPMAKER.track?.('keep_card_dismiss', { code: trip.share_code }); close(); };
-      card.querySelector('#keep-wa').onclick = () => {
-        TRIPMAKER.trackNow?.('keep_whatsapp', { code: trip.share_code });
-        const text = `הטיול שלי ב-Tripmaker — ${trip.title}:\n${location.origin}/trip/${trip.share_code}`;
-        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
-        card.querySelector('.keep-sub').textContent = '📌 בוואטסאפ בוחרים את עצמכם ושולחים — הקישור פותח את הטיול מהטלפון הזה.';
+      const cal = card.querySelector('#keep-cal');
+      if (cal) cal.onclick = () => {
+        TRIPMAKER.trackNow?.('keep_calendar', { code: trip.share_code });
+        const link = `${location.origin}/trip/${trip.share_code}`;
+        if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+          // the phone's own calendar opens the one-event file as "add to calendar"
+          location.href = `/api/trips/code/${trip.share_code}/calendar.ics?only=trip`;
+        } else {
+          const ymd = (d) => TRIPMAKER.isoDate(d).replace(/-/g, '');
+          const from = new Date(trip.start_date);
+          const to = new Date(from); to.setDate(to.getDate() + Math.max(trip.days, 1)); // end is exclusive
+          const q = new URLSearchParams({
+            action: 'TEMPLATE', text: `${trip.emoji || '🧳'} ${trip.title}`,
+            dates: `${ymd(from)}/${ymd(to)}`, details: `המסלול המלא ב-Tripmaker:\n${link}`,
+          });
+          window.open('https://calendar.google.com/calendar/render?' + q, '_blank', 'noopener');
+        }
+        card.querySelector('.keep-sub').textContent = '📌 שומרים את האירוע ביומן — הקישור שבתוכו פותח את המסלול מהטלפון הזה.';
       };
       card.querySelector('#keep-signup').onclick = () => {
         TRIPMAKER.track?.('keep_signup', { code: trip.share_code });
