@@ -558,6 +558,13 @@
     // everywhere. Guests only, and gone for the session once dismissed.
     // It first offered "send it to myself on WhatsApp": about 16 guests saw that over ten
     // days and none tapped it, so the calendar took its place.
+    // The route goes to friends as a view link: no account on either side. Offered where
+    // the builder actually is — the page lands on day 1, under the draft card.
+    function sendRoute(surface) {
+      TRIPMAKER.trackNow?.('trip_share', { via: 'whatsapp', kind: 'view', surface, code: trip.share_code, is_draft: !!trip.is_draft, role: 'editor', guest: TRIPMAKER.isGuest() });
+      const text = `${trip.emoji || '🧭'} ${trip.title} · ${trip.days} ימים\nהמסלול המלא, יום אחרי יום:\n${location.origin}/trip/${trip.share_code}?utm_source=trip_share`;
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    }
     const KEEP_KEY = 'tm_keep_off_' + trip.share_code;
     let keepSeen = false;
     function paintKeep() {
@@ -573,6 +580,7 @@
       // the middle of a route somebody had just started reading. The offer stays, quietly.
       card.innerHTML = `
         <span class="keep-sub">📌 המסלול שמור רק בדפדפן הזה.</span>
+        <button type="button" class="keep-link" id="keep-send">📤 לשלוח לחברים</button>
         ${trip.start_date ? '<button type="button" class="keep-link" id="keep-cal">📅 להוסיף ליומן</button>' : ''}
         <button type="button" class="keep-link" id="keep-signup">להירשם ולשמור</button>
         <button type="button" class="keep-x" aria-label="סגירה">✕</button>`;
@@ -583,6 +591,7 @@
       if (!keepSeen) { keepSeen = true; TRIPMAKER.track?.('keep_card_shown', { code: trip.share_code, days: trip.days }); }
       const close = () => { try { sessionStorage.setItem(KEEP_KEY, '1'); } catch { /* this load only */ } card.remove(); };
       card.querySelector('.keep-x').onclick = () => { TRIPMAKER.track?.('keep_card_dismiss', { code: trip.share_code }); close(); };
+      card.querySelector('#keep-send').onclick = () => sendRoute('keep_line');
       const cal = card.querySelector('#keep-cal');
       if (cal) cal.onclick = () => {
         TRIPMAKER.trackNow?.('keep_calendar', { code: trip.share_code });
@@ -1880,11 +1889,7 @@
     }
     finishBtn.onclick = publishTrip;
     document.getElementById('draft-finish-btn').onclick = publishTrip;
-    document.getElementById('draft-share-btn').onclick = () => {
-      TRIPMAKER.trackNow?.('trip_share', { via: 'whatsapp', kind: 'view', surface: 'draft_card', code: trip.share_code, is_draft: true, role: 'editor', guest: TRIPMAKER.isGuest() });
-      const text = `${trip.emoji || '🧭'} ${trip.title} · ${trip.days} ימים\nהמסלול המלא, יום אחרי יום:\n${location.origin}/trip/${trip.share_code}?utm_source=trip_share`;
-      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
-    };
+    document.getElementById('draft-share-btn').onclick = () => sendRoute('draft_card');
 
     // the celebration: the reveal of the TRIP MAKER PASS. The ticket behind the
     // modal is already visible, so closing it lands on the updated page.
