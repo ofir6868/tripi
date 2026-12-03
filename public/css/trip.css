@@ -1173,6 +1173,11 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
 
 /* draft state: the hero chip + the sidebar card that stands in for the ticket */
 .draft-card { text-align: center; }
+.draft-share {
+  width: 100%; justify-content: center; margin-top: 10px; min-height: 46px;
+  background: rgba(37, 211, 102, .12); border: 1px solid rgba(37, 211, 102, .45); color: #7be3a4; font-weight: 700;
+}
+.draft-share:hover { background: rgba(37, 211, 102, .2); }
 .draft-card-sub { color: var(--paper-dim); font-weight: 300; font-size: .9rem; line-height: 1.5; margin: 0 0 14px; }
 
 .day-date { font-family: var(--font-body); font-size: .88rem; font-weight: 400; color: var(--paper-dim); }
@@ -4983,6 +4988,7 @@ body.tt-on .tt-rail > .draft-card .draft-card-sub { grid-column: 1; margin: 0; f
 body.tt-on .tt-rail > .draft-card #draft-finish-btn {
   grid-column: 2; grid-row: 1 / span 2; width: auto !important; padding: 10px 14px; font-size: .88rem; white-space: nowrap;
 }
+body.tt-on .tt-rail > .draft-card .draft-share { grid-column: 1 / -1; margin-top: 8px; font-size: .92rem; }
 /* a wide screen has the room: the day's bar and its tools share one line */
 @media (min-width: 641px) {
   body.tt-on .day-title::after { display: none; }

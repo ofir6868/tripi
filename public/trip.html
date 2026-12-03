@@ -287,10 +287,14 @@
            is only revealed by the "finish planning" ceremony -->
       <div class="side-card glass draft-card" id="draft-card" style="display:none">
         <div class="side-card-title">🚧 טיוטת טיול</div>
-        <p class="draft-card-sub">עורכים בחופשיות — בשמירה הטיול מקבל קוד שיתוף וקישורי הזמנה לחברים</p>
+        <p class="draft-card-sub" id="draft-card-sub">עורכים בחופשיות — בשמירה הטיול מקבל קוד שיתוף וקישורי הזמנה לחברים</p>
         <button class="btn btn-amber" id="draft-finish-btn" style="width:100%;justify-content:center">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
           שמירת הטיול</button>
+        <!-- once there is a route: send it now, no account needed on either side -->
+        <button class="btn draft-share" id="draft-share-btn" style="display:none">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+          לשלוח את המסלול לחברים בוואטסאפ</button>
       </div>
       <!-- no dates, no card: a forecast for "this week at the destination" says
            nothing about a trip whose days aren't on the calendar yet -->

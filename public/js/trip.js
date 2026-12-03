@@ -1364,9 +1364,29 @@
 
     // ---- end-cap: the viewer finished reading the itinerary, and until now that
     // was the end of the road. This is the highest-intent spot on the page. ----
-    if (!privileged) {
-      const endcap = document.createElement('section');
-      endcap.className = 'trip-endcap glass';
+    // A trip still being planned can't be copied (half a plan is nobody's takeaway), and
+    // until now that left the end-cap off: a friend who was sent a guest's fresh route
+    // read it to the end and met nothing. That friend is the likeliest next planner this
+    // product has, so a draft's end-cap offers the one thing they can do: build their own.
+    function paintEndcap() {
+      if (privileged) return;
+      let endcap = document.querySelector('.trip-endcap');
+      if (!endcap) {
+        endcap = document.createElement('section');
+        endcap.className = 'trip-endcap glass';
+        document.getElementById('days-container').insertAdjacentElement('afterend', endcap);
+      }
+      if (trip.is_draft) {
+        endcap.innerHTML = `
+          <span class="te-emoji">🧭</span>
+          <h3 class="te-title">רוצים מסלול כזה לטיול שלכם?</h3>
+          <p class="te-sub">בוחרים יעד וכמה ימים, וה-AI בונה לכם מסלול יום אחרי יום —
+            עם מפה, שעות ומקומות אמיתיים. אחר כך משנים מה שרוצים ושולחים לחברים.</p>
+          <a class="btn btn-amber btn-lg te-cta" href="/plan?utm_source=shared_trip">לתכנן טיול משלי</a>
+          <span class="te-note">חינם · בלי הרשמה · בערך חצי דקה</span>`;
+        endcap.querySelector('.te-cta').onclick = () => TRIPMAKER.trackNow?.('shared_trip_cta', { code: trip.share_code, kind: 'plan' });
+        return;
+      }
       endcap.innerHTML = `
         <span class="te-emoji">🧳</span>
         <h3 class="te-title">אהבתם את המסלול?</h3>
@@ -1377,7 +1397,6 @@
           העתקת הטיול אליי
         </button>
         <span class="te-note">חינם · נשמר ב"הטיולים שלי" · אפשר לשתף הלאה</span>`;
-      document.getElementById('days-container').insertAdjacentElement('afterend', endcap);
       const teCta = endcap.querySelector('.te-cta');
       teCta.onclick = () => {
         // no account yet? register first — that signup is the whole point of this card
@@ -1385,6 +1404,7 @@
         doClone(teCta);
       };
     }
+    paintEndcap();
 
     // publishing lives on the TRIPMAKER PASS card — it's a sharing decision, next to
     // the public code and the share buttons. Participants only.
@@ -1508,6 +1528,7 @@
       replaceItems: (list) => {
         tripItems = list;
         sortItems();
+        syncDraftShare(); // a route that has just been built can be sent at once
         // new stops, new ids: the closed-door marks and the photos are asked for again
         TripHours.invalidate();
         TripPhotos.invalidate();
@@ -1777,6 +1798,13 @@
     // owns every toggle so publishing can transition in place, no reload. ----
     const finishBtn = document.getElementById('finish-btn');
     const draftCard = document.getElementById('draft-card');
+    function syncDraftShare() {
+      const canSend = !!trip.is_draft && canEdit && tripItems.length > 0;
+      document.getElementById('draft-share-btn').style.display = canSend ? '' : 'none';
+      document.getElementById('draft-card-sub').textContent = canSend
+        ? 'המסלול מוכן לשליחה. בשמירה הוא מקבל גם קישורי הזמנה לתכנון משותף'
+        : 'עורכים בחופשיות — בשמירה הטיול מקבל קוד שיתוף וקישורי הזמנה לחברים';
+    }
     function applyDraftState() {
       const isDraft = !!trip.is_draft;
       document.querySelector('.ticket').style.display = isDraft ? 'none' : '';
@@ -1789,8 +1817,10 @@
       // no cloning something half-planned — the button (and the viewer end-cap
       // that fronts it) come back the moment planning is finished
       cloneBtn.style.display = isDraft ? 'none' : '';
-      const endcap = document.querySelector('.trip-endcap');
-      if (endcap) endcap.style.display = isDraft ? 'none' : '';
+      paintEndcap(); // a viewer's last card: copy a saved trip, or plan their own after a draft
+      // a route that exists can be sent right now — the view link needs no account
+      // on either side, so sharing no longer waits behind "שמירת הטיול" and its signup
+      syncDraftShare();
       // the chat tab: תכנון while planning, המלצות once saved
       const planning = isDraft && canEdit;
       const chatBtn = document.getElementById('recs-btn');
@@ -1850,6 +1880,11 @@
     }
     finishBtn.onclick = publishTrip;
     document.getElementById('draft-finish-btn').onclick = publishTrip;
+    document.getElementById('draft-share-btn').onclick = () => {
+      TRIPMAKER.trackNow?.('trip_share', { via: 'whatsapp', kind: 'view', surface: 'draft_card', code: trip.share_code, is_draft: true, role: 'editor', guest: TRIPMAKER.isGuest() });
+      const text = `${trip.emoji || '🧭'} ${trip.title} · ${trip.days} ימים\nהמסלול המלא, יום אחרי יום:\n${location.origin}/trip/${trip.share_code}?utm_source=trip_share`;
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    };
 
     // the celebration: the reveal of the TRIP MAKER PASS. The ticket behind the
     // modal is already visible, so closing it lands on the updated page.

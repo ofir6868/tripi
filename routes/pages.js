@@ -33,27 +33,30 @@ router.get('/trip/:code', async (req, res) => {
     const t = rows[0];
     if (t) {
       const title = `${t.emoji || '🧭'} ${t.title} · TRIP MAKER`;
-      const desc = `${t.destination} · ${t.days} ימים · קוד טיול ${t.share_code}` +
+      // A draft is shared too now (the route can be sent to friends before the trip is
+      // saved), so it gets the same preview; only the join code, which a draft has not
+      // revealed yet, stays out of the text.
+      const desc = (t.is_draft
+        ? `${t.destination} · ${t.days} ימים · המסלול המלא, יום אחרי יום`
+        : `${t.destination} · ${t.days} ימים · קוד טיול ${t.share_code}`) +
         (t.description ? ` — ${t.description.slice(0, 120)}` : '');
-      if (t.is_draft) {
-        // drafts aren't shared: no OG block (it would leak the not-yet-revealed code
-        // to scrapers), just the plain title for the owner's browser tab
-        html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>`);
-      } else {
+      {
         // absolute, self-describing URL: the share link is forwarded by people, not
         // crawled from a sitemap, so it has to name the host it was actually served from
         const origin = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
+        // a trip with no cover of its own still deserves a picture in the chat it lands in
+        const img = t.cover_image || 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&h=630&q=80';
         const og = `
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="TRIP MAKER">
   <meta property="og:locale" content="he_IL">
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(desc)}">
-  ${t.cover_image ? `<meta property="og:image" content="${escapeHtml(t.cover_image)}">
+  ${img ? `<meta property="og:image" content="${escapeHtml(img)}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="${escapeHtml(t.destination)}">
-  <meta name="twitter:image" content="${escapeHtml(t.cover_image)}">` : ''}
+  <meta name="twitter:image" content="${escapeHtml(img)}">` : ''}
   <meta property="og:url" content="${escapeHtml(origin)}/trip/${escapeHtml(t.share_code)}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(title)}">
