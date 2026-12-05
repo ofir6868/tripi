@@ -1278,6 +1278,12 @@ const TripPlan = (() => {
     let building = false;
     async function build(fill, { auto = false } = {}) {
       if (building) return false;
+      // the route is already writing the next days behind the page (trip.js buildRest):
+      // a second build of the same days would write them twice
+      if (fill && ctx.restBusy && ctx.restBusy()) {
+        TripPages.toast('הימים הבאים כבר נבנים ברקע — הם יופיעו במסלול בעוד רגע', 'ok');
+        return false;
+      }
       building = true;
       const long = ctx.trip.days > BUILD_WHOLE_MAX;
       const overlay = showOverlay(long ? (fill ? 'את השבוע הבא' : 'את הימים הראשונים') : fill ? 'את שאר הימים' : 'את הטיול',

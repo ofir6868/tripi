@@ -676,10 +676,11 @@
       }
       return null;
     }
-    async function buildRest() {
+    async function buildRest(ev) {
       if (restRun) return;
+      const auto = ev === 'auto';
       restNote = '';
-      TRIPMAKER.track?.('next_week_tap', { code: trip.share_code, from: firstEmptyDay(), days: trip.days });
+      TRIPMAKER.track?.(auto ? 'rest_build_auto' : 'next_week_tap', { code: trip.share_code, from: firstEmptyDay(), days: trip.days });
       for (;;) {
         const from = firstEmptyDay();
         if (from > trip.days) break;
@@ -702,7 +703,7 @@
           TRIPMAKER.track?.('rest_build_failed', { code: trip.share_code, from, seconds });
           break;
         }
-        TRIPMAKER.track?.('rest_build', { code: trip.share_code, from, to: restRun.to, seconds, days: trip.days, ...(r.timing ? { t_model: r.timing.ai, t_places: r.timing.places } : {}) });
+        TRIPMAKER.track?.('rest_build', { code: trip.share_code, from, to: restRun.to, seconds, days: trip.days, auto, ...(r.timing ? { t_model: r.timing.ai, t_places: r.timing.places } : {}) });
         if (r.state) trip.plan_state = r.state;
         const landed = restRun;
         restRun = null;
@@ -1379,6 +1380,15 @@
     // product has, so a draft's end-cap offers the one thing they can do: build their own.
     function paintEndcap() {
       if (privileged) return;
+      // "back to all the trips" leads a friend with no account to nothing of theirs: for
+      // them the first line of the page says what this is and where their own starts
+      const crumb = document.querySelector('.trip-hero .crumb, a.crumb');
+      if (crumb && !TRIPMAKER.user && !crumb.dataset.shared) {
+        crumb.dataset.shared = '1';
+        crumb.textContent = '🧭 מסלול שנבנה ב-Tripmaker · לתכנן טיול משלי ›';
+        crumb.href = '/plan?utm_source=shared_trip';
+        crumb.onclick = () => TRIPMAKER.trackNow?.('shared_trip_cta', { code: trip.share_code, kind: 'top' });
+      }
       let endcap = document.querySelector('.trip-endcap');
       if (!endcap) {
         endcap = document.createElement('section');
@@ -1530,6 +1540,8 @@
       trip, state, canEdit, inviteToken, requireSignup, addItem, dayDate,
       // the live list, for whoever must know whether the trip already has a route
       items: () => tripItems,
+      // the rest of a long trip is being written from the route right now
+      restBusy: () => !!restRun,
       dests: tripDests.length ? tripDests.map((d) => d.name) : [trip.destination].filter(Boolean),
       defaultArea: (day) => (multiDest() ? defaultAreaForDay(day) : (tripDests[0]?.name || trip.destination || null)),
       // the planning chat writes stops server-side and hands back the whole list —
@@ -1694,6 +1706,21 @@
         window.scrollTo({ top: Math.max(0, top) });
       });
     }
+
+    // The rest of a long trip builds itself. It used to wait for a tap on the bar above
+    // the days, and of five long trips the first two tapped it and the next three (18,
+    // 28 and 40 days, Dec 1-3) did not: they read five days of a trip they had asked a
+    // month of and left. Whoever asked for 40 days gets 40 days. It runs while the page
+    // is open, a week at a time behind what is being read, once per visit: a build that
+    // stopped (quota, network) leaves the bar and its button, and does not retry by itself.
+    (function autoRest() {
+      const first = firstEmptyDay();
+      const due = canEdit && trip.is_draft && trip.days > 10 && (trip.plan_state || {}).stage === 'done' && first > 1 && first <= trip.days;
+      if (!due || location.hash === '#plan') return;
+      const KEY = 'tm_rest_auto_' + trip.share_code;
+      try { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, '1'); } catch { if (!landRoute) return; }
+      buildRest('auto');
+    })();
 
     // a /trip/CODE#budget link (or a reload mid-budget) lands straight on the budget page
     if ((location.hash === '#budget' || location.hash === '#budget-settings') && canEdit) {
