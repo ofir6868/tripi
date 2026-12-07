@@ -1206,6 +1206,30 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     phase = 'write';
     client = await pool.connect();
     await client.query('BEGIN');
+    // Two builds of the same week must not both land. On 2026-12-06 a 60-day trip was
+    // being finished from two open pages at once: each asked for "the first empty week",
+    // each was told days 16-22, and three weeks of the trip came out with every stop
+    // twice. So a week of a long trip is written under the trip's lock, and only into
+    // days that are still as empty as they were when the build was asked for.
+    if (only && fill) {
+      await client.query('SELECT pg_advisory_xact_lock($1)', [trip.id]);
+      const { rows: now } = await client.query(
+        'SELECT day_number, COUNT(*)::int AS n FROM trip_items WHERE trip_id = $1 AND day_number BETWEEN $2 AND $3 GROUP BY day_number',
+        [trip.id, only.from, only.to]
+      );
+      const before = new Map();
+      for (const it of items) before.set(it.day_number, (before.get(it.day_number) || 0) + 1);
+      const taken = new Set(now.filter((r) => r.n > (before.get(r.day_number) || 0)).map((r) => r.day_number));
+      if (taken.size) {
+        built.items = built.items.filter((it) => !taken.has(dayRange(it.day_number, trip.days)));
+        if (!built.items.length) {
+          await client.query('ROLLBACK');
+          client.release(); client = null;
+          console.log(`plan build: days ${only.from}-${only.to} of trip ${trip.id} were written by another build meanwhile; nothing added`);
+          return res.json({ items: await loadItems(pool, trip.id), raced: true, timing: built.timing || null });
+        }
+      }
+    }
     // a fresh build replaces whatever was there; a fill only adds around it
     if (!fill && items.length) await client.query('DELETE FROM trip_items WHERE trip_id = $1', [trip.id]);
     const vals = [];

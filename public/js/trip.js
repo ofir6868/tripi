@@ -553,11 +553,11 @@
     // for one to three minutes and left — none signed up, none came back, and nothing on
     // the route had told them it could be lost or offered a way to hold on to it: the
     // save card sits above the days, and the page lands below it. So the route offers it
-    // where it is being read, after the first day: put the trip in your calendar (no
-    // account, one tap, and the dates carry the link back here), or sign up and have it
-    // everywhere. Guests only, and gone for the session once dismissed.
-    // It first offered "send it to myself on WhatsApp": about 16 guests saw that over ten
-    // days and none tapped it, so the calendar took its place.
+    // where it is being read, after the first day: send it to friends (no account on
+    // either side), or sign up and have it everywhere. Guests only, and gone for the session once dismissed.
+    // It first offered "send it to myself on WhatsApp" (16 shows, no taps), then "add to
+    // calendar" (about 15 shows in six days, no taps). Both are gone; what is left is
+    // what somebody used: sending the route to friends.
     // The route goes to friends as a view link: no account on either side. Offered where
     // the builder actually is — the page lands on day 1, under the draft card.
     function sendRoute(surface) {
@@ -581,7 +581,6 @@
       card.innerHTML = `
         <span class="keep-sub">📌 המסלול שמור רק בדפדפן הזה.</span>
         <button type="button" class="keep-link" id="keep-send">📤 לשלוח לחברים</button>
-        ${trip.start_date ? '<button type="button" class="keep-link" id="keep-cal">📅 להוסיף ליומן</button>' : ''}
         <button type="button" class="keep-link" id="keep-signup">להירשם ולשמור</button>
         <button type="button" class="keep-x" aria-label="סגירה">✕</button>`;
       // after the first day in the list; above the calendar when the days are a grid
@@ -592,25 +591,6 @@
       const close = () => { try { sessionStorage.setItem(KEEP_KEY, '1'); } catch { /* this load only */ } card.remove(); };
       card.querySelector('.keep-x').onclick = () => { TRIPMAKER.track?.('keep_card_dismiss', { code: trip.share_code }); close(); };
       card.querySelector('#keep-send').onclick = () => sendRoute('keep_line');
-      const cal = card.querySelector('#keep-cal');
-      if (cal) cal.onclick = () => {
-        TRIPMAKER.trackNow?.('keep_calendar', { code: trip.share_code });
-        const link = `${location.origin}/trip/${trip.share_code}`;
-        if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
-          // the phone's own calendar opens the one-event file as "add to calendar"
-          location.href = `/api/trips/code/${trip.share_code}/calendar.ics?only=trip`;
-        } else {
-          const ymd = (d) => TRIPMAKER.isoDate(d).replace(/-/g, '');
-          const from = new Date(trip.start_date);
-          const to = new Date(from); to.setDate(to.getDate() + Math.max(trip.days, 1)); // end is exclusive
-          const q = new URLSearchParams({
-            action: 'TEMPLATE', text: `${trip.emoji || '🧳'} ${trip.title}`,
-            dates: `${ymd(from)}/${ymd(to)}`, details: `המסלול המלא ב-Tripmaker:\n${link}`,
-          });
-          window.open('https://calendar.google.com/calendar/render?' + q, '_blank', 'noopener');
-        }
-        card.querySelector('.keep-sub').textContent = '📌 שומרים את האירוע ביומן — הקישור שבתוכו פותח את המסלול מהטלפון הזה.';
-      };
       card.querySelector('#keep-signup').onclick = () => {
         TRIPMAKER.track?.('keep_signup', { code: trip.share_code });
         openAuthModal(() => { close(); TripPages.toast('הטיול שמור בחשבון שלכם ✓'); }, 'register', 'keep_trip');
@@ -676,7 +656,22 @@
       }
       return null;
     }
-    async function buildRest(ev) {
+    // One page builds at a time. The same trip open in two tabs (or a tab that woke from
+    // sleep beside a fresh one) used to run two of these loops, and the days came out
+    // double; the browser's lock keeps the second page out, and the server refuses to
+    // write a day twice as well (routes/plan.js).
+    function buildRest(ev) {
+      if (restRun) return null;
+      if (navigator.locks && navigator.locks.request) {
+        return navigator.locks.request('tm-rest-' + trip.share_code, { ifAvailable: true }, (lock) => {
+          if (lock) return buildRestLoop(ev);
+          if (ev !== 'auto') TripPages.toast?.('הימים כבר נבנים בחלון אחר של הטיול', 'ok');
+          return null;
+        }).catch(() => null);
+      }
+      return buildRestLoop(ev);
+    }
+    async function buildRestLoop(ev) {
       if (restRun) return;
       const auto = ev === 'auto';
       restNote = '';
