@@ -611,6 +611,7 @@
     // trip is whole. Leaving stops it after the days in flight, and the bar picks up
     // from wherever it stood.
     let restRun = null;   // { from, to } while a build is in flight
+    const REST_STOP_KEY = 'tm_rest_stop_' + trip.share_code; // a build failed in this visit: no automatic retry
     let restNote = '';    // why it stopped, when it did not finish
     const firstEmptyDay = () => {
       const has = new Set(tripItems.map((it) => it.day_number));
@@ -618,11 +619,22 @@
       while (d <= trip.days && has.has(d)) d++;
       return d;
     };
+    // Days are still owed while the build has not reached the end of a long trip. A saved
+    // trip counts too (saving used to end the build for good, see routes/plan.js), but
+    // there only while most of what is left is empty: a finished trip with one day
+    // cleared on purpose is not an unfinished build.
+    function restDue(first) {
+      if (!(canEdit && trip.days > 10 && (trip.plan_state || {}).stage === 'done' && first > 1 && first <= trip.days)) return false;
+      if (trip.is_draft) return true;
+      const has = new Set(tripItems.map((it) => it.day_number));
+      let empty = 0;
+      for (let d = first; d <= trip.days; d++) if (!has.has(d)) empty++;
+      return empty >= Math.max(3, 0.7 * (trip.days - first + 1));
+    }
     function paintNextWeek() {
       let bar = document.getElementById('next-week-bar');
       const first = firstEmptyDay();
-      const due = canEdit && trip.is_draft && trip.days > 10 && (trip.plan_state || {}).stage === 'done' && first > 1 && first <= trip.days;
-      if (!due) { bar?.remove(); return; }
+      if (!restDue(first)) { bar?.remove(); return; }
       if (!bar) {
         bar = document.createElement('div');
         bar.id = 'next-week-bar';
@@ -695,6 +707,7 @@
         }
         const seconds = Math.round((Date.now() - t0) / 1000);
         if (!r) {
+          try { sessionStorage.setItem(REST_STOP_KEY, '1'); } catch { /* this load only */ }
           TRIPMAKER.track?.('rest_build_failed', { code: trip.share_code, from, seconds });
           break;
         }
@@ -708,7 +721,7 @@
           TripPages.toast(firstEmptyDay() > trip.days ? `✓ כל ${trip.days} הימים בנויים` : `✓ ימים ${landed.from}–${landed.to} נוספו למסלול`, 'ok');
         }
         // a build that wrote nothing for its first day would ask for the same days forever
-        if (firstEmptyDay() === from) { restNote = 'הבנייה לא הוסיפה ימים חדשים.'; break; }
+        if (firstEmptyDay() === from) { restNote = 'הבנייה לא הוסיפה ימים חדשים.'; try { sessionStorage.setItem(REST_STOP_KEY, '1'); } catch { /* this load only */ } break; }
       }
       restRun = null;
       paintNextWeek();
@@ -1706,14 +1719,12 @@
     // the days, and of five long trips the first two tapped it and the next three (18,
     // 28 and 40 days, Dec 1-3) did not: they read five days of a trip they had asked a
     // month of and left. Whoever asked for 40 days gets 40 days. It runs while the page
-    // is open, a week at a time behind what is being read, once per visit: a build that
-    // stopped (quota, network) leaves the bar and its button, and does not retry by itself.
+    // is open, a week at a time behind what is being read, and picks up where it stood on
+    // the next visit (a sign-up or a closed tab used to end it for good). A build that
+    // failed (quota, network) leaves the bar and its button, and does not retry by itself.
     (function autoRest() {
-      const first = firstEmptyDay();
-      const due = canEdit && trip.is_draft && trip.days > 10 && (trip.plan_state || {}).stage === 'done' && first > 1 && first <= trip.days;
-      if (!due || location.hash === '#plan') return;
-      const KEY = 'tm_rest_auto_' + trip.share_code;
-      try { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, '1'); } catch { if (!landRoute) return; }
+      if (!restDue(firstEmptyDay()) || location.hash === '#plan') return;
+      try { if (sessionStorage.getItem(REST_STOP_KEY)) return; } catch { if (!landRoute) return; }
       buildRest('auto');
     })();
 

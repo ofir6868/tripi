@@ -201,6 +201,19 @@ async function draftWithAuth(req, res) {
   return trip;
 }
 
+// the draft, or a saved long trip whose build has run (see the build route)
+async function longTripWithAuth(req, res) {
+  const trip = await tripWithEditAuth(req, res);
+  if (!trip) return null;
+  trip.plan_state = cleanPlanState(trip.plan_state);
+  if (!trip.is_draft && !(trip.days > BUILD_WHOLE_MAX && trip.plan_state.stage === 'done')) {
+    res.status(409).json({ error: 'הטיול כבר נשמר — עורכים אותו בדף הטיול, וההמלצות ממשיכות בטאב ההמלצות' });
+    return null;
+  }
+  trip.dests = Array.isArray(trip.destinations) ? trip.destinations.filter((d) => d && d.name) : [];
+  return trip;
+}
+
 // how long the first load waits for the clarifying question before opening without it
 const OPENING_CLARIFY_MS = 12000;
 
@@ -1135,7 +1148,13 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
   let phase = 'read'; // read → build → write: which of them failed decides what the traveller is told
   try {
     if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'בניית AI לא זמינה כרגע' });
-    const trip = await draftWithAuth(req, res);
+    // A long trip that was saved before its last days were written still gets them.
+    // On 2026-12-08 the one traveller who signed up that week did it twenty seconds into
+    // a 59-day trip: saving turned the draft into a trip, every further week was refused
+    // here as "already saved", and the account she had just opened held 26 days of 59.
+    // So a fill of a long, built trip is allowed after saving too; everything else in the
+    // planning chat stays a draft's.
+    const trip = (req.body && req.body.fill) ? await longTripWithAuth(req, res) : await draftWithAuth(req, res);
     if (!trip) return;
     if (!trip.dests.length) return res.status(400).json({ error: 'לטיול אין יעדים' });
     // No ceiling on the trip's length here any more. "Up to 30 days in one request" was
