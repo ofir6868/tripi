@@ -18,15 +18,15 @@ gcloud iam workload-identity-pools describe github --location=global >/dev/null 
   r gcloud iam workload-identity-pools create github --location=global --display-name=GitHub
 MAP="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id"
 COND="assertion.repository_id in ['1325951569','1125533688'] && assertion.ref == 'refs/heads/main'"
-if gcloud iam workload-identity-pools providers describe gh --location=global --workload-identity-pool=github >/dev/null 2>&1; then
-  r gcloud iam workload-identity-pools providers update-oidc gh --location=global --workload-identity-pool=github \
+if gcloud iam workload-identity-pools providers describe github-repos --location=global --workload-identity-pool=github >/dev/null 2>&1; then
+  r gcloud iam workload-identity-pools providers update-oidc github-repos --location=global --workload-identity-pool=github \
     --attribute-mapping="$MAP" --attribute-condition="$COND"
 else
-  r gcloud iam workload-identity-pools providers create-oidc gh --location=global --workload-identity-pool=github \
+  r gcloud iam workload-identity-pools providers create-oidc github-repos --location=global --workload-identity-pool=github \
     --issuer-uri=https://token.actions.githubusercontent.com --attribute-mapping="$MAP" --attribute-condition="$COND"
 fi
 for R in 1325951569 1125533688; do
   r gcloud iam service-accounts add-iam-policy-binding "$SA" --role=roles/iam.workloadIdentityUser -q \
     --member="principalSet://iam.googleapis.com/projects/$N/locations/global/workloadIdentityPools/github/attribute.repository_id/$R" >/dev/null
 done
-echo; echo "SEO_SETUP_OK projects/$N/locations/global/workloadIdentityPools/github/providers/gh $SA"
+echo; echo "SEO_SETUP_OK projects/$N/locations/global/workloadIdentityPools/github/providers/github-repos $SA"
