@@ -5232,3 +5232,13 @@ body.page-open .share-ask, body.budget-open .share-ask, body.cal-full-open .shar
 @media (min-width: 721px) { .share-ask { bottom: 28px; inset-inline: auto 28px; width: 380px; } }
 @media (prefers-reduced-motion: reduce) { .share-ask { transition: none; } }
 @media print { .share-ask { display: none !important; } }
+
+/* the second way off the sights screen (Chabad and synagogues): the same row, in the
+   quiet voice, so the restaurants stay the loud one */
+.nb-food-cta.is-quiet {
+  margin-top: 10px; background: var(--surface-2, rgb(255 255 255 / .05)); color: var(--paper);
+  border-color: var(--line, rgb(255 255 255 / .12)); box-shadow: none;
+}
+.nb-food-cta.is-quiet:hover { box-shadow: 0 12px 26px -16px rgba(0, 0, 0, .8); }
+.nb-food-cta.is-quiet .nb-food-txt span { color: var(--paper-dim); opacity: 1; }
+.nb-food-cta.is-quiet .nb-food-go { color: var(--amber); }

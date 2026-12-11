@@ -300,11 +300,79 @@ const TripNearby = (() => {
     return list;
   }
 
+  // ---------------------------------------------------------------- Chabad and synagogues
+  //
+  // The question an Israeli abroad asks that no other trip app answers: where is the
+  // nearest Chabad house or synagogue — for a Friday-night meal, a minyan, a kosher
+  // shop's address. OpenStreetMap knows them (amenity=place_of_worship + religion=jewish,
+  // and Chabad houses by name); it costs nothing and is asked from the phone like the
+  // restaurants' fallback. Wide, because they are sparse: twenty kilometres, nearest first.
+  const CHABAD = /chabad|habad|lubavitch|חב.?ד/i;
+  function jewishCard(el) {
+    const t = el.tags || {};
+    const lat = el.lat != null ? el.lat : el.center && el.center.lat;
+    const lon = el.lon != null ? el.lon : el.center && el.center.lon;
+    const name = t['name:he'] || t.name || t['name:en'] || '';
+    const chabad = CHABAD.test(`${name} ${t.name || ''} ${t['name:en'] || ''} ${t.operator || ''}`);
+    const site = t.website || t['contact:website'] || null;
+    return {
+      id: `osm:${el.type}/${el.id}`,
+      source: 'osm',
+      name: name || 'בית כנסת',
+      type: chabad ? 'בית חב״ד' : 'בית כנסת',
+      ptype: 'synagogue', types: ['synagogue'],
+      emoji: chabad ? '🕯️' : '🕍',
+      status: 'OPERATIONAL',
+      rating: null, count: 0, price: null,
+      lat, lon,
+      address: [t['addr:street'], t['addr:housenumber'], t['addr:city']].filter(Boolean).join(' '),
+      summary: '',
+      hours: null,
+      hoursText: t.opening_hours || t.service_times || '',
+      utc: null,
+      website: site && /^https?:\/\//i.test(site) ? site : null,
+      phone: t.phone || t['contact:phone'] || null,
+      maps: lat != null ? `https://www.google.com/maps/search/?api=1&query=${lat},${lon}` : null,
+      photos: [], he: 0, reviews: [], kosher: null,
+      chabad,
+    };
+  }
+
+  function osmJewish(o) {
+    const key = `jewish|${o.lat.toFixed(3)},${o.lon.toFixed(3)}`;
+    if (st.cache.has(key)) return st.cache.get(key);
+    const at = `around:20000,${o.lat.toFixed(5)},${o.lon.toFixed(5)}`;
+    const q = `[out:json][timeout:20];(nwr["amenity"="place_of_worship"]["religion"="jewish"](${at});nwr["name"~"chabad|habad|lubavitch|חב.{0,2}ד",i](${at}););out center tags 120;`;
+    const p = (async () => {
+      for (const url of OSM_MIRRORS) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 22000);
+        try {
+          const r = await fetch(url, {
+            method: 'POST', signal: ctrl.signal,
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: 'data=' + encodeURIComponent(q),
+          });
+          if (!r.ok) continue;
+          const d = await r.json();
+          const seen = new Set();
+          return (d.elements || []).map(jewishCard)
+            .filter((x) => x.lat != null && !seen.has(x.id) && seen.add(x.id))
+            .map((x) => ({ ...x, dist: dist(o, x) }))
+            .sort((a, b) => a.dist - b.dist);
+        } catch { /* the next mirror */ } finally { clearTimeout(timer); }
+      }
+      throw new Error('לא הצלחנו לטעון את הרשימה כרגע — נסו שוב בעוד רגע');
+    })().catch((err) => { st.cache.delete(key); throw err; });
+    st.cache.set(key, p);
+    return p;
+  }
+
   // ---------------------------------------------------------------- painting
 
   const photoTile = (p, cls) => {
     const ph = p.photos && p.photos[0];
-    const emoji = (K.cuisineOf(p.ptype, p.types) || {}).emoji || (st.view === 'food' ? '🍽️' : '📍');
+    const emoji = p.emoji || (K.cuisineOf(p.ptype, p.types) || {}).emoji || (st.view === 'food' ? '🍽️' : '📍');
     return `<span class="${cls}" data-emoji="${emoji}">${ph ? `<img src="${esc(ph.thumb)}" alt="" loading="lazy" decoding="async">` : `<i>${emoji}</i>`}</span>`;
   };
 
@@ -312,6 +380,7 @@ const TripNearby = (() => {
     const out = [];
     const os = openState(p);
     if (os) out.push(`<span class="nb-b ${os.open ? (os.soon ? 'warn' : 'ok') : 'shut'}">${esc(full ? os.text : os.open ? (os.soon ? 'נסגר בקרוב' : 'פתוח עכשיו') : 'סגור עכשיו')}</span>`);
+    if (p.chabad) out.push('<span class="nb-b kosher">בית חב״ד</span>');
     if (p.kosher) out.push('<span class="nb-b kosher" title="לפי שם המקום, התיאור או ביקורות — כדאי לוודא תעודת כשרות">✡ כשר</span>');
     if (p.he) out.push(`<span class="nb-b he" title="ביקורות שנכתבו במקור בעברית, מתוך אלה שגוגל מציג">🇮🇱 ${p.he > 1 ? `${p.he} ביקורות בעברית` : 'ביקורת בעברית'}</span>`);
     if (inTrip(p)) out.push('<span class="nb-b plan">כבר במסלול</span>');
@@ -435,7 +504,7 @@ const TripNearby = (() => {
   function problem(err) {
     const msg = (err && err.message ? err.message : 'משהו השתבש') + (err && err.until ? reopens(err.until) : '');
     const o = st.origin;
-    const maps = o ? `https://www.google.com/maps/search/${encodeURIComponent(st.view === 'food' ? 'restaurants' : 'things to do')}/@${o.lat},${o.lon},15z` : null;
+    const maps = o ? `https://www.google.com/maps/search/${encodeURIComponent(st.view === 'food' ? 'restaurants' : st.view === 'jewish' ? 'Chabad' : 'things to do')}/@${o.lat},${o.lon},15z` : null;
     return `<div class="nb-empty">
       <p>${esc(msg)}</p>
       <div class="nb-empty-acts">
@@ -451,6 +520,11 @@ const TripNearby = (() => {
     html += `<button type="button" class="nb-food-cta" data-act="food">
       <span class="nb-food-emoji" aria-hidden="true">🍽️</span>
       <span class="nb-food-txt"><b>מסעדות באזור</b><span>הכי מדורגות · סינון כשר · לפי סוג אוכל</span></span>
+      <span class="nb-food-go" aria-hidden="true">‹</span>
+    </button>
+    <button type="button" class="nb-food-cta is-quiet" data-act="jewish">
+      <span class="nb-food-emoji" aria-hidden="true">🕍</span>
+      <span class="nb-food-txt"><b>חב״ד ובתי כנסת</b><span>לארוחת שישי, לתפילה, לכתובת קרובה</span></span>
       <span class="nb-food-go" aria-hidden="true">‹</span>
     </button>`;
     html += '<h3 class="nb-h">3 דברים לעשות עכשיו</h3>';
@@ -526,6 +600,27 @@ const TripNearby = (() => {
     inner.innerHTML = html;
   }
 
+  function paintJewish(inner) {
+    const list = st.jewish;
+    let html = whereBar();
+    html += '<h3 class="nb-h">חב״ד ובתי כנסת באזור</h3>';
+    const o = st.origin;
+    const gm = (q) => (o ? `https://www.google.com/maps/search/${encodeURIComponent(q)}/@${o.lat},${o.lon},12z` : null);
+    if (st.error) html += problem(st.error);
+    else if (!list) html += skeleton(4, 'nb-row');
+    else if (!list.length) {
+      html += `<div class="nb-empty"><p>לא מצאנו בית חב״ד או בית כנסת ברדיוס של 20 ק״מ.</p>
+        <div class="nb-empty-acts">${o ? `<a class="btn btn-ghost" href="${esc(gm('Chabad'))}" target="_blank" rel="noopener">${ICON.gmaps} לחפש Chabad בגוגל מפות</a>
+        <a class="btn btn-ghost" href="${esc(gm('synagogue'))}" target="_blank" rel="noopener">${ICON.gmaps} לחפש synagogue</a>` : ''}</div></div>`;
+    } else {
+      const top = list.slice(0, 25);
+      html += `<div class="nb-list">${top.map(row).join('')}</div>`;
+      if (o) html += `<p class="nb-foot"><a href="${esc(gm('Chabad'))}" target="_blank" rel="noopener">${ICON.gmaps} עוד בתי חב״ד בגוגל מפות</a></p>`;
+    }
+    html += '<p class="nb-foot">הרשימה מ-OpenStreetMap, מהקרוב לרחוק. זמני תפילה וארוחות שבת משתנים, אז כדאי להתקשר או לכתוב לבית חב״ד לפני שמגיעים.</p>';
+    inner.innerHTML = html;
+  }
+
   function paint() {
     if (!slots) return;
     let inner = slots.body.querySelector('.nb');
@@ -534,7 +629,9 @@ const TripNearby = (() => {
       inner = slots.body.querySelector('.nb');
     }
     inner.classList.toggle('is-food', st.view === 'food');
-    if (st.view === 'food') paintFood(inner); else paintSights(inner);
+    if (st.view === 'food') paintFood(inner);
+    else if (st.view === 'jewish') paintJewish(inner);
+    else paintSights(inner);
   }
 
   // ---------------------------------------------------------------- flow
@@ -571,7 +668,7 @@ const TripNearby = (() => {
       st.origin = p;
     }
     TRIPMAKER.track('nearby_where', { mode: st.mode, day: liveDay() });
-    st.sights = null; st.food = {}; st.kosher = null;
+    st.sights = null; st.food = {}; st.kosher = null; st.jewish = null;
     load();
   }
 
@@ -579,6 +676,16 @@ const TripNearby = (() => {
     if (!st.origin) return;
     const seq = st.seq;
     st.error = null;
+    if (st.view === 'jewish') {
+      paint();
+      try {
+        const list = await osmJewish(st.origin);
+        if (seq !== st.seq) return;
+        st.jewish = list;
+      } catch (err) { if (seq === st.seq) st.error = err; }
+      if (seq === st.seq) paint();
+      return;
+    }
     if (st.view === 'sights') {
       paint();
       try {
@@ -606,7 +713,7 @@ const TripNearby = (() => {
 
   function toggleOpen(el) {
     const id = el.dataset.id;
-    const list = [...(st.sights || []), ...Object.values(st.food).flat(), ...(st.kosher || [])];
+    const list = [...(st.sights || []), ...Object.values(st.food).flat(), ...(st.kosher || []), ...(st.jewish || [])];
     const p = list.find((x) => x.id === id);
     if (!p) return;
     const open = !st.open.has(id);
@@ -636,10 +743,11 @@ const TripNearby = (() => {
       const act = e.target.closest('[data-act]');
       if (act) {
         const a = act.dataset.act;
-        if (a === 'food' || a === 'sights') {
+        if (a === 'food' || a === 'sights' || a === 'jewish') {
           st.view = a; st.error = null;
           slots.body.scrollTop = 0;
           if (a === 'food') TRIPMAKER.track('nearby_food', { from: 'screen' });
+          if (a === 'jewish') TRIPMAKER.track('nearby_jewish', { from: 'screen' });
           load();
         } else if (a === 'more') { st.moreSights = true; paint(); }
         else if (a === 'kosher') {
@@ -782,7 +890,7 @@ const TripNearby = (() => {
     st = {
       seq: 0, mode: null, origin: null, locating: false, error: null, gpsMiss: '', far: false,
       view: 'sights', sights: null, moreSights: false,
-      food: {}, kosher: null, cuisine: '', kosherOnly: false, sort: 'score', foodLoading: false,
+      food: {}, kosher: null, jewish: null, cuisine: '', kosherOnly: false, sort: 'score', foodLoading: false,
       open: new Set(), cache: new Map(),
     };
     slots = null;
@@ -792,7 +900,7 @@ const TripNearby = (() => {
       render,
       // the header's back arrow leaves the food list for the sights first, then the page
       back: () => {
-        if (st.view !== 'food') return false;
+        if (st.view === 'sights') return false;
         st.view = 'sights'; st.error = null;
         if (slots) slots.body.scrollTop = 0;
         load();
