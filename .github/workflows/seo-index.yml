@@ -1,0 +1,89 @@
+# Search-engine indexing for tripmaker.co.il, with nothing that can expire.
+#
+# - IndexNow (Bing and friends) is NOT done here: .github/workflows/indexnow.yml owns it
+#   (tools/indexnow.js), so INDEXNOW_KEY stays empty.
+# - Google, keyless: this run proves who it is with a GitHub OIDC token, Google Cloud's
+#   Workload Identity Federation trades it for the seo-bot service account (made by
+#   tools/seo/google-setup.sh in Cloud Shell; only ofir6868/tripi and
+#   ofir6868/practik-law on main are trusted). The bot verifies itself as owner of the
+#   site, submits the sitemap and, once a day, checks which pages Google has indexed.
+#   Empty GSC_WIF_PROVIDER = not set up yet: the Google part is skipped, not failed.
+# - The result is status.md (and state.json) on the seo-status branch; the morning
+#   brief reads status.md from there. The branch is one commit, rewritten every run.
+#
+# The logic is tools/seo/gsc.mjs, byte-identical in practik-law (scripts/seo/gsc.mjs).
+name: seo-index
+on:
+  schedule:
+    - cron: '23 4 * * *'   # 06:23 Israel winter time
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'daily = also check index status; push = sitemap + new URLs only'
+        default: daily
+  push:
+    branches: [main]
+    paths: ['lib/seo*.js', 'routes/seo.js', 'public/robots.txt', '.github/workflows/seo-index.yml', 'tools/seo/**']
+permissions:
+  contents: write
+  id-token: write
+concurrency:
+  group: seo-index
+  cancel-in-progress: false
+env:
+  SITE_URL: https://tripmaker.co.il/
+  PUBLIC_DIR: public
+  INDEXNOW_KEY: ''
+  GSC_WIF_PROVIDER: ''
+  GSC_SERVICE_ACCOUNT: ''
+  INDEXING_API: ${{ vars.INDEXING_API || 'off' }}
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 20
+      - name: keep the last state
+        run: |
+          mkdir -p seo-state
+          if git fetch --quiet --depth 1 origin seo-status 2>/dev/null; then
+            git archive FETCH_HEAD | tar -x -C seo-state
+          fi
+      - name: wait for the deploy of this push
+        if: github.event_name == 'push'
+        run: sleep 150
+      - id: google
+        name: Google access (keyless)
+        if: env.GSC_WIF_PROVIDER != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.GSC_WIF_PROVIDER }}
+          service_account: ${{ env.GSC_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_lifetime: 1800s
+          access_token_scopes: https://www.googleapis.com/auth/webmasters,https://www.googleapis.com/auth/siteverification,https://www.googleapis.com/auth/indexing
+      - name: index
+        env:
+          GOOGLE_TOKEN: ${{ steps.google.outputs.access_token }}
+          MODE: ${{ github.event_name == 'push' && 'push' || inputs.mode || 'daily' }}
+          STATE_DIR: seo-state
+        run: node tools/seo/gsc.mjs
+      - name: save the state to the seo-status branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          [ -f seo-state/status.md ] || exit 0
+          cd seo-state
+          # this branch is data, not the app: tell Vercel not to build it
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init --quiet -b seo-status
+          git config user.name seo-bot
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit --quiet -m "SEO status $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
+          git push --quiet --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" seo-status
