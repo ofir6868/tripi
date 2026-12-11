@@ -5,18 +5,22 @@
 # roles on every project of yours that has a Google Maps / Places API turned on:
 #   Monitoring Viewer (request counts, 429s), Service Usage Viewer (which APIs, quotas),
 #   Browser (see the project exists). No edit, no billing, no secrets, no keys.
+# Also turns on the free Monitoring / Resource Manager / Service Usage APIs the reads need.
 # After it, .github/workflows/gcp-read.yml writes the numbers to the gcp-status branch.
 # To undo: remove the three roles from seo-bot@... in IAM of that project.
 set -eu
-SA=$(gcloud iam service-accounts list --project "$(gcloud projects list --filter='name:seo-bot' --format='value(projectId)' --limit=1)" \
-      --filter='email~^seo-bot@' --format='value(email)' --limit=1)
-[ -n "$SA" ] || { echo "seo-bot not found: run tools/seo/google-setup.sh first"; exit 1; }
+SEO=$(gcloud projects list --filter='name:seo-bot' --format='value(projectId)' --limit=1)
+[ -n "$SEO" ] || { echo "seo-bot not found: run tools/seo/google-setup.sh first"; exit 1; }
+SA="seo-bot@$SEO.iam.gserviceaccount.com"
+# the bot's own project bills its API calls (all free): let it look projects and usage up
+gcloud services enable cloudresourcemanager.googleapis.com serviceusage.googleapis.com monitoring.googleapis.com --project "$SEO" -q
 DONE=""
 for P in $(gcloud projects list --format='value(projectId)'); do
   case "$P" in seo-bot-*) continue;; esac
   ON=$(gcloud services list --enabled --project "$P" --format='value(config.name)' 2>/dev/null \
        | grep -E '^(places|places-backend|maps-backend|geocoding-backend|routes|directions-backend|distance-matrix-backend|maps-embed-backend)\.googleapis\.com$' || true)
   [ -n "$ON" ] || continue
+  gcloud services enable monitoring.googleapis.com --project "$P" -q
   for R in roles/monitoring.viewer roles/serviceusage.serviceUsageViewer roles/browser; do
     gcloud projects add-iam-policy-binding "$P" --member="serviceAccount:$SA" --role="$R" --condition=None -q >/dev/null
   done
