@@ -9,7 +9,7 @@ name: indexnow
 on:
   push:
     branches: [main]
-    paths: ['lib/seo.js', 'lib/seo-guides.js', 'lib/seo-guides-cities.js']
+    paths: ['lib/seo.js', 'lib/seo-guides*.js']
   workflow_dispatch:
     inputs:
       since:
