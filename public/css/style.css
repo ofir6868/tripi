@@ -149,6 +149,12 @@ body {
 
 ::selection { background: var(--amber); color: var(--ink); }
 
+/* the whole site is dark: let the browser draw its own parts dark too. Without this, a
+   mouse-driven window narrower than the desktop rail below got white scrollbars, and
+   unstyled native bits (date pickers, spin buttons) came up white on the dark glass. */
+:root { color-scheme: dark; }
+@media print { :root { color-scheme: light; } }
+
 /* ---------- desktop scrollbar: slim amber glass rail (mouse pointers only) ----------
    Touch devices keep their native overlay scrollbar; elements that opt out of a
    scrollbar (.strip) still win, since their selector is more specific. */

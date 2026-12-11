@@ -162,6 +162,17 @@ const TripTabs = (() => {
   }
 
   // ---------- תחבורה ----------
+  // An empty transport list still gives one way forward: the flights from Israel to the
+  // first destination on the trip's dates, on Google Flights (free, opens outside).
+  function flightsLink() {
+    const t = ctx.state.trip;
+    const dests = Array.isArray(t.destinations) ? t.destinations.filter((d) => d && d.name) : [];
+    const to = dests[0]?.name || t.destination;
+    if (!to) return '';
+    const from = t.start_date ? ` on ${String(t.start_date).slice(0, 10)}` : '';
+    const q = encodeURIComponent(`flights from TLV to ${to}${from}`);
+    return `<div class="tt-actions"><a class="btn btn-amber tt-btn" href="https://www.google.com/travel/flights?q=${q}&hl=iw" target="_blank" rel="noopener">${IC.transport} חיפוש טיסות ל${esc(to)}</a></div>`;
+  }
   function renderTransport(slots) {
     const s = ctx.state;
     const legs = s.items.filter((it) => it.category === 'נסיעה')
@@ -177,7 +188,7 @@ const TripTabs = (() => {
               <span class="tt-leg-m">${it.time_label ? `<b dir="ltr">${esc(it.time_label)}</b>` : ''}${+it.cost > 0 ? `<small>${money(+it.cost)}</small>` : ''}</span>
             </button>`).join('')}
         </div>`).join('')
-      : '<p class="tt-note">אין עדיין טיסות, רכבות או נסיעות במסלול. אפשר לבקש מה-AI להוסיף אותן, או להוסיף תחנה מסוג נסיעה.</p>';
+      : `<p class="tt-note">אין עדיין טיסות, רכבות או נסיעות במסלול. אפשר לבקש מה-AI להוסיף אותן, או להוסיף תחנה מסוג נסיעה.</p>${flightsLink()}`;
     const flights = legs.filter((it) => TripModals.travelIcon(it) === '✈️').length;
     const sum = legs.length
       ? [flights ? `${flights} ${flights === 1 ? 'טיסה' : 'טיסות'}` : '', legs.length - flights ? `${legs.length - flights} נסיעות` : ''].filter(Boolean).join(' · ')
