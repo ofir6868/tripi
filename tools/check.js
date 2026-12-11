@@ -27,6 +27,24 @@ const bad = files.filter((f) => spawnSync(process.execPath, ['--check', f], { en
 console.log(`syntax: ${files.length - bad.length}/${files.length} files parse`);
 for (const f of bad) { failed++; console.log(`  ✗ ${path.relative(ROOT, f)}`); }
 
+// The server ships as one Vercel function, and Vercel bundles only the files it sees
+// required by a literal name: require(someVariable) passes every local test and then
+// fails on every request in production ("Cannot find module"). That took the whole site
+// down on Dec 11 2026, so any non-literal require in server code fails the check here.
+const SERVER = files.filter((f) => {
+  const rel = path.relative(ROOT, f);
+  return !/^(public|tools|test|tests|\.github|\.claude)[\\/]/.test(rel);
+});
+const dyn = [];
+for (const f of SERVER) {
+  fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+    const code = line.replace(/\/\/.*$/, '');
+    if (/(^|[^.\w])require\(\s*[^'"`\s)]/.test(code)) dyn.push(`${path.relative(ROOT, f)}:${i + 1}`);
+  });
+}
+console.log(`requires: ${dyn.length ? dyn.length + ' not by literal name' : 'all by literal name'}`);
+for (const d of dyn) { failed++; console.log(`  ✗ ${d} — write require('./file') so the Vercel bundle includes it`); }
+
 const CHECKS = [
   'tools/opening-hours-check.js',
   'tools/travel-fit-check.js',
