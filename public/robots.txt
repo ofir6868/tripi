@@ -9,6 +9,9 @@ User-agent: *
 Disallow: /admin
 Disallow: /my
 Disallow: /trip/
+# /itineraries/<id> is the crawlable page of a published trip; its /open hop leads to
+# /trip/<code>, so it stays out too.
+Disallow: /itineraries/*/open
 Disallow: /api/
 
 Sitemap: https://tripmaker.co.il/sitemap.xml

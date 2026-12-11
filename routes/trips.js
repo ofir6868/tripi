@@ -1100,6 +1100,13 @@ router.patch('/api/trips/:id', authRequired, async (req, res) => {
     // response, never blocking or failing the toggle itself
     if (b.is_public && tripOut.is_public && !was_public) {
       try { require('./ai').proofreadPublicTripCopy(tripOut, req.user.id); } catch { /* proofread is optional */ }
+      // its crawlable page (/itineraries/<id>, routes/seo.js) is new: tell IndexNow, if it
+      // has enough stops to be indexed at all (the same rule as the page's noindex)
+      pool.query('SELECT count(*)::int AS n FROM trip_items WHERE trip_id = $1', [tripOut.id])
+        .then(({ rows: c }) => {
+          if (c[0].n >= require('../lib/seo').MIN_STOPS) require('../lib/indexnow').pingIndexNow([`/itineraries/${tripOut.id}`, '/itineraries']);
+        })
+        .catch(() => { /* best-effort */ });
     }
   } catch (err) {
     console.error(err);
