@@ -512,6 +512,13 @@ async function migrate(pool, log = console.log) {
   await pool.query(`ALTER TABLE trip_expenses ADD COLUMN IF NOT EXISTS paid_to TEXT`);
   await pool.query(`ALTER TABLE trip_expenses ADD COLUMN IF NOT EXISTS split_among JSONB`);
 
+  log('Migration 36: an expense remembers the currency it was paid in...');
+  // the money page counts everything in the trip's budget currency (amount); an expense
+  // typed in baht or soles keeps what was actually paid beside it, converted once at the
+  // day's rate when it was saved (lib/fx.js). Old rows and same-currency rows leave both null.
+  await pool.query(`ALTER TABLE trip_expenses ADD COLUMN IF NOT EXISTS orig_amount NUMERIC(14,2)`);
+  await pool.query(`ALTER TABLE trip_expenses ADD COLUMN IF NOT EXISTS orig_currency TEXT`);
+
   log('Done.');
 }
 

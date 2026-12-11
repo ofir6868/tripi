@@ -5129,6 +5129,19 @@ body:has(#budget-page:not([hidden]) .mx-fab:not([hidden])) .tm-toast { bottom: 8
   font: 800 2.3rem var(--font-body); color: var(--paper); text-align: left; font-variant-numeric: tabular-nums;
 }
 .he .mx-amount input.mx-amt:focus { box-shadow: none; }
+.mx-fx { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; margin: 8px 0 2px; }
+.mx-ocur {
+  font-size: 16px; min-height: 40px; max-width: 100%; padding: 0 10px; border-radius: 999px; cursor: pointer;
+  background: rgba(6, 13, 11, .55); border: 1px solid var(--glass-border); color: var(--paper); font-family: var(--font-body);
+}
+.mx-ocur:focus { outline: none; border-color: rgba(255, 180, 95, .6); box-shadow: 0 0 0 3px rgba(255, 180, 95, .15); }
+.mx-ocur option, .mx-ocur optgroup { background: var(--ink-2); color: var(--paper); }
+.mx-fx-line { font-size: .8rem; color: var(--paper-dim); text-align: center; font-variant-numeric: tabular-nums; }
+.mx-fx-line:empty { display: none; }
+.mx-fx-line b { color: var(--paper); }
+.mx-fx-line a { color: inherit; opacity: .7; font-size: .72rem; }
+.mx-fx-err { color: var(--amber); }
+.mx-orig { font-size: .72rem; color: var(--paper-dim); font-variant-numeric: tabular-nums; }
 .mx-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .mx-chip {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-block: 4px; padding-inline: 6px 16px; border-radius: 999px; cursor: pointer;

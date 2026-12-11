@@ -10,6 +10,8 @@ const { notifyTripAsync } = require('../lib/push');
 const { verifyPlaces } = require('../lib/places');
 const draftNudge = require('../lib/draft-nudge');
 const planActions = require('../lib/plan-actions');
+const fx = require('../lib/fx');
+const FX = require('../public/js/fx-currencies');
 
 const router = express.Router();
 
@@ -670,7 +672,7 @@ router.put('/api/trips/code/:code/dates', authOptional, async (req, res) => {
 
 const BUDGET_CURRENCIES = ['ILS', 'USD', 'EUR', 'GBP', 'JPY', 'THB', 'CHF'];
 const EXPENSE_CATEGORIES = ['לינה', 'אוכל', 'נסיעות', 'אטרקציות', 'קניות', 'אחר'];
-const EXPENSE_COLS = 'id, title, amount, category, day_number, paid_by, paid_to, split_among, item_id, created_at';
+const EXPENSE_COLS = 'id, title, amount, category, day_number, paid_by, paid_to, split_among, item_id, orig_amount, orig_currency, created_at';
 
 router.put('/api/trips/code/:code/budget', authOptional, async (req, res) => {
   try {
@@ -787,6 +789,21 @@ router.delete('/api/trips/code/:code/hotels/:hotelId', authOptional, async (req,
   }
 });
 
+// ---- exchange rates: an expense typed in another currency (see lib/fx.js) ----
+// GET /api/fx?from=THB&to=ILS → { rate, updated }. Only the codes the page offers
+// (public/js/fx-currencies.js), so the cache stays bounded; no sign-in, the rates are public.
+router.get('/api/fx', async (req, res) => {
+  try {
+    const out = await fx.rate(req.query.from, req.query.to);
+    res.set('Cache-Control', 'public, max-age=3600');
+    res.json(out);
+  } catch (err) {
+    if (err.status === 400) return res.status(400).json({ error: 'מטבע לא מוכר' });
+    console.error(`fx: ${err.message}`);
+    res.status(502).json({ error: 'לא הצלחנו להביא שער עכשיו' });
+  }
+});
+
 // ---- expenses: who paid, and who it is split between (the "who owes whom" page) ----
 // An expense is an amount, the name of whoever paid it (picked from the participants;
 // the signed-in user when none is sent), an optional description, and the names it is
@@ -812,6 +829,10 @@ function cleanExpense(b, trip, user) {
     if (!split.length) split = null;
   }
   const day = parseInt(b.day_number, 10);
+  // paid in another currency: what was paid, beside the converted amount; both or neither
+  const origAmount = Number.isFinite(+b.orig_amount) ? Math.round(Math.min(+b.orig_amount, 999999999999) * 100) / 100 : NaN;
+  const origCurrency = FX.isKnown(b.orig_currency) ? String(b.orig_currency).toUpperCase() : null;
+  const orig = !paidTo && origAmount > 0 && origCurrency;
   return {
     title: String(b.title || '').slice(0, 160).trim(),
     amount,
@@ -820,6 +841,8 @@ function cleanExpense(b, trip, user) {
     paid_by: paidBy,
     paid_to: paidTo,
     split_among: paidTo ? null : split,
+    orig_amount: orig ? origAmount : null,
+    orig_currency: orig ? origCurrency : null,
   };
 }
 
@@ -850,10 +873,10 @@ router.post('/api/trips/code/:code/expenses', authOptional, async (req, res) => 
       if (existing.rows[0]) return res.json(existing.rows[0]);
     }
     const { rows } = await pool.query(
-      `INSERT INTO trip_expenses (trip_id, title, amount, category, day_number, paid_by, paid_to, split_among, item_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${EXPENSE_COLS}`,
+      `INSERT INTO trip_expenses (trip_id, title, amount, category, day_number, paid_by, paid_to, split_among, item_id, orig_amount, orig_currency)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING ${EXPENSE_COLS}`,
       [trip.id, e.title, e.amount, e.category, e.day_number, e.paid_by, e.paid_to,
-       e.split_among ? JSON.stringify(e.split_among) : null, itemId]
+       e.split_among ? JSON.stringify(e.split_among) : null, itemId, e.orig_amount, e.orig_currency]
     );
     res.json(rows[0]);
   } catch (err) {
@@ -871,10 +894,10 @@ router.put('/api/trips/code/:code/expenses/:expenseId', authOptional, async (req
     if (bad) return res.status(400).json({ error: bad });
     const { rows } = await pool.query(
       `UPDATE trip_expenses SET title = $1, amount = $2, paid_by = $3, paid_to = $4, split_among = $5,
-         day_number = COALESCE($6, day_number)
+         day_number = COALESCE($6, day_number), orig_amount = $9, orig_currency = $10
        WHERE id = $7 AND trip_id = $8 RETURNING ${EXPENSE_COLS}`,
       [e.title, e.amount, e.paid_by, e.paid_to, e.split_among ? JSON.stringify(e.split_among) : null,
-       e.day_number, req.params.expenseId, trip.id]
+       e.day_number, req.params.expenseId, trip.id, e.orig_amount, e.orig_currency]
     );
     if (!rows[0]) return res.status(404).json({ error: 'ההוצאה לא נמצאה' });
     res.json(rows[0]);

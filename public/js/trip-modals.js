@@ -1443,6 +1443,45 @@ const TripModals = (() => {
     return `${sym(cur)}${v.toLocaleString('he-IL', whole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 
+  // ---- expenses paid in another currency (public/js/fx-currencies.js, lib/fx.js) ----
+  const FXC = typeof FX_CURRENCIES !== 'undefined' ? FX_CURRENCIES : null;
+  const symOf = (code) => CURRENCIES[code] || (FXC && FXC.symbolOf(code)) || code;
+  // 1 THB = ₪0.105: enough digits that a small currency does not read as zero
+  const fmtRate = (r, cur) => `${sym(cur)}${(+r).toLocaleString('he-IL', { maximumSignificantDigits: r >= 1 ? 4 : 3 })}`;
+  const rateMemo = new Map();
+  function getRate(from, to) {
+    const k = `${from}>${to}`;
+    if (!rateMemo.has(k)) {
+      const p = TRIPMAKER.api(`/api/fx?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)
+        .then((j) => { if (!(+j.rate > 0)) throw new Error('no rate'); return +j.rate; });
+      p.catch(() => rateMemo.delete(k));
+      rateMemo.set(k, p);
+    }
+    return rateMemo.get(k);
+  }
+  // the currencies of the trip's own countries, the trip's currency left out
+  function fxLocal(state, cur) {
+    if (!FXC || typeof COUNTRIES === 'undefined') return [];
+    const t = state.trip || {};
+    const ccs = (Array.isArray(t.destinations) ? t.destinations : [])
+      .concat(t.country ? [{ country: t.country }] : [])
+      .map((d) => d.cc || COUNTRIES.ccByName(d.country || d.name))
+      .filter(Boolean);
+    return FXC.forCountries(ccs).filter((c) => c !== cur);
+  }
+  const fxKey = (state) => `tm_fx_cur_${state.trip && state.trip.id}`;
+  function lastFxCur(state) { try { return localStorage.getItem(fxKey(state)); } catch { return null; } }
+  function rememberFxCur(state, code) { try { localStorage.setItem(fxKey(state), code); } catch { /* private mode */ } }
+  function fxOptions(state, cur, selected) {
+    const opt = (code, label) => `<option value="${code}"${code === selected ? ' selected' : ''}>${esc(label)}</option>`;
+    const name = (code) => (FXC.byCode.get(code) || {}).name || code;
+    const local = fxLocal(state, cur);
+    const rest = FXC.CODES.filter((c) => c !== cur && !local.includes(c));
+    return opt(cur, `${symOf(cur)} ${name(cur)} · מטבע הטיול`)
+      + (local.length ? `<optgroup label="המטבע ביעד">${local.map((c) => opt(c, `${symOf(c)} ${name(c)}`)).join('')}</optgroup>` : '')
+      + `<optgroup label="עוד מטבעות">${rest.map((c) => opt(c, `${name(c)} (${c})`)).join('')}</optgroup>`;
+  }
+
   // the trip's people: the participants first (owner on top), then anyone a row names
   // who has since left the trip or whose name drifted — their money still counts
   function moneyPeople(state) {
@@ -1715,7 +1754,7 @@ const TripModals = (() => {
               <b>${esc(e.title || 'הוצאה')}</b>
               <small>שולם ע״י ${esc(firstName(e.paid_by))} · ${everyone ? 'מתחלק בין כולם' : `בין ${among.map(firstName).map(esc).join(', ')}`}</small>
             </span>
-            <span class="mx-row-end"><span class="mx-row-amt">${money(e.amount, cur)}</span>${mineLine}</span>
+            <span class="mx-row-end"><span class="mx-row-amt">${money(e.amount, cur)}</span>${FXC && e.orig_currency && e.orig_currency !== cur && +e.orig_amount > 0 ? `<span class="mx-orig">שולם ${esc(FXC.format(e.orig_amount, e.orig_currency))}</span>` : ''}${mineLine}</span>
           </button>`;
       };
       const listHtml = rows.length ? `
@@ -1838,13 +1877,29 @@ const TripModals = (() => {
     let among = new Set((e && !payment ? splitOf(state, e) : names.filter((n) => crew.includes(n))).map(keyOf));
     if (!e && !among.size) among = new Set(names.map(keyOf));
 
+    // the currency this expense was paid in: what it was saved in, else the one last used
+    // on this trip, else (on the road) the local one, else the trip's own
+    let ocur = cur;
+    if (FXC && !payment) {
+      if (e) ocur = e.orig_currency && FXC.isKnown(e.orig_currency) ? e.orig_currency : cur;
+      else {
+        const last = lastFxCur(state);
+        const local = fxLocal(state, cur)[0];
+        ocur = last && FXC.isKnown(last) ? last : (local && currentTripDay(state) ? local : cur);
+      }
+    }
     const chip = (n, on, attr) => `<button type="button" class="mx-chip${on ? ' on' : ''}" ${attr}="${esc(n)}" aria-pressed="${on}"><span class="mx-ava" aria-hidden="true">${esc(initialsOf(n))}</span><span>${esc(firstName(n))}</span></button>`;
     const html = `
       <div class="he mx-form">
         <div class="mx-amount">
-          <span class="mx-amount-sym">${esc(sym(cur))}</span>
-          <input type="number" class="mx-amt" min="0" step="0.01" inputmode="decimal" placeholder="0" aria-label="סכום" value="${e ? +e.amount : ''}">
+          <span class="mx-amount-sym">${esc(symOf(ocur))}</span>
+          <input type="number" class="mx-amt" min="0" step="0.01" inputmode="decimal" placeholder="0" aria-label="סכום" value="${e ? (e.orig_currency && e.orig_currency !== cur ? +e.orig_amount : +e.amount) : ''}">
         </div>
+        ${payment || !FXC ? '' : `
+        <div class="mx-fx">
+          <select class="mx-ocur" aria-label="המטבע ששולם בו">${fxOptions(state, cur, ocur)}</select>
+          <span class="mx-fx-line" aria-live="polite"></span>
+        </div>`}
         <div class="he-l">${payment ? 'מי העביר' : 'מי שילם'}</div>
         <div class="mx-chips mx-payer">${names.map((n) => chip(n, keyOf(n) === keyOf(payer), 'data-payer')).join('')}</div>
         ${payment ? `
@@ -1873,9 +1928,53 @@ const TripModals = (() => {
           const s = box.querySelector('.mx-split-sum');
           if (!s) return;
           const n = among.size;
-          const a = +amtIn.value;
+          const a = tripAmount();
           s.textContent = n ? `${n === names.length ? 'כולם' : `${n} אנשים`}${a > 0 ? ` · ${money(a / n, cur)} לאחד` : ''}` : '';
         };
+        // another currency: the day's rate into the trip's, fetched once per pair
+        let fxRate = ocur === cur ? 1 : null;
+        let fxFailed = false;
+        const typed = () => +amtIn.value;
+        // the amount in the trip's currency, or null while the rate is not in yet. An edit
+        // that keeps the amount and the currency keeps the rate it was saved at.
+        const tripAmount = () => {
+          const a = typed();
+          if (!(a > 0)) return 0;
+          if (ocur === cur) return a;
+          if (e && e.orig_currency === ocur && +e.orig_amount === a) return +e.amount;
+          return fxRate ? Math.round(a * fxRate * 100) / 100 : null;
+        };
+        const fxLine = box.querySelector('.mx-fx-line');
+        const paintFx = () => {
+          if (!fxLine) return;
+          if (ocur === cur) { fxLine.innerHTML = ''; return; }
+          if (fxFailed) { fxLine.innerHTML = `<span class="mx-fx-err">לא הצלחנו להביא שער עכשיו. אפשר לבחור ${esc(sym(cur))} ולרשום את הסכום בו.</span>`; return; }
+          if (!fxRate) { fxLine.textContent = 'בודקים שער…'; return; }
+          const t = tripAmount();
+          fxLine.innerHTML = `${t > 0 ? `<b>≈ ${esc(money(t, cur))}</b> · ` : ''}${esc(FXC.format(1, ocur))} = ${esc(fmtRate(fxRate, cur))} · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>`;
+        };
+        const loadRate = () => {
+          fxFailed = false;
+          fxRate = ocur === cur ? 1 : null;
+          paintFx(); paintSplit();
+          if (ocur === cur) return;
+          const want = ocur;
+          getRate(want, cur).then((r) => {
+            if (want !== ocur) return;
+            fxRate = r; paintFx(); paintSplit();
+          }).catch(() => {
+            if (want !== ocur) return;
+            fxFailed = true; paintFx();
+          });
+        };
+        const curSel = box.querySelector('.mx-ocur');
+        if (curSel) {
+          curSel.addEventListener('change', () => {
+            ocur = curSel.value;
+            box.querySelector('.mx-amount-sym').textContent = symOf(ocur);
+            loadRate();
+          });
+        }
         const wireChips = (sel, attr, onPick) => {
           box.querySelectorAll(`${sel} [${attr}]`).forEach((b) => {
             b.onclick = () => { onPick(b.getAttribute(attr)); };
@@ -1899,9 +1998,9 @@ const TripModals = (() => {
         // the amount sits centred next to its symbol, the way a till shows it: the
         // field is as wide as what is typed in it
         const fit = () => { amtIn.style.width = `${Math.max(String(amtIn.value || amtIn.placeholder).length, 1) + 0.6}ch`; };
-        amtIn.addEventListener('input', () => { fit(); paintSplit(); });
+        amtIn.addEventListener('input', () => { fit(); paintSplit(); paintFx(); });
         fit();
-        paintSplit();
+        loadRate();
         box.querySelector('.mx-amount').addEventListener('click', (ev) => { if (ev.target !== amtIn) amtIn.focus(); });
         if (!e) setTimeout(() => amtIn.focus(), 60);
 
@@ -1922,8 +2021,10 @@ const TripModals = (() => {
         box.querySelector('.mx-save').onclick = async (ev) => {
           const btn = ev.currentTarget;
           if (btn.disabled) return;
-          const amount = +amtIn.value;
-          if (!(amount > 0)) { err.textContent = 'כמה זה עלה?'; amtIn.focus(); return; }
+          if (!(typed() > 0)) { err.textContent = 'כמה זה עלה?'; amtIn.focus(); return; }
+          const amount = tripAmount();
+          if (!(amount > 0)) { err.textContent = fxFailed ? 'אין שער עכשיו. אפשר לרשום את הסכום ב' + sym(cur) + '.' : 'רגע, השער עוד בדרך'; return; }
+          const foreign = !payment && ocur !== cur;
           if (!payer) { err.textContent = payment ? 'מי העביר?' : 'מי שילם?'; return; }
           if (payment && (!payee || keyOf(payee) === keyOf(payer))) { err.textContent = 'למי הועבר הכסף?'; return; }
           if (!payment && !among.size) { err.textContent = 'בין מי זה מתחלק?'; return; }
@@ -1934,6 +2035,8 @@ const TripModals = (() => {
             ? { amount, paid_by: payer, paid_to: payee, title: '' }
             : {
               amount, paid_by: payer,
+              orig_amount: foreign ? typed() : null,
+              orig_currency: foreign ? ocur : null,
               title: box.querySelector('.mx-what').value.trim(),
               split_among: names.filter((n) => among.has(keyOf(n))),
               category: e ? e.category : undefined,
@@ -1954,7 +2057,8 @@ const TripModals = (() => {
               state.expenses = [created, ...(state.expenses || [])];
               mxFlashId = created.id;
             }
-            TRIPMAKER.track(e ? 'expense_edit' : 'expense_add', { trip_id: state.trip.id, split: payload.split_among ? payload.split_among.length : null });
+            if (!payment && FXC) rememberFxCur(state, ocur);
+            TRIPMAKER.track(e ? 'expense_edit' : 'expense_add', { trip_id: state.trip.id, split: payload.split_among ? payload.split_among.length : null, currency: foreign ? ocur : null });
             done();
           } catch (ex) {
             err.textContent = ex.message;
