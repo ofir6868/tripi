@@ -95,6 +95,15 @@ if (typeof module !== 'undefined' && module.exports && typeof window === 'undefi
   module.exports = TM_I18N;
 } else if (document.documentElement.lang === 'en') {
   // ---------- browser, English page ----------
+  // The icons are drawn for RTL: a chevron or arrow that points "back" in Hebrew points
+  // right. The mirrored stylesheets can't reach inside an inline SVG, so the few direction
+  // icons the app draws (the same four paths everywhere) are flipped here.
+  (() => {
+    const st = document.createElement('style');
+    st.textContent = ['m9 18 6-6-6-6', 'm15 18-6-6 6-6', 'm12 5 7 7-7 7', 'm12 19-7-7 7-7']
+      .map((d) => `svg:has(> path[d="${d}"])`).join(',\n') + ' { transform: scaleX(-1); }';
+    document.head.appendChild(st);
+  })();
   (() => {
     const tr = TM_I18N.tr;
     const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-tip', 'data-label', 'data-placeholder'];
@@ -216,6 +225,9 @@ if (typeof window !== 'undefined') {
       location.href = otherUrl();
     };
     const mount = () => {
+      // the header's own switch (common.js) wins; a floating one put up before it was drawn goes
+      const own = document.querySelector('.tm-lang:not(.tm-lang-float)');
+      if (own) { document.querySelectorAll('.tm-lang-float').forEach((b) => b.remove()); return; }
       if (document.querySelector('.tm-lang')) return;
       const host = document.querySelector('.header-actions, .site-header .header-inner, header.site-header, .hx-nav, header');
       const b = document.createElement('button');
@@ -238,9 +250,8 @@ if (typeof window !== 'undefined') {
         if (p === '/' || /^\/destinations(\/|$)/.test(p)) a.pathname = p === '/' ? '/en' : '/en' + p;
       }, true);
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
-    else mount();
-    // the header is drawn by common.js after load on some pages; try once more then
-    window.addEventListener('load', () => setTimeout(mount, 50), { once: true });
+    // common.js draws the header (with the switch) on DOMContentLoaded; the fallback only
+    // goes up once the page has loaded without one, and is taken down if one turns up later
+    window.addEventListener('load', () => { setTimeout(mount, 300); setTimeout(mount, 2500); }, { once: true });
   })();
 }
