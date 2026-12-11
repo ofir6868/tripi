@@ -1,0 +1,84 @@
+# Makes a short vertical video of a TripMaker trip (tools/clip/make-clip.js) for Reels,
+# TikTok and Shorts. Run it from GitHub: Actions → make-clip → Run workflow (the GitHub
+# phone app works too). The mp4, a cover picture and a ready caption come back as the
+# run's artifact "tripmaker-clip". It only views an existing trip: no AI call, nothing
+# written to the database, analytics off, and nothing is posted anywhere — posting is a
+# person's step. This repository is public, so the run costs nothing.
+name: make-clip
+on:
+  workflow_dispatch:
+    inputs:
+      trip:
+        description: 'Trip code (6 digits) or link. Empty = a top public trip from the home page'
+        required: false
+        default: ''
+      pick:
+        description: 'With no trip: which home-page trip to take (1 = the top one, 2 = the next…)'
+        required: false
+        default: '1'
+      hook:
+        description: 'Opening line on the first card (optional)'
+        required: false
+        default: ''
+      base:
+        description: 'Site to film. "preview" films the built-in demo trip (for testing the tool)'
+        required: false
+        default: 'https://tripmaker.co.il'
+permissions:
+  contents: read
+jobs:
+  clip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: tools (Playwright chromium, ffmpeg, Hebrew and emoji fonts)
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-color-emoji >/dev/null
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium
+      - name: demo server (only when base is "preview")
+        if: inputs.base == 'preview'
+        run: |
+          node tools/preview/server.js 4173 > "$RUNNER_TEMP/preview.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://localhost:4173/ >/dev/null && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/preview.log"; exit 1
+      - name: make the clip
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          IN_TRIP: ${{ inputs.trip }}
+          IN_PICK: ${{ inputs.pick }}
+          IN_HOOK: ${{ inputs.hook }}
+          IN_BASE: ${{ inputs.base }}
+        run: |
+          set -eu
+          mkdir -p clips
+          base="$IN_BASE"; trip="$IN_TRIP"
+          if [ "$base" = "preview" ]; then base=http://localhost:4173; [ -n "$trip" ] || trip=731502; fi
+          set -- --base "$base" --out clips --pick "${IN_PICK:-1}"
+          [ -n "$trip" ] && set -- "$@" --trip "$trip"
+          [ -n "$IN_HOOK" ] && set -- "$@" --hook "$IN_HOOK"
+          node tools/clip/make-clip.js "$@" | tee clips/result.json
+          {
+            echo "### הסרטון מוכן"
+            echo
+            echo "הקובץ, תמונת שער וכיתוב מוכן נמצאים ב-Artifacts למטה (tripmaker-clip). שום דבר לא פורסם."
+            echo
+            echo '```'
+            cat clips/*-caption.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tripmaker-clip
+          path: |
+            clips/*.mp4
+            clips/*.png
+            clips/*.txt
+          retention-days: 14
