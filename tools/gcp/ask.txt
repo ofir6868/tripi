@@ -1,0 +1,6 @@
+# One read-only gcloud command per line: only 'gcloud services|monitoring ... list|describe'
+# run (the output is public: project ids and e-mails are masked). Push to main; the answers
+# appear in status.md on the gcp-status branch a minute later:
+#   gh api repos/ofir6868/tripi/contents/status.md?ref=gcp-status --jq .content | base64 -d
+# {P} stands for each project shared with the bot (ids are masked in the output). Example:
+# gcloud services list --enabled --project {P}

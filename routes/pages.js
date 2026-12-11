@@ -100,7 +100,10 @@ const HOME = { pathHe: '/', pathEn: '/en' };
 // The Hebrew home page is Hebrew for everyone who hasn't chosen English — a crawler has no
 // cookie, so it always gets the Hebrew page here and the English one at /en.
 router.get('/', (req, res) => {
-  if (/(?:^|;\s*)tm_lang=en\b/.test(req.headers.cookie || '')) {
+  // ?lang=he is a link's own say ("עב" on an English page) and beats the stored English
+  const wantsHe = /[?&]lang=he\b/.test(req.originalUrl);
+  if (wantsHe) res.cookie('tm_lang', 'he', { maxAge: 365 * 864e5, sameSite: 'lax', path: '/' });
+  if (!wantsHe && /(?:^|;\s*)tm_lang=en\b/.test(req.headers.cookie || '')) {
     res.set('Vary', 'Cookie');
     return res.redirect(302, '/en' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : ''));
   }
@@ -109,6 +112,7 @@ router.get('/', (req, res) => {
 });
 // opening /en is choosing English: the app pages after it (/plan, /my, a trip) follow
 router.get(['/en', '/en/'], (req, res) => {
+  if (/[?&]lang=he\b/.test(req.originalUrl)) return res.redirect(302, '/?lang=he');
   res.cookie('tm_lang', 'en', { maxAge: 365 * 864e5, sameSite: 'lax', path: '/' });
   sendPage(req, res, 'index.html', HOME);
 });
