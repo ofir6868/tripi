@@ -602,8 +602,10 @@ html.aaa-motion .share-flag-rail { animation: none; }
   text-shadow: 0 4px 40px rgba(0, 0, 0, .55);
   opacity: 0; animation: rise .8s cubic-bezier(.2, .8, .3, 1) .2s forwards;
 }
+/* always its own line: a short name ("ליפן") would otherwise climb up beside "טיול"
+   and a long one drop down, and the whole hero would jump every few seconds */
 .hx .hx-word {
-  display: inline-block; position: relative; white-space: nowrap;
+  display: table; margin: 0 auto; position: relative; white-space: nowrap;
 }
 /* a brush of light under the destination, so the changing word reads as the point */
 .hx .hx-word::after {
