@@ -842,7 +842,7 @@ html.hx-reveal .bt.in:hover { transform: translateY(-3px); }
   .hx-demo { grid-template-columns: 1fr 1fr; gap: 60px; padding-top: 90px; }
   .hx-demo-copy { text-align: start; }
   .hx-demo-copy p { margin-inline: 0; }
-  .hx-phone { transform: perspective(1400px) rotateY(-10deg) rotateX(3deg); }
+  .hx .hero-sub { max-width: 46ch; }
   .bento { grid-template-columns: repeat(4, 1fr); gap: 14px; }
   .bt { padding: 22px; min-height: 190px; }
   .hx-place { left: 24px; bottom: 24px; font-size: .8rem; }
@@ -864,3 +864,6 @@ html.aaa-motion .bt-bars i { animation: none !important; transition: none !impor
   .hx .hx-title, .hx-proof { opacity: 1; animation: none; }
   .hx *, .hx *::after, .hx-phone *, .hx-badge i { animation: none !important; transition: none !important; }
 }
+/* centred column: the text block must wrap inside the screen, not size to its longest line */
+.hx-feats .section-head > div { max-width: 100%; min-width: 0; }
+.hx-feats .section-head p { max-width: 40ch; margin-inline: auto; }
