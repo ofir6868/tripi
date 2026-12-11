@@ -532,6 +532,13 @@ function build(spec) {
 // ---------------------------------------------------------------------------------------
 async function main() {
   const argv = process.argv.slice(2);
+  if (argv.includes('--app-discover')) { // screens of the real app, to choose from
+    const o = path.resolve(argv[argv.indexOf('--out') + 1] || 'social-out', 'app-discover');
+    const { chromium } = require('playwright');
+    const b = await chromium.launch();
+    try { await require('./app-shots').discover(b, o); } finally { await b.close(); }
+    return;
+  }
   const posts = []; let out = 'social-out'; let htmlOnly = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--post') posts.push(argv[++i]);
