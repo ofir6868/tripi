@@ -47,7 +47,9 @@ async function indexableTrips(limit) {
 
 router.get('/sitemap.xml', async (_req, res) => {
   const trips = await indexableTrips(2000);
-  edge(res).set('Cache-Control', `public, max-age=${DAY}`).type('application/xml')
+  // an hour, not a day, outside Vercel: a proxy in front keeps the copy, and crawlers and
+  // tools/indexnow.js should see a new page the same hour it ships
+  edge(res).set('Cache-Control', `public, max-age=${HOUR}`).type('application/xml')
     .send(seo.renderSitemap(trips).replace('</urlset>', `${holidays.sitemapUrls()}\n</urlset>`));
 });
 
