@@ -44,6 +44,9 @@ const APP = {
   greeceMap: { url: 'trip:קיקלדים', storage: { tm_tt_panels: { map: true } }, steps: [{ wait: 2500 }, { scrollTo: '.map-card', offset: 84 }, { wait: 2500 }] },
   thaiDay: { url: 'trip:קופנגן', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
   plan: { url: '/plan' },
+  romeTop: { url: 'trip:רומא בארבעה ימים' },
+  romeDay: { url: 'trip:רומא בארבעה ימים', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
+  romeMap: { url: 'trip:רומא בארבעה ימים', storage: { tm_tt_panels: { map: true } }, steps: [{ wait: 2500 }, { scrollTo: '.map-card', offset: 84 }, { wait: 2500 }] },
 };
 const CLOSE = 'medium shot, the character fills about half of the frame height and stands in the upper middle';
 
@@ -146,6 +149,32 @@ const POSTS = {
       'לאן אתם טסים ראשון? כתבו בתגובות 👇',
       '',
       '#טיולאחריצבא #הטיולהגדול #דרוםאמריקה #המזרח',
+    ].join('\n'),
+  },
+  'rome-4-days': {
+    slides: [
+      { tpl: 'hero', art: scene('happily licking a big pistachio gelato cone while walking on a sunny Roman piazza, the Colosseum clearly visible behind it, warm winter afternoon light, a few cartoon tourists in coats in the background', 71),
+        kicker: 'מסלול מוכן', title: '4 ימים ברומא, יום אחרי יום', hi: 'רומא', sub: 'קולוסיאום, ותיקן, קאצ׳ו אה פפה וג׳לטו', swipe: 'המסלול בפנים' },
+      { tpl: 'phone', shot: APP.romeTop, art: sideScene('standing in front of the Trevi Fountain in Rome, tossing a small coin over its shoulder with a big smile', 72),
+        title: 'כל הטיול במסך אחד', hi: 'מסך אחד', sub: 'מסלול שמטיילים פרסמו בגלריה' },
+      { tpl: 'phone', shot: APP.romeMap, art: sideScene('standing on the Spanish Steps in Rome, pointing toward the left with one gloved hand, flower pots on the steps and the church at the top behind it', 73),
+        title: 'כל התחנות על המפה', hi: 'המפה', sub: 'מה קרוב למה, ובאיזה סדר הולכים' },
+      { tpl: 'phone', shot: APP.romeDay, art: sideScene('sitting at a small outdoor trattoria table in Trastevere in the evening with a plate of pasta, ivy on the ochre walls and warm string lights above', 74),
+        title: 'לוקחים כמו שהוא, או משנים', hi: 'משנים', sub: 'ושולחים לחבורה קוד אחד' },
+      { tpl: 'heroCta', art: scene('standing on a bridge over the Tiber river at sunset with St. Peter\'s Basilica dome glowing in the distance, arms spread wide with joy', 75, CLOSE),
+        title: 'הטיול לרומא כבר מוכן', hi: 'כבר מוכן', chips: ['חינם', 'בלי הרשמה', 'בעברית'] },
+    ],
+    caption: [
+      'רומא ב-4 ימים, מוכן לקחת 🍝',
+      '',
+      'קולוסיאום, ותיקן, קאצ׳ו אה פפה וג׳לטו בכל פינה. המסלול הזה נמצא בגלריית המסלולים של TripMaker, יום אחרי יום עם מפה.',
+      'לוקחים אותו כמו שהוא או משנים מה שרוצים, ושולחים לחבורה קוד אחד.',
+      '',
+      `בחינם ובעברית: ${SITE}`,
+      '',
+      'שמרו לטיול הבא, ותייגו את מי שבא איתכם לרומא 👇',
+      '',
+      '#רומא #טיולבאיטליה #טיול #תכנוןטיול',
     ].join('\n'),
   },
 };
