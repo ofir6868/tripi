@@ -869,3 +869,5 @@ html.aaa-motion .bt-bars i { animation: none !important; transition: none !impor
 /* centred column: the text block must wrap inside the screen, not size to its longest line */
 .hx-feats .section-head > div { max-width: 100%; min-width: 0; }
 .hx-feats .section-head p { max-width: 40ch; margin-inline: auto; }
+/* the word is a line of its own now, so the <br> after it would leave an empty one */
+.hx .hx-title br { display: none; }
