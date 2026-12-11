@@ -375,10 +375,10 @@ Object.assign(T, {
         ${swipe ? `<div class="hswipe">${esc(typeof swipe === 'string' ? swipe : 'החליקו למסלול')} ←</div>` : ''}
       </div><div class="grain"></div>`;
   },
-  phone({ art, shot, kicker, title, hi, sub, side = 'left', shift }, i, n) {
+  phone({ art, shot, kicker, title, hi, sub, side = 'left', shift, shiftY = '62%' }, i, n) {
     // shift: a picture with צפי in the middle is enlarged and slid over, so צפי stands
     // beside the phone instead of behind it
-    const pos = shift ? `;background-size:138%;background-position:${side === 'left' ? '0%' : '100%'} 62%` : '';
+    const pos = shift ? `;background-size:138%;background-position:${side === 'left' ? '0%' : '100%'} ${shiftY}` : '';
     return `<div class="art" style="background-image:url('${esc(art)}')${pos}"></div><div class="scrim-top"></div>${htop(i, n)}
       <div class="ptop">
         ${kicker ? `<span class="kick">${esc(kicker)}</span>` : ''}

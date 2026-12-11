@@ -159,7 +159,7 @@ const POSTS = {
       { ...TT[0] },
       { tpl: 'phone', shift: true, shot: APP.plan, art: scene('sitting on a small vintage suitcase, not waving, on a Tel Aviv rooftop balcony at sunset, holding a glowing smartphone with both hands and typing excitedly, potted plants and string lights, the sea in the distance', 22),
         title: 'כותבים לאן ולכמה ימים', hi: 'לאן', sub: 'אתר אחד במקום שבעה עשר' },
-      { tpl: 'phone', shift: true, shot: APP.greeceMap, art: scene('standing on top of a giant unfolded paper map, pointing at the route with one hand, that glows with a dotted amber route line and little map pins, tiny 3D landmarks (Eiffel tower, Colosseum, Big Ben) popping up from the map like a pop-up book, magical floating sparkles, dark cozy room', 23),
+      { tpl: 'phone', shift: true, side: 'right', shiftY: '12%', shot: APP.greeceMap, art: scene('standing on top of a giant unfolded paper map, pointing at the route with one hand, that glows with a dotted amber route line and little map pins, tiny 3D landmarks (Eiffel tower, Colosseum, Big Ben) popping up from the map like a pop-up book, magical floating sparkles, dark cozy room', 23),
         title: 'ומקבלים מסלול עם מפה', hi: 'מפה', sub: 'יום אחרי יום, עם שעות וניווט' },
       { ...M[3] },
       { ...M[4] },
