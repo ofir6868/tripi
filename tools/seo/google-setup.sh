@@ -3,7 +3,8 @@
 # Makes: project "seo-bot", a service account, and a GitHub OIDC trust that only
 # ofir6868/tripi and ofir6868/practik-law, on main, can use. No key, no billing.
 set -eu
-r(){ for i in 1 2 3 4 5 6; do "$@" && return 0; sleep 10; done; return 1; }
+# A new project's IAM can take a few minutes to accept calls: retry quietly for ~5 minutes.
+r(){ for i in $(seq 1 15); do "$@" 2>/tmp/seo-err && return 0; echo "waiting for Google ($i/15)..."; sleep 20; done; cat /tmp/seo-err; return 1; }
 P=$(gcloud projects list --filter="name:seo-bot" --format="value(projectId)" --limit=1)
 [ -n "$P" ] || { P="seo-bot-$(date +%s | tail -c 7)"; gcloud projects create "$P" --name=seo-bot; }
 gcloud config set project "$P" -q
