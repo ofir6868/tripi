@@ -171,7 +171,7 @@ const TripTabs = (() => {
     if (!to) return '';
     const from = t.start_date ? ` on ${String(t.start_date).slice(0, 10)}` : '';
     const q = encodeURIComponent(`flights from TLV to ${to}${from}`);
-    return `<div class="tt-actions"><a class="btn btn-amber tt-btn" href="https://www.google.com/travel/flights?q=${q}&hl=iw" target="_blank" rel="noopener">${IC.transport} חיפוש טיסות ל${esc(to)}</a></div>`;
+    return `<div class="tt-actions"><a class="btn btn-amber tt-btn" href="https://www.google.com/travel/flights?q=${q}&hl=iw&curr=ILS" target="_blank" rel="noopener">${IC.transport} חיפוש טיסות ל${esc(to)}</a></div>`;
   }
   function renderTransport(slots) {
     const s = ctx.state;
