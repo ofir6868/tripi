@@ -704,6 +704,13 @@
     if (!q) return;
     history.replaceState(null, '', '/plan'); // one-shot: a reload shouldn't re-add it
     if (destinations.length) return;
+    // ?start=YYYY-MM-DD&days=N — the holiday pages (lib/seo-holidays.js) open the wizard on
+    // the holiday's own dates. A past or malformed date is dropped; the length still applies.
+    const days = parseInt(params.get('days'), 10);
+    const start = (params.get('start') || '').trim();
+    if (days >= 1 && days <= 60) daysSel.value = days;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(start) && start >= TRIPMAKER.isoDate(new Date())) tripStart = start;
+    if (days || tripStart) { clampDays(); userTouched = true; scheduleSave(); }
     if (cc && /^[a-z]{2}$/.test(cc)) {
       // the country name comes from the same index that produced the code, so it is
       // only trusted when the two actually agree — a hand-edited URL falls back to

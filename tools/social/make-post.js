@@ -16,7 +16,9 @@
 //     --post intro --post budapest:itinerary --post rome:mistakes
 //
 // Each post becomes <out>/<id>/01.jpg … and <out>/<id>/caption.txt, plus <out>/index.json.
-// Kinds: intro | <slug>:itinerary | <slug>:mistakes | <slug>:facts
+// Kinds: intro | <slug>:itinerary | <slug>:mistakes | <slug>:facts, or an illustrated post
+// from ai-posts.js by its id (meet-tzafi, budapest-3days, too-many-tabs); those need the
+// CF_ACCOUNT_ID and CF_AI_TOKEN secrets (see ai-art.js).
 const fs = require('fs');
 const path = require('path');
 
@@ -24,6 +26,8 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const { GUIDES } = require(path.join(ROOT, 'lib', 'seo-guides.js'));
 const PHOTOS = require(path.join(ROOT, 'lib', 'seo-guide-photos.js'));
 const { BY_SLUG } = require(path.join(ROOT, 'lib', 'seo.js'));
+const { POSTS: AI_POSTS, MASCOT } = require('./ai-posts.js');
+const { draw } = require('./ai-art.js');
 
 const W = 540, H = 675, DPR = 2;
 const SITE = 'tripmaker.co.il';
@@ -176,6 +180,30 @@ body { font-family: Assistant, sans-serif; color: var(--paper); direction: rtl; 
 .chip { display: flex; align-items: center; gap: 12px; padding: 15px 18px; font-size: 19px; font-weight: 700; }
 .chip svg { width: 20px; height: 20px; flex: none; }
 .bigcode { font-family: Rubik; font-weight: 900; font-size: 74px; letter-spacing: 4px; direction: ltr; text-align: center; margin: 18px 0 6px; }
+/* illustrated (AI art) slides */
+.art { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.scrim-art { position: absolute; inset: 0; background: linear-gradient(to top, rgba(7,8,17,.94) 0%, rgba(7,8,17,.72) 24%, rgba(7,8,17,.2) 46%, rgba(7,8,17,0) 58%),
+  linear-gradient(to bottom, rgba(7,8,17,.45) 0%, rgba(7,8,17,0) 18%); }
+.bpill { display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 6px; border-radius: 999px; background: rgba(7,8,17,.55); border: 1px solid rgba(246,245,251,.18);
+  backdrop-filter: blur(10px); font-family: Rubik; font-weight: 800; font-size: 15px; direction: ltr; }
+.bpill svg { width: 26px; height: 26px; border-radius: 8px; }
+.hcontent { position: absolute; right: 26px; left: 26px; bottom: 34px; z-index: 4; text-align: center; }
+.kick { display: inline-block; padding: 6px 16px; border-radius: 999px; background: var(--grad); color: #1d0c02; font-family: Rubik; font-weight: 900; font-size: 16px;
+  box-shadow: 0 8px 24px rgba(255,104,64,.45); margin-bottom: 10px; }
+.htitle { font-family: Rubik; font-weight: 900; line-height: 1.02; letter-spacing: -.8px; color: #fff; text-wrap: balance;
+  -webkit-text-stroke: 9px #0b0d1a; paint-order: stroke fill; text-shadow: 0 6px 0 rgba(7,8,17,.55), 0 16px 40px rgba(0,0,0,.55); }
+.htitle .hi { color: #ffbe5c; }
+.hsub { display: inline-block; margin-top: 16px; padding: 10px 22px; border-radius: 999px; background: #fffaf2; color: #10132a; font-family: Rubik; font-weight: 800;
+  font-size: 19px; box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 0 3px rgba(11,13,26,.9); text-wrap: balance; }
+.hlist { margin: 16px auto 0; display: grid; gap: 8px; max-width: 420px; text-align: right; }
+.hlist div { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 16px; background: rgba(12,14,28,.72); border: 1px solid rgba(246,245,251,.14);
+  backdrop-filter: blur(12px); font-family: Rubik; font-weight: 700; font-size: 18.5px; }
+.hlist i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; background: var(--grad); color: #1d0c02; font-weight: 900; font-size: 14px; }
+.hswipe { margin-top: 14px; font-family: Rubik; font-weight: 700; font-size: 15px; color: rgba(246,245,251,.9); }
+.hurl { display: inline-block; margin-top: 18px; direction: ltr; font-family: Rubik; font-weight: 900; font-size: 28px; padding: 12px 28px; border-radius: 18px; background: var(--grad);
+  color: #1d0c02; box-shadow: 0 12px 34px rgba(255,104,64,.5), 0 0 0 3px rgba(11,13,26,.9); }
+.hchips { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+.hchips span { font-family: Rubik; font-size: 15px; font-weight: 700; padding: 6px 14px; border-radius: 999px; background: rgba(12,14,28,.72); border: 1px solid rgba(246,245,251,.2); backdrop-filter: blur(8px); }
 `;
 
 const PIN = '<svg viewBox="0 0 24 24" fill="#ff964a"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
@@ -451,8 +479,15 @@ function introPost() {
   return { id: 'intro', slides: slides.map((s) => [...s, n]), caption };
 }
 
+function aiPost(id) {
+  const p = AI_POSTS[id];
+  const n = p.slides.length;
+  return { id, slides: p.slides.map((x) => [x.tpl, { ...x }, n]), caption: p.caption };
+}
+
 function build(spec) {
   if (spec === 'intro') return introPost();
+  if (AI_POSTS[spec]) return aiPost(spec);
   const [slug, kind = 'itinerary'] = spec.split(':');
   if (!GUIDES[slug]) throw new Error(`unknown destination "${slug}" (one of: ${Object.keys(GUIDES).join(', ')})`);
   return ({ itinerary: itineraryPost, mistakes: mistakesPost, facts: factsPost }[kind] || (() => { throw new Error(`unknown kind "${kind}"`); }))(slug);
@@ -479,6 +514,35 @@ async function main() {
     browser = await chromium.launch({ args: ['--allow-file-access-from-files'] });
     ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR, locale: 'he-IL' });
   }
+  // Illustrations first: the mascot's master drawing, shrunk to a reference picture
+  // (the model takes references up to 512px), then each slide's scene with it.
+  const artDir = path.resolve(process.env.ART_DIR || path.join(out, 'art'));
+  let mascotRef = null;
+  for (const p of built) for (const [, data] of p.slides) {
+    if (!data.art || typeof data.art !== 'object') continue;
+    const spec = { ...data.art };
+    if (spec.mascot) {
+      if (!mascotRef) {
+        const m = await draw(MASCOT, { dir: artDir });
+        mascotRef = path.join(artDir, 'mascot-ref-' + path.basename(m.file).replace(/\.\w+$/, '.png'));
+        if (!fs.existsSync(mascotRef)) {
+          if (!ctx) throw new Error('the mascot reference needs the browser (drop --html)');
+          const pg = await ctx.newPage();
+          await pg.setViewportSize({ width: 240, height: 240 });
+          await pg.setContent(`<body style="margin:0"><img src="data:image/${m.file.endsWith('png') ? 'png' : 'jpeg'};base64,${fs.readFileSync(m.file).toString('base64')}" style="width:240px;height:240px;display:block"></body>`);
+          await pg.screenshot({ path: mascotRef, type: 'png' }); // 240 css px at 2x = 480px
+          await pg.close();
+        }
+        console.log(`mascot: ${path.basename(m.file)}${m.cached ? ' (kept)' : ' (drawn)'}`);
+      }
+      spec.refs = [mascotRef];
+    }
+    delete spec.mascot;
+    const r = await draw(spec, { dir: artDir });
+    console.log(`art: ${path.basename(r.file)}${r.cached ? ' (kept)' : ' (drawn)'}`);
+    data.art = 'file://' + r.file;
+  }
+
   const index = [];
   for (const p of built) {
     const dir = path.join(out, p.id);
