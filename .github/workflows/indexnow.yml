@@ -1,0 +1,53 @@
+# Tells Bing, Yandex and the other IndexNow engines about destination pages that changed
+# (tools/indexnow.js). Free and keyless: the "key" is a public file at the site root.
+#
+# Runs when a guide file changes on main. "Changed" means its `updated` date — the sitemap
+# lastmod — is today, so bump `updated` when you edit a guide and this sends that page.
+# The push deploys the site at the same moment, so the run waits until the live sitemap
+# shows today's pages before it sends. Run it by hand to send anything else.
+name: indexnow
+on:
+  push:
+    branches: [main]
+    paths: ['lib/seo.js', 'lib/seo-guides.js', 'lib/seo-guides-cities.js']
+  workflow_dispatch:
+    inputs:
+      since:
+        description: 'Send sitemap pages with lastmod on/after this date (YYYY-MM-DD). Empty = today'
+        required: false
+        default: ''
+      urls:
+        description: 'Or: full URLs to send, space separated (overrides the date)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: send changed pages
+        env:
+          SINCE: ${{ github.event.inputs.since }}
+          URLS: ${{ github.event.inputs.urls }}
+        run: |
+          set -u
+          if [ -n "$URLS" ]; then node tools/indexnow.js $URLS; exit $?; fi
+          since="${SINCE:-$(date -u +%F)}"
+          # wait for the deploy: up to ~12 minutes for the live sitemap to list a page
+          # dated $since (a push that changed no `updated` date simply ends with nothing)
+          for i in $(seq 1 12); do
+            if node tools/indexnow.js --since "$since" --dry | grep -q '^indexnow: [0-9]'; then
+              node tools/indexnow.js --since "$since"; exit $?
+            fi
+            echo "try $i: no page dated $since in the live sitemap yet"; sleep 60
+          done
+          echo "::notice::no page dated $since in the live sitemap — nothing sent"
