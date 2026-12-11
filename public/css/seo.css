@@ -242,7 +242,7 @@
     position: fixed; z-index: 40; inset-inline: 0; bottom: 0;
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-    background: rgba(10, 22, 20, .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    background: rgb(var(--ink-0-rgb) / .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     border-top: 1px solid rgb(var(--accent-rgb) / .3);
     transform: translateY(110%); visibility: hidden;
     transition: transform .28s ease, visibility 0s linear .28s;

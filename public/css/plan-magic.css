@@ -21,7 +21,7 @@ html.magic-on .wizard-progress { display: none; }
 
 .mg-stage {
   position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
-  background: radial-gradient(ellipse 80% 70% at 50% 35%, #10302f 0%, #08201d 35%, #050f0d 70%, #030807 100%);
+  background: radial-gradient(ellipse 80% 70% at 50% 35%, #1c2140 0%, #11142a 35%, #090b18 70%, #05060d 100%);
 }
 .mg-sky, .mg-sky i { position: absolute; inset: 0; }
 .mg-sky i {
@@ -104,7 +104,7 @@ html.magic-on .wizard-shell > .page-sub { color: rgb(var(--paper-rgb) / .78); te
 /* ---------------------------------------------------------------- the panels */
 
 html.magic-on .wizard-panel {
-  background: linear-gradient(165deg, rgba(18, 36, 31, .86), rgb(var(--ink-0-rgb) / .9));
+  background: linear-gradient(165deg, rgb(var(--ink-3-rgb) / .86), rgb(var(--ink-0-rgb) / .9));
   -webkit-backdrop-filter: blur(18px) saturate(1.25); backdrop-filter: blur(18px) saturate(1.25);
   border: 1px solid rgba(255, 255, 255, .13); border-radius: 26px;
   box-shadow: 0 34px 80px -34px rgba(0, 0, 0, .9), inset 0 1px 0 rgba(255, 255, 255, .08);
@@ -260,7 +260,7 @@ html.magic-on .interest-chip.selected .mg-ie { transform: scale(1.22); }
 .mg-card {
   --rx: 0deg; --ry: 0deg; --gx: 50%; --gy: 0%;
   position: relative; overflow: hidden; border-radius: 26px;
-  background: linear-gradient(170deg, rgba(22, 42, 36, .94), rgb(var(--ink-rgb) / .96));
+  background: linear-gradient(170deg, rgb(var(--ink-3-rgb) / .94), rgb(var(--ink-rgb) / .96));
   border: 1px solid rgba(255, 255, 255, .14);
   box-shadow: 0 46px 90px -34px rgba(0, 0, 0, .9), 0 0 0 1px rgb(var(--accent-rgb) / .05);
   transform: rotateX(var(--rx)) rotateY(var(--ry));
@@ -280,7 +280,7 @@ html.magic-on .interest-chip.selected .mg-ie { transform: scale(1.22); }
   100% { transform: rotateY(0) scale(1); }
 }
 
-.mg-cover { position: relative; height: 210px; overflow: hidden; background: #0f2420; }
+.mg-cover { position: relative; height: 210px; overflow: hidden; background: var(--ink-2); }
 .mg-cover-imgs, .mg-cover-img { position: absolute; inset: 0; }
 .mg-cover-img {
   width: 100%; height: 100%; object-fit: cover;
@@ -489,7 +489,7 @@ html.mg-launching .site-footer { opacity: 0; transition: opacity .6s ease; }
   html.magic-on .wizard-shell { padding-top: calc(98px + env(safe-area-inset-top)); }
   html.magic-on .wizard-shell > h1 { font-size: 1.85rem; text-align: center; }
   html.magic-on .wizard-shell > .page-sub { text-align: center; font-size: .92rem; margin: 6px 0 0; }
-  .mg-preview { margin-top: calc(30vh - 60px); animation: none; }
+  .mg-preview { margin-top: calc(14vh - 30px); animation: none; }
   .mg-card { display: grid; grid-template-columns: 108px minmax(0, 1fr); border-radius: 22px; }
   .mg-cover { grid-row: 1 / span 2; height: auto; min-height: 124px; }
   .mg-cover-shade { background: linear-gradient(to left, transparent 60%, rgb(var(--ink-rgb) / .5)); }

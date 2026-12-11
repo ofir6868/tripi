@@ -73,13 +73,8 @@ body::after { opacity: .025; }
 .chip-action { color: var(--amber); background: rgb(var(--accent-rgb) / .12); border-color: rgb(var(--accent-rgb) / .3); }
 
 /* ---------- cards ---------- */
-/* .glass stays glass where it floats over a photo or the map; on the page itself a
-   panel is a solid card with a hairline */
-main .glass, .trip-side .glass, .my-page .glass, .section .glass {
-  background: linear-gradient(180deg, rgb(var(--ink-3-rgb) / .55), rgb(var(--ink-2-rgb) / .9));
-  border-color: var(--line);
-  box-shadow: var(--shadow-card);
-}
+/* .glass itself (style.css) is now a solid card with a hairline; components that need
+   another fill set their own, so nothing here overrides them */
 
 /* ---------- inputs ---------- */
 .field input, .field select, .field textarea, .search-input {
@@ -172,3 +167,6 @@ main .glass, .trip-side .glass, .my-page .glass, .section .glass {
   .cal-day-strip { scrollbar-width: none; }
   .cal-day-strip::-webkit-scrollbar { display: none; }
 }
+
+/* the home search box floats over the hero photo, so it keeps a see-through fill */
+.search-box.glass { background: rgb(var(--ink-0-rgb) / .5); border-color: var(--line-strong); }
