@@ -150,4 +150,19 @@ const POSTS = {
   },
 };
 
+// A look at the real app screens before tonight's backgrounds are drawn: the phone
+// slides on pictures that are already drawn (no new drawing, so no quota). Not a post.
+{
+  const M = POSTS['meet-tzafi'].slides, TT = POSTS['too-many-tabs'].slides;
+  POSTS['phone-preview'] = {
+    slides: [
+      { ...POSTS['whatsapp-group'].slides[1], art: M[3].art },
+      { ...POSTS['whatsapp-group'].slides[2], art: M[0].art },
+      { ...POSTS['too-many-tabs'].slides[2], art: M[4].art },
+      { ...POSTS['after-army'].slides[1], art: TT[0].art },
+    ],
+    caption: 'תצוגה בלבד: המסכים האמיתיים בטלפון, על רקעים זמניים.',
+  };
+}
+
 module.exports = { POSTS, MASCOT, TZAFI };
