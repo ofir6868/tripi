@@ -44,6 +44,9 @@ const APP = {
   greeceMap: { url: 'trip:קיקלדים', storage: { tm_tt_panels: { map: true } }, steps: [{ wait: 2500 }, { scrollTo: '.map-card', offset: 84 }, { wait: 2500 }] },
   thaiDay: { url: 'trip:קופנגן', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
   plan: { url: '/plan' },
+  romeTop: { url: 'trip:רומא בארבעה ימים' },
+  romeDay: { url: 'trip:רומא בארבעה ימים', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
+  romeMap: { url: 'trip:רומא בארבעה ימים', storage: { tm_tt_panels: { map: true } }, steps: [{ wait: 2500 }, { scrollTo: '.map-card', offset: 84 }, { wait: 2500 }] },
 };
 const CLOSE = 'medium shot, the character fills about half of the frame height and stands in the upper middle';
 
@@ -148,7 +151,62 @@ const POSTS = {
       '#טיולאחריצבא #הטיולהגדול #דרוםאמריקה #המזרח',
     ].join('\n'),
   },
+  'rome-4-days': {
+    slides: [
+      { tpl: 'hero', art: scene('happily licking a big pistachio gelato cone while walking on a sunny Roman piazza, the Colosseum clearly visible behind it, warm winter afternoon light, a few cartoon tourists in coats in the background', 71),
+        kicker: 'מסלול מוכן', title: '4 ימים ברומא, יום אחרי יום', hi: 'רומא', sub: 'קולוסיאום, ותיקן, קאצ׳ו אה פפה וג׳לטו', swipe: 'המסלול בפנים' },
+      { tpl: 'phone', shot: APP.romeTop, art: sideScene('standing in front of the Trevi Fountain in Rome, tossing a small coin over its shoulder with a big smile', 72),
+        title: 'כל הטיול במסך אחד', hi: 'מסך אחד', sub: 'מסלול שמטיילים פרסמו בגלריה' },
+      { tpl: 'phone', shot: APP.romeMap, art: sideScene('standing on the Spanish Steps in Rome, pointing toward the left with one gloved hand, flower pots on the steps and the church at the top behind it', 73),
+        title: 'כל התחנות על המפה', hi: 'המפה', sub: 'מה קרוב למה, ובאיזה סדר הולכים' },
+      { tpl: 'phone', shot: APP.romeDay, art: sideScene('sitting at a small outdoor trattoria table in Trastevere in the evening with a plate of pasta, ivy on the ochre walls and warm string lights above', 74),
+        title: 'לוקחים כמו שהוא, או משנים', hi: 'משנים', sub: 'ושולחים לחבורה קוד אחד' },
+      { tpl: 'heroCta', art: scene('standing on a bridge over the Tiber river at sunset with St. Peter\'s Basilica dome glowing in the distance, arms spread wide with joy', 75, CLOSE),
+        title: 'הטיול לרומא כבר מוכן', hi: 'כבר מוכן', chips: ['חינם', 'בלי הרשמה', 'בעברית'] },
+    ],
+    caption: [
+      'רומא ב-4 ימים, מוכן לקחת 🍝',
+      '',
+      'קולוסיאום, ותיקן, קאצ׳ו אה פפה וג׳לטו בכל פינה. המסלול הזה נמצא בגלריית המסלולים של TripMaker, יום אחרי יום עם מפה.',
+      'לוקחים אותו כמו שהוא או משנים מה שרוצים, ושולחים לחבורה קוד אחד.',
+      '',
+      `בחינם ובעברית: ${SITE}`,
+      '',
+      'שמרו לטיול הבא, ותייגו את מי שבא איתכם לרומא 👇',
+      '',
+      '#רומא #טיולבאיטליה #טיול #תכנוןטיול',
+    ].join('\n'),
+  },
 };
+
+// The first post, from pictures already drawn (no quota needed): the pain every Israeli
+// planner knows, the real app in two screens, the group, and the way in.
+{
+  const M = POSTS['meet-tzafi'].slides, TT = POSTS['too-many-tabs'].slides;
+  POSTS['first-post'] = {
+    slides: [
+      { ...TT[0] },
+      { tpl: 'phone', shift: true, shot: APP.plan, art: scene('sitting on a small vintage suitcase, not waving, on a Tel Aviv rooftop balcony at sunset, holding a glowing smartphone with both hands and typing excitedly, potted plants and string lights, the sea in the distance', 22),
+        title: 'כותבים לאן ולכמה ימים', hi: 'לאן', sub: 'אתר אחד במקום שבעה עשר' },
+      { tpl: 'phone', shift: true, side: 'right', shiftY: '12%', shot: APP.greeceMap, art: scene('standing on top of a giant unfolded paper map, pointing at the route with one hand, that glows with a dotted amber route line and little map pins, tiny 3D landmarks (Eiffel tower, Colosseum, Big Ben) popping up from the map like a pop-up book, magical floating sparkles, dark cozy room', 23),
+        title: 'ומקבלים מסלול עם מפה', hi: 'מפה', sub: 'יום אחרי יום, עם שעות וניווט' },
+      { ...M[3] },
+      { ...M[4] },
+    ],
+    caption: [
+      'מכירים את זה? 17 טאבים, 3 בלוגים סותרים, טיקטוק ששמרתם ולא מוצאים, וקבוצת וואטסאפ עם 400 הודעות. ועדיין אין מסלול 😵‍💫',
+      '',
+      'תכירו את TripMaker 🧭',
+      'כותבים לאן ולכמה ימים, ומקבלים מסלול יום אחרי יום עם מפה, שעות, זמני נסיעה ואיפה לאכול. שולחים לחבורה קוד אחד, וכולם רואים את אותו מסלול, מצביעים ומחלקים הוצאות.',
+      '',
+      `בחינם, בלי הרשמה ובעברית: ${SITE}`,
+      '',
+      'תייגו את החבר שתמיד פותח את הטאבים 👇',
+      '',
+      '#טיול #תכנוןטיול #טיולבחול #טיולעםחברים',
+    ].join('\n'),
+  };
+}
 
 // A look at the real app screens before tonight's backgrounds are drawn: the phone
 // slides on pictures that are already drawn (no new drawing, so no quota). Not a post.
