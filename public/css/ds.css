@@ -1,0 +1,164 @@
+/* ============================================================
+   TRIP MAKER — design system, component layer ("dusk road")
+
+   Loaded after every other stylesheet on every page, so a component looks the
+   same wherever it appears. Tokens live in style.css :root; this file only
+   says how the shared pieces wear them:
+
+   - one accent (sunset orange) for what you press, teal for information,
+     never an orange outline around content
+   - solid cards with a hairline, not see-through glass, so text on a phone
+     in the sun stays readable
+   - Rubik for names and headings, Assistant for running text
+   - 44px+ touch targets, 14px/18px radii, an 8px spacing rhythm
+   ============================================================ */
+
+/* ---------- type ---------- */
+h1, h2, h3, .day-title, .cal-day-head, .sm-title { letter-spacing: -.01em; }
+.hero h1, .trip-hero h1 { font-weight: 800; letter-spacing: -.02em; }
+.hero h1 { line-height: 1.05; }
+.trip-hero h1 { line-height: 1.08; text-shadow: 0 2px 24px rgba(0, 0, 0, .45); }
+.hero h1 .accent::after { display: none; }
+.hero h1 .accent {
+  background: linear-gradient(90deg, var(--amber), var(--amber-deep));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+body { color: var(--paper); }
+/* quiet text a notch brighter: the old dim was too faint on a phone outdoors */
+.trip-desc, .sc-note, .item-note, .hero-sub, .section-sub, p.sub { color: var(--paper-dim); }
+
+/* the film grain made every dark surface look dusty */
+body::after { opacity: .025; }
+
+/* ---------- header ---------- */
+.site-header {
+  background: rgb(var(--ink-0-rgb) / .72);
+  border: 1px solid var(--line-strong);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  box-shadow: 0 10px 30px -16px rgba(0, 0, 0, .8);
+}
+
+/* ---------- buttons ---------- */
+.btn { font-family: var(--font-display); font-weight: 600; letter-spacing: 0; min-height: 44px; }
+.btn-amber {
+  background: var(--accent-grad); color: var(--on-accent); border-color: transparent;
+  box-shadow: 0 8px 22px -10px rgb(var(--accent-deep-rgb) / .8);
+}
+.btn-amber:hover { box-shadow: 0 12px 28px -10px rgb(var(--accent-deep-rgb) / .9); }
+.btn-ghost {
+  background: rgb(var(--paper-rgb) / .06); border-color: var(--line-strong); color: var(--paper);
+}
+.btn-ghost:hover { background: rgb(var(--paper-rgb) / .1); }
+.btn:focus-visible, .action-btn:focus-visible, .chip:focus-visible {
+  outline: 2px solid var(--amber); outline-offset: 2px;
+}
+
+/* ---------- segmented switches ---------- */
+.seg {
+  background: rgb(var(--ink-0-rgb) / .55); border: 1px solid var(--line);
+}
+.seg button { font-family: var(--font-display); font-weight: 500; }
+.seg button.active { background: var(--accent-grad); color: var(--on-accent); font-weight: 600; box-shadow: 0 4px 14px -6px rgb(var(--accent-deep-rgb) / .8); }
+
+/* ---------- chips ---------- */
+.chip {
+  background: rgb(var(--ink-0-rgb) / .58); border-color: var(--line-strong);
+  font-weight: 600; font-size: .86rem; padding: 7px 13px;
+}
+.chip .dot { color: var(--amber); }
+.chip-action { color: var(--amber); background: rgb(var(--accent-rgb) / .12); border-color: rgb(var(--accent-rgb) / .3); }
+
+/* ---------- cards ---------- */
+/* .glass stays glass where it floats over a photo or the map; on the page itself a
+   panel is a solid card with a hairline */
+main .glass, .trip-side .glass, .my-page .glass, .section .glass {
+  background: linear-gradient(180deg, rgb(var(--ink-3-rgb) / .55), rgb(var(--ink-2-rgb) / .9));
+  border-color: var(--line);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- inputs ---------- */
+.field input, .field select, .field textarea, .search-input {
+  background: rgb(var(--ink-0-rgb) / .55); border-color: var(--line-strong); color: var(--paper);
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: rgb(var(--accent-rgb) / .7); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / .18);
+}
+
+/* ============================================================
+   trip page
+   ============================================================ */
+
+/* the hero: a photo you can see, a bold name, facts as quiet chips */
+.trip-hero { min-height: 52vh; padding-bottom: 28px; }
+.trip-hero .crumb { color: rgb(var(--paper-rgb) / .82); letter-spacing: 0; font-weight: 500; }
+.trip-meta { gap: 8px; }
+
+/* the itinerary, day by day */
+.day-title { font-size: 1.3rem; font-weight: 700; }
+.day-title .day-badge, .cal-day-head .day-badge {
+  font-family: var(--font-display); font-weight: 700; background: var(--accent-grad); color: var(--on-accent);
+}
+.timeline::before {
+  width: 2px; background: linear-gradient(180deg, rgb(var(--accent-rgb) / .7), rgb(var(--paper-rgb) / .06));
+}
+
+/* a stop: a solid card, its name first, the time in the accent */
+.stop-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  box-shadow: var(--shadow-card); padding: 12px;
+}
+.stop-card:hover { border-color: var(--line-strong); background: rgb(var(--ink-3-rgb) / .9); }
+.sc-media {
+  border-radius: 14px; border: 0;
+  background: linear-gradient(140deg, rgb(var(--accent-rgb) / .22), rgb(var(--ink-3-rgb)) 75%);
+}
+.sc-media.has-photo { border: 0; }
+.sc-name { font-family: var(--font-display); font-weight: 600; font-size: 1rem; line-height: 1.3; }
+.sc-time {
+  color: var(--amber); background: rgb(var(--accent-rgb) / .12); border-radius: 999px;
+  padding: 1px 8px; font-size: .76rem;
+}
+.sc-cat { background: rgb(var(--paper-rgb) / .06); border-color: transparent; color: var(--paper-dim); }
+.sc-note { font-weight: 400; font-size: .85rem; }
+.sc-map { border-color: var(--line-strong); background: rgb(var(--paper-rgb) / .04); }
+.stop-card.travel .sc-media { background: rgb(var(--mint-rgb) / .12); }
+
+/* the calendar */
+.cal-cell, .cal-wday-head, .cds-btn {
+  background: var(--surface); border-color: var(--line);
+}
+.cal-cell:hover, .cal-wday-head:hover, .cds-btn:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.cds-btn { min-width: 50px; border-radius: 14px; padding: 8px 6px; }
+.cds-num, .cc-num, .wd-num { font-family: var(--font-display); font-weight: 600; }
+.cds-btn.active { background: var(--accent-grad); box-shadow: 0 6px 16px -8px rgb(var(--accent-deep-rgb) / .9); }
+.cds-btn.active .cds-dow { color: rgb(29 12 2 / .7); }
+.cal-evt, .cal-wevt { background: rgb(var(--paper-rgb) / .06); border-color: transparent; }
+.cal-evt:hover, .cal-wevt:hover { background: rgb(var(--accent-rgb) / .16); }
+.cal-title { color: var(--paper); }
+
+/* the bottom dock on a phone: an app's tab bar, the open tab lit in the accent */
+@media (max-width: 640px) {
+  .action-bar {
+    background: rgb(var(--ink-0-rgb) / .86);
+    border-color: var(--line-strong);
+    box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .85);
+  }
+  .action-btn { color: rgb(var(--paper-rgb) / .62); font-family: var(--font-display); font-weight: 500; font-size: .68rem; }
+  .action-btn.is-active { color: var(--paper); }
+  .action-btn.is-active .ab-ic {
+    background: rgb(var(--accent-rgb) / .18); color: var(--amber);
+    box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / .32);
+  }
+}
+@media (min-width: 641px) {
+  .action-btn.is-active { color: var(--amber); background: rgb(var(--accent-rgb) / .12); }
+}
+
+/* ============================================================
+   home
+   ============================================================ */
+.search-box { border-color: var(--line-strong); }
+.search-tab { font-family: var(--font-display); font-weight: 500; }
+.search-tab.active { background: rgb(var(--paper-rgb) / .1); color: var(--paper); }
