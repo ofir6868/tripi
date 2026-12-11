@@ -299,6 +299,11 @@ const TripChecklist = (() => {
     }, SLIDE_MS);
   }
 
+  // a link to a brand we have an affiliate program with goes out through it (affiliate.js);
+  // the page it opens is the same one. Such a link is marked sponsored.
+  const outLink = (u) => (typeof Affiliate !== 'undefined' ? Affiliate.wrap(u) : u);
+  const relFor = (u) => (typeof Affiliate !== 'undefined' && Affiliate.isWrapped(u) ? 'sponsored noopener' : 'noopener');
+
   // the headline items the widget still shows: what is not done, plus a tick still lingering
   const shownInWidget = (it) => it && (!it.done || lingering.has(it.id));
 
@@ -311,7 +316,7 @@ const TripChecklist = (() => {
     const linkLabel = it.key === 'esim' ? 'לרכישת eSIM' : it.key === 'insurance' ? 'להצעת ביטוח' : 'לפרטים';
     // a link only where it leads somewhere: the item's own link, or a search the AI wrote
     // for an official page. A Google search of the item's own words helped nobody.
-    const href = it.link || (it.search ? searchUrl(it) : '');
+    const href = it.link ? outLink(it.link) : (it.search ? searchUrl(it) : '');
     const due = dueInfo(it);
     return `
       <div class="clw-tile kind-${kind}${it.done ? ' is-done' : ''}" data-id="${it.id}">
@@ -321,7 +326,7 @@ const TripChecklist = (() => {
           <small>${esc(it.why || it.note || '')}</small>
           ${due && !it.done && (due.cls === 'overdue' || due.cls === 'today' || due.cls === 'soon') ? `<span class="cl-due ${due.cls}">${esc(due.text)}</span>` : ''}
         </div>
-        ${href ? `<a class="clw-link" href="${esc(href)}" target="_blank" rel="noopener">${it.link ? ICON.link : ICON.search}<span>${linkLabel}</span></a>` : ''}
+        ${href ? `<a class="clw-link" href="${esc(href)}" target="_blank" rel="${relFor(href)}">${it.link ? ICON.link : ICON.search}<span>${linkLabel}</span></a>` : ''}
       </div>`;
   }
 
@@ -618,7 +623,7 @@ const TripChecklist = (() => {
             </span>
           </button>
           <span class="cl-acts">
-            ${it.link ? `<a class="cl-act" href="${esc(it.link)}" target="_blank" rel="noopener" title="פתיחת הקישור">${ICON.link}</a>` : ''}
+            ${it.link ? `<a class="cl-act" href="${esc(outLink(it.link))}" target="_blank" rel="${relFor(outLink(it.link))}" title="פתיחת הקישור">${ICON.link}</a>` : ''}
             ${online && !it.link ? `<a class="cl-act" href="${esc(searchUrl(it))}" target="_blank" rel="noopener" title="חיפוש אונליין">${ICON.search}</a>` : ''}
             ${pro ? `<button type="button" class="cl-act cl-snooze" data-id="${it.id}" title="${isSnoozed(it) ? 'החזרה לרשימה' : 'לדחות להמשך'}">⏳</button>` : ''}
           </span>
@@ -824,7 +829,7 @@ const TripChecklist = (() => {
               <label class="cl-f"><span>מילות חיפוש</span><input name="search" value="${esc(it.search || '')}" maxlength="160" placeholder="${esc(it.title)}"></label>
             </div>
             <div class="cl-sheet-acts">
-              <a class="btn btn-ghost" href="${esc(it.link || searchUrl(it))}" target="_blank" rel="noopener">${it.link ? ICON.link : ICON.search} ${it.link ? 'פתיחת הקישור' : 'חיפוש אונליין'}</a>
+              <a class="btn btn-ghost" href="${esc(it.link ? outLink(it.link) : searchUrl(it))}" target="_blank" rel="${relFor(it.link ? outLink(it.link) : '')}">${it.link ? ICON.link : ICON.search} ${it.link ? 'פתיחת הקישור' : 'חיפוש אונליין'}</a>
               <button type="button" class="btn btn-ghost" id="cl-sheet-snooze">⏳ ${isSnoozed(it) ? 'להחזיר לרשימה' : 'לדחות להמשך'}</button>
               ${core ? '' : `<button type="button" class="btn btn-ghost danger" id="cl-sheet-del">${ICON.trash} מחיקה</button>`}
             </div>

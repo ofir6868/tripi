@@ -19,7 +19,9 @@ const HOST = 'tripmaker.co.il';
 const SITE = `https://${HOST}`;
 
 async function sitemapUrls() {
-  const res = await fetch(`${SITE}/sitemap.xml`);
+  // a query string skips the edge copies (Cloudflare keeps /sitemap.xml for up to an hour,
+  // and a stale copy made an earlier run miss the pages added by the push it ran for)
+  const res = await fetch(`${SITE}/sitemap.xml?fresh=${Date.now()}`);
   if (!res.ok) throw new Error(`sitemap: HTTP ${res.status}`);
   const xml = await res.text();
   return [...xml.matchAll(/<url><loc>([^<]+)<\/loc>(?:<lastmod>([^<]+)<\/lastmod>)?/g)].map((m) => ({ loc: m[1], lastmod: m[2] || '' }));

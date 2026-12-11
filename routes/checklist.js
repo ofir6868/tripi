@@ -41,23 +41,9 @@ const MAX_ITEMS = 60;
 const CORE_SECTION = 'הכי חשוב';
 const HE_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
 
-// Airalo sells by country page; the slug is the English name. Only the countries we
-// are sure of get a direct page — anything else lands on the store's front door, which
-// is a worse link than a wrong one is a broken one.
-const AIRALO_SLUGS = {
-  jp: 'japan', th: 'thailand', us: 'united-states', gb: 'united-kingdom', it: 'italy', fr: 'france', es: 'spain',
-  pt: 'portugal', gr: 'greece', de: 'germany', nl: 'netherlands', at: 'austria', ch: 'switzerland', cz: 'czech-republic',
-  hu: 'hungary', pl: 'poland', hr: 'croatia', tr: 'turkey', cy: 'cyprus', ge: 'georgia', ae: 'united-arab-emirates',
-  vn: 'vietnam', kh: 'cambodia', la: 'laos', id: 'indonesia', my: 'malaysia', sg: 'singapore', ph: 'philippines',
-  kr: 'south-korea', tw: 'taiwan', cn: 'china', hk: 'hong-kong', in: 'india', lk: 'sri-lanka', np: 'nepal',
-  au: 'australia', nz: 'new-zealand', ca: 'canada', mx: 'mexico', br: 'brazil', ar: 'argentina', cl: 'chile',
-  pe: 'peru', co: 'colombia', cr: 'costa-rica', za: 'south-africa', ma: 'morocco', eg: 'egypt', ke: 'kenya',
-  tz: 'tanzania', ie: 'ireland', be: 'belgium', dk: 'denmark', se: 'sweden', no: 'norway', fi: 'finland', is: 'iceland',
-  ro: 'romania', bg: 'bulgaria', rs: 'serbia', me: 'montenegro', al: 'albania', mt: 'malta', ee: 'estonia', lv: 'latvia',
-  lt: 'lithuania', sk: 'slovakia', si: 'slovenia', jo: 'jordan', om: 'oman', qa: 'qatar', mv: 'maldives', mu: 'mauritius',
-  sc: 'seychelles', do: 'dominican-republic', cu: 'cuba', pa: 'panama', gt: 'guatemala', uz: 'uzbekistan', kz: 'kazakhstan',
-  am: 'armenia', az: 'azerbaijan', mn: 'mongolia', bt: 'bhutan', ec: 'ecuador', bo: 'bolivia', uy: 'uruguay',
-};
+// Airalo sells by country page; the table lives with the affiliate links (it is read by
+// the destination pages too).
+const { AIRALO_SLUGS } = require('../public/js/affiliate.js');
 const INSURANCE_URL = 'https://www.passportcard.co.il/';
 
 const tripDests = (trip) => (Array.isArray(trip.destinations) ? trip.destinations.filter((d) => d && d.name) : []);
