@@ -50,6 +50,7 @@ jobs:
             cp -r art/. "$GITHUB_WORKSPACE/social-out/art/"; echo "kept pictures: $(ls "$GITHUB_WORKSPACE/social-out/art" | wc -l)"
           else echo "no pictures yet"; fi
       - name: render
+        id: render
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
           IN_POSTS: ${{ inputs.posts }}
@@ -72,8 +73,10 @@ jobs:
           path: social-out
           retention-days: 30
       - name: put the slides on the social branch
-        if: inputs.branch
+        # after a failed render only the drawn pictures go up, so the next run reuses them
+        if: always() && inputs.branch && steps.render.outcome != 'skipped'
         env:
+          RENDERED: ${{ steps.render.outcome }}
           IN_POSTS: ${{ inputs.posts }}
           TOKEN: ${{ github.token }}
         run: |
@@ -82,7 +85,8 @@ jobs:
           git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
           git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
           if git fetch -q --depth 1 origin social 2>/dev/null; then git checkout -q FETCH_HEAD -b social; else git checkout -q --orphan social; fi
-          cp -r "$GITHUB_WORKSPACE/social-out/." .
+          if [ "$RENDERED" = success ]; then cp -r "$GITHUB_WORKSPACE/social-out/." .
+          else mkdir -p art && cp -r "$GITHUB_WORKSPACE/social-out/art/." art/ 2>/dev/null || true; fi
           rm -f index.json
           printf '# @tripmaker.il slides\n\nMade by .github/workflows/make-post.yml. One folder per post: NN.jpg (1080x1350) and caption.txt. art/ holds the drawn pictures, kept for reuse.\n' > README.md
           git add -A

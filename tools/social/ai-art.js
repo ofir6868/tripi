@@ -46,11 +46,13 @@ async function draw(spec, { dir }) {
 
   let res, body;
   for (let attempt = 1; attempt <= 3; attempt++) {
+    // a picture the service's safety check flags is drawn again with the next seed
+    if (attempt > 1 && /flagged/i.test(body?.toString('utf8') || '')) form.set('seed', String(s.seed + attempt - 1));
     res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/run/${model}`, {
       method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: form,
     });
     body = Buffer.from(await res.arrayBuffer());
-    if (res.ok || (res.status !== 429 && res.status < 500)) break;
+    if (res.ok || (res.status !== 429 && res.status < 500 && !/flagged/i.test(body.toString('utf8')))) break;
     await new Promise((r) => setTimeout(r, 4000 * attempt));
   }
   const type = res.headers.get('content-type') || '';

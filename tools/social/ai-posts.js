@@ -67,7 +67,7 @@ const POSTS = {
         kicker: 'יום 1', title: 'בודה', hi: 'בודה', list: ['גשר השלשלאות', 'גבעת המצודה', 'מבצר הדייגים וכנסיית מתיאש', 'שקיעה מגבעת גלרט'] },
       { tpl: 'hero', art: scene('sitting on the deck of a small river cruise boat on the Danube at night, the Hungarian Parliament lit up in gold right behind, reflections on the water, cozy blanket and a cup of hot chocolate', 33),
         kicker: 'יום 2', title: 'פשט', hi: 'פשט', list: ['סיור בפרלמנט', 'אנדרטת הנעליים על הדנובה', 'בזיליקת סטפן הקדוש', 'ערב בשייט על הנהר'] },
-      { tpl: 'hero', art: scene('relaxing in the steaming outdoor thermal pool of the yellow neo-baroque Széchenyi bath in winter, wearing tiny swim goggles on its head, playing chess on a floating board, steam rising, light snow on the statues', 34),
+      { tpl: 'hero', art: scene('standing in the middle of Heroes\' Square in Budapest on a crisp snowy winter morning, the tall column with the archangel statue and the colonnade of bronze statues behind, wrapped in a cozy mint-green scarf, steam of breath in the cold air', 34),
         kicker: 'יום 3', title: 'מרחצאות והרובע היהודי', hi: 'מרחצאות', list: ['בוקר במרחצאות סצ\'ני', 'כיכר הגיבורים', 'בית הכנסת דוהאני (לא בשבת)', 'ערב בברי החורבות'] },
       { tpl: 'heroCta', art: scene('pointing excitedly at a giant glowing smartphone that stands like a door in a cozy Budapest café with chandeliers, the phone screen shows a colorful map with a dotted route and pins', 35),
         title: 'רוצים את זה לתאריכים שלכם?', hi: 'לתאריכים שלכם', chips: ['מפה ושעות', 'בודק מה סגור', 'חינם'] },
