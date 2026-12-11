@@ -14,20 +14,23 @@ const STYLE = [
   'no text, no letters, no words, no signs with writing, no logos, no watermark',
 ].join(', ');
 
-const TZAFI = 'a small cute round compass character: its round body is a polished warm-brass compass case with a dark navy-teal glass face, '
-  + 'big glossy expressive cartoon eyes and a small happy mouth on the glass face, a bright amber-orange compass needle sticking up from the top of its head like a cowlick, '
-  + 'short stubby arms with white cartoon gloves, short legs with mint-green sneakers, a tiny mint-green backpack';
+const TZAFI = 'a small cute round compass character: its round body is a polished warm-brass compass case with engraved compass tick marks around a dark navy-teal glass face, '
+  + 'big glossy expressive cartoon eyes and a small mouth on the glass face, a bright amber-orange compass needle shaped like an arrow sticking straight up from the top of its head like a cowlick (no ring or loop on top), '
+  + 'short stubby brass arms with white cartoon gloves, short brass legs with mint-green sneakers, a tiny mint-green backpack';
 
 const MASCOT = {
-  model: 'klein9', width: 1024, height: 1024, seed: 11,
-  prompt: `Character design hero shot of ${TZAFI}. Full body, front three-quarter view, waving hello with a big friendly smile, standing on a plain warm cream studio background with a soft shadow under the feet. 3D animated feature film style, Pixar-like, soft studio lighting, clean, adorable, highly detailed materials, no text, no logos.`,
+  model: 'klein9', width: 1024, height: 1024, seed: 12,
+  prompt: `Character design turnaround hero shot of ${TZAFI}. Full body, front three-quarter view, standing relaxed with arms at its sides, friendly calm smile, on a plain warm cream studio background with a soft shadow under the feet. 3D animated feature film style, Pixar-like, soft studio lighting, clean, adorable, highly detailed materials, no text, no letters, no logos.`,
 };
 
 // One scene with the mascot in it: reference image 0 is the master drawing.
-const scene = (what, seed = 7) => ({
+// The place is the star: the character stays small, in the upper middle, in its own pose.
+const WIDE = 'wide establishing shot, the character is small in the frame (about a quarter of the frame height) and placed in the upper middle, the place around it is clearly visible and detailed';
+const scene = (what, seed = 7, framing = WIDE) => ({
   model: 'klein4', width: 1088, height: 1360, seed, mascot: true,
-  prompt: `The cute compass character from image 0 (${TZAFI}), exactly the same design and colors, ${what}. ${STYLE}`,
+  prompt: `The cute compass character from image 0 (${TZAFI}), exactly the same design and colors but in a new pose, ${what}. ${framing}. ${STYLE}`,
 });
+const CLOSE = 'medium shot, the character fills about half of the frame height and stands in the upper middle';
 
 const SITE = 'tripmaker.co.il';
 
@@ -36,13 +39,13 @@ const POSTS = {
     slides: [
       { tpl: 'hero', art: scene('waving hello with a huge smile, standing on a sunny cobblestone street in Trastevere, Rome, ivy-covered ochre houses, a Vespa parked behind, warm golden hour light', 21),
         title: 'תכירו את צפי', hi: 'צפי', sub: 'המצפן שמתכנן לכם טיול בדקה' },
-      { tpl: 'hero', art: scene('sitting on a small vintage suitcase on a Tel Aviv rooftop balcony at sunset, holding a glowing smartphone with both hands and typing excitedly, potted plants and string lights, the sea in the distance', 22),
+      { tpl: 'hero', art: scene('sitting on a small vintage suitcase, not waving, on a Tel Aviv rooftop balcony at sunset, holding a glowing smartphone with both hands and typing excitedly, potted plants and string lights, the sea in the distance', 22),
         title: 'כותבים לאן ולכמה ימים', hi: 'לאן', sub: 'משפט אחד, בעברית' },
-      { tpl: 'hero', art: scene('standing on top of a giant unfolded paper map that glows with a dotted amber route line and little map pins, tiny 3D landmarks (Eiffel tower, Colosseum, Big Ben) popping up from the map like a pop-up book, magical floating sparkles, dark cozy room', 23),
+      { tpl: 'hero', art: scene('standing on top of a giant unfolded paper map, pointing at the route with one hand, that glows with a dotted amber route line and little map pins, tiny 3D landmarks (Eiffel tower, Colosseum, Big Ben) popping up from the map like a pop-up book, magical floating sparkles, dark cozy room', 23),
         title: 'מקבלים מסלול יום אחרי יום', hi: 'יום אחרי יום', sub: 'שעות, מפה, אוכל ומלונות' },
-      { tpl: 'hero', art: scene('taking a selfie together with four happy young friends (stylized 3D cartoon people, casual summer clothes) in Santorini, white houses and blue domes behind them, bright Aegean sea, cheerful afternoon light', 24),
+      { tpl: 'hero', art: scene('taking a selfie together with four happy young friends (stylized 3D cartoon people, casual summer clothes) in Santorini, white houses and blue domes behind them, bright Aegean sea, cheerful afternoon light', 24, CLOSE),
         title: 'שולחים לחבורה קוד אחד', hi: 'קוד אחד', sub: 'כולם רואים, מצביעים ומחלקים הוצאות' },
-      { tpl: 'heroCta', art: scene('jumping joyfully with both arms up in front of a big airport window, a plane taking off into a pink and orange sunrise sky behind the glass', 25),
+      { tpl: 'heroCta', art: scene('jumping joyfully with both arms up in front of a big airport window, a plane taking off into a pink and orange sunrise sky behind the glass', 25, CLOSE),
         title: 'הטיול הבא שלכם מתחיל כאן', hi: 'מתחיל כאן', chips: ['חינם', 'בלי הרשמה', 'בעברית'] },
     ],
     caption: [
@@ -69,7 +72,7 @@ const POSTS = {
         kicker: 'יום 2', title: 'פשט', hi: 'פשט', list: ['סיור בפרלמנט', 'אנדרטת הנעליים על הדנובה', 'בזיליקת סטפן הקדוש', 'ערב בשייט על הנהר'] },
       { tpl: 'hero', art: scene('standing in the middle of Heroes\' Square in Budapest on a crisp snowy winter morning, the tall column with the archangel statue and the colonnade of bronze statues behind, wrapped in a cozy mint-green scarf, steam of breath in the cold air', 34),
         kicker: 'יום 3', title: 'מרחצאות והרובע היהודי', hi: 'מרחצאות', list: ['בוקר במרחצאות סצ\'ני', 'כיכר הגיבורים', 'בית הכנסת דוהאני (לא בשבת)', 'ערב בברי החורבות'] },
-      { tpl: 'heroCta', art: scene('pointing excitedly at a giant glowing smartphone that stands like a door in a cozy Budapest café with chandeliers, the phone screen shows a colorful map with a dotted route and pins', 35),
+      { tpl: 'heroCta', art: scene('pointing excitedly with one hand at a giant glowing smartphone that stands like a door in a cozy Budapest café with chandeliers, the phone screen shows a colorful map with a dotted route and pins', 35),
         title: 'רוצים את זה לתאריכים שלכם?', hi: 'לתאריכים שלכם', chips: ['מפה ושעות', 'בודק מה סגור', 'חינם'] },
     ],
     caption: [
@@ -88,7 +91,7 @@ const POSTS = {
 
   'too-many-tabs': {
     slides: [
-      { tpl: 'hero', art: scene('sitting at a messy desk late at night, exhausted with droopy eyes, surrounded by dozens of floating glowing browser windows, sticky notes, printed flight tickets and three empty coffee mugs, a laptop lighting its face in blue, dark room with a window showing a city at night', 41),
+      { tpl: 'hero', art: scene('slumped at a messy desk late at night, exhausted and overwhelmed, droopy half-closed eyes, holding its head with both hands, not waving, surrounded by dozens of floating glowing browser windows, sticky notes, printed flight tickets and three empty coffee mugs, a laptop lighting its face in blue, dark room with a window showing a city at night', 41, CLOSE),
         title: '17 טאבים פתוחים ועדיין אין מסלול?', hi: '17 טאבים', sub: 'צפי מסדר את כל הטיול בדקה' },
     ],
     caption: [
