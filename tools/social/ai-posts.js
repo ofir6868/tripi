@@ -150,6 +150,35 @@ const POSTS = {
   },
 };
 
+// The first post, from pictures already drawn (no quota needed): the pain every Israeli
+// planner knows, the real app in two screens, the group, and the way in.
+{
+  const M = POSTS['meet-tzafi'].slides, TT = POSTS['too-many-tabs'].slides;
+  POSTS['first-post'] = {
+    slides: [
+      { ...TT[0] },
+      { tpl: 'phone', shift: true, shot: APP.plan, art: scene('sitting on a small vintage suitcase, not waving, on a Tel Aviv rooftop balcony at sunset, holding a glowing smartphone with both hands and typing excitedly, potted plants and string lights, the sea in the distance', 22),
+        title: 'כותבים לאן ולכמה ימים', hi: 'לאן', sub: 'אתר אחד במקום שבעה עשר' },
+      { tpl: 'phone', shift: true, shot: APP.greeceMap, art: scene('standing on top of a giant unfolded paper map, pointing at the route with one hand, that glows with a dotted amber route line and little map pins, tiny 3D landmarks (Eiffel tower, Colosseum, Big Ben) popping up from the map like a pop-up book, magical floating sparkles, dark cozy room', 23),
+        title: 'ומקבלים מסלול עם מפה', hi: 'מפה', sub: 'יום אחרי יום, עם שעות וניווט' },
+      { ...M[3] },
+      { ...M[4] },
+    ],
+    caption: [
+      'מכירים את זה? 17 טאבים, 3 בלוגים סותרים, טיקטוק ששמרתם ולא מוצאים, וקבוצת וואטסאפ עם 400 הודעות. ועדיין אין מסלול 😵‍💫',
+      '',
+      'תכירו את TripMaker 🧭',
+      'כותבים לאן ולכמה ימים, ומקבלים מסלול יום אחרי יום עם מפה, שעות, זמני נסיעה ואיפה לאכול. שולחים לחבורה קוד אחד, וכולם רואים את אותו מסלול, מצביעים ומחלקים הוצאות.',
+      '',
+      `בחינם, בלי הרשמה ובעברית: ${SITE}`,
+      '',
+      'תייגו את החבר שתמיד פותח את הטאבים 👇',
+      '',
+      '#טיול #תכנוןטיול #טיולבחול #טיולעםחברים',
+    ].join('\n'),
+  };
+}
+
 // A look at the real app screens before tonight's backgrounds are drawn: the phone
 // slides on pictures that are already drawn (no new drawing, so no quota). Not a post.
 {
