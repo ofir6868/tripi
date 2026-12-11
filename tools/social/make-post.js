@@ -97,6 +97,7 @@ body { font-family: Assistant, sans-serif; color: var(--paper); direction: rtl; 
 .h1 { font-family: Rubik; font-weight: 800; font-size: 44px; line-height: 1.06; letter-spacing: -.6px; }
 .h2 { font-family: Rubik; font-weight: 800; font-size: 34px; line-height: 1.1; letter-spacing: -.4px; }
 .accent { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.h1, .h2, .mega, .lead, .fact .v { text-wrap: balance; }
 .lead { font-size: 21px; line-height: 1.38; color: rgba(246,245,251,.9); margin-top: 12px; font-weight: 500; }
 .small { font-size: 15px; color: var(--dim); }
 .swipe { margin-top: 20px; display: inline-flex; align-items: center; gap: 10px; font-family: Rubik; font-weight: 600; font-size: 15px; color: var(--paper); }
@@ -114,14 +115,20 @@ body { font-family: Assistant, sans-serif; color: var(--paper); direction: rtl; 
 .dayphoto::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, var(--ink) 0%, rgba(12,14,28,.35) 35%, rgba(12,14,28,0) 60%), linear-gradient(to bottom, rgba(7,8,17,.55), rgba(7,8,17,0) 30%); }
 .where { position: absolute; top: 278px; right: 34px; z-index: 4; display: inline-flex; gap: 7px; align-items: center; font-size: 13.5px; font-weight: 600; color: rgba(246,245,251,.86); }
 .where svg { width: 14px; height: 14px; }
-.daynum { position: absolute; left: 22px; top: 250px; font-family: Rubik; font-weight: 900; font-size: 170px; line-height: 1; letter-spacing: -6px;
+.daynum { position: absolute; left: 26px; top: 214px; font-family: Rubik; font-weight: 900; font-size: 118px; line-height: 1; letter-spacing: -4px;
   color: transparent; -webkit-text-stroke: 2px rgba(255,150,74,.55); z-index: 3; direction: ltr; }
 .daybody { position: absolute; top: 330px; right: 34px; left: 34px; z-index: 4; }
 .daybody .h1 { margin-top: 12px; }
 .daybody .lead { font-size: 20px; margin-top: 12px; }
-.stops { margin-top: 18px; display: grid; gap: 8px; }
-.stop { display: flex; align-items: center; gap: 10px; font-size: 16.5px; font-weight: 600; color: rgba(246,245,251,.92); }
-.stop i { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); flex: none; box-shadow: 0 0 0 4px rgba(255,150,74,.16); }
+.stops { margin-top: 18px; display: grid; gap: 0; position: relative; }
+.stops::before { content: ''; position: absolute; right: 5px; top: 14px; bottom: 14px; border-right: 2px dashed rgba(255,150,74,.4); }
+.stop { display: flex; align-items: center; gap: 14px; font-size: 18.5px; font-weight: 700; color: rgba(246,245,251,.94); padding: 7px 0; line-height: 1.25; }
+.stop i { width: 12px; height: 12px; border-radius: 50%; background: var(--amber); flex: none; box-shadow: 0 0 0 5px rgba(255,150,74,.18); position: relative; z-index: 1; }
+.big .h1 { font-size: 58px; line-height: 1.02; }
+.big .stop { font-size: 23px; padding: 11px 0; }
+.big .stop i { width: 14px; height: 14px; }
+.big .stops::before { right: 6px; }
+.big .lead { font-size: 24px; }
 .track { position: absolute; bottom: 46px; right: 34px; left: 34px; display: flex; gap: 6px; z-index: 4; }
 .track i { flex: 1; height: 4px; border-radius: 2px; background: rgba(246,245,251,.14); }
 .track i.done { background: var(--grad); }
@@ -161,8 +168,8 @@ body { font-family: Assistant, sans-serif; color: var(--paper); direction: rtl; 
 .save { margin-top: 14px; font-size: 15px; color: var(--dim); font-weight: 600; }
 
 /* intro collage */
-.collage { position: absolute; top: 84px; left: 0; right: 0; height: 330px; z-index: 2; }
-.collage .c { position: absolute; width: 196px; height: 262px; border-radius: 22px; background-size: cover; background-position: center;
+.collage { position: absolute; top: 78px; left: 0; right: 0; height: 240px; z-index: 2; }
+.collage .c { position: absolute; width: 162px; height: 212px; border-radius: 22px; background-size: cover; background-position: center;
   box-shadow: 0 22px 50px -12px rgba(0,0,0,.8); border: 3px solid rgba(246,245,251,.9); }
 .collage .c span { position: absolute; bottom: 10px; right: 10px; font-family: Rubik; font-weight: 700; font-size: 12.5px; padding: 4px 10px; border-radius: 999px; background: rgba(7,8,17,.66); backdrop-filter: blur(6px); }
 .chips { display: grid; gap: 12px; margin-top: 24px; }
@@ -198,10 +205,9 @@ const T = {
     const head = photo
       ? `<div class="dayphoto" style="background-image:url('${esc(photo)}')"></div>${where ? `<div class="where">${PIN}${esc(where)}</div>` : ''}`
       : bgBlur(blur);
-    const bodyTop = photo ? '' : 'style="top:118px"';
     return `${head}${top(i, n)}
-      <div class="daynum" ${photo ? '' : 'style="top:70px"'}>${String(step).padStart(2, '0')}</div>
-      <div class="daybody" ${bodyTop}>
+      <div class="daynum" ${photo ? '' : 'style="top:78px;font-size:150px"'}>${String(step).padStart(2, '0')}</div>
+      <div class="daybody${photo ? '' : ' big'}" ${photo ? '' : 'style="top:auto;bottom:92px"'}>
         <span class="pill">${esc(label)}</span>
         <div class="h1">${esc(title)}</div>
         ${stops && stops.length ? `<div class="stops">${stops.map((s) => `<div class="stop"><i></i>${esc(s)}</div>`).join('')}</div>` : `<p class="lead">${esc(text)}</p>`}
@@ -247,24 +253,24 @@ const T = {
   },
   collage({ photos, title, accent, lead }, i, n) {
     const pos = [
-      'right:34px;top:34px;transform:rotate(5deg)',
-      'right:172px;top:0;transform:rotate(-3deg);z-index:2',
-      'left:34px;top:40px;transform:rotate(-7deg)',
+      'right:44px;top:26px;transform:rotate(6deg)',
+      'right:189px;top:0;transform:rotate(-2deg);z-index:2',
+      'left:44px;top:30px;transform:rotate(-7deg)',
     ];
     return `<div class="glow"></div>${top(i, n)}
       <div class="collage">${photos.slice(0, 3).map((p, k) => `<div class="c" style="${pos[k]};background-image:url('${esc(p.src)}')"><span>${esc(p.label)}</span></div>`).join('')}</div>
       <div class="content">
         <span class="eyebrow"><b></b>מתכנן טיולים AI · בחינם</span>
-        <div class="mega" style="font-size:68px">${esc(title)}</div>
-        <div class="mega accent" style="font-size:68px;margin-top:0">${esc(accent)}</div>
+        <div class="mega" style="font-size:64px">${title.split('\n').map(esc).join('<br>')}</div>
+        <div class="mega accent" style="font-size:64px;margin-top:0">${esc(accent)}</div>
         <p class="lead">${esc(lead)}</p>
         <div class="swipe"><span>←</span>איך זה עובד</div>
       </div><div class="grain"></div>`;
   },
   chips({ blur, step, title, lead, chips }, i, n) {
     return `${bgBlur(blur)}${top(i, n)}
-      <div class="daynum" style="top:70px">${String(step).padStart(2, '0')}</div>
-      <div class="content" style="top:170px;bottom:auto">
+      <div class="daynum" style="top:72px;font-size:112px">${String(step).padStart(2, '0')}</div>
+      <div class="content" style="top:196px;bottom:auto">
         <div class="h1">${esc(title)}</div>
         <p class="lead">${esc(lead)}</p>
         <div class="chips">${chips.map((c) => `<div class="chip card">${SPARK}${esc(c)}</div>`).join('')}</div>
@@ -273,8 +279,8 @@ const T = {
   plan({ blur, step, title, lead, trip }, i, n) {
     const rows = trip.rows.map((r) => `<div class="row" style="padding:12px 0"><span class="t" style="font-size:14px;width:48px">${esc(r[0])}</span><span class="x" style="font-size:17px">${esc(r[1])}</span><span class="m" style="font-size:13px">${esc(r[2] || '')}</span></div>`).join('');
     return `${bgBlur(blur)}${top(i, n)}
-      <div class="daynum" style="top:70px">${String(step).padStart(2, '0')}</div>
-      <div class="content" style="top:170px;bottom:auto">
+      <div class="daynum" style="top:72px;font-size:112px">${String(step).padStart(2, '0')}</div>
+      <div class="content" style="top:196px;bottom:auto">
         <div class="h1">${esc(title)}</div>
         <p class="lead">${esc(lead)}</p>
         <div class="card" style="margin-top:20px;padding:18px 20px">
@@ -286,8 +292,8 @@ const T = {
   },
   code({ blur, step, title, lead, code, bullets }, i, n) {
     return `${bgBlur(blur)}${top(i, n)}
-      <div class="daynum" style="top:70px">${String(step).padStart(2, '0')}</div>
-      <div class="content" style="top:170px;bottom:auto">
+      <div class="daynum" style="top:72px;font-size:112px">${String(step).padStart(2, '0')}</div>
+      <div class="content" style="top:196px;bottom:auto">
         <div class="h1">${esc(title)}</div>
         <p class="lead">${esc(lead)}</p>
         <div class="card" style="margin-top:22px;padding:18px 20px 22px">
@@ -424,7 +430,7 @@ function introPost() {
   const blur = sized('https://images.unsplash.com/photo-1552465011-b4e21bf6e79a');
   const n = 5;
   const slides = [
-    ['collage', { photos, title: 'תכננו טיול לכל יעד', accent: 'בדקה אחת.', lead: 'מסלול יום-אחר-יום עם מפה, אוכל ומלונות. בעברית.' }],
+    ['collage', { photos, title: 'תכננו טיול\nלכל יעד', accent: 'בדקה אחת.', lead: 'מסלול יום-אחר-יום עם מפה, אוכל ומלונות. בעברית.' }],
     ['chips', { blur, step: 1, title: 'כותבים במשפט אחד', lead: 'לאן, כמה זמן ועם מי. זה הכול.', chips: ['שבוע ביוון עם ילדים', 'סופ״ש רומנטי ברומא', 'חודש בתאילנד אחרי הצבא'] }],
     ['plan', { blur: sized(photos[1].src.split('?')[0]), step: 2, title: 'מקבלים תוכנית, לא רשימה', lead: 'שעות, מפה וזמני נסיעה בין התחנות.', trip: { name: 'סופ״ש ברומא', meta: '3 ימים · 4 חברים', rows: [['09:00', 'הקולוסיאום והפורום', '12 דק׳ הליכה'], ['12:30', 'קרבונרה בטרסטוורה', '9 דק׳ מונית'], ['16:00', 'מזרקת טרווי', '']], money: 'נועה שילמה 84€ · כל אחד 21€' } }],
     ['code', { blur: sized(photos[2].src.split('?')[0]), step: 3, title: 'שולחים לחבורה קוד אחד', lead: 'וכולם באותו טיול.', code: '482 913', bullets: ['מצביעים על מה שבא לכם', 'מי חייב למי, בכל מטבע'] }],
