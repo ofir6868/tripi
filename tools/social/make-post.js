@@ -333,6 +333,36 @@ const T = {
   },
 };
 
+// Illustrated slides: the art fills the frame, the words sit on its darker bottom third.
+const htop = (i, n) => `<div class="top"><div class="bpill">${ICON}<span>TripMaker</span></div>
+  ${n > 1 ? `<div class="dots">${Array.from({ length: n }, (_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>` : ''}</div>`;
+const tsize = (t) => { const l = String(t).length; return l <= 10 ? 70 : l <= 16 ? 60 : l <= 24 ? 50 : 44; };
+const hiTitle = (title, hi) => {
+  const t = String(title), k = hi ? t.indexOf(hi) : -1;
+  return k < 0 ? esc(t) : `${esc(t.slice(0, k))}<span class="hi">${esc(hi)}</span>${esc(t.slice(k + hi.length))}`;
+};
+Object.assign(T, {
+  hero({ art, kicker, title, hi, sub, list, swipe }, i, n) {
+    const size = tsize(title) - (list ? 8 : 0);
+    return `<div class="art" style="background-image:url('${esc(art)}')"></div><div class="scrim-art"></div>${htop(i, n)}
+      <div class="hcontent">
+        ${kicker ? `<span class="kick">${esc(kicker)}</span>` : ''}
+        <div class="htitle" style="font-size:${size}px">${hiTitle(title, hi)}</div>
+        ${sub ? `<div class="hsub">${esc(sub)}</div>` : ''}
+        ${list ? `<div class="hlist">${list.map((x, k) => `<div><i>${k + 1}</i>${esc(x)}</div>`).join('')}</div>` : ''}
+        ${swipe ? '<div class="hswipe">החליקו למסלול ←</div>' : ''}
+      </div><div class="grain"></div>`;
+  },
+  heroCta({ art, title, hi, chips }, i, n) {
+    return `<div class="art" style="background-image:url('${esc(art)}')"></div><div class="scrim-art"></div>${htop(i, n)}
+      <div class="hcontent">
+        <div class="htitle" style="font-size:${tsize(title) - 4}px">${hiTitle(title, hi)}</div>
+        <div class="hurl">${SITE}</div>
+        ${chips ? `<div class="hchips">${chips.map((c) => `<span>${esc(c)}</span>`).join('')}</div>` : ''}
+      </div><div class="grain"></div>`;
+  },
+});
+
 // ---------------------------------------------------------------------------------------
 // Posts: which slides, from which data, and a caption to start from.
 const daysOf = (g) => (g.itinerary && g.itinerary.days) || [];
