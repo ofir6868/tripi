@@ -27,6 +27,10 @@ app.use(require('./lib/client-ip').clientIp);
 // lib/canonical-origin.js for what the duplicates cost us in Search Console.
 app.use(require('./lib/canonical-origin').canonicalOrigin);
 
+// Which language this request is in (Hebrew, or the English version) — read once here and
+// carried to the AI calls without any route passing it along. See lib/i18n.js.
+app.use(require('./lib/i18n').middleware);
+
 // 100kb (the default) is not enough for a long AI-built trip saved in one POST — a
 // hundred stops with notes, a place query and a place id each — and a body over the
 // limit answers as an HTML 413 the client can only call "unexpected"

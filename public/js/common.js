@@ -263,6 +263,13 @@ const NAV_ICON = {
   a11y: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1"/><path d="m5 8 3-3 5.5 3-2.36 3.5"/><path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="M13.76 17.5a5 5 0 0 0-6.88-6"/></svg>',
 };
 
+// עב ⇄ EN — the English version's switch (public/js/i18n.js sets the cookie and moves)
+function langSwitch() {
+  const en = document.documentElement.lang === 'en';
+  return `<button type="button" class="tm-lang" data-no-i18n lang="${en ? 'he' : 'en'}"
+    aria-label="${en ? 'עברית' : 'English'}" onclick="window.tmSetLang && tmSetLang('${en ? 'he' : 'en'}')">${en ? 'עב' : 'EN'}</button>`;
+}
+
 function renderHeader() {
   document.querySelector('.site-header')?.remove(); // re-render after refreshUser()
   document.getElementById('nav-menu-panel')?.remove(); // panel lives on body for real backdrop blur
@@ -328,6 +335,7 @@ function renderHeader() {
       ${userName}
     </a>
     <nav class="nav-actions">
+      ${langSwitch()}
       <div class="nav-menu">
         <button type="button" class="btn btn-ghost nav-menu-btn" id="nav-menu-btn"
           aria-haspopup="menu" aria-expanded="false" aria-controls="nav-menu-panel" title="תפריט">

@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const mock = require('./mock-api');
+const i18n = require('../../lib/i18n');
 
 // PREVIEW_ROOT=dist/pages serves a built demo instead (STATIC=1 leaves /api to the in-page shim)
 const PUB = path.resolve(process.env.PREVIEW_ROOT || path.join(__dirname, '..', '..', 'public'));
@@ -36,7 +37,19 @@ http.createServer((req, res) => {
       }, slow);
     }
     let p = url.pathname;
+    // the English version (lib/i18n.js): /en, or any page with the tm_lang=en cookie
+    const en = p === '/en' || /(?:^|;\s*)tm_lang=en\b/.test(req.headers.cookie || '');
+    if (p.startsWith('/ltr/css/')) {
+      res.writeHead(200, { 'Content-Type': MIME['.css'], 'Cache-Control': 'no-store' });
+      return res.end(i18n.ltrCss(p.slice('/ltr/css/'.length)) || '');
+    }
+    if (p === '/en') p = '/';
     if (/^\/trip\/\d+$/.test(p)) p = '/trip.html';
+    if (PAGES[p] || p === '/trip.html') {
+      const html = fs.readFileSync(path.join(PUB, PAGES[p] || p), 'utf8');
+      res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
+      return res.end(i18n.localizePage(html, en ? 'en' : 'he', p === '/' ? { pathHe: '/', pathEn: '/en' } : {}));
+    }
     p = PAGES[p] || p;
     if (p === '/sw.js' && !STATIC) { res.writeHead(404); return res.end(); }
     const file = path.normalize(path.join(PUB, p));
