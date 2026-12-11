@@ -58,7 +58,7 @@ state.google ||= {};
 
 // ---------------------------------------------------------------------------- http
 async function http(url, { method = 'GET', body, auth = false, timeout = 30000 } = {}) {
-  const headers = {};
+  const headers = { 'user-agent': 'seo-bot (GitHub Actions; +https://github.com/ofir6868)' };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (auth) headers.authorization = `Bearer ${TOKEN}`;
   for (let attempt = 1; ; attempt++) {
@@ -113,14 +113,18 @@ function commitToMain(file, message) {
   }
   return false;
 }
+// 'served', 'blocked' (the site turns this runner away, as Cloudflare does for
+// practik.co.il — Googlebot still gets through) or 'missing'
 async function waitServed(url, mustContain, minutes) {
   const until = Date.now() + minutes * 60000;
+  let blocked = 0;
   while (Date.now() < until) {
     const r = await http(`${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`, { timeout: 15000 });
-    if (r.status === 200 && (!mustContain || r.text.includes(mustContain))) return true;
+    if (r.status === 200 && (!mustContain || r.text.includes(mustContain))) return 'served';
+    if (r.status === 403 && ++blocked >= 3) return 'blocked';
     await sleep(20000);
   }
-  return false;
+  return 'missing';
 }
 
 // ---------------------------------------------------------------------------- google
@@ -142,17 +146,21 @@ async function ensureVerified() {
   const name = path.basename(tok.json.token);
   const content = `google-site-verification: ${name}`;
   const file = path.join(PUBLIC_DIR, name);
-  if (!fs.existsSync(file) || !fs.readFileSync(file, 'utf8').includes(content)) {
+  const fresh = !fs.existsSync(file) || !fs.readFileSync(file, 'utf8').includes(content);
+  if (fresh) {
     fs.writeFileSync(file, `${content}\n`);
     commitToMain(file, `SEO: Google site-verification file for the seo-bot service account\n\nWritten by .github/workflows/seo-index.yml. Keep it: removing it un-verifies the bot.`);
     console.log(`committed ${file}; waiting for the deploy to serve it`);
-  }
-  if (!await waitServed(`${SITE_URL}${name}`, content, 15)) {
-    notes.push(`verification file ${name} is not served yet; the next run retries`);
-    return false;
+    const seen = await waitServed(`${SITE_URL}${name}`, content, 15);
+    if (seen === 'missing') { notes.push(`verification file ${name} is not served yet; the next run retries`); return false; }
+    if (seen === 'blocked') await sleep(5 * 60000); // can't watch the deploy: give it time
   }
   const ins = await http(`${SV}/webResource?verificationMethod=FILE`, { method: 'POST', auth: true, body: { site } });
-  if (ins.status !== 200) { problems.push(`verification: HTTP ${ins.status} ${gErr(ins)}`); return false; }
+  if (ins.status !== 200) {
+    const msg = `verification: HTTP ${ins.status} ${gErr(ins)}`;
+    if (fresh) notes.push(`${msg} (file just deployed; the next run retries)`); else problems.push(msg);
+    return false;
+  }
   notes.push(`verified the service account as owner of ${SITE_URL}`);
   return true;
 }
@@ -253,7 +261,18 @@ async function indexNow(urls) {
 // ---------------------------------------------------------------------------- main
 const run = { mode: MODE, at: iso, url: RUN_URL };
 let entries = [];
-try { entries = await readSitemap(SITEMAP_URL); } catch (e) { problems.push(String(e.message || e)); }
+try { entries = await readSitemap(SITEMAP_URL); } catch (e) {
+  // a site behind Cloudflare may turn the runner away; the checkout has the same file
+  const local = env.SITEMAP_FILE && fs.existsSync(env.SITEMAP_FILE) ? fs.readFileSync(env.SITEMAP_FILE, 'utf8') : '';
+  if (local) {
+    for (const m of local.matchAll(/<url>([\s\S]*?)<\/url>/gi)) {
+      const loc = (m[1].match(/<loc>\s*([^<\s]+)\s*<\/loc>/i) || [])[1];
+      const lastmod = (m[1].match(/<lastmod>\s*([^<\s]+)\s*<\/lastmod>/i) || [])[1] || '';
+      if (loc) entries.push({ url: loc.replace(/&amp;/g, '&'), lastmod });
+    }
+    notes.push(`read the sitemap from ${env.SITEMAP_FILE} (${String(e.message || e)})`);
+  } else problems.push(String(e.message || e));
+}
 const inSitemap = new Set(entries.map((e) => e.url));
 for (const { url, lastmod } of entries) {
   const s = state.urls[url];
@@ -293,7 +312,7 @@ if (TOKEN) {
     }
   }
 } else {
-  notes.push('Google access is not set up yet (tools/seo/google-setup.sh), so only IndexNow ran');
+  notes.push('Google access is not set up yet (tools/seo/google-setup.sh), so Google was skipped');
 }
 // a URL stays "changed" until IndexNow took it, so a failed send is retried next run
 for (const u of changed) if (!INDEXNOW_KEY || state.urls[u].indexnowAt === iso) state.urls[u].changed = false;
