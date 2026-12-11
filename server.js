@@ -110,6 +110,7 @@ app.use(require('./routes/push'));
 app.use(require('./routes/analytics'));
 app.use(require('./routes/health'));
 app.use(require('./routes/seo'));
+app.use(require('./routes/tools'));
 app.use(require('./routes/cron'));
 app.use(require('./routes/pages'));
 
