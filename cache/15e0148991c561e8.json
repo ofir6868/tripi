@@ -1,0 +1,8 @@
+{
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "A small decorated sukkah on a seaside terrace in Crete at sunset: a roof of green palm branches, colorful paper chains and hanging pomegranates and lemons inside, a table with a lulav and an etrog in a silver box; behind it the calm Mediterranean sea and white Greek houses glowing in warm sunset light. Photorealistic travel photograph, natural light, shallow depth of field, rich warm colors, wide landscape composition with calm empty space in the upper third, no people facing the camera, no text, no letters, no signs, no watermark.",
+  "width": 1344,
+  "height": 768,
+  "seed": 7,
+  "refs": []
+}

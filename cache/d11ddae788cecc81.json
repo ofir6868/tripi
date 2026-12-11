@@ -1,0 +1,8 @@
+{
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "A Shavuot breakfast on a balcony in Athens in late spring: a cheesecake, white cheeses, fresh figs and cherries, a bundle of golden wheat stalks and white flowers on a wooden table; behind it the Acropolis and the Parthenon on the hill under a clear blue sky. Photorealistic travel photograph, natural light, shallow depth of field, rich warm colors, wide landscape composition with calm empty space in the upper third, no people facing the camera, no text, no letters, no signs, no watermark.",
+  "width": 1344,
+  "height": 768,
+  "seed": 11,
+  "refs": []
+}

@@ -1,0 +1,8 @@
+{
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "A Hanukkah menorah (hanukkiah) with nine candle holders, all nine candles lit, standing on a windowsill at night; outside the window a snowy European old town, Prague rooftops and church spires covered in snow, falling snowflakes, warm glowing windows, deep blue evening sky. Photorealistic travel photograph, natural light, shallow depth of field, rich warm colors, wide landscape composition with calm empty space in the upper third, no people facing the camera, no text, no letters, no signs, no watermark.",
+  "width": 1344,
+  "height": 768,
+  "seed": 11,
+  "refs": []
+}

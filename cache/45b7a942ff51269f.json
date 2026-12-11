@@ -1,0 +1,8 @@
+{
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "Summer holiday by an alpine lake in the Dolomites: a wooden pier, two children's inflatable rings and a picnic basket on the pier, turquoise clear water, green meadows and dramatic jagged mountain peaks under a bright blue summer sky. Photorealistic travel photograph, natural light, shallow depth of field, rich warm colors, wide landscape composition with calm empty space in the upper third, no people facing the camera, no text, no letters, no signs, no watermark.",
+  "width": 1344,
+  "height": 768,
+  "seed": 7,
+  "refs": []
+}

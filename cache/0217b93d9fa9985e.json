@@ -1,0 +1,8 @@
+{
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "A Passover seder table set outdoors on a rooftop terrace in Rome at golden hour: a round seder plate, a stack of matzah under an embroidered cloth, glasses of red wine, spring flowers in a small vase; behind it the domes and terracotta rooftops of Rome and the dome of Saint Peter in soft spring evening light. Photorealistic travel photograph, natural light, shallow depth of field, rich warm colors, wide landscape composition with calm empty space in the upper third, no people facing the camera, no text, no letters, no signs, no watermark.",
+  "width": 1344,
+  "height": 768,
+  "seed": 11,
+  "refs": []
+}
