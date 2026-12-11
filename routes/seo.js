@@ -65,6 +65,8 @@ router.get('/en/destinations', (_req, res) => send(res, seoEn.renderHub()));
 router.get('/en/destinations/:slug', (req, res, next) => {
   const d = seo.BY_SLUG.get(req.params.slug);
   if (!d) return next();
+  // a place added in Hebrew before its English text exists: the Hebrew page, not a 404
+  if (!seoEn.hasEn(d)) return res.redirect(302, `/destinations/${d.slug}`);
   send(res, seoEn.renderDestination(d));
 });
 
@@ -83,7 +85,7 @@ router.get('/destinations/:slug', async (req, res, next) => {
     );
     trips = rows;
   } catch { /* render without trips */ }
-  send(res, withEn(seo.renderDestination(d, trips), `/destinations/${d.slug}`, seoEn.pathEn(d)));
+  send(res, seoEn.hasEn(d) ? withEn(seo.renderDestination(d, trips), `/destinations/${d.slug}`, seoEn.pathEn(d)) : seo.renderDestination(d, trips));
 });
 
 // The gallery as crawlable pages (lib/seo.js, "Published trips as pages"). Only a

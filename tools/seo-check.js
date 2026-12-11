@@ -21,7 +21,7 @@ for (const d of seo.DESTINATIONS) {
 // The English siblings (lib/seo-en.js): every one renders, parses, points back to its
 // Hebrew page, and has no Hebrew left in what a reader sees.
 const seoEn = require('../lib/seo-en');
-for (const d of seo.DESTINATIONS) {
+for (const d of seo.DESTINATIONS.filter(seoEn.hasEn)) {
   const html = seoEn.renderDestination(d);
   for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
     try { JSON.parse(m[1]); } catch (e) { fail(`en/${d.slug}: JSON-LD does not parse (${e.message})`); }
@@ -39,5 +39,9 @@ if (!sitemap.includes('/en/destinations/rome</loc>')) fail('the English guides a
 for (const slug of Object.keys(GUIDES)) {
   if (!sitemap.includes(`/destinations/${slug}</loc><lastmod>`)) fail(`${slug}: guide missing from the sitemap with a lastmod`);
 }
-console.log(bad ? `seo: ${bad} problem(s)` : `seo: ${seo.DESTINATIONS.length} pages (+${seo.DESTINATIONS.length} English), ${Object.keys(GUIDES).length} guides render and parse`);
+// an English page that lags behind its Hebrew guide is not an error (it shows the short
+// English page meanwhile), but it is listed so the English text gets brought up to date
+const enMissing = seo.DESTINATIONS.filter((d) => !seoEn.hasEn(d)).map((d) => d.slug);
+const enNote = [seoEn.STALE.length && `English guide behind the Hebrew: ${seoEn.STALE.join(', ')}`, enMissing.length && `no English page yet: ${enMissing.join(', ')}`].filter(Boolean).join('; ');
+console.log(bad ? `seo: ${bad} problem(s)` : `seo: ${seo.DESTINATIONS.length} pages (+${seo.DESTINATIONS.length - enMissing.length} English), ${Object.keys(GUIDES).length} guides render and parse${enNote ? ` (note: ${enNote})` : ''}`);
 process.exit(bad ? 1 : 0);
