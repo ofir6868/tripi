@@ -26,10 +26,25 @@ const MASCOT = {
 // One scene with the mascot in it: reference image 0 is the master drawing.
 // The place is the star: the character stays small, in the upper middle, in its own pose.
 const WIDE = 'wide establishing shot, the character is small in the frame (about a quarter of the frame height) and placed in the upper middle, the place around it is clearly visible and detailed';
-const scene = (what, seed = 7, framing = WIDE) => ({
+const scene = (what, seed = 7, framing = WIDE, style = STYLE) => ({
   model: 'klein4', width: 1088, height: 1360, seed, mascot: true,
-  prompt: `The cute compass character from image 0 (${TZAFI}), exactly the same design and colors but in a new pose, ${what}. ${framing}. ${STYLE}`,
+  prompt: `The cute compass character from image 0 (${TZAFI}), exactly the same design and colors but in a new pose, ${what}. ${framing}. ${style}`,
 });
+// For a slide with the real app in a phone on the left (make-post.js T.phone): the
+// character stands on the right, the left and top are open for the phone and the words.
+const SIDE = 'the character stands in the right third of the frame, full body, about a third of the frame height, its lower edge near the bottom, turned slightly to the left; the left half of the frame is open background with nothing important in it, and the top quarter is simple open sky or plain background';
+const SIDE_STYLE = STYLE.replace('keep the bottom third of the frame simple and darker so text can sit on it', 'two matching big round open eyes with dark pupils');
+const sideScene = (what, seed) => scene(what, seed, SIDE, SIDE_STYLE);
+
+// Screens of the real app (app-shots.js), taken from published gallery trips and the
+// planner. The trip's join code is masked on every screen.
+const APP = {
+  greeceTop: { url: 'trip:קיקלדים' },
+  greeceDay: { url: 'trip:קיקלדים', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
+  greeceMap: { url: 'trip:קיקלדים', steps: [{ click: '.tt-head' }, { wait: 3500 }, { scrollTo: '.map-card', offset: 84 }, { wait: 1500 }] },
+  thaiDay: { url: 'trip:קופנגן', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
+  plan: { url: '/plan' },
+};
 const CLOSE = 'medium shot, the character fills about half of the frame height and stands in the upper middle';
 
 const SITE = 'tripmaker.co.il';
@@ -39,10 +54,10 @@ const POSTS = {
     slides: [
       { tpl: 'hero', art: scene('waving hello with a huge smile, standing on a sunny cobblestone street in Trastevere, Rome, ivy-covered ochre houses, a Vespa parked behind, warm golden hour light, only one compass character in the whole image', 27),
         title: 'תכירו את צפי', hi: 'צפי', sub: 'המצפן שמתכנן לכם טיול בדקה' },
-      { tpl: 'hero', art: scene('sitting on a small vintage suitcase, not waving, on a Tel Aviv rooftop balcony at sunset, holding a glowing smartphone with both hands and typing excitedly, potted plants and string lights, the sea in the distance', 22),
-        title: 'כותבים לאן ולכמה ימים', hi: 'לאן', sub: 'משפט אחד, בעברית' },
-      { tpl: 'hero', art: scene('standing on top of a giant unfolded paper map, pointing at the route with one hand, that glows with a dotted amber route line and little map pins, tiny 3D landmarks (Eiffel tower, Colosseum, Big Ben) popping up from the map like a pop-up book, magical floating sparkles, dark cozy room', 23),
-        title: 'מקבלים מסלול יום אחרי יום', hi: 'יום אחרי יום', sub: 'שעות, מפה, אוכל ומלונות' },
+      { tpl: 'phone', shot: APP.plan, art: sideScene('standing on a Tel Aviv rooftop balcony at sunset, holding a small glowing smartphone with both hands and smiling at it, potted plants and string lights, the sea in the distance', 29),
+        title: 'כותבים לאן ולכמה ימים', hi: 'לאן', sub: 'בעברית, בלי עשרה אתרים פתוחים' },
+      { tpl: 'phone', shot: APP.greeceMap, art: sideScene('standing on a sunny whitewashed terrace in a Greek island village, blue domes and the Aegean sea behind, pointing toward the left with one gloved hand', 30),
+        title: 'מקבלים מסלול עם מפה', hi: 'מפה', sub: 'יום אחרי יום, עם שעות וניווט' },
       { tpl: 'hero', art: scene('taking a selfie together with three happy friends who are young adults in their late twenties (stylized 3D cartoon adults, not children, casual summer clothes) in Santorini, white houses and blue domes behind them, bright Aegean sea, cheerful afternoon light; the compass character has two matching big round open eyes, each with a dark pupil and a small highlight, no glare or reflection covering its eyes', 28, CLOSE),
         title: 'שולחים לחבורה קוד אחד', hi: 'קוד אחד', sub: 'כולם רואים, מצביעים ומחלקים הוצאות' },
       { tpl: 'heroCta', art: scene('jumping joyfully with both arms up in front of a big airport window, a plane taking off into a pink and orange sunrise sky behind the glass', 25, CLOSE),
@@ -62,48 +77,75 @@ const POSTS = {
     ].join('\n'),
   },
 
-  'budapest-3days': {
-    slides: [
-      { tpl: 'hero', art: scene('standing proudly on the Chain Bridge in Budapest at blue hour, the illuminated Hungarian Parliament glowing gold across the Danube, holding a tiny paper map, wind in the air', 31),
-        kicker: 'הונגריה · 3 ימים', title: 'בודפשט ב-3 ימים', hi: '3 ימים', sub: 'המסלול שעובד, יום אחרי יום', swipe: true },
-      { tpl: 'hero', art: scene('climbing happily up the white fairy-tale towers of the Fisherman\'s Bastion in Buda, the colorful tiled roof of Matthias Church behind, panoramic view over the Danube in soft morning light', 32),
-        kicker: 'יום 1', title: 'בודה', hi: 'בודה', list: ['גשר השלשלאות', 'גבעת המצודה', 'מבצר הדייגים וכנסיית מתיאש', 'שקיעה מגבעת גלרט'] },
-      { tpl: 'hero', art: scene('sitting on the deck of a small river cruise boat on the Danube at night, the Hungarian Parliament lit up in gold right behind, reflections on the water, cozy blanket and a cup of hot chocolate', 33),
-        kicker: 'יום 2', title: 'פשט', hi: 'פשט', list: ['סיור בפרלמנט', 'אנדרטת הנעליים על הדנובה', 'בזיליקת סטפן הקדוש', 'ערב בשייט על הנהר'] },
-      { tpl: 'hero', art: scene('standing in the middle of Heroes\' Square in Budapest on a crisp snowy winter morning, the tall column with the archangel statue and the colonnade of bronze statues behind, a small mint-green scarf tied around its neck below the glass face (the face fully visible), steam of breath in the cold air, the character standing high in the frame on the top step of the monument base', 36),
-        kicker: 'יום 3', title: 'מרחצאות והרובע היהודי', hi: 'מרחצאות', list: ['בוקר במרחצאות סצ\'ני', 'כיכר הגיבורים', 'בית הכנסת דוהאני (לא בשבת)', 'ערב בברי החורבות'] },
-      { tpl: 'heroCta', art: scene('pointing excitedly with one hand at a giant glowing smartphone that stands like a door in a cozy Budapest café with chandeliers, the phone screen shows a colorful map with a dotted route and pins', 35),
-        title: 'רוצים את זה לתאריכים שלכם?', hi: 'לתאריכים שלכם', chips: ['מפה ושעות', 'בודק מה סגור', 'חינם'] },
-    ],
-    caption: [
-      'בודפשט ב-3 ימים 🇭🇺',
-      '',
-      'יום 1: בודה. גשר השלשלאות, גבעת המצודה, מבצר הדייגים ושקיעה מגבעת גלרט.',
-      'יום 2: פשט. הפרלמנט, אנדרטת הנעליים, בזיליקת סטפן הקדוש ושייט ערב על הדנובה.',
-      'יום 3: מרחצאות סצ\'ני, כיכר הגיבורים, בית הכנסת דוהאני וערב בברי החורבות.',
-      '',
-      `יש יום רביעי? טיול יום לסנטנדרה. את המסלול לתאריכים שלכם בונים בחינם ב-${SITE}`,
-      'שמרו את הפוסט לטיול הבא 🔖',
-      '',
-      '#טיול #טיולבבודפשט',
-    ].join('\n'),
-  },
-
   'too-many-tabs': {
     slides: [
       { tpl: 'hero', art: scene('slumped at a messy desk late at night, exhausted and overwhelmed, droopy half-closed eyes, holding its head with both hands, not waving, surrounded by dozens of floating glowing browser windows, sticky notes, printed flight tickets and three empty coffee mugs, a laptop lighting its face in blue, dark room with a window showing a city at night', 41, CLOSE),
-        title: '17 טאבים פתוחים ועדיין אין מסלול?', hi: '17 טאבים', sub: 'צפי מסדר את כל הטיול בדקה' },
+        kicker: 'מכירים?', title: '17 טאבים פתוחים ועדיין אין מסלול', hi: '17 טאבים', sub: 'בלוגים, טיקטוקים וקבוצות פייסבוק', swipe: 'יש דרך אחרת' },
+      { tpl: 'phone', shot: APP.plan, art: sideScene('standing in a bright tidy room in the morning, stretching happily with a relieved smile, a closed laptop on the desk behind it, sunlight through the window', 42),
+        title: 'כותבים לאן ולכמה ימים', hi: 'לאן', sub: 'אתר אחד במקום שבעה עשר' },
+      { tpl: 'phone', shot: APP.greeceMap, art: sideScene('standing on top of a giant unfolded paper map on a wooden table, pointing toward the left with one gloved hand, a dotted amber route line and little pins on the map, warm lamp light', 43),
+        title: 'ומקבלים מסלול עם מפה', hi: 'מפה', sub: 'שעות, מרחקים וניווט לכל תחנה' },
+      { tpl: 'heroCta', art: scene('happily closing a laptop lid on a sunny desk, a passport and sunglasses lying next to the laptop, a bright window with a blue sky, the character smiling with relief', 44, CLOSE),
+        title: 'אפשר לסגור את הטאבים', hi: 'לסגור', chips: ['חינם', 'בלי הרשמה', 'בעברית'] },
     ],
     caption: [
-      'מכירים את זה? 17 טאבים, 3 קבוצות ווטסאפ ועדיין אין מסלול 😵‍💫',
+      'מכירים את זה? 17 טאבים, 3 בלוגים סותרים, טיקטוק אחד ששמרתם ולא מוצאים, ועדיין אין מסלול 😵‍💫',
       '',
-      'ב-TripMaker כותבים לאן ולכמה ימים, ומקבלים תוכנית יום אחרי יום עם מפה, שעות ומקומות לאכול. שולחים לחבורה קוד אחד וכולם באותו עמוד.',
+      'ב-TripMaker כותבים לאן ולכמה ימים, ומקבלים מסלול יום אחרי יום עם מפה, שעות, זמני נסיעה ואיפה לאכול. משנים מה שרוצים, ושולחים לחבורה קוד אחד.',
       '',
       `בחינם ובעברית: ${SITE}`,
       '',
       'תייגו את החבר שתמיד פותח את הטאבים 👇',
       '',
-      '#טיול #תכנוןטיול',
+      '#טיול #תכנוןטיול #טיולבחול',
+    ].join('\n'),
+  },
+
+  'whatsapp-group': {
+    slides: [
+      { tpl: 'hero', art: scene('sitting on a beanbag holding a smartphone from which dozens of green and white chat message bubbles and red notification badges burst out like a fountain and pile up around it, the character looks comically overwhelmed with wide eyes and a nervous smile, cozy living room at night', 51, CLOSE),
+        kicker: 'מכירים?', title: '400 הודעות בקבוצה ואף החלטה', hi: '400 הודעות', sub: '״אז מי סוגר מלון?״ ״רגע, איזה תאריכים?״', swipe: 'יש דרך אחרת' },
+      { tpl: 'phone', shot: APP.greeceTop, art: sideScene('standing confidently on a sunny terrace in a Greek island village with white houses and blue domes, holding a tiny smartphone, proud smile', 52),
+        title: 'פותחים טיול אחד', hi: 'טיול אחד', sub: 'כל המסלול במקום אחד, לא בגלילה' },
+      { tpl: 'phone', shot: APP.greeceDay, art: sideScene('standing on a small harbor pier on a Greek island at golden hour, fishing boats behind, giving a happy thumbs up', 53),
+        title: 'כולם רואים את אותו מסלול', hi: 'אותו מסלול', sub: 'קוד אחד בקבוצה, וכל אחד מוסיף ומצביע' },
+      { tpl: 'heroCta', art: scene('celebrating with three happy friends who are young adults in their late twenties (stylized 3D cartoon adults, not children) at an airport boarding gate, everyone holding passports up and cheering, a plane visible through the big window', 54, CLOSE),
+        title: 'הפעם הטיול באמת יוצא', hi: 'באמת יוצא', chips: ['חינם', 'בלי הרשמה', 'בעברית'] },
+    ],
+    caption: [
+      'קבוצת הוואטסאפ של הטיול: 400 הודעות, 6 סקרים, ואף מלון לא סגור 😅',
+      '',
+      'ב-TripMaker פותחים טיול אחד ושולחים לקבוצה קוד. כולם רואים את אותו מסלול יום אחרי יום, מוסיפים מקומות, מצביעים ומחלקים הוצאות. בלי לגלול שלושה שבועות אחורה.',
+      '',
+      `בחינם ובעברית: ${SITE}`,
+      '',
+      'שלחו את זה לקבוצה של הטיול הבא 👇',
+      '',
+      '#טיול #טיולעםחברים #תכנוןטיול',
+    ].join('\n'),
+  },
+
+  'after-army': {
+    slides: [
+      { tpl: 'hero', art: scene('standing on a rocky viewpoint in Patagonia carrying a huge oversized hiking backpack much bigger than itself, the jagged granite towers of Torres del Paine and a turquoise lake behind it, sunrise light', 61),
+        kicker: 'אחרי הצבא', title: 'הטיול הגדול מתחיל במסלול', hi: 'הטיול הגדול', sub: 'דרום אמריקה, המזרח, או שניהם', swipe: 'ככה מתחילים' },
+      { tpl: 'phone', shot: APP.plan, art: sideScene('relaxing in a hammock tied between two palm trees on a quiet Thai beach, wooden longtail boats on turquoise water behind it, happy smile', 62),
+        title: 'בוחרים יעד או מסלול מוכן', hi: 'מסלול מוכן', sub: 'המזרח, דרום אמריקה ועוד' },
+      { tpl: 'phone', shot: APP.thaiDay, art: sideScene('standing at the end of a wooden pier on a tropical island at sunset, palm trees and a pink and orange sky behind it, holding the straps of its small backpack', 63),
+        title: 'ומקבלים אותו יום אחרי יום', hi: 'יום אחרי יום', sub: 'עם מפה, שעות ואיפה ישנים' },
+      { tpl: 'heroCta', art: scene('sitting on a hill with two happy backpackers who are young adults in their early twenties (stylized 3D cartoon adults, not children), watching the sunrise over the ancient temples of Bagan, hot air balloons floating in the sky', 64, CLOSE),
+        title: 'יאללה, מתחילים לתכנן', hi: 'מתחילים', chips: ['חינם', 'בלי הרשמה', 'בעברית'] },
+    ],
+    caption: [
+      'השתחררתם? הטיול הגדול מחכה 🎒',
+      '',
+      'דרום אמריקה, המזרח או שניהם. ב-TripMaker בוחרים יעד או מסלול מוכן של מטיילים, ומקבלים אותו יום אחרי יום עם מפה, שעות ואיפה ישנים. משנים תוך כדי, ושולחים לחברים לטיול קוד אחד.',
+      '',
+      `בחינם ובעברית: ${SITE}`,
+      '',
+      'לאן אתם טסים ראשון? כתבו בתגובות 👇',
+      '',
+      '#טיולאחריצבא #הטיולהגדול #דרוםאמריקה #המזרח',
     ].join('\n'),
   },
 };

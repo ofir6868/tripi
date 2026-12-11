@@ -55,6 +55,14 @@ async function runSteps(pg, steps = []) {
     if (s.click) { await pg.locator(s.click).first().click({ timeout: 10000 }); await settle(pg, 800); }
     if (s.clickText) { await pg.getByText(s.clickText, { exact: false }).first().click({ timeout: 10000 }); await settle(pg, 800); }
     if (s.scroll != null) { await pg.evaluate((y) => window.scrollTo(0, y), s.scroll); await pg.waitForTimeout(500); }
+    if (s.scrollTo) { // put an element `offset` px under the top of the screen
+      await pg.evaluate(({ sel, off }) => {
+        const e = document.querySelector(sel);
+        if (!e) throw new Error('not on the page: ' + sel);
+        window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - off);
+      }, { sel: s.scrollTo, off: s.offset || 0 });
+      await pg.waitForTimeout(700);
+    }
     if (s.wait) await pg.waitForTimeout(s.wait);
   }
 }
@@ -74,6 +82,14 @@ async function shoot(browser, spec, dir) {
   await settle(pg, 2000);
   await runSteps(pg, spec.steps);
   await pg.addStyleTag({ content: [...CLUTTER, ...(spec.hide || [])].join(',') + '{display:none!important}' });
+  // a trip's join code lets whoever has it into the trip: a post never shows a real one
+  await pg.evaluate(() => {
+    for (const el of document.querySelectorAll('body *')) {
+      if (el.children.length) continue;
+      const t = el.textContent.trim();
+      if (/^#?\s?\d{6}$/.test(t)) el.textContent = t.replace(/\d{6}/, '••••••');
+    }
+  });
   await pg.waitForTimeout(400);
   await pg.screenshot({ path: file, type: 'png' });
   await ctx.close();
