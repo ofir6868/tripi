@@ -224,20 +224,19 @@ if (typeof window !== 'undefined') {
       try { localStorage.setItem('tm_lang', to); } catch { /* no storage */ }
       location.href = otherUrl();
     };
+    // a floating way back to Hebrew, on English pages that have no header of their own.
+    // Hebrew pages get nothing: the language is changed in the account settings
     const mount = () => {
-      // the header's own switch (common.js) wins; a floating one put up before it was drawn goes
-      const own = document.querySelector('.tm-lang:not(.tm-lang-float)');
-      if (own) { document.querySelectorAll('.tm-lang-float').forEach((b) => b.remove()); return; }
-      if (document.querySelector('.tm-lang')) return;
+      if (lang !== 'en' || document.querySelector('.tm-lang')) return;
       const host = document.querySelector('.header-actions, .site-header .header-inner, header.site-header, .hx-nav, header');
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'tm-lang';
       b.setAttribute('data-no-i18n', '');
-      b.lang = lang === 'en' ? 'he' : 'en';
-      b.textContent = lang === 'en' ? 'עב' : 'EN';
-      b.setAttribute('aria-label', lang === 'en' ? 'עברית' : 'English');
-      b.addEventListener('click', () => window.tmSetLang(lang === 'en' ? 'he' : 'en'));
+      b.lang = 'he';
+      b.textContent = 'עב';
+      b.setAttribute('aria-label', 'עברית');
+      b.addEventListener('click', () => window.tmSetLang('he'));
       if (host) host.appendChild(b);
       else { b.classList.add('tm-lang-float'); document.body.appendChild(b); }
     };
