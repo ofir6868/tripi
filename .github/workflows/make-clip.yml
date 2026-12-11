@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: tools (Playwright chromium, ffmpeg, Hebrew and emoji fonts)
         run: |
           set -eu
@@ -65,6 +65,12 @@ jobs:
           [ -n "$trip" ] && set -- "$@" --trip "$trip"
           [ -n "$IN_HOOK" ] && set -- "$@" --hook "$IN_HOOK"
           node tools/clip/make-clip.js "$@" | tee clips/result.json
+          # the file has to be what Reels, TikTok and Shorts take: 1080x1920 H.264, 6–60 seconds
+          v=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 clips/*.mp4)
+          d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 clips/*.mp4)
+          echo "video: $v, ${d}s"
+          [ "$v" = "h264,1080,1920" ] || { echo "::error::unexpected video format: $v"; exit 1; }
+          awk -v d="$d" 'BEGIN { exit !(d >= 6 && d <= 60) }' || { echo "::error::unexpected length: ${d}s"; exit 1; }
           {
             echo "### הסרטון מוכן"
             echo
