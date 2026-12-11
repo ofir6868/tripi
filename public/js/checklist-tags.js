@@ -8,8 +8,8 @@
 // for the "להמשך" tray until the tag comes off.
 const CHECKLIST_TAGS = (() => {
   const TAGS = [
-    { key: 'buy', label: 'לקנות', emoji: '🛒', hint: 'צריך לקנות לפני הטיול', color: '#ffb45f' },
-    { key: 'online', label: 'למצוא אונליין', emoji: '🔎', hint: 'לחפש, להשוות ולהזמין ברשת', color: '#8fd8c4' },
+    { key: 'buy', label: 'לקנות', emoji: '🛒', hint: 'צריך לקנות לפני הטיול', color: '#ff964a' },
+    { key: 'online', label: 'למצוא אונליין', emoji: '🔎', hint: 'לחפש, להשוות ולהזמין ברשת', color: '#5cdec8' },
     { key: 'book', label: 'להזמין מראש', emoji: '📅', hint: 'מקומות שנגמרים — מזמינים לפני', color: '#c9a7ff' },
     { key: 'print', label: 'להדפיס', emoji: '🖨️', hint: 'עותק פיזי לתיק', color: '#a9c3e8' },
     { key: 'pack', label: 'לארוז', emoji: '🎒', hint: 'נכנס למזוודה', color: '#9be37d' },

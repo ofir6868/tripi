@@ -33,7 +33,7 @@
   background-size: cover; background-position: center;
   /* A mask, not an ink veil — the same reason .hero-clip masks. The page
      background here is not flat --ink: .atmosphere paints fixed radial glows
-     behind everything (the mid-page one alone is rgba(22,48,42,.85)), so an
+     behind everything (the mid-page one alone is rgb(var(--ink-3-rgb) / .85)), so an
      additive veil ending at var(--ink) lands on a color the surrounding page
      never has, and the photo's bottom edge showed as a hard line against a
      lighter, greener backdrop. Being fixed, that backdrop also shifts with
@@ -59,7 +59,7 @@
   -webkit-mask-image: var(--seo-hero-fade);
   mask-image: var(--seo-hero-fade);
 }
-.seo-article h2 { font-family: var(--font-display); font-size: 1.5rem; margin: 40px 0 12px; }
+.seo-article h2 { font-family: var(--font-display); font-weight: var(--fw-display); font-size: 1.5rem; margin: 40px 0 12px; }
 .seo-article p { line-height: 1.75; color: var(--paper-dim); font-weight: 300; margin: 0 0 14px; }
 .seo-article p strong, .seo-article li strong { color: var(--paper); font-weight: 600; }
 .seo-lead { font-size: 1.12rem; color: var(--paper) !important; }
@@ -78,9 +78,9 @@
 .seo-cta {
   display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
   padding: 22px 24px; margin: 28px 0;
-  border-color: rgba(255, 180, 95, .35);
+  border-color: rgb(var(--accent-rgb) / .35);
 }
-.seo-cta strong { display: block; font-family: var(--font-display); font-size: 1.2rem; font-weight: 400; }
+.seo-cta strong { display: block; font-family: var(--font-display); font-size: 1.2rem; font-weight: var(--fw-display); }
 .seo-cta span { color: var(--paper-dim); font-weight: 300; }
 
 .seo-list, .seo-steps { padding-right: 22px; margin: 0 0 16px; line-height: 1.7; color: var(--paper-dim); font-weight: 300; }
@@ -108,7 +108,7 @@
   border-inline-start: 3px solid var(--amber);
 }
 .guide-tldr h2 {
-  font-family: var(--font-display); font-size: 1.15rem;
+  font-family: var(--font-display); font-weight: var(--fw-display); font-size: 1.15rem;
   margin: 0 0 12px !important; color: var(--paper);
 }
 .guide-tldr ul { list-style: none; padding: 0; margin: 0; }
@@ -165,7 +165,7 @@
 .guide-warn {
   padding: 14px 18px; margin: 18px 0 !important;
   border-inline-start: 3px solid var(--danger);
-  background: rgba(255, 122, 110, .07);
+  background: rgb(var(--danger-rgb) / .07);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
 }
 .guide-warn strong { color: var(--danger) !important; }
@@ -183,7 +183,7 @@
   grid-row: 1 / span 2; font-size: .84rem; letter-spacing: .04em;
   color: var(--mint); font-weight: 600; padding-top: 2px;
 }
-.gd-where { font-family: var(--font-display); font-size: 1.05rem; font-weight: 400; }
+.gd-where { font-family: var(--font-display); font-size: 1.05rem; font-weight: var(--fw-display); }
 .gd-what { color: var(--paper-dim); font-weight: 300; line-height: 1.65; }@media (max-width: 560px) {
   .guide-days li { grid-template-columns: 1fr; gap: 2px; }
   .gd-when { grid-row: auto; }
@@ -228,7 +228,7 @@
 .legal-page p a,
 .legal-page li a,
 .legal-page td a {
-  color: var(--amber); text-decoration: underline; text-decoration-color: rgba(255, 180, 95, .4);
+  color: var(--amber); text-decoration: underline; text-decoration-color: rgb(var(--accent-rgb) / .4);
   text-decoration-thickness: 1px; text-underline-offset: 3px; font-weight: 500; unicode-bidi: isolate;
 }
 .legal-page p a:hover, .legal-page li a:hover, .legal-page td a:hover { text-decoration-color: var(--amber); }
@@ -243,7 +243,7 @@
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
     background: rgba(10, 22, 20, .9); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-    border-top: 1px solid rgba(255, 180, 95, .3);
+    border-top: 1px solid rgb(var(--accent-rgb) / .3);
     transform: translateY(110%); visibility: hidden;
     transition: transform .28s ease, visibility 0s linear .28s;
   }

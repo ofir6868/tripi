@@ -15,7 +15,7 @@ const TripCalendar = (() => {
   let lastContainer = null;
   let lastCtx = null;
 
-  const AREA_COLORS = ['#ffb45f', '#8fd8c4', '#c9a7ff', '#7fb8ff', '#ff9db1', '#ffd166'];
+  const AREA_COLORS = ['#ff964a', '#5cdec8', '#c9a7ff', '#7fb8ff', '#ff9db1', '#ffd166'];
 
   // every area of the trip, stable order: declared destinations first, then
   // free-text areas that only appear on stops (in first-appearance order)

@@ -40,7 +40,7 @@ const TripDayPhotos = (() => {
     const d = ctx && ctx.dayDate ? ctx.dayDate(day) : null;
     return `יום ${day}${d ? ` · ${d.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}` : ''}`;
   };
-  const dayTint = (day) => (ctx && ctx.dayColor ? ctx.dayColor(day) : '#ffb45f');
+  const dayTint = (day) => (ctx && ctx.dayColor ? ctx.dayColor(day) : '#ff964a');
   const clock = (p) => (p.taken ? p.taken.slice(11, 16) : '');
   const count = (n) => (n === 1 ? 'תמונה אחת' : `${n} תמונות`);
 
@@ -126,7 +126,7 @@ const TripDayPhotos = (() => {
       const m = L.marker([p.lat, p.lon], {
         icon: L.divIcon({
           className: 'map-photo-pin-wrap',
-          html: `<span class="map-photo-pin" style="--day:${ctx.dayColor ? ctx.dayColor(day) : '#ffb45f'}"><img alt="" src="${esc(p.thumb)}" onerror="this.parentNode.classList.add('broken');this.remove()"></span>`,
+          html: `<span class="map-photo-pin" style="--day:${ctx.dayColor ? ctx.dayColor(day) : '#ff964a'}"><img alt="" src="${esc(p.thumb)}" onerror="this.parentNode.classList.add('broken');this.remove()"></span>`,
           iconSize: [34, 34], iconAnchor: [17, 17],
         }),
         alt: `תמונה${clock(p) ? ` מ-${clock(p)}` : ''}`,

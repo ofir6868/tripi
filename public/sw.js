@@ -2,7 +2,7 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v114'; // fx-currencies.js: expenses in any currency
+const VERSION = 'v115'; // dusk-road design: new palette, Rubik display font
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first
@@ -21,7 +21,7 @@ const STATIC = [
   // the two Hebrew faces, so an offline shell is set in its own typefaces rather
   // than the phone's fallback. The Latin subsets are left to the runtime cache:
   // together they are 37kB for the handful of Latin words on the page.
-  '/fonts/suez-one-hebrew.woff2', '/fonts/assistant-hebrew.woff2',
+  '/fonts/rubik-var-hebrew.woff2', '/fonts/assistant-hebrew.woff2',
   '/icon.svg', '/manifest.json',
 ];
 

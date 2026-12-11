@@ -96,7 +96,7 @@ const TripMap = (() => {
   // one colour per day, the same in the pins, the route, the panel and the flyover —
   // so "day 3 is the blue one" holds everywhere. Picked to read on pale streets, the
   // dark canvas and satellite photo alike; a long trip wraps around.
-  const DAY_COLORS = ['#ffb45f', '#6fd3b8', '#7cb8ff', '#ff8fb1', '#c3a6ff', '#ffd75e', '#ff8a6b', '#9be36d'];
+  const DAY_COLORS = ['#ff964a', '#6fd3b8', '#7cb8ff', '#ff8fb1', '#c3a6ff', '#ffd75e', '#ff8a6b', '#9be36d'];
   const dayColor = (day) => DAY_COLORS[(Math.max(day, 1) - 1) % DAY_COLORS.length];
   const stopEmoji = (it) => it.category === 'נסיעה'
     ? (typeof TripModals !== 'undefined' ? TripModals.travelIcon(it) : '🧳')
@@ -576,7 +576,7 @@ const TripMap = (() => {
     youLayer.clearLayers();
     if (accuracy && accuracy < 1500) {
       youLayer.addLayer(L.circle([lat, lon], {
-        radius: accuracy, color: '#8fd8c4', weight: 1, opacity: .5, fillColor: '#8fd8c4', fillOpacity: .12, interactive: false,
+        radius: accuracy, color: '#5cdec8', weight: 1, opacity: .5, fillColor: '#5cdec8', fillOpacity: .12, interactive: false,
       }));
     }
     youLayer.addLayer(L.marker([lat, lon], {
@@ -1069,7 +1069,7 @@ const TripMap = (() => {
   // day, without the running light); callers clear it first.
   function drawRoute(latlngs, color, thin, settled) {
     if (latlngs.length < 2) return;
-    const c = color || '#ffb45f';
+    const c = color || '#ff964a';
     const casing = L.polyline(latlngs, {
       className: 'route-casing', color: '#06100d', weight: thin ? 7 : 10, opacity: .45, lineCap: 'round', lineJoin: 'round', interactive: false,
     });

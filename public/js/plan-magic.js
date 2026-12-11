@@ -31,7 +31,7 @@ const PlanMagic = (() => {
   // where nearly every trip made here leaves from — the arc's first leg
   const HOME = { name: 'תל אביב', lat: 32.01, lon: 34.88 };
   // the per-area palette the recommendations already wear (trip-recs.js AREA_COLORS)
-  const COLORS = ['#ffb45f', '#8fd8c4', '#c9a7ff', '#7fb8ff', '#ff9db1', '#ffd166'];
+  const COLORS = ['#ff964a', '#5cdec8', '#c9a7ff', '#7fb8ff', '#ff9db1', '#ffd166'];
   const MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
   const DOW = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
 
@@ -136,19 +136,19 @@ const PlanMagic = (() => {
               0, '#2d6b55', 200, '#3f7c57', 700, '#7d8a55', 1500, '#a8906a', 2600, '#c8b394', 4200, '#f5efe3'],
           } },
           { id: 'shade', type: 'hillshade', source: 'dem', paint: {
-            'hillshade-exaggeration': 0.55, 'hillshade-shadow-color': '#03121a', 'hillshade-highlight-color': '#fff3da', 'hillshade-accent-color': '#0a1512',
+            'hillshade-exaggeration': 0.55, 'hillshade-shadow-color': '#03121a', 'hillshade-highlight-color': '#fff3da', 'hillshade-accent-color': '#0c0e1c',
           } },
           // the imagery fades in over the relief on its first tile, and never hides it before
           { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.1 } },
           { id: 'route-glow', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
-            paint: { 'line-color': '#ffb45f', 'line-width': 12, 'line-opacity': 0.28, 'line-blur': 7 } },
+            paint: { 'line-color': '#ff964a', 'line-width': 12, 'line-opacity': 0.28, 'line-blur': 7 } },
           { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: { 'line-color': '#ffcf8f', 'line-width': 2.6, 'line-dasharray': [2, 1.6] } },
-          { id: 'plane-halo', type: 'circle', source: 'plane', paint: { 'circle-radius': 11, 'circle-color': '#ffb45f', 'circle-opacity': 0.25, 'circle-blur': 0.8 } },
-          { id: 'plane', type: 'circle', source: 'plane', paint: { 'circle-radius': 3.6, 'circle-color': '#fffaf0', 'circle-stroke-color': '#ffb45f', 'circle-stroke-width': 2 } },
+          { id: 'plane-halo', type: 'circle', source: 'plane', paint: { 'circle-radius': 11, 'circle-color': '#ff964a', 'circle-opacity': 0.25, 'circle-blur': 0.8 } },
+          { id: 'plane', type: 'circle', source: 'plane', paint: { 'circle-radius': 3.6, 'circle-color': '#fffaf0', 'circle-stroke-color': '#ff964a', 'circle-stroke-width': 2 } },
         ],
         sky: {
-          'sky-color': '#0a1512', 'horizon-color': '#1f4b52', 'fog-color': '#0d2229',
+          'sky-color': '#0c0e1c', 'horizon-color': '#1f4b52', 'fog-color': '#0d2229',
           'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.35,
           'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 8, 0],
         },
@@ -696,7 +696,7 @@ const PlanMagic = (() => {
 
   function renderRoute(s) {
     if (!s.destinations.length) {
-      P.route.innerHTML = `<span class="mg-stop mg-stop-home"><b>${esc(HOME.name)}</b></span><span class="mg-leg" style="--c:#ffb45f"><i>${PLANE_SVG}</i></span><span class="mg-stop mg-stop-ghost"><b>?</b></span>`;
+      P.route.innerHTML = `<span class="mg-stop mg-stop-home"><b>${esc(HOME.name)}</b></span><span class="mg-leg" style="--c:#ff964a"><i>${PLANE_SVG}</i></span><span class="mg-stop mg-stop-ghost"><b>?</b></span>`;
       return;
     }
     const legs = s.destinations.map((d, i) => `

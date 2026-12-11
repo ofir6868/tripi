@@ -121,7 +121,7 @@ const TripFlyover = (() => {
   let satLoaded = false;
   let satErrors = 0;
   let fellBack = false;
-  let fonts = { body: 'Assistant, sans-serif', display: '"Suez One", serif' };
+  let fonts = { body: 'Assistant, sans-serif', display: 'Rubik, Assistant, sans-serif' };
   let lineK = 1;         // line widths scale with the frame, so the video looks the same on any screen
 
   function loadPrefs() {
@@ -862,7 +862,7 @@ const TripFlyover = (() => {
     cx.lineWidth = 2.5 * k;
     cx.strokeStyle = '#fff';
     cx.stroke();
-    cx.fillStyle = '#241302';
+    cx.fillStyle = '#1d0c02';
     cx.font = `800 ${Math.round(11 * k)}px ${fonts.body}`;
     cx.textAlign = 'center';
     cx.textBaseline = 'middle';
@@ -981,8 +981,8 @@ const TripFlyover = (() => {
     if (a <= 0) return;
     cx.save();
     const g = cx.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.max(W, H) * 0.6);
-    g.addColorStop(0, `rgba(6,13,11,${0.45 * a})`);
-    g.addColorStop(1, `rgba(6,13,11,${0.15 * a})`);
+    g.addColorStop(0, `rgba(7,8,17,${0.45 * a})`);
+    g.addColorStop(1, `rgba(7,8,17,${0.15 * a})`);
     cx.fillStyle = g;
     cx.fillRect(0, 0, W, H);
     cx.textAlign = 'center';
@@ -1121,8 +1121,8 @@ const TripFlyover = (() => {
     cx.save();
     cx.globalAlpha = a;
     const g = cx.createLinearGradient(0, H * 0.45, 0, H);
-    g.addColorStop(0, 'rgba(6,13,11,0)');
-    g.addColorStop(1, 'rgba(6,13,11,.75)');
+    g.addColorStop(0, 'rgba(7,8,17,0)');
+    g.addColorStop(1, 'rgba(7,8,17,.75)');
     cx.fillStyle = g;
     cx.fillRect(0, 0, W, H);
     cx.textAlign = 'center';
@@ -1168,7 +1168,7 @@ const TripFlyover = (() => {
     cx.font = `800 ${17 * k}px ${fonts.body}`;
     cx.shadowColor = 'rgba(0,0,0,.6)';
     cx.shadowBlur = 8 * k;
-    cx.fillStyle = '#ffb45f';
+    cx.fillStyle = '#ff964a';
     cx.fillText('TRIP', 24 * k, 22 * k);
     const w = cx.measureText('TRIP').width;
     cx.fillStyle = '#fff6e6';

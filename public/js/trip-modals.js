@@ -5,7 +5,7 @@
 // invite holders through signup when needed) or null; refresh() re-renders the trip page.
 const TripModals = (() => {
   const CURRENCIES = { ILS: '₪', USD: '$', EUR: '€', GBP: '£', JPY: '¥', THB: '฿', CHF: '₣' };
-  const HOTEL_COLORS = ['#ffb45f', '#8fd8c4', '#c9a7ff', '#7fb8ff'];
+  const HOTEL_COLORS = ['#ff964a', '#5cdec8', '#c9a7ff', '#7fb8ff'];
   const CATS = [
     { key: 'לינה', emoji: '🏨' },
     { key: 'אוכל', emoji: '🍜' },
@@ -217,7 +217,7 @@ const TripModals = (() => {
   const nightDay = (state, n) => tripDay(state, n - 1);
 
   // the map's colour for a day — one colour per day across the pin, the line and here
-  const dayTint = (day) => (typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(day) : '#ffb45f');
+  const dayTint = (day) => (typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(day) : '#ff964a');
 
   const nightsWord = (k) => (k === 1 ? 'לילה אחד' : `${k} לילות`);
   // the range is isolated left-to-right: in a Hebrew line, "1–4" would otherwise read as "4–1"

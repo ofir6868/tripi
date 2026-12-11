@@ -117,7 +117,7 @@ const TripPlan = (() => {
     prefetched = null;
     return p && p.code === code && Date.now() - p.at < 60000 ? p.promise : null;
   }
-  const AREA_COLORS = ['#ffb45f', '#8fd8c4', '#c9a7ff', '#7fb8ff', '#ff9db1', '#ffd166'];
+  const AREA_COLORS = ['#ff964a', '#5cdec8', '#c9a7ff', '#7fb8ff', '#ff9db1', '#ffd166'];
 
   // =================================================================
   //  CARDS SHARED WITH המלצות: the day's quota is spent, and "bring your friends"

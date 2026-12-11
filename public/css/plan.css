@@ -32,7 +32,7 @@
 }
 
 .wizard-panel { padding: 30px 28px; }
-.wizard-panel h2 { font-family: var(--font-display); font-size: 1.45rem; margin-bottom: 20px; }
+.wizard-panel h2 { font-family: var(--font-display); font-weight: var(--fw-display); font-size: 1.45rem; margin-bottom: 20px; }
 
 /* panels past the first: a round back arrow sits beside the title instead of a
    "חזרה" button at the bottom — one glance says where "back" is, and the nav row
@@ -62,7 +62,7 @@
   display: inline-flex; align-items: center; gap: 8px;
   padding-block: 6px; padding-inline: 13px 6px;
   border-radius: 999px; font-weight: 700; font-size: .95rem;
-  background: rgba(255, 180, 95, .13); border: 1px solid rgba(255, 180, 95, .4); color: var(--amber);
+  background: rgb(var(--accent-rgb) / .13); border: 1px solid rgb(var(--accent-rgb) / .4); color: var(--amber);
   animation: pop .25s cubic-bezier(.2, .9, .3, 1.2);
 }
 .dest-chip .dc-flag { display: inline-flex; align-items: center; }
@@ -84,7 +84,7 @@ button.dest-chip.dc-add {
   transition: color .15s ease, border-color .15s ease, background .15s ease;
 }
 button.dest-chip.dc-add:hover {
-  color: var(--amber); border-color: rgba(255, 180, 95, .55); background: rgba(255, 180, 95, .08);
+  color: var(--amber); border-color: rgb(var(--accent-rgb) / .55); background: rgb(var(--accent-rgb) / .08);
 }
 
 /* step 2 keeps the picked destinations in reach: the same chips, under "כמה זמן?" */
@@ -100,7 +100,7 @@ button.dest-chip.dc-add:hover {
 .draft-banner {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   padding: 12px 16px; margin-bottom: 18px; border-radius: var(--radius-sm);
-  background: rgba(143, 216, 196, .08); border: 1px solid rgba(143, 216, 196, .3);
+  background: rgb(var(--mint-rgb) / .08); border: 1px solid rgb(var(--mint-rgb) / .3);
   color: var(--mint); font-weight: 600; font-size: .93rem;
   animation: pop .3s cubic-bezier(.2, .9, .3, 1.1);
 }
@@ -111,16 +111,16 @@ button.dest-chip.dc-add:hover {
 .ai-prefs-label { display: block; font-size: .88rem; font-weight: 600; color: var(--paper-dim); margin: 10px 0 8px; }
 .ai-prefs-label small { font-weight: 300; }
 .ai-prefs textarea {
-  width: 100%; background: rgba(6, 13, 11, .55);
+  width: 100%; background: rgb(var(--ink-0-rgb) / .55);
   border: 1px solid var(--glass-border); border-radius: var(--radius-sm);
   color: var(--paper); font-family: var(--font-body); font-size: .95rem;
   padding: 10px 14px; outline: none; resize: vertical; transition: border-color .2s ease;
 }
-.ai-prefs textarea:focus { border-color: var(--amber); box-shadow: 0 0 0 4px rgba(255, 180, 95, .12); }
+.ai-prefs textarea:focus { border-color: var(--amber); box-shadow: 0 0 0 4px rgb(var(--accent-rgb) / .12); }
 .interest-row { display: flex; flex-wrap: wrap; gap: 7px; }
 .interest-chip {
   padding: 7px 13px; border-radius: 999px; cursor: pointer;
-  background: rgba(6, 13, 11, .5); border: 1px solid var(--glass-border);
+  background: rgb(var(--ink-0-rgb) / .5); border: 1px solid var(--glass-border);
   color: var(--paper-dim); font-family: var(--font-body); font-size: .86rem; font-weight: 600;
   transition: all .15s ease;
 }
@@ -170,7 +170,7 @@ button.dest-chip.dc-add:hover {
   .days-presets { flex-wrap: nowrap; gap: 6px; }
   .days-preset { flex: 1 1 auto; padding: 7px 4px; font-size: .82rem; white-space: nowrap; min-height: 36px; }
 }
-.days-preset.active { color: #2a1500; background: linear-gradient(180deg, var(--amber), var(--amber-deep)); border-color: transparent; }
+.days-preset.active { color: var(--on-accent); background: linear-gradient(180deg, var(--amber), var(--amber-deep)); border-color: transparent; }
 /* a held step button must not select its own glyph or open the OS menu */
 .step-btn { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 
@@ -203,9 +203,9 @@ body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100
    yet. Dimming the filled button read as a broken, muddy brown on a phone. */
 .btn.is-waiting {
   background: transparent; color: var(--amber); box-shadow: none;
-  border: 1px solid rgba(255, 180, 95, .35);
+  border: 1px solid rgb(var(--accent-rgb) / .35);
 }
-.btn.is-waiting:hover { transform: none; box-shadow: none; background: rgba(255, 180, 95, .06); }
+.btn.is-waiting:hover { transform: none; box-shadow: none; background: rgb(var(--accent-rgb) / .06); }
 
 /* "you already have a trip in planning" sits above the panel; on a phone the
    step bar it is anchored to is hidden, and the card ended up glued to the panel */
