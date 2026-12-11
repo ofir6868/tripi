@@ -335,8 +335,14 @@ const TripTabs = (() => {
       const first = [...wx.children].slice(0, 4).map((d) => d.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
       set('weather', document.getElementById('weather-sub')?.textContent?.trim() || (first.length ? first.join(' · ') : 'התחזית לימי הטיול'));
     }
-    const pins = ctx.state.items.filter((it) => it.lat != null).length || ctx.state.items.length;
-    set('map', pins ? `${pins === 1 ? 'תחנה אחת' : `${pins} תחנות`} על המפה · יום אחרי יום` : 'התחנות יופיעו כאן כשיתווספו למסלול');
+    // a stop the AI could not pin to one real place ("קפה בפיאצה דל פופולו") stays off the
+    // map; say so, or the map's count and the planner's count disagree with no reason given
+    const all = ctx.state.items.length;
+    const pins = ctx.state.items.filter((it) => it.lat != null).length || all;
+    const what = pins === 1 ? 'תחנה אחת' : `${pins} תחנות`;
+    set('map', !pins ? 'התחנות יופיעו כאן כשיתווספו למסלול'
+      : pins < all ? `${pins} מתוך ${all} תחנות על המפה · ${all - pins === 1 ? 'אחת' : all - pins} בלי מיקום מדויק`
+      : `${what} על המפה · יום אחרי יום`);
   }
 
   // ---------- the gear ----------
