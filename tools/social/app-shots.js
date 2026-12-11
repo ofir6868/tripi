@@ -6,7 +6,8 @@
 // A shot spec:
 //   { url: '/plan' | 'trip:<words>',   'trip:' = a published gallery trip whose title or
 //                                        destination holds one of the words (any if none)
-//     steps: [{ click: '#map-open-btn' }, { scroll: 600 }, { wait: 1500 }],
+//     steps: [{ click: '#map-open-btn' }, { scroll: 600 }, { scrollTo: '.map-card', offset: 80 }, { wait: 1500 }],
+//     storage: { tm_tt_panels: { map: true } },   localStorage before the page loads
 //     hide: ['.cookie', ...] }          elements to hide before the picture
 //
 // Only public pages are opened: the home page, the planner, and trips their owners
@@ -76,7 +77,12 @@ async function shoot(browser, spec, dir) {
   const file = path.join(dir, `app-${key}.png`);
   const ctx = await phoneContext(browser);
   // a visitor who has seen the trip before: no first-visit cards over the screen
-  await ctx.addInitScript(() => { try { localStorage.setItem('tm_trips_seen', JSON.stringify(Array(5).fill(location.pathname))); } catch (_) {} });
+  await ctx.addInitScript((store) => {
+    try {
+      localStorage.setItem('tm_trips_seen', JSON.stringify(Array(5).fill(location.pathname)));
+      for (const [k, v] of Object.entries(store)) localStorage.setItem(k, JSON.stringify(v));
+    } catch (_) { /* a screen without them */ }
+  }, spec.storage || {});
   const pg = await ctx.newPage();
   await pg.goto(await resolveUrl(spec.url), { waitUntil: 'domcontentloaded', timeout: 45000 });
   await settle(pg, 2000);
@@ -87,7 +93,7 @@ async function shoot(browser, spec, dir) {
     for (const el of document.querySelectorAll('body *')) {
       if (el.children.length) continue;
       const t = el.textContent.trim();
-      if (/^#?\s?\d{6}$/.test(t)) el.textContent = t.replace(/\d{6}/, '••••••');
+      if (/(^|\D)\d{6}(\D|$)/.test(t)) el.textContent = t.replace(/(^|\D)\d{6}(?=\D|$)/g, '$1••••••');
     }
   });
   await pg.waitForTimeout(400);

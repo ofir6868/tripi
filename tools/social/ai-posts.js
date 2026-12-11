@@ -41,7 +41,7 @@ const sideScene = (what, seed) => scene(what, seed, SIDE, SIDE_STYLE);
 const APP = {
   greeceTop: { url: 'trip:קיקלדים' },
   greeceDay: { url: 'trip:קיקלדים', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
-  greeceMap: { url: 'trip:קיקלדים', steps: [{ click: '.tt-head' }, { wait: 3500 }, { scrollTo: '.map-card', offset: 84 }, { wait: 1500 }] },
+  greeceMap: { url: 'trip:קיקלדים', storage: { tm_tt_panels: { map: true } }, steps: [{ wait: 2500 }, { scrollTo: '.map-card', offset: 84 }, { wait: 2500 }] },
   thaiDay: { url: 'trip:קופנגן', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
   plan: { url: '/plan' },
 };
