@@ -32,6 +32,19 @@ const sendPage = (req, res, file, paths) => {
 const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c]));
+// A trip saved without a cover still has a destination: the guide photo of the first one
+// whose name the trip names, cropped by the photo CDN to the 1200x630 a chat preview uses.
+const { DESTINATIONS } = require('../lib/seo');
+const GUIDE_PHOTOS = require('../lib/seo-guide-photos');
+const BY_NAME = [...DESTINATIONS].sort((a, b) => b.dest.length - a.dest.length); // "ניו יורק" before "יורק"
+function destPhoto(t) {
+  const names = [t.destination, ...(Array.isArray(t.destinations) ? t.destinations.map((d) => d && d.name) : [])].filter(Boolean).join(' ');
+  const d = BY_NAME.find((x) => names.includes(x.dest));
+  if (!d) return null;
+  if (d.image) return `${d.image.split('?')[0]}?auto=format&fit=crop&w=1200&h=630&q=80`;
+  const g = (GUIDE_PHOTOS[d.slug] || {})[0];
+  return g ? g.src.replace(/h=\d+/, 'h=630') : null;
+}
 router.get('/trip/:code', async (req, res) => {
   const lang = i18n.langOf(req);
   res.set('Vary', 'Cookie, Accept-Language');
@@ -60,7 +73,8 @@ router.get('/trip/:code', async (req, res) => {
         // crawled from a sitemap, so it has to name the host it was actually served from
         const origin = `${req.headers['x-forwarded-proto'] || req.protocol}://${req.get('host')}`;
         // a trip with no cover of its own still deserves a picture in the chat it lands in
-        const img = t.cover_image || 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&h=630&q=80';
+        // — its destination's own photo when there is a guide for it, the generic one last
+        const img = t.cover_image || destPhoto(t) || 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&h=630&q=80';
         const og = `
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="TRIP MAKER">

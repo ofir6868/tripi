@@ -26,7 +26,9 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const { GUIDES } = require(path.join(ROOT, 'lib', 'seo-guides.js'));
 const PHOTOS = require(path.join(ROOT, 'lib', 'seo-guide-photos.js'));
 const { BY_SLUG } = require(path.join(ROOT, 'lib', 'seo.js'));
-const { POSTS: AI_POSTS, MASCOT } = require('./ai-posts.js');
+const { POSTS: AI_POSTS, MASCOT, scene } = require('./ai-posts.js');
+const MONTHS = require(path.join(ROOT, 'lib', 'seo-months.js'));
+const { MONTH_SCENES } = require(path.join(ROOT, 'tools', 'site-art', 'draw.js'));
 const { draw } = require('./ai-art.js');
 const { shoot } = require('./app-shots.js');
 
@@ -540,6 +542,37 @@ function introPost() {
   return { id: 'intro', slides: slides.map((s) => [...s, n]), caption };
 }
 
+// "לאן לטוס בינואר": the month's page (lib/seo-months.js) as a carousel. One drawing of
+// צפי in that month's place (the same scene as the page, upright for the feed) opens and
+// closes it; between them a slide per kind of trip, on the first destination's own photo.
+function monthPost(slug) {
+  const m = MONTHS.MONTHS[slug];
+  if (!m) throw new Error(`unknown month "${slug}" (one of: ${MONTHS.ORDER.join(', ')})`);
+  const art = scene(MONTH_SCENES[slug], 70 + MONTHS.ORDER.indexOf(slug));
+  const n = m.groups.length + 2;
+  const name = (s) => BY_SLUG.get(s).dest;
+  const slides = [['hero', { art, kicker: 'לאן לטוס החודש', title: `לאן לטוס ${m.in}?`, hi: m.in, sub: m.card, swipe: 'החליקו ליעדים' }, n]];
+  m.groups.forEach((g, k) => {
+    const [first, ...more] = g.dests;
+    slides.push(['cover', { photo: photosOf(first)[0]?.src, eyebrow: `${m.name} · ${g.h}`, title: name(first), accent: more.length ? `וגם ${more.slice(0, 3).map(name).join(', ')}` : '', lead: firstSentence(g.p), swipe: k < m.groups.length - 1 ? 'עוד' : 'ומה עכשיו' }, n]);
+  });
+  slides.push(['heroCta', { art, title: `כל היעדים של ${m.name}`, hi: m.name, chips: ['חינם', 'בלי הרשמה', 'בעברית'] }, n]);
+  const caption = [
+    `לאן לטוס ${m.in}? ✈️`,
+    '',
+    m.intro,
+    '',
+    ...m.groups.map((g) => `${g.h}: ${g.dests.slice(0, 4).map(name).join(', ')}`),
+    '',
+    `כל היעדים של ${m.name}, עם מדריך ומסלול לכל אחד: ${SITE}/where-to-fly/${slug}`,
+    '',
+    `לאן אתם טסים ${m.in}? כתבו בתגובות 👇`,
+    '',
+    `#טיול #לאןלטוס #טיולבחול #${m.name}`,
+  ].join('\n');
+  return { id: `month-${slug}`, slides, caption };
+}
+
 function aiPost(id) {
   const p = AI_POSTS[id];
   const n = p.slides.length;
@@ -549,6 +582,7 @@ function aiPost(id) {
 function build(spec) {
   if (spec === 'intro') return introPost();
   if (AI_POSTS[spec]) return aiPost(spec);
+  if (spec.startsWith('month:')) return monthPost(spec.slice(6));
   const [slug, kind = 'itinerary'] = spec.split(':');
   if (!GUIDES[slug]) throw new Error(`unknown destination "${slug}" (one of: ${Object.keys(GUIDES).join(', ')})`);
   return ({ itinerary: itineraryPost, mistakes: mistakesPost, facts: factsPost }[kind] || (() => { throw new Error(`unknown kind "${kind}"`); }))(slug);

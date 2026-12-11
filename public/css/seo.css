@@ -270,3 +270,9 @@
 @media (max-width: 720px) and (prefers-reduced-motion: reduce) {
   .seo-sticky, .seo-sticky.show { transition: none; }
 }
+
+/* where-to-fly: the month before and after, at the bottom of a month page */
+.month-nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); }
+.month-nav a { flex: 1; text-align: center; padding: 11px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--glass); color: var(--paper); font-weight: 600; font-size: .92rem; text-decoration: none; }
+.month-nav a:hover { border-color: var(--amber); color: var(--amber); }
+.month-nav a:nth-child(2) { color: var(--paper-dim); font-weight: 500; }

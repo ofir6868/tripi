@@ -63,6 +63,7 @@ const CHECKS = [
   'tools/seo-check.js',
   'tools/i18n-check.js',
   'tools/holidays-check.js',
+  'tools/months-check.js',
 ];
 for (const script of CHECKS) {
   const r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DATABASE_URL: '' } });

@@ -26,6 +26,7 @@ const { AUDIENCES, AI_PAGE } = require('../lib/seo');
 const NO_DB = new Set([
   '/', '/plan', '/my', '/admin', '/admin/google', '/admin/connectors',
   '/terms', '/privacy', '/accessibility', '/credits', '/destinations', '/sitemap.xml',
+  '/where-to-fly', ...require('../lib/seo-months').ORDER.map((k) => `/where-to-fly/${k}`),
   ...[...Object.values(AUDIENCES), AI_PAGE].map((a) => `/${a.slug}`),
   '/api/analytics/config',
 ]);

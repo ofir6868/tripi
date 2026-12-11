@@ -42,20 +42,22 @@ const scene = (what) => `The cute compass character from image 0 (${TZAFI}), exa
   + 'Wide establishing shot, the character is small (about a fifth of the frame height) and stands in the center of the frame, the place around it is clearly visible, detailed and beautiful. '
   + '3D animated feature film still, stylized Pixar-like render, soft global illumination, cinematic lighting, rich saturated colors, two matching big round open eyes with dark pupils, only one compass character in the whole image, no text, no letters, no signs with writing, no logos, no watermark';
 
-const MONTHS = {
-  january: scene('relaxing in a small hammock between two palm trees on a quiet tropical beach in southern Thailand, wooden longtail boats on turquoise water and tall limestone cliffs behind, bright sunny day'),
-  february: scene('skiing happily down a snowy mountain slope in a pine forest, wearing tiny ski goggles pushed up on its head, a little wooden ski village with snowy roofs in the valley below, blue sky'),
-  march: scene('standing on the wooden deck of a small traditional junk boat in Ha Long Bay, Vietnam, dozens of green limestone islands rising from calm emerald water, soft morning mist'),
-  april: scene('riding a small bicycle along a path between colorful rows of red, yellow and pink tulip fields in the Netherlands, a traditional windmill behind, spring sky with white clouds'),
-  may: scene('standing next to a yellow vintage tram on a steep cobblestone street in Lisbon, purple jacaranda trees in bloom, pastel houses with tiled facades, warm late afternoon light'),
-  june: scene('sitting on the old stone city walls of Dubrovnik, Croatia, looking at terracotta rooftops and the bright blue Adriatic sea, sunny early summer day'),
-  july: scene('hiking on a green alpine meadow full of wildflowers in the Swiss Alps, a turquoise lake and snowy peaks behind, a small wooden chalet, clear summer sky'),
-  august: scene('standing on black volcanic rocks in front of a huge waterfall in Iceland with a rainbow in the mist, wearing a tiny yellow raincoat, green moss everywhere'),
-  september: scene('standing on a whitewashed terrace in Oia, Santorini at sunset, blue domes and white houses on the cliff, the Aegean sea glowing orange and pink'),
-  october: scene('standing on a mountain trail in Nepal with colorful prayer flags fluttering above, the snowy Himalaya peaks shining behind in clear autumn light'),
-  november: scene('walking on a stone path through a Japanese temple garden in Kyoto in autumn, bright red and orange maple trees, a wooden temple and a small pond'),
-  december: scene('standing in a festive Christmas market in Vienna at night, wooden stalls with warm lights, a big lit tree, gentle snowfall, holding a small cup of hot chocolate'),
+const WHAT = {
+  january: 'relaxing in a small hammock between two palm trees on a quiet tropical beach in southern Thailand, wooden longtail boats on turquoise water and tall limestone cliffs behind, bright sunny day',
+  february: 'skiing happily down a snowy mountain slope in a pine forest, wearing tiny ski goggles pushed up on its head, a little wooden ski village with snowy roofs in the valley below, blue sky',
+  march: 'standing on the wooden deck of a small traditional junk boat in Ha Long Bay, Vietnam, dozens of green limestone islands rising from calm emerald water, soft morning mist',
+  april: 'riding a small bicycle along a path between colorful rows of red, yellow and pink tulip fields in the Netherlands, a traditional windmill behind, spring sky with white clouds',
+  may: 'standing next to a yellow vintage tram on a steep cobblestone street in Lisbon, purple jacaranda trees in bloom, pastel houses with tiled facades, warm late afternoon light',
+  june: 'sitting on the old stone city walls of Dubrovnik, Croatia, looking at terracotta rooftops and the bright blue Adriatic sea, sunny early summer day',
+  july: 'hiking on a green alpine meadow full of wildflowers in the Swiss Alps, a turquoise lake and snowy peaks behind, a small wooden chalet, clear summer sky',
+  august: 'standing on black volcanic rocks in front of a huge waterfall in Iceland with a rainbow in the mist, wearing a tiny yellow raincoat, green moss everywhere',
+  september: 'standing on a whitewashed terrace in Oia, Santorini at sunset, blue domes and white houses on the cliff, the Aegean sea glowing orange and pink',
+  october: 'standing on a mountain trail in Nepal with colorful prayer flags fluttering above, the snowy Himalaya peaks shining behind in clear autumn light',
+  november: 'walking on a stone path through a Japanese temple garden in Kyoto in autumn, bright red and orange maple trees, a wooden temple and a small pond',
+  december: 'standing in a festive Christmas market in Vienna at night, wooden stalls with warm lights, a big lit tree, gentle snowfall, holding a small cup of hot chocolate',
 };
+
+const MONTHS = Object.fromEntries(Object.entries(WHAT).map(([k, w]) => [k, scene(w)]));
 
 const SETS = {
   tzafi: { prompts: TZAFI_POSES, width: 768, height: 768 },
@@ -86,4 +88,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });
-module.exports = { TZAFI_POSES, MONTHS };
+module.exports = { TZAFI_POSES, MONTHS, MONTH_SCENES: WHAT };

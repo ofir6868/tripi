@@ -5,6 +5,7 @@ const legal = require('../lib/legal');
 const about = require('../lib/about');
 const seoEn = require('../lib/seo-en');
 const holidays = require('../lib/seo-holidays');
+const months = require('../lib/seo-months');
 const i18n = require('../lib/i18n');
 const { stampAssets } = require('../lib/asset-version');
 const { renderLlms } = require('../lib/llms');
@@ -50,7 +51,7 @@ router.get('/sitemap.xml', async (_req, res) => {
   // an hour, not a day, outside Vercel: a proxy in front keeps the copy, and crawlers and
   // tools/indexnow.js should see a new page the same hour it ships
   edge(res).set('Cache-Control', `public, max-age=${HOUR}`).type('application/xml')
-    .send(seo.renderSitemap(trips).replace('</urlset>', `${holidays.sitemapUrls()}\n</urlset>`));
+    .send(seo.renderSitemap(trips).replace('</urlset>', `${holidays.sitemapUrls()}\n${months.sitemapUrls()}\n</urlset>`));
 });
 
 router.get('/llms.txt', (_req, res) => {
@@ -154,6 +155,16 @@ router.get('/holidays/:slug', (req, res, next) => {
   const h = Object.prototype.hasOwnProperty.call(holidays.HOLIDAYS, req.params.slug) && holidays.HOLIDAYS[req.params.slug];
   if (!h) return next();
   send(res, holidays.renderHoliday(h));
+});
+
+// "לאן לטוס החודש" (lib/seo-months.js): /where-to-fly puts the current month first, and
+// /where-to-fly/january … december. The hub keeps a day like the rest: at the turn of a
+// month it may name the old one for a few hours.
+router.get('/where-to-fly', (_req, res) => send(res, months.renderMonthHub()));
+router.get('/where-to-fly/:slug', (req, res, next) => {
+  const m = Object.prototype.hasOwnProperty.call(months.MONTHS, req.params.slug) && months.MONTHS[req.params.slug];
+  if (!m) return next();
+  send(res, months.renderMonth(m));
 });
 
 router.get('/routes/:slug', (req, res, next) => {
