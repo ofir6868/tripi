@@ -9,6 +9,15 @@ critical path.
 
 ## The moving parts (all in this repo)
 
+- **`.github/workflows/db-backup.yml`** (since 2026-12-11, the backup on Vercel) — daily at
+  06:10 UTC the repository's own workflow proves itself with a GitHub OIDC token, fetches
+  the dump from `GET /api/cron/backup` (gzip + encrypted with `DB_BACKUP_KEY` inside the
+  app), and commits it to the escrow branch with the run's own `GITHUB_TOKEN`: latest, the
+  last 14 days, one per month. Nothing to expire, no secret in GitHub. A failed run turns
+  red and GitHub mails the owner. To restore by hand: `openssl enc -d -aes-256-cbc -pbkdf2
+  -pass pass:<key> -in latest.json.enc | gunzip > dump.json` (older plain dumps: drop the
+  `gunzip`). The old Vercel-cron path below died when its personal token expired
+  (last dump 2026-09-05).
 - **`lib/rotation-backup.js`** — on a timer (default every 24h) the running app dumps
   every table, encrypts the dump with `DB_BACKUP_KEY`, and commits it to the escrow branch
   on GitHub. This is the backup half, and it needs no human and no chat session. It is a

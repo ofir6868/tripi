@@ -1,0 +1,85 @@
+# The daily database backup, with nothing that can expire.
+#
+# The app used to push its own backup to this branch with a personal GitHub token; the
+# token expired and the escrow went silent from 2026-09-05 until 2026-12-11, with nobody
+# told. Now the repository backs itself up: this run proves who it is with a GitHub OIDC
+# token (no secret stored anywhere, lib/github-oidc.js), asks the app for the dump
+# (/api/cron/backup — gzip + AES-256 with DB_BACKUP_KEY, which never leaves Vercel), and
+# commits the ciphertext to `db-rotation-backups` with the run's own GITHUB_TOKEN.
+# lib/db-restore.js reads backups/latest.json.enc from there, as before.
+#
+# Retention: latest + one file a day for the last 14 days + one a month for good. The
+# branch is rewritten as a single commit each run, so it stays small however long it runs.
+# 06:10 UTC: just after Vercel's daily cron has woken the Neon database anyway.
+# A failed run turns red and GitHub mails the repository owner — silence is not an option.
+name: db-backup
+on:
+  schedule:
+    - cron: '10 6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/db-backup.yml']
+permissions:
+  contents: write
+  id-token: write
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BACKUP_URL: ${{ vars.BACKUP_URL || 'https://tripmaker.co.il/api/cron/backup' }}
+      AUDIENCE: ${{ vars.BACKUP_OIDC_AUDIENCE || 'tripmaker-backup' }}
+      BRANCH: db-rotation-backups
+    steps:
+      - name: fetch the encrypted dump from the app
+        id: fetch
+        run: |
+          set -u
+          # a push that changes this file deploys the app at the same moment, so the first
+          # tries may reach the old deployment: retry for up to ~10 minutes
+          for i in $(seq 1 10); do
+            token=$(curl -fsS --max-time 30 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -r .value)
+            code=$(curl -sS --max-time 240 -o dump.enc -D headers.txt -w '%{http_code}' \
+              -H "Authorization: Bearer $token" "$BACKUP_URL" || echo 000)
+            echo "try $i: HTTP $code"
+            if [ "$code" = "200" ]; then break; fi
+            if [ "$code" = "204" ]; then echo "::notice::no users in the database yet, keeping the last backup"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+            sleep 60
+          done
+          [ "$code" = "200" ] || { echo "::error::the app did not hand over a dump (last HTTP $code)"; exit 1; }
+          size=$(stat -c %s dump.enc)
+          magic=$(head -c 8 dump.enc)
+          [ "$magic" = "Salted__" ] && [ "$size" -gt 1000 ] || { echo "::error::that is not an encrypted dump ($size bytes)"; exit 1; }
+          counts=$(grep -i '^x-backup-counts:' headers.txt | cut -d' ' -f2- | tr -d '\r')
+          echo "counts=$counts" >> "$GITHUB_OUTPUT"
+          echo "size=$size" >> "$GITHUB_OUTPUT"
+      - name: commit it to the backup branch
+        if: steps.fetch.outputs.skip != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COUNTS: ${{ steps.fetch.outputs.counts }}
+          SIZE: ${{ steps.fetch.outputs.size }}
+        run: |
+          set -eu
+          git clone --quiet --depth 1 --branch "$BRANCH" \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" escrow
+          cd escrow
+          day=$(date -u +%Y%m%d)
+          mkdir -p backups/daily
+          cp ../dump.enc backups/latest.json.enc
+          cp ../dump.enc "backups/daily/tripi-db-${day}.json.enc"
+          # the monthly copy keeps the name the old in-app backup used
+          if [ "$(date -u +%d)" = "01" ]; then cp ../dump.enc "backups/tripi-db-${day}-$(date -u +%H%M).json.enc"; fi
+          ls -1 backups/daily/*.json.enc | sort -r | tail -n +15 | xargs -r rm -f
+          git config user.name "tripmaker-backup"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --quiet --orphan fresh
+          git add -A
+          git commit --quiet -m "Escrow: automated dump $(date -u +%Y-%m-%dT%H:%MZ) (${SIZE} bytes) ${COUNTS}"
+          git push --quiet --force origin "fresh:${BRANCH}"
+          echo "::notice::backup committed: ${SIZE} bytes ${COUNTS}"

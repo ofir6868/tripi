@@ -72,12 +72,10 @@ async function tick(_req, res) {
     // the full schema + sweep pass that cold starts now skip once a deploy has run it
     // (lib/db-bootstrap.js) — the daily tick keeps "every boot" sweeps close to continuous
     run('schema', () => require('../lib/db-bootstrap').runFull()),
-    // the backup is a no-op by design when the escrow is not configured — the same two
-    // keys lib/rotation-backup.js checks before it starts its own timer
-    run('rotation-backup', async () => {
-      if (!process.env.DB_BACKUP_KEY || !process.env.ESCROW_GITHUB_TOKEN) return;
-      await require('../lib/rotation-backup').backupOnce();
-    }),
+    // No backup here any more: it needed a personal GitHub token, which expired, and the
+    // escrow went silent from 2026-09-05. The repository's own workflow
+    // (.github/workflows/db-backup.yml) now pulls the encrypted dump from /api/cron/backup
+    // and commits it with the run's own GITHUB_TOKEN, which cannot expire.
   ]);
   res.json({ ok: true, ran: Object.fromEntries(results) });
 }
@@ -94,5 +92,45 @@ async function momentsOnly(_req, res) {
 router.get('/api/cron/moments', cronAuth, momentsOnly);
 router.post('/api/cron/moments', cronAuth, momentsOnly);
 
+// The encrypted dump, for the backup workflow alone. Only a GitHub OIDC token from this
+// repository's db-backup.yml on main opens it (a different audience from the clock, so a
+// moments token cannot fetch a dump), or the CRON_SECRET for a run by hand. The bytes are
+// gzip + AES-256 with DB_BACKUP_KEY, which never leaves Vercel; the workflow stores them as
+// they come. 204 when the database holds no users yet — nothing to keep, and the workflow
+// then leaves the last good backup alone.
+const BACKUP_AUDIENCE = process.env.BACKUP_OIDC_AUDIENCE || 'tripmaker-backup';
+const BACKUP_WORKFLOW = `${OIDC_REPO}/.github/workflows/db-backup.yml@refs/heads/main`.toLowerCase();
+
+async function backupAuth(req, res, next) {
+  const secret = process.env.CRON_SECRET;
+  const given = (req.headers.authorization || '').replace(/^Bearer /, '');
+  if (secret && given) {
+    const a = crypto.createHash('sha256').update(given).digest();
+    const b = crypto.createHash('sha256').update(secret).digest();
+    if (crypto.timingSafeEqual(a, b)) return next();
+  }
+  if (given.split('.').length === 3) {
+    const claims = await require('../lib/github-oidc').verify(given, { repository: OIDC_REPO, audience: BACKUP_AUDIENCE });
+    if (claims && String(claims.workflow_ref || '').toLowerCase() === BACKUP_WORKFLOW) return next();
+    if (claims) console.warn(`cron/backup: refused workflow ${claims.workflow_ref}`);
+  }
+  return res.status(401).json({ error: 'not allowed' });
+}
+
+async function backup(_req, res) {
+  try {
+    const out = await require('../lib/rotation-backup').encryptedDump();
+    if (!out) return res.status(204).end();
+    res.set('Content-Type', 'application/octet-stream');
+    res.set('Cache-Control', 'no-store');
+    res.set('X-Backup-Counts', JSON.stringify(out.counts));
+    return res.send(out.encrypted);
+  } catch (err) {
+    console.error('cron/backup failed —', err.message);
+    return res.status(500).json({ error: 'backup failed' });
+  }
+}
+router.get('/api/cron/backup', backupAuth, backup);
+
 module.exports = router;
-module.exports._test = { cronAuth };
+module.exports._test = { cronAuth, backupAuth };

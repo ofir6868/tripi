@@ -74,6 +74,30 @@ console.warn = () => {}; // the refusals below log on purpose; the check reads t
     assert.strictEqual((await run('')).code, 401);
     assert.strictEqual((await run('Bearer a.b.c')).code, 401); // a JWT-shaped string that is not one
   });
+  await checkAsync('backup: only db-backup.yml on main, with the backup audience, gets the dump', async () => {
+    const auth = require('../routes/cron')._test.backupAuth;
+    const run = (header) => new Promise((resolve) => {
+      const res = { status(c) { this.code = c; return this; }, json(b) { resolve({ code: this.code, body: b }); } };
+      auth({ headers: { authorization: header } }, res, () => resolve({ code: 200 }));
+    });
+    const wf = (name, ref = 'refs/heads/main') => `${REPO}/.github/workflows/${name}@${ref}`;
+    // the keys are already cached from the checks above, so no network here
+    assert.strictEqual((await run(`Bearer ${sign({ aud: 'tripmaker-backup', workflow_ref: wf('db-backup.yml') })}`)).code, 200);
+    assert.strictEqual((await run(`Bearer ${sign({ aud: 'tripmaker-backup', workflow_ref: wf('moments-clock.yml') })}`)).code, 401);
+    assert.strictEqual((await run(`Bearer ${sign({ aud: 'tripmaker-backup', workflow_ref: wf('db-backup.yml', 'refs/heads/feature') })}`)).code, 401);
+    assert.strictEqual((await run(`Bearer ${sign({ workflow_ref: wf('db-backup.yml') })}`)).code, 401); // the clock's audience
+    assert.strictEqual((await run('Bearer test-cron-secret')).code, 200);
+    assert.strictEqual((await run('')).code, 401);
+  });
+  await checkAsync('backup: a gzipped encrypted dump and a plain one both decrypt to the same JSON', async () => {
+    const { encryptDump } = require('../lib/rotation-backup');
+    const { decryptDump, plainDump } = require('../lib/db-restore');
+    const json = JSON.stringify({ format: 2, counts: { users: 1 }, tables: { users: [{ id: 1, name: 'טל' }] } });
+    const gz = encryptDump(require('zlib').gzipSync(Buffer.from(json)), 'k');
+    const plain = encryptDump(Buffer.from(json), 'k');
+    assert.strictEqual(plainDump(decryptDump(gz, 'k')).toString('utf8'), json);
+    assert.strictEqual(plainDump(decryptDump(plain, 'k')).toString('utf8'), json);
+  });
   console.warn = warn;
   console.log(failed ? `${failed} check(s) failed` : 'github-oidc: all checks pass');
   process.exit(failed ? 1 : 0);

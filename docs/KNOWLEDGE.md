@@ -11,7 +11,7 @@
 | קוד | GitHub `ofir6868/tripi` (ציבורי) | החשבון האישי של הבעלים |
 | אירוח | Vercel, פרויקט `tripmaker` (team "ofir's projects", תוכנית Hobby), פריסה מ-`main` | הבעלים הוא החבר היחיד ב-team |
 | מסד נתונים | Neon `tripmaker-db` דרך ה-Marketplace של Vercel (חינמי, 100 CU-h בחודש) | דרך חשבון Vercel |
-| גיבוי מסד | escrow מוצפן בענף `db-rotation-backups` של הריפו (`lib/rotation-backup.js`), מה-cron היומי `/api/cron/tick` | מפתח הפענוח `DB_BACKUP_KEY` שמור **רק** במשתני הסביבה של Vercel |
+| גיבוי מסד | escrow מוצפן בענף `db-rotation-backups` של הריפו, מ-workflow יומי (`.github/workflows/db-backup.yml`) | מפתח הפענוח `DB_BACKUP_KEY` שמור **רק** במשתני הסביבה של Vercel |
 | דומיין `tripmaker.co.il` | רשם **MyNames**, נרשם 2026-08-21, שנתי | החשבון של הבעלים ב-MyNames |
 | DNS | Cloudflare (nameservers של Cloudflare), הדומיין מחובר לפרויקט ב-Vercel | החשבון האישי של הבעלים |
 | AI | OpenAI (`OPENAI_API_KEY`); הבעלים בחר להישאר עליו (2026-11-02) | |
@@ -22,10 +22,11 @@
 
 ## לדעת לפני שנוגעים
 
-- **הגיבוי לא רץ.** הדאמפ האחרון בענף `db-rotation-backups` הוא מ-2026-09-05, למרות
-  ש-`DB_BACKUP_KEY` ו-`ESCROW_GITHUB_TOKEN` מוגדרים ב-Production. הסיבה הסבירה (לא מאומת):
-  הטוקן של GitHub פג או בלי הרשאת כתיבה, וה-cron נכשל בשקט. לבדוק בלוגים של ה-cron ב-06:00 UTC.
-  עד שזה מתוקן, ל-Neon אין עותק מחוץ ל-Neon.
+- **הגיבוי** רץ מ-2026-12-11 ב-GitHub Actions (`.github/workflows/db-backup.yml`), כל יום ב-06:10 UTC:
+  הריצה מזדהה ב-OIDC, מושכת מ-`/api/cron/backup` דאמפ מכווץ ומוצפן ב-`DB_BACKUP_KEY` (המפתח לא יוצא
+  מ-Vercel), ושומרת אותו בענף `db-rotation-backups` עם ה-`GITHUB_TOKEN` של הריצה — בלי טוקן אישי שפג.
+  נשמרים: האחרון, 14 ימים אחרונים, ואחד לכל חודש. ריצה שנכשלת נצבעת אדום ו-GitHub שולח מייל.
+  לפני כן הגיבוי היה תלוי בטוקן אישי שפג, ולא נשמר אף גיבוי בין 2026-09-05 ל-2026-12-11.
 - `DB_BACKUP_KEY` צריך להישמר גם מחוץ ל-Vercel (מנהל סיסמאות), אחרת גיבוי שקיים לא נפתח
   אם הגישה ל-Vercel אובדת.
 - **Neon:** לא להעיר את המסד בטיימרים, בדיקות בריאות או עלייה קרה — המכסה החינמית היא 100 CU-h בחודש.
