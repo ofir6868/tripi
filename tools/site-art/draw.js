@@ -1,0 +1,89 @@
+// Pictures of צפי (TripMaker's compass mascot) for the site itself, drawn on Cloudflare
+// Workers AI's free daily allowance by the engine in tools/social/ai-art.js:
+//
+//   tzafi   — the character alone, on a flat magenta background, for the app's empty,
+//             waiting and error screens. tools/site-art/cutout.js keys the magenta out
+//             and writes small transparent webp files to public/img/tzafi/.
+//   months  — one scene per month for the "לאן לטוס החודש" pages (lib/seo-months.js):
+//             צפי small, in a place that is in season that month.
+//
+// The reference picture (tzafi-ref.png) is the master drawing from the Instagram posts
+// (tools/social/ai-posts.js MASCOT), so the character is the same one everywhere.
+// Runs in GitHub Actions (.github/workflows/holiday-art.yml, input "set"), where the
+// Cloudflare secrets live; a picture already drawn is kept by the hash of its request.
+//   node tools/site-art/draw.js --out <dir> --set tzafi|months [name ...] [--seeds 7,11]
+const fs = require('fs');
+const path = require('path');
+const { draw } = require('../social/ai-art');
+
+const REF = path.join(__dirname, 'tzafi-ref.png');
+const TZAFI = 'a small cute round compass character: its round body is a polished warm-brass compass case with engraved compass tick marks around a dark navy-teal glass face, '
+  + 'big glossy expressive cartoon eyes and a small mouth on the glass face, a bright amber-orange compass needle shaped like an arrow sticking straight up from the top of its head like a cowlick (no ring or loop on top), '
+  + 'short stubby brass arms with white cartoon gloves, short brass legs with mint-green sneakers, a tiny mint-green backpack';
+const LOOK = '3D animated feature film style, Pixar-like, soft studio lighting, clean, adorable, highly detailed materials, two matching big round open eyes with dark pupils, no text, no letters, no logos, no watermark';
+
+// Alone, for cutting out: a flat key colour that appears nowhere on the character.
+const alone = (pose) => `The cute compass character from image 0 (${TZAFI}), exactly the same design and colors, ${pose}. `
+  + `Full body, centered, the whole character and its props inside the frame with margin around them, on a perfectly flat solid magenta (#FF00FF) chroma key background, no floor, no shadow, no gradient, nothing else in the image. ${LOOK}`;
+
+const TZAFI_POSES = {
+  // the build screen (public/js/trip-plan.js showOverlay): it is drawing your route
+  build: alone('sitting cross-legged and happily drawing a dotted route with a big orange pencil on a light blue unfolded paper map spread on its lap, focused and cheerful'),
+  // no trips yet (public/js/my.js): an open suitcase, ready to be packed
+  empty: alone('standing next to an open empty teal suitcase, holding a tiny paper airplane up in one gloved hand, excited hopeful smile'),
+  // a trip or page that isn't there: the map upside down
+  lost: alone('holding a light blue paper map upside down in both hands and looking at it confused, one eyebrow raised, a small question-mark-free puzzled smile'),
+  // something failed: a sheepish shrug
+  oops: alone('sheepish apologetic smile, one gloved hand rubbing the back of its head, a small unplugged orange cable dangling from its other hand'),
+};
+
+// One wide scene a month (1344x768, the page hero is a wide band cropped from the middle).
+const scene = (what) => `The cute compass character from image 0 (${TZAFI}), exactly the same design and colors but in a new pose, ${what}. `
+  + 'Wide establishing shot, the character is small (about a fifth of the frame height) and stands in the center of the frame, the place around it is clearly visible, detailed and beautiful. '
+  + '3D animated feature film still, stylized Pixar-like render, soft global illumination, cinematic lighting, rich saturated colors, two matching big round open eyes with dark pupils, only one compass character in the whole image, no text, no letters, no signs with writing, no logos, no watermark';
+
+const MONTHS = {
+  january: scene('relaxing in a small hammock between two palm trees on a quiet tropical beach in southern Thailand, wooden longtail boats on turquoise water and tall limestone cliffs behind, bright sunny day'),
+  february: scene('skiing happily down a snowy mountain slope in a pine forest, wearing tiny ski goggles pushed up on its head, a little wooden ski village with snowy roofs in the valley below, blue sky'),
+  march: scene('standing on the wooden deck of a small traditional junk boat in Ha Long Bay, Vietnam, dozens of green limestone islands rising from calm emerald water, soft morning mist'),
+  april: scene('riding a small bicycle along a path between colorful rows of red, yellow and pink tulip fields in the Netherlands, a traditional windmill behind, spring sky with white clouds'),
+  may: scene('standing next to a yellow vintage tram on a steep cobblestone street in Lisbon, purple jacaranda trees in bloom, pastel houses with tiled facades, warm late afternoon light'),
+  june: scene('sitting on the old stone city walls of Dubrovnik, Croatia, looking at terracotta rooftops and the bright blue Adriatic sea, sunny early summer day'),
+  july: scene('hiking on a green alpine meadow full of wildflowers in the Swiss Alps, a turquoise lake and snowy peaks behind, a small wooden chalet, clear summer sky'),
+  august: scene('standing on black volcanic rocks in front of a huge waterfall in Iceland with a rainbow in the mist, wearing a tiny yellow raincoat, green moss everywhere'),
+  september: scene('standing on a whitewashed terrace in Oia, Santorini at sunset, blue domes and white houses on the cliff, the Aegean sea glowing orange and pink'),
+  october: scene('standing on a mountain trail in Nepal with colorful prayer flags fluttering above, the snowy Himalaya peaks shining behind in clear autumn light'),
+  november: scene('walking on a stone path through a Japanese temple garden in Kyoto in autumn, bright red and orange maple trees, a wooden temple and a small pond'),
+  december: scene('standing in a festive Christmas market in Vienna at night, wooden stalls with warm lights, a big lit tree, gentle snowfall, holding a small cup of hot chocolate'),
+};
+
+const SETS = {
+  tzafi: { prompts: TZAFI_POSES, width: 768, height: 768 },
+  months: { prompts: MONTHS, width: 1344, height: 768 },
+};
+
+async function main() {
+  const args = process.argv.slice(2);
+  const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+  const out = opt('--out'), setName = opt('--set');
+  const set = SETS[setName];
+  if (!out || !set) throw new Error('usage: draw.js --out <dir> --set tzafi|months [name ...] [--seeds 7,11]');
+  const seeds = (opt('--seeds') || '7').split(',').map(Number);
+  const flags = new Set(['--out', '--set', '--seeds']);
+  const names = args.filter((a, i) => !flags.has(a) && !flags.has(args[i - 1]));
+  const pick = names.length ? names : Object.keys(set.prompts);
+  const dir = path.join(out, setName);
+  fs.mkdirSync(dir, { recursive: true });
+  for (const name of pick) {
+    if (!set.prompts[name]) throw new Error(`no ${setName} prompt "${name}"`);
+    for (const seed of seeds) {
+      const { file, cached } = await draw({ prompt: set.prompts[name], width: set.width, height: set.height, seed, refs: [REF] }, { dir: path.join(out, 'cache') });
+      const named = path.join(dir, `${name}-s${seed}${path.extname(file)}`);
+      fs.copyFileSync(file, named);
+      console.log(`${setName}/${name} seed ${seed}: ${path.basename(named)}${cached ? ' (kept)' : ''}`);
+    }
+  }
+}
+
+if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });
+module.exports = { TZAFI_POSES, MONTHS };
