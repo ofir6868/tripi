@@ -13,8 +13,11 @@ now=$(date -u +%Y-%m-%dT%H:%M:%SZ); d30=$(date -u -d '30 days ago' +%Y-%m-%dT00:
 echo "# Google Cloud: read-only status"; echo
 echo "Updated $now (run ${GITHUB_SERVER_URL:-}/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-local})."; echo
 } > "$S"
-PROJECTS=$(api "https://cloudresourcemanager.googleapis.com/v3/projects:search" | jq -r '.projects[]?.projectId' | grep -v '^seo-bot-' || true)
-if [ -z "$PROJECTS" ]; then
+SEARCH=$(api "https://cloudresourcemanager.googleapis.com/v3/projects:search")
+PROJECTS=$(printf '%s' "$SEARCH" | jq -r '.projects[]?.projectId' 2>/dev/null | grep -v '^seo-bot-' || true)
+if [ -z "$TOKEN" ] || printf '%s' "$SEARCH" | jq -e '.error' >/dev/null 2>&1; then
+  echo "- Google access failed: $(printf '%s' "$SEARCH" | jq -r '.error.status // "no token"' 2>/dev/null)." >> "$S"
+elif [ -z "$PROJECTS" ]; then
   echo "- No project shared with the bot yet. One-time step: run tools/gcp/grant-read.sh in Cloud Shell." >> "$S"
 else
   for P in $PROJECTS; do
@@ -44,7 +47,7 @@ else
   done
 fi
 # Ad-hoc read-only gcloud questions.
-if [ -s tools/gcp/ask.txt ]; then
+if grep -qv -E '^\s*(#|$)' tools/gcp/ask.txt 2>/dev/null; then
   echo "## Answers to tools/gcp/ask.txt" >> "$S"
   while IFS= read -r line; do
     case "$line" in ''|'#'*) continue;; esac
