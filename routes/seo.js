@@ -2,6 +2,8 @@ const express = require('express');
 const { pool } = require('../lib/db');
 const seo = require('../lib/seo');
 const legal = require('../lib/legal');
+const seoEn = require('../lib/seo-en');
+const i18n = require('../lib/i18n');
 const { stampAssets } = require('../lib/asset-version');
 
 // Crawlable marketing pages. Everything here is plain server-rendered HTML: the
@@ -50,7 +52,16 @@ router.get('/privacy', (_req, res) => send(res, legal.renderPrivacy()));
 router.get('/accessibility', (_req, res) => send(res, legal.renderAccessibility()));
 router.get('/credits', (_req, res) => send(res, legal.renderCredits()));
 
-router.get('/destinations', (_req, res) => send(res, seo.renderHub()));
+// The Hebrew guides name their English siblings (hreflang he/en/x-default) and carry the
+// language switch; the English ones are lib/seo-en.js. x-default stays Hebrew.
+const withEn = (html, pathHe, pathEn) => i18n.localizePage(html, 'he', { pathHe, pathEn });
+router.get('/destinations', (_req, res) => send(res, withEn(seo.renderHub(), '/destinations', '/en/destinations')));
+router.get('/en/destinations', (_req, res) => send(res, seoEn.renderHub()));
+router.get('/en/destinations/:slug', (req, res, next) => {
+  const d = seo.BY_SLUG.get(req.params.slug);
+  if (!d) return next();
+  send(res, seoEn.renderDestination(d));
+});
 
 router.get('/destinations/:slug', async (req, res, next) => {
   const d = seo.BY_SLUG.get(req.params.slug);
@@ -67,7 +78,7 @@ router.get('/destinations/:slug', async (req, res, next) => {
     );
     trips = rows;
   } catch { /* render without trips */ }
-  send(res, seo.renderDestination(d, trips));
+  send(res, withEn(seo.renderDestination(d, trips), `/destinations/${d.slug}`, seoEn.pathEn(d)));
 });
 
 // The gallery as crawlable pages (lib/seo.js, "Published trips as pages"). Only a

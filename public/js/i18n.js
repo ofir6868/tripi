@@ -186,17 +186,29 @@ if (typeof module !== 'undefined' && module.exports && typeof window === 'undefi
 if (typeof window !== 'undefined') {
   (() => {
     const lang = document.documentElement.lang === 'en' ? 'en' : 'he';
+    // ?lang= (from an English guide's "plan" button) would pin the old language on reload
+    const rest = () => {
+      const q = new URLSearchParams(location.search);
+      q.delete('lang');
+      const qs = q.toString();
+      return (qs ? `?${qs}` : '') + location.hash;
+    };
     const otherUrl = () => {
       const p = location.pathname;
       if (lang === 'en') {
         if (p === '/en' || p === '/en/') return '/';
-        if (p.startsWith('/en/')) return p.slice(3) + location.search + location.hash;
-        return p + location.search + location.hash;
+        if (p.startsWith('/en/')) return p.slice(3) + rest();
+        return p + rest();
       }
       if (p === '/') return '/en';
-      if (/^\/(destinations|routes)(\/|$)/.test(p)) return '/en' + p;
-      return p + location.search + location.hash;
+      if (/^\/destinations(\/|$)/.test(p)) return '/en' + p;
+      return p + rest();
     };
+    // the first page someone sees decides until they switch: API calls (the AI's
+    // language) read the same cookie, so it has to agree with what is on screen
+    if (/[?&]lang=/.test(location.search) || !/(?:^|;\s*)tm_lang=/.test(document.cookie)) {
+      document.cookie = `tm_lang=${lang}; path=/; max-age=31536000; samesite=lax`;
+    }
     window.TM_LANG = lang;
     window.tmSetLang = (to) => {
       document.cookie = `tm_lang=${to}; path=/; max-age=31536000; samesite=lax`;
@@ -223,7 +235,7 @@ if (typeof window !== 'undefined') {
         const a = e.target.closest && e.target.closest('a[href]');
         if (!a || a.origin !== location.origin) return;
         const p = a.pathname;
-        if (p === '/' || /^\/(destinations|routes)(\/|$)/.test(p)) a.pathname = p === '/' ? '/en' : '/en' + p;
+        if (p === '/' || /^\/destinations(\/|$)/.test(p)) a.pathname = p === '/' ? '/en' : '/en' + p;
       }, true);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });

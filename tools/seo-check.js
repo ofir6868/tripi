@@ -18,9 +18,26 @@ for (const d of seo.DESTINATIONS) {
     if (/undefined/.test(html)) fail(`${d.slug}: "undefined" in the page`);
   }
 }
+// The English siblings (lib/seo-en.js): every one renders, parses, points back to its
+// Hebrew page, and has no Hebrew left in what a reader sees.
+const seoEn = require('../lib/seo-en');
+for (const d of seo.DESTINATIONS) {
+  const html = seoEn.renderDestination(d);
+  for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+    try { JSON.parse(m[1]); } catch (e) { fail(`en/${d.slug}: JSON-LD does not parse (${e.message})`); }
+  }
+  if (!html.includes(`<link rel="canonical" href="${seo.SITE}/en/destinations/${d.slug}">`)) fail(`en/${d.slug}: no canonical`);
+  if (!html.includes(`hreflang="he" href="${seo.SITE}/destinations/${d.slug}"`)) fail(`en/${d.slug}: no Hebrew alternate`);
+  if (!html.includes('<html lang="en" dir="ltr">')) fail(`en/${d.slug}: not marked English`);
+  if (/undefined/.test(html)) fail(`en/${d.slug}: "undefined" in the page`);
+  const seen = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
+  const he = seen.match(/\S*[\u0590-\u05FF]\S*/);
+  if (he) fail(`en/${d.slug}: Hebrew left on the page ("${he[0]}")`);
+}
 const sitemap = seo.renderSitemap();
+if (!sitemap.includes('/en/destinations/rome</loc>')) fail('the English guides are missing from the sitemap');
 for (const slug of Object.keys(GUIDES)) {
   if (!sitemap.includes(`/destinations/${slug}</loc><lastmod>`)) fail(`${slug}: guide missing from the sitemap with a lastmod`);
 }
-console.log(bad ? `seo: ${bad} problem(s)` : `seo: ${seo.DESTINATIONS.length} pages, ${Object.keys(GUIDES).length} guides render and parse`);
+console.log(bad ? `seo: ${bad} problem(s)` : `seo: ${seo.DESTINATIONS.length} pages (+${seo.DESTINATIONS.length} English), ${Object.keys(GUIDES).length} guides render and parse`);
 process.exit(bad ? 1 : 0);
