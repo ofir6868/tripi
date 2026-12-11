@@ -166,6 +166,9 @@ main .glass, .trip-side .glass, .my-page .glass, .section .glass {
 .search-tab { font-family: var(--font-display); font-weight: 500; }
 .search-tab.active { background: rgb(var(--paper-rgb) / .1); color: var(--paper); }
 
-/* the day strip scrolls sideways by touch; a desktop-style scrollbar under it only adds a grey bar */
-.cal-day-strip { scrollbar-width: none; }
-.cal-day-strip::-webkit-scrollbar { display: none; }
+/* on a touch screen the day strip scrolls with a swipe, so the scrollbar under it is only a
+   grey bar; with a mouse it stays, since it is the way to reach the later days */
+@media (hover: none) {
+  .cal-day-strip { scrollbar-width: none; }
+  .cal-day-strip::-webkit-scrollbar { display: none; }
+}
