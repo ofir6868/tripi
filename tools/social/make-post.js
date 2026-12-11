@@ -184,6 +184,8 @@ body { font-family: Assistant, sans-serif; color: var(--paper); direction: rtl; 
 .art { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .scrim-art { position: absolute; inset: 0; background: linear-gradient(to top, rgba(7,8,17,.94) 0%, rgba(7,8,17,.72) 24%, rgba(7,8,17,.2) 46%, rgba(7,8,17,0) 58%),
   linear-gradient(to bottom, rgba(7,8,17,.45) 0%, rgba(7,8,17,0) 18%); }
+.art.split { bottom: auto; height: 452px; background-position: center 42%; }
+.scrim-split { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(7,8,17,.45) 0%, rgba(7,8,17,0) 16%, rgba(7,8,17,0) 52%, var(--ink) 67%, var(--ink) 100%); }
 .bpill { display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 6px; border-radius: 999px; background: rgba(7,8,17,.55); border: 1px solid rgba(246,245,251,.18);
   backdrop-filter: blur(10px); font-family: Rubik; font-weight: 800; font-size: 15px; direction: ltr; }
 .bpill svg { width: 26px; height: 26px; border-radius: 8px; }
@@ -344,7 +346,11 @@ const hiTitle = (title, hi) => {
 Object.assign(T, {
   hero({ art, kicker, title, hi, sub, list, swipe }, i, n) {
     const size = tsize(title) - (list ? 8 : 0);
-    return `<div class="art" style="background-image:url('${esc(art)}')"></div><div class="scrim-art"></div>${htop(i, n)}
+    // with a list, the picture takes the top and the list the bottom, so the list never covers צפי
+    const pic = list
+      ? `<div class="art split" style="background-image:url('${esc(art)}')"></div><div class="scrim-split"></div>`
+      : `<div class="art" style="background-image:url('${esc(art)}')"></div><div class="scrim-art"></div>`;
+    return `${pic}${htop(i, n)}
       <div class="hcontent">
         ${kicker ? `<span class="kick">${esc(kicker)}</span>` : ''}
         <div class="htitle" style="font-size:${size}px">${hiTitle(title, hi)}</div>
