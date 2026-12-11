@@ -34,8 +34,8 @@ env:
   SITE_URL: https://tripmaker.co.il/
   PUBLIC_DIR: public
   INDEXNOW_KEY: ''
-  GSC_WIF_PROVIDER: ''
-  GSC_SERVICE_ACCOUNT: ''
+  GSC_WIF_PROVIDER: projects/661407540725/locations/global/workloadIdentityPools/github/providers/github-repos
+  GSC_SERVICE_ACCOUNT: seo-bot@seo-bot-013481.iam.gserviceaccount.com
   INDEXING_API: ${{ vars.INDEXING_API || 'off' }}
 jobs:
   index:
