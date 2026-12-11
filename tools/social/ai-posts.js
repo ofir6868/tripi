@@ -43,7 +43,7 @@ const POSTS = {
         title: 'כותבים לאן ולכמה ימים', hi: 'לאן', sub: 'משפט אחד, בעברית' },
       { tpl: 'hero', art: scene('standing on top of a giant unfolded paper map, pointing at the route with one hand, that glows with a dotted amber route line and little map pins, tiny 3D landmarks (Eiffel tower, Colosseum, Big Ben) popping up from the map like a pop-up book, magical floating sparkles, dark cozy room', 23),
         title: 'מקבלים מסלול יום אחרי יום', hi: 'יום אחרי יום', sub: 'שעות, מפה, אוכל ומלונות' },
-      { tpl: 'hero', art: scene('taking a selfie together with four happy young friends (stylized 3D cartoon people, casual summer clothes) in Santorini, white houses and blue domes behind them, bright Aegean sea, cheerful afternoon light', 24, CLOSE),
+      { tpl: 'hero', art: scene('taking a selfie together with three happy friends who are young adults in their late twenties (stylized 3D cartoon adults, not children, casual summer clothes) in Santorini, white houses and blue domes behind them, bright Aegean sea, cheerful afternoon light; the compass character has two matching big round open eyes, each with a dark pupil and a small highlight, no glare or reflection covering its eyes', 28, CLOSE),
         title: 'שולחים לחבורה קוד אחד', hi: 'קוד אחד', sub: 'כולם רואים, מצביעים ומחלקים הוצאות' },
       { tpl: 'heroCta', art: scene('jumping joyfully with both arms up in front of a big airport window, a plane taking off into a pink and orange sunrise sky behind the glass', 25, CLOSE),
         title: 'הטיול הבא שלכם מתחיל כאן', hi: 'מתחיל כאן', chips: ['חינם', 'בלי הרשמה', 'בעברית'] },
