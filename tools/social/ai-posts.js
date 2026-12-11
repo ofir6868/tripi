@@ -37,7 +37,7 @@ const SITE = 'tripmaker.co.il';
 const POSTS = {
   'meet-tzafi': {
     slides: [
-      { tpl: 'hero', art: scene('waving hello with a huge smile, standing on a sunny cobblestone street in Trastevere, Rome, ivy-covered ochre houses, a Vespa parked behind, warm golden hour light', 21),
+      { tpl: 'hero', art: scene('waving hello with a huge smile, standing on a sunny cobblestone street in Trastevere, Rome, ivy-covered ochre houses, a Vespa parked behind, warm golden hour light, only one compass character in the whole image', 27),
         title: 'תכירו את צפי', hi: 'צפי', sub: 'המצפן שמתכנן לכם טיול בדקה' },
       { tpl: 'hero', art: scene('sitting on a small vintage suitcase, not waving, on a Tel Aviv rooftop balcony at sunset, holding a glowing smartphone with both hands and typing excitedly, potted plants and string lights, the sea in the distance', 22),
         title: 'כותבים לאן ולכמה ימים', hi: 'לאן', sub: 'משפט אחד, בעברית' },
@@ -70,7 +70,7 @@ const POSTS = {
         kicker: 'יום 1', title: 'בודה', hi: 'בודה', list: ['גשר השלשלאות', 'גבעת המצודה', 'מבצר הדייגים וכנסיית מתיאש', 'שקיעה מגבעת גלרט'] },
       { tpl: 'hero', art: scene('sitting on the deck of a small river cruise boat on the Danube at night, the Hungarian Parliament lit up in gold right behind, reflections on the water, cozy blanket and a cup of hot chocolate', 33),
         kicker: 'יום 2', title: 'פשט', hi: 'פשט', list: ['סיור בפרלמנט', 'אנדרטת הנעליים על הדנובה', 'בזיליקת סטפן הקדוש', 'ערב בשייט על הנהר'] },
-      { tpl: 'hero', art: scene('standing in the middle of Heroes\' Square in Budapest on a crisp snowy winter morning, the tall column with the archangel statue and the colonnade of bronze statues behind, wrapped in a cozy mint-green scarf, steam of breath in the cold air', 34),
+      { tpl: 'hero', art: scene('standing in the middle of Heroes\' Square in Budapest on a crisp snowy winter morning, the tall column with the archangel statue and the colonnade of bronze statues behind, a small mint-green scarf tied around its neck below the glass face (the face fully visible), steam of breath in the cold air, the character standing high in the frame on the top step of the monument base', 36),
         kicker: 'יום 3', title: 'מרחצאות והרובע היהודי', hi: 'מרחצאות', list: ['בוקר במרחצאות סצ\'ני', 'כיכר הגיבורים', 'בית הכנסת דוהאני (לא בשבת)', 'ערב בברי החורבות'] },
       { tpl: 'heroCta', art: scene('pointing excitedly with one hand at a giant glowing smartphone that stands like a door in a cozy Budapest café with chandeliers, the phone screen shows a colorful map with a dotted route and pins', 35),
         title: 'רוצים את זה לתאריכים שלכם?', hi: 'לתאריכים שלכם', chips: ['מפה ושעות', 'בודק מה סגור', 'חינם'] },
