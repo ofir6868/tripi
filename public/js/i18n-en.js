@@ -1501,6 +1501,7 @@ const I18N_EN = {
   "מופיע בשם המקום": "Appears in the place's name",
   "מופיע בתיאור המקום": "Appears in the place's description",
   "מורידים מודל שפה (פעם אחת)…": "Downloading the language model (one time only)…",
+  "שפה": "Language",
   "מורידים מנוע זיהוי טקסט (פעם אחת)…": "Downloading the text recognition engine (one time only)…",
   "מורידים…": "Downloading…",
   "מושב": "Seat",
