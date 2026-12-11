@@ -65,7 +65,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         Array.from({ length: Math.min(w.total, 30) }, (_, i) => `<i class="${i + 1 < w.dayNo ? 'past' : i + 1 === w.dayNo ? 'today' : ''}"></i>`).join('')}</div>`
       : '';
     return `
-      <a class="my-next${w.phase === 'now' ? ' is-now' : ''}" href="${href(t)}" data-id="${t.id}">
+      <div class="my-next-wrap" data-id="${t.id}">
+      <a class="my-next${w.phase === 'now' ? ' is-now' : ''}" href="${href(t)}">
         ${img(t, 'mn-img')}
         <span class="mn-emoji" aria-hidden="true">${esc(t.emoji || '🧭')}</span>
         <div class="mn-shade"></div>
@@ -78,7 +79,9 @@ document.addEventListener('DOMContentLoaded', async () => {
           <div class="mn-cta">${w.phase === 'now' ? 'לתוכנית של היום' : t.is_draft && t.is_mine ? 'להמשיך לתכנן' : 'לפתוח את הטיול'} <span aria-hidden="true">←</span></div>
         </div>
         ${t.is_mine ? '' : '<span class="mt-tag shared mn-tag">👥 משותף</span>'}
-      </a>`;
+      </a>
+      <button type="button" class="mt-more mn-more" aria-label="פעולות ל${esc(t.title)}" data-id="${t.id}">${dots}</button>
+      </div>`;
   }
 
   // ---- a row: thumbnail, title, where + when, and one chip that says the time ----
