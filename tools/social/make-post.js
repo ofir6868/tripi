@@ -214,8 +214,12 @@ body { font-family: Assistant, sans-serif; color: var(--paper); direction: rtl; 
 .iphone.left { left: 34px; transform: rotate(-4deg); }
 .iphone.right { right: 34px; transform: rotate(4deg); }
 .iphone.center { left: 50%; margin-left: -116px; }
-.iphone img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 32px; display: block; }
-.iphone .island { position: absolute; top: 15px; left: 50%; width: 70px; height: 20px; margin-left: -35px; background: #000; border-radius: 12px; }
+.iphone .scr { width: 100%; height: 100%; border-radius: 32px; overflow: hidden; display: flex; flex-direction: column; background: #0b0d1a; }
+.iphone .sbar { flex: none; height: 30px; display: flex; align-items: center; justify-content: space-between; padding: 4px 22px 0; direction: ltr;
+  font-family: Rubik; font-weight: 700; font-size: 11.5px; color: #f6f5fb; }
+.iphone .sbar i { font-style: normal; letter-spacing: 1px; font-size: 10px; }
+.iphone img { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: top; display: block; }
+.iphone .island { position: absolute; top: 14px; left: 50%; width: 66px; height: 19px; margin-left: -33px; background: #000; border-radius: 12px; }
 .hchips { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
 .hchips span { font-family: Rubik; font-size: 15px; font-weight: 700; padding: 6px 14px; border-radius: 999px; background: rgba(12,14,28,.72); border: 1px solid rgba(246,245,251,.2); backdrop-filter: blur(8px); }
 `;
@@ -378,7 +382,7 @@ Object.assign(T, {
         <div class="htitle" style="font-size:${Math.min(50, tsize(title) - 6)}px">${hiTitle(title, hi)}</div>
         ${sub ? `<div class="hsub">${esc(sub)}</div>` : ''}
       </div>
-      <div class="iphone ${side}"><img src="${esc(shot)}" alt=""><div class="island"></div></div><div class="grain"></div>`;
+      <div class="iphone ${side}"><div class="scr"><div class="sbar"><span>9:41</span><i>▮▮▮ ▰</i></div><img src="${esc(shot)}" alt=""></div><div class="island"></div></div><div class="grain"></div>`;
   },
   heroCta({ art, title, hi, chips }, i, n) {
     return `<div class="art" style="background-image:url('${esc(art)}')"></div><div class="scrim-art"></div>${htop(i, n)}
