@@ -1,0 +1,79 @@
+/* /split — the settle-up calculator (lib/seo-split.js, public/js/split.js).
+   Loaded only by that page, after seo.css. Phone first: every row fits 360px. */
+
+.split-app { padding: 18px 18px 14px; margin: 22px 0 8px; }
+.split-app h2 { font-size: 1.15rem !important; margin: 22px 0 10px !important; }
+.split-app h2:first-child, .split-head h2 { margin-top: 0 !important; }
+.split-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.split-cur { display: inline-flex; align-items: center; gap: 8px; color: var(--paper-dim); font-size: .9rem; }
+
+.split-app input, .split-app select {
+  font: inherit; color: var(--paper); background: rgb(var(--ink-rgb) / .6);
+  border: 1px solid var(--glass-border); border-radius: var(--radius-xs);
+  padding: 10px 12px; min-height: 44px; min-width: 0;
+}
+.split-app select { padding-inline-end: 8px; }
+.split-app input:focus-visible, .split-app select:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+
+.split-people { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.split-person {
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 6px 6px 14px;
+  border-radius: 999px; background: rgb(var(--accent-rgb) / .12); border: 1px solid rgb(var(--accent-rgb) / .35);
+  font-weight: 600;
+}
+.split-person button, .split-exp-del {
+  width: 32px; height: 32px; border-radius: 50%; border: 0; cursor: pointer;
+  background: transparent; color: var(--paper-dim); font-size: 1.15rem; line-height: 1;
+}
+.split-person button:hover, .split-exp-del:hover { color: var(--danger); background: rgb(var(--paper-rgb) / .06); }
+.split-add-person { display: flex; gap: 8px; }
+.split-add-person input { flex: 1; }
+.split-empty { color: var(--paper-dim); font-weight: 300; margin: 2px 0 8px !important; }
+
+.split-expenses { display: grid; gap: 10px; }
+.split-exp { padding: 12px; border-radius: var(--radius-sm); background: rgb(var(--ink-rgb) / .35); border: 1px solid var(--line); }
+.split-exp-top { display: grid; grid-template-columns: 1fr 96px 32px; gap: 8px; align-items: center; }
+.split-exp-a { text-align: left; direction: ltr; }
+.split-exp-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+.split-exp-meta label { display: inline-flex; align-items: center; gap: 8px; color: var(--paper-dim); font-size: .9rem; }
+.split-among { display: flex; flex-wrap: wrap; gap: 6px; }
+.split-chip {
+  font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; min-height: 34px;
+  padding: 5px 12px; border-radius: 999px; color: var(--paper-dim);
+  background: transparent; border: 1px dashed var(--glass-border);
+}
+.split-chip.on { color: var(--paper); background: rgb(var(--mint-rgb) / .14); border: 1px solid rgb(var(--mint-rgb) / .45); }
+.split-add-exp { margin-top: 10px; width: 100%; }
+
+.split-transfers { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.split-transfers li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 14px; border-radius: var(--radius-sm);
+  background: rgb(var(--accent-rgb) / .08); border: 1px solid rgb(var(--accent-rgb) / .28);
+}
+.split-transfers strong { font-family: var(--font-display); font-size: 1.15rem; color: var(--amber); white-space: nowrap; }
+.split-who { font-weight: 600; }
+.split-sum { margin: 10px 0 4px !important; font-size: .9rem; }
+.split-even { display: grid; gap: 2px; padding: 14px; border-radius: var(--radius-sm); background: rgb(var(--mint-rgb) / .1); border: 1px solid rgb(var(--mint-rgb) / .35); }
+.split-even span { color: var(--paper-dim); font-weight: 300; }
+.split-balances { margin-top: 6px; color: var(--paper-dim); }
+.split-balances summary { cursor: pointer; font-size: .9rem; }
+.split-balances ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+.split-balances li { display: flex; justify-content: space-between; gap: 10px; font-size: .92rem; }
+.split-balances .pos { color: var(--mint); }
+.split-balances .neg { color: var(--accent-soft); }
+
+.split-share { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.split-share .btn { flex: 1 1 auto; }
+.split-share .btn:disabled { opacity: .45; cursor: not-allowed; }
+.split-reset { flex: 0 0 auto !important; }
+.split-note { font-size: .82rem; margin: 10px 0 0 !important; }
+
+.split-shared { display: grid; gap: 2px; padding: 14px 16px; margin-top: 18px; border-color: rgb(var(--mint-rgb) / .4); }
+.split-shared span { color: var(--paper-dim); font-weight: 300; }
+
+@media (max-width: 420px) {
+  .split-app { padding: 14px 12px 12px; }
+  .split-exp-top { grid-template-columns: 1fr 84px 32px; gap: 6px; }
+  .split-share .btn { flex: 1 1 100%; }
+}
