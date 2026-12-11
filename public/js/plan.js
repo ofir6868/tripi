@@ -503,6 +503,14 @@
     return out;
   }
 
+  // a trip made without AI keeps this cover, so it shows the destination itself
+  // or its country (the same curated photos the trip page uses), not a stranger's road trip
+  function destCover() {
+    const P = window.DEST_PHOTOS;
+    const hit = P && destinations[0] && P.find(destinations[0]);
+    return hit ? P.img(hit.id, 1200) : DEFAULT_COVER;
+  }
+
   function buildTripPayload(builtItems) {
     const days = +daysSel.value;
     const start = tripStart;
@@ -514,7 +522,7 @@
       title: titleInput.value.trim(),
       destinations,
       description: null, // the AI writes one when it builds the itinerary
-      cover_image: DEFAULT_COVER, // swapped for the AI's pick at build time
+      cover_image: destCover(), // swapped for the AI's pick at build time
       start_date: start, end_date: end, days,
       emoji: '🧭',
       items: builtItems.sort((a, b) => a.day_number - b.day_number || String(a.time_label || '').localeCompare(String(b.time_label || ''))),
