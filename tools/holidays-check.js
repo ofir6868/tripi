@@ -46,6 +46,15 @@ for (const m of hub.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/
 if (/undefined|NaN/.test(hub)) fail('hub: "undefined" or NaN in the page');
 const sm = h.sitemapUrls();
 for (const k of h.ORDER) if (!sm.includes(`/holidays/${k}</loc><lastmod>`)) fail(`${k}: missing from the sitemap lines`);
+// every holiday has its own picture, and the files it names are in public/img
+const fs = require('fs');
+const path = require('path');
+for (const k of h.ORDER) {
+  const a = h.ART[k];
+  if (!a) { fail(`${k}: no holiday picture`); continue; }
+  for (const f of a) if (!fs.existsSync(path.join(__dirname, '..', 'public', 'img', 'holidays', f))) fail(`${k}: picture ${f} is missing`);
+  if (!h.renderHoliday(h.HOLIDAYS[k]).includes(`/img/holidays/${a[0]}`)) fail(`${k}: page does not show its picture`);
+}
 if (checked < 15) fail(`only ${checked} Hebrew dates verified`);
 
 console.log(bad ? `${bad} problem(s)` : `holidays: ${h.ORDER.length} pages, ${checked} Hebrew dates match the calendar`);
