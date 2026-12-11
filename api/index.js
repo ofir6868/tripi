@@ -44,6 +44,10 @@ const needsDb = (req) => {
   // the health check answers from the process alone unless it is asked about the
   // database (?db=1) — see routes/health.js
   if (p === '/api/health') return /(^|&)db=1(&|$)/.test(q);
+  // the English home page and the mirrored stylesheets are built from files alone too
+  if (p === '/en' || p === '/en/' || p.startsWith('/ltr/css/')) return false;
+  // so are the English guides: static text, no published trips under them
+  if (p === '/en/destinations' || /^\/en\/destinations\/[\w-]+$/.test(p)) return false;
   return !NO_DB.has(p);
 };
 

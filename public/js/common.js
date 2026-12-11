@@ -263,6 +263,15 @@ const NAV_ICON = {
   a11y: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="16" cy="4" r="1"/><path d="m18 19 1-7-6 1"/><path d="m5 8 3-3 5.5 3-2.36 3.5"/><path d="M4.24 14.5a5 5 0 0 0 6.88 6"/><path d="M13.76 17.5a5 5 0 0 0-6.88-6"/></svg>',
 };
 
+// The way back to Hebrew, on English pages only. A Hebrew page shows no language
+// control at all (Ofir, Dec 11: English must be invisible to Israelis); English is
+// chosen in the account settings or by arriving at an /en address.
+function langSwitch() {
+  if (document.documentElement.lang !== 'en') return '';
+  return `<button type="button" class="tm-lang" data-no-i18n lang="he"
+    aria-label="עברית" onclick="window.tmSetLang && tmSetLang('he')">עב</button>`;
+}
+
 function renderHeader() {
   document.querySelector('.site-header')?.remove(); // re-render after refreshUser()
   document.getElementById('nav-menu-panel')?.remove(); // panel lives on body for real backdrop blur
@@ -328,6 +337,7 @@ function renderHeader() {
       ${userName}
     </a>
     <nav class="nav-actions">
+      ${langSwitch()}
       <div class="nav-menu">
         <button type="button" class="btn btn-ghost nav-menu-btn" id="nav-menu-btn"
           aria-haspopup="menu" aria-expanded="false" aria-controls="nav-menu-panel" title="תפריט">
@@ -686,9 +696,21 @@ function renderSettingsModal() {
             </div>
           </form>
         </section>
+        <section class="settings-sec" aria-labelledby="settings-lang-title">
+          <h3 id="settings-lang-title">שפה</h3>
+          <div class="field">
+            <select id="settings-lang" aria-labelledby="settings-lang-title" data-no-i18n>
+              <option value="he" lang="he">עברית</option>
+              <option value="en" lang="en">English</option>
+            </select>
+          </div>
+        </section>
       </div>
     </div>`;
   document.body.appendChild(wrap);
+  const langSel = wrap.querySelector('#settings-lang');
+  langSel.value = document.documentElement.lang === 'en' ? 'en' : 'he';
+  langSel.addEventListener('change', () => { if (window.tmSetLang) window.tmSetLang(langSel.value); });
 
   wrap.querySelector('.modal-close').onclick = () => wrap.classList.remove('open');
   wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.classList.remove('open'); });

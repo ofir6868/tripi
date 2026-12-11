@@ -2,21 +2,30 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const { pool } = require('../lib/db');
-const { stampAssets } = require('../lib/asset-version');
+const { stampAssets, VERSION } = require('../lib/asset-version');
+const i18n = require('../lib/i18n');
 
 const router = express.Router();
 
 // Every page is served from here rather than by express.static's directory index,
 // because every page has to leave with its asset URLs stamped (lib/asset-version).
 // Read once in production; re-read in dev, so an edit shows up without a restart.
+// One copy per language: the English version is the same page translated on the way out
+// (lib/i18n.js), and `paths` names its Hebrew/English addresses when it has both.
 const pageCache = new Map();
-function readPage(file) {
-  if (!pageCache.has(file) || process.env.NODE_ENV !== 'production') {
-    pageCache.set(file, stampAssets(fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8')));
+function readPage(file, lang = 'he', paths = {}) {
+  const key = `${file}|${lang}|${paths.pathEn || ''}`;
+  if (!pageCache.has(key) || process.env.NODE_ENV !== 'production') {
+    const raw = fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
+    pageCache.set(key, stampAssets(i18n.localizePage(raw, lang, paths)));
   }
-  return pageCache.get(file);
+  return pageCache.get(key);
 }
-const sendPage = (res, file) => res.type('html').send(readPage(file));
+// the same address answers in two languages, so no shared cache may keep one for both
+const sendPage = (req, res, file, paths) => {
+  res.set('Vary', 'Cookie, Accept-Language');
+  res.type('html').send(readPage(file, i18n.langOf(req), paths));
+};
 
 // pretty routes — /trip/:code gets Open Graph tags injected so WhatsApp/social previews
 // show the trip cover, title and code
@@ -24,7 +33,9 @@ const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[c]));
 router.get('/trip/:code', async (req, res) => {
-  let html = readPage('trip.html');
+  const lang = i18n.langOf(req);
+  res.set('Vary', 'Cookie, Accept-Language');
+  let html = readPage('trip.html', lang);
   try {
     const { rows } = await pool.query(
       'SELECT title, destination, description, cover_image, days, start_date, destinations, share_code, emoji, is_draft FROM trips WHERE share_code = $1',
@@ -36,9 +47,13 @@ router.get('/trip/:code', async (req, res) => {
       // A draft is shared too now (the route can be sent to friends before the trip is
       // saved), so it gets the same preview; only the join code, which a draft has not
       // revealed yet, stays out of the text.
-      const desc = (t.is_draft
-        ? `${t.destination} · ${t.days} ימים · המסלול המלא, יום אחרי יום`
-        : `${t.destination} · ${t.days} ימים · קוד טיול ${t.share_code}`) +
+      const desc = (lang === 'en'
+        ? (t.is_draft
+          ? `${t.destination} · ${t.days} days · the full itinerary, day by day`
+          : `${t.destination} · ${t.days} days · trip code ${t.share_code}`)
+        : (t.is_draft
+          ? `${t.destination} · ${t.days} ימים · המסלול המלא, יום אחרי יום`
+          : `${t.destination} · ${t.days} ימים · קוד טיול ${t.share_code}`)) +
         (t.description ? ` — ${t.description.slice(0, 120)}` : '');
       {
         // absolute, self-describing URL: the share link is forwarded by people, not
@@ -81,11 +96,40 @@ router.get('/trip/:code', async (req, res) => {
   } catch { /* serve the plain page on any error */ }
   res.type('html').send(html);
 });
-router.get('/', (_req, res) => sendPage(res, 'index.html'));
-router.get('/plan', (_req, res) => sendPage(res, 'plan.html'));
-router.get('/my', (_req, res) => sendPage(res, 'my.html'));
-router.get('/admin', (_req, res) => sendPage(res, 'admin.html'));
-router.get('/admin/google', (_req, res) => sendPage(res, 'admin-google.html'));
-router.get('/admin/connectors', (_req, res) => sendPage(res, 'admin-connectors.html'));
+const HOME = { pathHe: '/', pathEn: '/en' };
+// The Hebrew home page is Hebrew for everyone who hasn't chosen English — a crawler has no
+// cookie, so it always gets the Hebrew page here and the English one at /en.
+router.get('/', (req, res) => {
+  // ?lang=he is a link's own say ("עב" on an English page) and beats the stored English
+  const wantsHe = /[?&]lang=he\b/.test(req.originalUrl);
+  if (wantsHe) res.cookie('tm_lang', 'he', { maxAge: 365 * 864e5, sameSite: 'lax', path: '/' });
+  if (!wantsHe && /(?:^|;\s*)tm_lang=en\b/.test(req.headers.cookie || '')) {
+    res.set('Vary', 'Cookie');
+    return res.redirect(302, '/en' + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : ''));
+  }
+  req._tmLang = 'he';
+  sendPage(req, res, 'index.html', HOME);
+});
+// opening /en is choosing English: the app pages after it (/plan, /my, a trip) follow
+router.get(['/en', '/en/'], (req, res) => {
+  if (/[?&]lang=he\b/.test(req.originalUrl)) return res.redirect(302, '/?lang=he');
+  res.cookie('tm_lang', 'en', { maxAge: 365 * 864e5, sameSite: 'lax', path: '/' });
+  sendPage(req, res, 'index.html', HOME);
+});
+router.get('/plan', (req, res) => sendPage(req, res, 'plan.html'));
+router.get('/my', (req, res) => sendPage(req, res, 'my.html'));
+router.get('/admin', (req, res) => { req._tmLang = 'he'; sendPage(req, res, 'admin.html'); });
+router.get('/admin/google', (req, res) => { req._tmLang = 'he'; sendPage(req, res, 'admin-google.html'); });
+router.get('/admin/connectors', (req, res) => { req._tmLang = 'he'; sendPage(req, res, 'admin-connectors.html'); });
+
+// The stylesheets of the English version: the RTL files mirrored (lib/i18n.js flipCss).
+// Same version stamp as the originals, so the same caching rules hold.
+router.get('/ltr/css/:file', (req, res, next) => {
+  const css = i18n.ltrCss(req.params.file);
+  if (css == null) return next();
+  res.type('css');
+  res.set('Cache-Control', req.query.v === VERSION ? 'public, max-age=31536000, immutable' : 'no-cache');
+  res.send(css);
+});
 
 module.exports = router;

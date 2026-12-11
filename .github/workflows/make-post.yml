@@ -1,0 +1,79 @@
+# Renders Instagram posts for @tripmaker.il (tools/social/make-post.js): 1080x1350
+# carousel slides in the site's design, from the destination guides and their free
+# photos, plus a caption to start from. Run it from GitHub: Actions → make-post → Run
+# workflow (the phone app works too), e.g. posts = "intro budapest:itinerary rome:mistakes".
+#
+# The slides come back two ways: as the run's artifact "tripmaker-posts", and on the
+# `social` branch under <post id>/NN.jpg, so a scheduler (Buffer) can take them by
+# public URL. Nothing is posted anywhere: publishing is a person's yes.
+# This repository is public, so the run costs nothing.
+name: make-post
+on:
+  workflow_dispatch:
+    inputs:
+      posts:
+        description: 'Posts: intro, or <slug>:itinerary | <slug>:mistakes | <slug>:facts (space separated)'
+        required: true
+        default: 'intro'
+      branch:
+        description: 'Also put the slides on the social branch (public URLs)'
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: make-post
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright chromium and fonts
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji >/dev/null
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium
+      - name: render
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          IN_POSTS: ${{ inputs.posts }}
+        run: |
+          set -eu
+          # the input is split into words here and passed as arguments, never run
+          set -f; set -- $IN_POSTS; set +f
+          node tools/social/make-post.js --out social-out "$@"
+          {
+            echo "### הפוסטים מוכנים"
+            echo
+            echo "התמונות והכיתובים ב-Artifacts למטה (tripmaker-posts). שום דבר לא פורסם."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tripmaker-posts
+          path: social-out
+          retention-days: 30
+      - name: put the slides on the social branch
+        if: inputs.branch
+        env:
+          IN_POSTS: ${{ inputs.posts }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/branch" && cd "$RUNNER_TEMP/branch"
+          git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          if git fetch -q --depth 1 origin social 2>/dev/null; then git checkout -q FETCH_HEAD -b social; else git checkout -q --orphan social; fi
+          cp -r "$GITHUB_WORKSPACE/social-out/." .
+          rm -f index.json
+          printf '# @tripmaker.il slides\n\nMade by .github/workflows/make-post.yml. One folder per post: NN.jpg (1080x1350) and caption.txt.\n' > README.md
+          git add -A
+          git -c user.name="tripmaker-social[bot]" -c user.email="tripmaker-social@users.noreply.github.com" commit -qm "slides: $IN_POSTS" || { echo "nothing new"; exit 0; }
+          git push -q origin HEAD:social

@@ -564,7 +564,8 @@ const PlanMagic = (() => {
 
   function dressCopy() {
     const h1 = document.querySelector('.wizard-shell > h1');
-    if (h1) h1.innerHTML = 'בונים <span class="mg-shine">טיול חדש</span>';
+    if (h1) h1.innerHTML = window.TM_LANG === 'en' ? 'Plan a <span class="mg-shine">new trip</span>'
+      : 'בונים <span class="mg-shine">טיול חדש</span>';
     const sub = document.querySelector('.wizard-shell > .page-sub');
     if (sub) sub.textContent = 'שלוש שאלות, וצופים בטיול שלכם נבנה מול העיניים.';
     const cta = document.getElementById('ai-full');
@@ -630,6 +631,9 @@ const PlanMagic = (() => {
     if (text === titleShown) return;
     titleShown = text;
     if (!text) { P.title.innerHTML = '<span class="mg-ghost">לאן הפעם?</span>'; return; }
+    // the English version translates whole strings; split into letters, each one alone
+    // would be read as a word (ט → "T"), so the title is translated before it is split
+    if (window.TM_LANG === 'en' && typeof TM_I18N !== 'undefined') text = TM_I18N.tr(text);
     P.title.innerHTML = [...text].map((ch, i) => (ch === ' ' ? ' ' : `<span class="mg-ch" style="--d:${Math.min(i, 40) * 22}ms">${esc(ch)}</span>`)).join('');
   }
 

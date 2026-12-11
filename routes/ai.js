@@ -23,6 +23,7 @@ const attachments = require('../lib/attachments');
 const aiTools = require('../lib/ai-tools');
 const connectors = require('../lib/connectors');
 
+const i18n = require('../lib/i18n');
 const router = express.Router();
 
 // two tiers, named by capability rather than any one vendor's model family — swapping
@@ -102,8 +103,11 @@ const isConnectionError = (err) => err && err.name !== 'AbortError'
 let cacheKeyOk = process.env.AI_PROMPT_CACHE_KEY !== 'off';
 
 async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_MODEL_WEAK, timeoutMs = 30000, required = false, ph = null, images = [], tools = null, toolCtx = null, progress = null }) {
+  // the English version: one line at the END of the system prompt, so the cached prefix
+  // (PLAYBOOK §3, prompt caching below) stays the same in both languages
+  const langNote = i18n.aiNote();
   const messages = [
-    { role: 'system', content: system },
+    { role: 'system', content: langNote ? `${system}\n\n${langNote}` : system },
     images.length
       ? { role: 'user', content: [{ type: 'text', text: user }, ...images.map((url) => ({ type: 'image_url', image_url: { url, detail: 'low' } }))] }
       : { role: 'user', content: user },

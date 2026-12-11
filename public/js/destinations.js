@@ -300,8 +300,15 @@ const DESTINATIONS = (() => {
   }
   // every entry matches on its own name, on its alternate spellings, and — for the
   // definite ones — on the bare noun people usually type ("גולן", "קנריים")
+  // English names (places-en.js) are search keys too, in both languages: "Rome" finds רומא.
+  // The entry keeps its Hebrew name — that is what the trip stores and the server resolves;
+  // the English version shows it translated (i18n.js).
+  const PLACE_EN = (typeof module !== 'undefined' && module.exports)
+    ? require('./places-en.js')
+    : (typeof PLACES_EN !== 'undefined' ? PLACES_EN : null);
   for (const d of INDEX) {
     d.keys.unshift(norm(d.name));
+    if (PLACE_EN && PLACE_EN[d.name]) { d.nameEn = PLACE_EN[d.name]; d.keys.push(norm(d.nameEn)); }
     if (DEFINITE.has(d.name)) d.keys.push(norm(d.name.slice(1)));
     d.keys = [...new Set(d.keys)].filter(Boolean);
   }
@@ -376,17 +383,25 @@ const DESTINATIONS = (() => {
   }
 
   const KIND_LABEL = { country: 'מדינה', city: 'עיר', island: 'אי', region: 'אזור' };
+  const KIND_EN = { country: 'Country', city: 'City', island: 'Island', region: 'Region' };
+  const isEn = () => typeof document !== 'undefined' && document.documentElement.lang === 'en';
 
   return {
     search,
     searchWithCountry,
     count: INDEX.length,
     // "טיול ל…" with the article handled — the phrase every CTA in the app uses
-    tripPhrase: (name) => 'טיול ל' + (DEFINITE.has(name) ? name.slice(1) : name),
+    tripPhrase: (name) => (isEn()
+      ? `Trip to ${(PLACE_EN && PLACE_EN[name]) || name}`
+      : 'טיול ל' + (DEFINITE.has(name) ? name.slice(1) : name)),
     // one line under the CTA: what this place is, and where
-    subtitle: (d) => (d.kind === 'country'
-      ? KIND_LABEL.country
-      : `${KIND_LABEL[d.kind]} ב${DEFINITE.has(d.country) ? d.country.slice(1) : d.country}`),
+    subtitle: (d) => (isEn()
+      ? (d.kind === 'country' ? 'Country' : `${KIND_EN[d.kind]} in ${(PLACE_EN && PLACE_EN[d.country]) || d.country}`)
+      : d.kind === 'country'
+        ? KIND_LABEL.country
+        : `${KIND_LABEL[d.kind]} ב${DEFINITE.has(d.country) ? d.country.slice(1) : d.country}`),
+    // the name to show: English on the English version
+    displayName: (name) => (isEn() && PLACE_EN && PLACE_EN[name]) || name,
     normalize: norm,
   };
 })();

@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# What Google Cloud says about TripMaker, read-only, for the growth runs and the brief.
+# Runs in .github/workflows/gcp-read.yml with the keyless seo-bot identity; writes
+# $OUT/status.md. Also runs each line of tools/gcp/ask.txt that is a read-only gcloud
+# command (list/describe), so a run that needs a gcloud answer pushes a line there and
+# reads the answer from the gcp-status branch: no PC, no key.
+set -u
+OUT=${OUT:-gcp-out}; mkdir -p "$OUT"; S="$OUT/status.md"
+TOKEN=$(gcloud auth print-access-token)
+api(){ curl -s -H "Authorization: Bearer $TOKEN" "$@"; }
+now=$(date -u +%Y-%m-%dT%H:%M:%SZ); d30=$(date -u -d '30 days ago' +%Y-%m-%dT00:00:00Z)
+{
+echo "# Google Cloud: read-only status"; echo
+echo "Updated $now (run ${GITHUB_SERVER_URL:-}/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-local})."; echo
+} > "$S"
+PROJECTS=$(api "https://cloudresourcemanager.googleapis.com/v3/projects:search" | jq -r '.projects[]?.projectId' | grep -v '^seo-bot-' || true)
+if [ -z "$PROJECTS" ]; then
+  echo "- No project shared with the bot yet. One-time step: run tools/gcp/grant-read.sh in Cloud Shell." >> "$S"
+else
+  for P in $PROJECTS; do
+    echo "## $P" >> "$S"
+    svc=$(gcloud services list --enabled --project "$P" --format='value(config.name)' 2>/dev/null | grep -E 'maps|places|geocod|routes|direction|distance' | tr '\n' ' ')
+    echo "- Maps APIs on: ${svc:-none seen}" >> "$S"
+    # Requests per method and response code, last 30 days, summed per day.
+    F='metric.type="serviceruntime.googleapis.com/api/request_count" AND resource.type="consumed_api" AND resource.label.service=starts_with("places")'
+    api -G "https://monitoring.googleapis.com/v3/projects/$P/timeSeries" \
+      --data-urlencode "filter=$F" --data-urlencode "interval.startTime=$d30" --data-urlencode "interval.endTime=$now" \
+      --data-urlencode "aggregation.alignmentPeriod=86400s" --data-urlencode "aggregation.perSeriesAligner=ALIGN_SUM" \
+      --data-urlencode "aggregation.crossSeriesReducer=REDUCE_SUM" \
+      --data-urlencode "aggregation.groupByFields=resource.label.method" --data-urlencode "aggregation.groupByFields=metric.label.response_code" \
+      > "$OUT/places-30d.json"
+    if jq -e '.error' "$OUT/places-30d.json" >/dev/null; then
+      echo "- Places requests: not readable ($(jq -r '.error.status' "$OUT/places-30d.json"))." >> "$S"
+    else
+      echo "- Places requests, last 30 days (method, HTTP code: total; last 7 days; yesterday):" >> "$S"
+      jq -r --arg d7 "$(date -u -d '7 days ago' +%Y-%m-%d)" --arg d1 "$(date -u -d '1 day ago' +%Y-%m-%d)" '
+        .timeSeries[]? | {m:(.resource.labels.method|sub("^google\\.maps\\.places\\.v1\\.Places\\.";"")), c:.metric.labels.response_code,
+          p:[.points[] | {d:.interval.endTime[0:10], v:(.value.int64Value|tonumber)}]} |
+        "  - \(.m), \(.c): \([.p[].v]|add); \([.p[]|select(.d>$d7).v]|add // 0); \([.p[]|select(.d>=$d1).v]|add // 0)"' "$OUT/places-30d.json" | sort >> "$S"
+      jq -e '[.timeSeries[]? | select(.metric.labels.response_code=="429")] | length > 0' "$OUT/places-30d.json" >/dev/null \
+        && echo "- Warning: Google refused some calls with 429 (quota) in the last 30 days." >> "$S"
+    fi
+    echo >> "$S"
+  done
+fi
+# Ad-hoc read-only gcloud questions.
+if [ -s tools/gcp/ask.txt ]; then
+  echo "## Answers to tools/gcp/ask.txt" >> "$S"
+  while IFS= read -r line; do
+    case "$line" in ''|'#'*) continue;; esac
+    if printf '%s' "$line" | grep -Eq '^gcloud ((alpha|beta) )?(services|monitoring)( [a-z0-9._-]+)* (list|describe)( |$)[^;&|`$<>]*$'; then
+      for P in ${PROJECTS:-none}; do
+        cmd=${line//\{P\}/$P}
+        echo; echo '```'; echo "\$ $cmd"; timeout 60 bash -c "$cmd" 2>&1 | head -200; echo '```'
+        [ "$cmd" = "$line" ] && break
+      done
+    else
+      echo; echo "- skipped (only 'gcloud services|monitoring ... list|describe' lines run): $line"
+    fi
+  done < tools/gcp/ask.txt >> "$S"
+fi
+# This repo is public: never publish project ids or account e-mails.
+for P in $PROJECTS; do sed -i "s/$P/project-$(printf '%s' "$P" | sha1sum | cut -c1-6)/g" "$S"; done
+sed -i -E 's/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}/<email>/g' "$S"
+rm -f "$OUT"/*.json
+cat "$S"

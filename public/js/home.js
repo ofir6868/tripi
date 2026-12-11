@@ -404,8 +404,8 @@
           <span class="tc-days">${t.days} ימים</span>
           <div class="tc-body">
             <div class="tc-country">${TRIPMAKER.esc(t.country || '')}</div>
-            <div class="tc-title">${TRIPMAKER.esc(t.title)}</div>
-            <div class="tc-dest">${TRIPMAKER.esc((t.description || '').slice(0, 72))}…</div>
+            <div class="tc-title" dir="auto" data-no-i18n>${TRIPMAKER.esc(t.title)}</div>
+            <div class="tc-dest" dir="auto" data-no-i18n>${TRIPMAKER.esc((t.description || '').slice(0, 72))}…</div>
           </div>
         </div>
       </a>`;
