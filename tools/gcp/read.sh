@@ -33,7 +33,7 @@ else
       --data-urlencode "aggregation.groupByFields=resource.label.method" --data-urlencode "aggregation.groupByFields=metric.label.response_code" \
       > "$OUT/places-30d.json"
     if jq -e '.error' "$OUT/places-30d.json" >/dev/null; then
-      echo "- Places requests: not readable ($(jq -r '.error.status' "$OUT/places-30d.json"))." >> "$S"
+      echo "- Places requests: not readable ($(jq -r '.error.status' "$OUT/places-30d.json")): $(jq -r '.error.message' "$OUT/places-30d.json" | head -c 300 | sed -E 's/[0-9]{8,}/<number>/g')" >> "$S"
     else
       echo "- Places requests, last 30 days (method, HTTP code: total; last 7 days; yesterday):" >> "$S"
       jq -r --arg d7 "$(date -u -d '7 days ago' +%Y-%m-%d)" --arg d1 "$(date -u -d '1 day ago' +%Y-%m-%d)" '
