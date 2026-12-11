@@ -5,6 +5,7 @@ const legal = require('../lib/legal');
 const seoEn = require('../lib/seo-en');
 const i18n = require('../lib/i18n');
 const { stampAssets } = require('../lib/asset-version');
+const { renderLlms } = require('../lib/llms');
 
 // Crawlable marketing pages. Everything here is plain server-rendered HTML: the
 // product's pages draw themselves in JavaScript, so these are the only URLs on the
@@ -45,6 +46,10 @@ async function indexableTrips(limit) {
 router.get('/sitemap.xml', async (_req, res) => {
   const trips = await indexableTrips(2000);
   edge(res).set('Cache-Control', `public, max-age=${DAY}`).type('application/xml').send(seo.renderSitemap(trips));
+});
+
+router.get('/llms.txt', (_req, res) => {
+  edge(res).set('Cache-Control', `public, max-age=${DAY}`).type('text/plain; charset=utf-8').send(renderLlms());
 });
 
 router.get('/terms', (_req, res) => send(res, legal.renderTerms()));
