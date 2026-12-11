@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       posts:
-        description: 'Posts: intro, or <slug>:itinerary | <slug>:mistakes | <slug>:facts (space separated)'
+        description: 'Posts: intro | <slug>:itinerary | <slug>:mistakes | <slug>:facts | an illustrated post id (space separated)'
         required: true
         default: 'intro'
       branch:
@@ -41,10 +41,21 @@ jobs:
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.49.1 >/dev/null
           npx playwright install --with-deps chromium
+      - name: pictures drawn before
+        run: |
+          set -eu
+          mkdir -p social-out/art "$RUNNER_TEMP/prev" && cd "$RUNNER_TEMP/prev"
+          git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          if git fetch -q --depth 1 origin social 2>/dev/null && git checkout -q FETCH_HEAD -- art 2>/dev/null; then
+            cp -r art/. "$GITHUB_WORKSPACE/social-out/art/"; echo "kept pictures: $(ls "$GITHUB_WORKSPACE/social-out/art" | wc -l)"
+          else echo "no pictures yet"; fi
       - name: render
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
           IN_POSTS: ${{ inputs.posts }}
+          ART_DIR: ${{ github.workspace }}/social-out/art
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
         run: |
           set -eu
           # the input is split into words here and passed as arguments, never run
@@ -73,7 +84,7 @@ jobs:
           if git fetch -q --depth 1 origin social 2>/dev/null; then git checkout -q FETCH_HEAD -b social; else git checkout -q --orphan social; fi
           cp -r "$GITHUB_WORKSPACE/social-out/." .
           rm -f index.json
-          printf '# @tripmaker.il slides\n\nMade by .github/workflows/make-post.yml. One folder per post: NN.jpg (1080x1350) and caption.txt.\n' > README.md
+          printf '# @tripmaker.il slides\n\nMade by .github/workflows/make-post.yml. One folder per post: NN.jpg (1080x1350) and caption.txt. art/ holds the drawn pictures, kept for reuse.\n' > README.md
           git add -A
           git -c user.name="tripmaker-social[bot]" -c user.email="tripmaker-social@users.noreply.github.com" commit -qm "slides: $IN_POSTS" || { echo "nothing new"; exit 0; }
           git push -q origin HEAD:social

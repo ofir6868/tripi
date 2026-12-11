@@ -2,7 +2,9 @@ const express = require('express');
 const { pool } = require('../lib/db');
 const seo = require('../lib/seo');
 const legal = require('../lib/legal');
+const about = require('../lib/about');
 const seoEn = require('../lib/seo-en');
+const holidays = require('../lib/seo-holidays');
 const i18n = require('../lib/i18n');
 const { stampAssets } = require('../lib/asset-version');
 const { renderLlms } = require('../lib/llms');
@@ -45,13 +47,16 @@ async function indexableTrips(limit) {
 
 router.get('/sitemap.xml', async (_req, res) => {
   const trips = await indexableTrips(2000);
-  edge(res).set('Cache-Control', `public, max-age=${DAY}`).type('application/xml').send(seo.renderSitemap(trips));
+  edge(res).set('Cache-Control', `public, max-age=${DAY}`).type('application/xml')
+    .send(seo.renderSitemap(trips).replace('</urlset>', `${holidays.sitemapUrls()}\n</urlset>`));
 });
 
 router.get('/llms.txt', (_req, res) => {
   edge(res).set('Cache-Control', `public, max-age=${DAY}`).type('text/plain; charset=utf-8').send(renderLlms());
 });
 
+router.get('/about', (_req, res) => send(res, about.renderAbout()));
+router.get('/en/about', (_req, res) => send(res, about.renderAboutEn()));
 router.get('/terms', (_req, res) => send(res, legal.renderTerms()));
 router.get('/privacy', (_req, res) => send(res, legal.renderPrivacy()));
 router.get('/accessibility', (_req, res) => send(res, legal.renderAccessibility()));
@@ -139,6 +144,14 @@ router.get('/itineraries/:id/open', async (req, res, next) => {
   try { t = await publicTrip(req.params.id); } catch (err) { return next(err); }
   if (!t) return next();
   res.set('Cache-Control', 'no-store').set('X-Robots-Tag', 'noindex').redirect(302, `/trip/${encodeURIComponent(t.share_code)}`);
+});
+
+// Israeli-holiday pages (lib/seo-holidays.js): /holidays and /holidays/pesach and so on.
+router.get('/holidays', (_req, res) => send(res, holidays.renderHolidayHub()));
+router.get('/holidays/:slug', (req, res, next) => {
+  const h = Object.prototype.hasOwnProperty.call(holidays.HOLIDAYS, req.params.slug) && holidays.HOLIDAYS[req.params.slug];
+  if (!h) return next();
+  send(res, holidays.renderHoliday(h));
 });
 
 router.get('/routes/:slug', (req, res, next) => {

@@ -16,7 +16,7 @@ echo "Updated $now (run ${GITHUB_SERVER_URL:-}/${GITHUB_REPOSITORY:-}/actions/ru
 SEARCH=$(api "https://cloudresourcemanager.googleapis.com/v3/projects:search")
 PROJECTS=$(printf '%s' "$SEARCH" | jq -r '.projects[]?.projectId' 2>/dev/null | grep -v '^seo-bot-' || true)
 if [ -z "$TOKEN" ] || printf '%s' "$SEARCH" | jq -e '.error' >/dev/null 2>&1; then
-  echo "- Google access failed: $(printf '%s' "$SEARCH" | jq -r '.error.status // "no token"' 2>/dev/null)." >> "$S"
+  echo "- Google access failed: $(printf '%s' "$SEARCH" | jq -r '.error.status // "no token"' 2>/dev/null). If grant-read.sh was never run in Cloud Shell, that is the one-time step." >> "$S"
 elif [ -z "$PROJECTS" ]; then
   echo "- No project shared with the bot yet. One-time step: run tools/gcp/grant-read.sh in Cloud Shell." >> "$S"
 else
