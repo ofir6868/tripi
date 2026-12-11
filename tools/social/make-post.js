@@ -209,13 +209,13 @@ body { font-family: Assistant, sans-serif; color: var(--paper); direction: rtl; 
 .scrim-top { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(7,8,17,.9) 0%, rgba(7,8,17,.62) 26%, rgba(7,8,17,0) 48%); }
 .ptop { position: absolute; top: 64px; right: 24px; left: 24px; z-index: 4; text-align: center; }
 .ptop .hsub { margin-top: 12px; font-size: 17px; padding: 8px 18px; }
-.phone { position: absolute; bottom: -62px; width: 232px; height: 502px; border-radius: 40px; padding: 8px; z-index: 3;
+.iphone { position: absolute; bottom: -62px; width: 232px; height: 502px; border-radius: 40px; padding: 8px; z-index: 3;
   background: linear-gradient(145deg, #2a2d3e, #0b0d1a 40%, #1a1c2b); box-shadow: 0 34px 70px rgba(0,0,0,.62), 0 0 0 1.5px rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.08); }
-.phone.left { left: 34px; transform: rotate(-4deg); }
-.phone.right { right: 34px; transform: rotate(4deg); }
-.phone.center { left: 50%; margin-left: -116px; }
-.phone img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 32px; display: block; }
-.phone .island { position: absolute; top: 15px; left: 50%; width: 70px; height: 20px; margin-left: -35px; background: #000; border-radius: 12px; }
+.iphone.left { left: 34px; transform: rotate(-4deg); }
+.iphone.right { right: 34px; transform: rotate(4deg); }
+.iphone.center { left: 50%; margin-left: -116px; }
+.iphone img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 32px; display: block; }
+.iphone .island { position: absolute; top: 15px; left: 50%; width: 70px; height: 20px; margin-left: -35px; background: #000; border-radius: 12px; }
 .hchips { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
 .hchips span { font-family: Rubik; font-size: 15px; font-weight: 700; padding: 6px 14px; border-radius: 999px; background: rgba(12,14,28,.72); border: 1px solid rgba(246,245,251,.2); backdrop-filter: blur(8px); }
 `;
@@ -378,7 +378,7 @@ Object.assign(T, {
         <div class="htitle" style="font-size:${Math.min(50, tsize(title) - 6)}px">${hiTitle(title, hi)}</div>
         ${sub ? `<div class="hsub">${esc(sub)}</div>` : ''}
       </div>
-      <div class="phone ${side}"><img src="${esc(shot)}" alt=""><div class="island"></div></div><div class="grain"></div>`;
+      <div class="iphone ${side}"><img src="${esc(shot)}" alt=""><div class="island"></div></div><div class="grain"></div>`;
   },
   heroCta({ art, title, hi, chips }, i, n) {
     return `<div class="art" style="background-image:url('${esc(art)}')"></div><div class="scrim-art"></div>${htop(i, n)}
