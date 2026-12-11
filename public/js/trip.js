@@ -1728,6 +1728,38 @@
       buildRest('auto');
     })();
 
+    // The moment a route lands is the moment it is worth showing to someone. "Send to
+    // friends" has stood on the draft card and under the first day since Dec 3, and one
+    // route-maker in ten used it: neither is in view when the route opens. So a few
+    // seconds after a fresh build lands, the question is asked once, above the dock, in
+    // the words people use for it ("who is travelling with you?"). One tap sends the
+    // view link; the ✕ or any open panel puts it away, and it never returns for this trip.
+    (function sharePrompt() {
+      if (!landRoute || !canEdit || !tripItems.length) return;
+      const KEY = 'tm_share_asked_' + trip.share_code;
+      try { if (localStorage.getItem(KEY)) return; } catch { return; }
+      setTimeout(() => {
+        if (document.body.classList.contains('page-open') || document.querySelector('.modal-backdrop.open, .ai-overlay')) return;
+        try { localStorage.setItem(KEY, '1'); } catch { /* asked again next build */ }
+        const el = document.createElement('div');
+        el.className = 'share-ask';
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-label', 'שליחת המסלול');
+        el.innerHTML = `
+          <button type="button" class="sa-x" aria-label="סגירה">✕</button>
+          <p class="sa-text"><b>המסלול מוכן 🎉</b> מי נוסע איתכם? שלחו להם אותו, הם רואים הכל בלי להירשם.</p>
+          <button type="button" class="btn sa-send">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
+            לשלוח בוואטסאפ</button>`;
+        document.body.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('in'));
+        TRIPMAKER.track?.('share_prompt_shown', { code: trip.share_code, days: trip.days });
+        const close = () => { el.classList.remove('in'); setTimeout(() => el.remove(), 300); };
+        el.querySelector('.sa-x').onclick = () => { TRIPMAKER.track?.('share_prompt_dismiss', { code: trip.share_code }); close(); };
+        el.querySelector('.sa-send').onclick = () => { sendRoute('landing_prompt'); close(); };
+      }, 9000);
+    })();
+
     // a /trip/CODE#budget link (or a reload mid-budget) lands straight on the budget page
     if ((location.hash === '#budget' || location.hash === '#budget-settings') && canEdit) {
       TripModals.openBudget(modalCtx);
