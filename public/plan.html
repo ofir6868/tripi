@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>תכנון טיול חדש · TRIP MAKER</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧭</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Suez+One&family=Assistant:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="/apple-touch-icon-167.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152.png">
+  <link rel="apple-touch-icon" sizes="120x120" href="/apple-touch-icon-120.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TRIP MAKER">
+  <meta name="theme-color" content="#0a1512">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <div class="page-shell">
+    <h1>מתכננים <span style="color:var(--amber)">טיול חדש</span> 🧭</h1>
+    <p class="page-sub">כמה שאלות קצרות — וה-AI בונה לכם מסלול שלם. תמיד אפשר לערוך אחר כך.</p>
+
+    <div class="draft-banner" id="draft-banner" hidden>
+      <span id="draft-banner-text">✍️ יש טיוטה שמורה מהפעם הקודמת — להמשיך ממנה?</span>
+      <span class="draft-actions">
+        <button type="button" class="btn btn-amber" id="draft-continue">המשך טיוטה</button>
+        <button type="button" class="btn btn-ghost" id="draft-reset">התחלה מחדש</button>
+      </span>
+    </div>
+
+    <div class="wizard-progress compact">
+      <div class="wp-step active" data-step="1"><span class="wp-n">1</span> יעדים</div>
+      <div class="wp-step" data-step="2"><span class="wp-n">2</span> תאריכים</div>
+      <div class="wp-step" data-step="3"><span class="wp-n">3</span> סגנון</div>
+    </div>
+
+    <!-- step 1: destinations -->
+    <div class="wizard-panel glass" id="panel-1">
+      <h2>לאן נוסעים? 🌍</h2>
+      <div class="field">
+        <label for="f-dest-search">עיר או מדינה — אפשר כמה שרוצים</label>
+        <div class="dest-picker">
+          <div class="dest-chips" id="dest-chips"></div>
+          <div class="autocomplete-wrap">
+            <input id="f-dest-search" type="text" maxlength="60" placeholder="הקלידו יעד… למשל: טוקיו, יוון, רומא" autocomplete="off">
+            <div class="autocomplete-list glass" id="dest-suggestions"></div>
+          </div>
+          <div class="dest-hint">בטיול של כמה ערים — מוסיפים אחת אחרי השנייה</div>
+        </div>
+      </div>
+      <div class="form-error" id="err-1"></div>
+      <div class="wizard-nav">
+        <span></span>
+        <button class="btn btn-amber btn-lg" id="to-step-2">ממשיכים ›</button>
+      </div>
+    </div>
+
+    <!-- step 2: days + dates -->
+    <div class="wizard-panel glass" id="panel-2" style="display:none">
+      <h2>כמה זמן? 📅</h2>
+      <div class="dest-context" id="dest-context" hidden></div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="f-days">כמה ימים? (עד 60)</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" id="days-minus">−</button>
+            <input id="f-days" type="number" min="1" max="60" value="4" inputmode="numeric">
+            <button type="button" class="step-btn" id="days-plus">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-start">תאריך התחלה (לא חובה)</label>
+          <input id="f-start" type="date">
+          <div class="dest-hint" id="end-date-hint"></div>
+        </div>
+      </div>
+      <div class="wizard-nav">
+        <button class="btn btn-ghost" id="back-to-1">‹ חזרה</button>
+        <button class="btn btn-amber btn-lg" id="to-step-3">ממשיכים ›</button>
+      </div>
+    </div>
+
+    <!-- step 3: style + the AI-first CTA. The build IS the creation — the trip
+         lands on its own page as a draft the moment it's ready -->
+    <div class="wizard-panel glass" id="panel-3" style="display:none">
+      <h2>מה הסגנון שלכם? ✨</h2>
+      <div class="field" style="margin-bottom:14px">
+        <label for="f-title">שם הטיול <small>(לא חובה — נמלא לבד)</small> <span class="title-flags" id="title-flags"></span></label>
+        <input id="f-title" type="text" maxlength="80" placeholder="נמלא לבד לפי היעד — או תנו שם משלכם">
+      </div>
+      <div class="ai-prefs">
+        <label class="ai-prefs-label">מה מעניין אתכם? <small>(לא חובה — כמה שרוצים)</small></label>
+        <div class="interest-row" id="interest-row"></div>
+        <label class="ai-prefs-label" for="ai-notes">משהו נוסף שכדאי לדעת?</label>
+        <textarea id="ai-notes" maxlength="500" rows="2" placeholder="למשל: טסים עם שני ילדים קטנים, אוהבים אוכל רחוב, קצב רגוע…"></textarea>
+      </div>
+      <div class="ai-status" id="ai-status"></div>
+      <div class="wizard-nav">
+        <button class="btn btn-ghost" id="back-to-2">‹ חזרה</button>
+        <button class="btn btn-amber btn-lg" id="ai-full">✨ בונים ויוצרים את הטיול</button>
+      </div>
+      <button type="button" class="manual-link" id="go-manual">בלי AI — יוצרים טיול ריק ובונים אותו ידנית ›</button>
+    </div>
+
+  </div>
+
+  <!-- full-screen AI planning overlay: breathing amber edge-glow + blur -->
+  <div class="ai-overlay" id="ai-overlay" aria-live="polite">
+    <div class="ai-glow g1"></div>
+    <div class="ai-glow g2"></div>
+    <div class="ai-overlay-content">
+      <div class="ai-orb">🧭</div>
+      <h2 class="ai-overlay-title" id="ai-overlay-title">ה-AI מתכנן את הטיול שלכם</h2>
+      <div class="ai-overlay-sub" id="ai-overlay-sub">רגע של קסם…</div>
+      <div class="ai-rows" aria-hidden="true">
+        <div class="ai-row"><span class="ar-dot"></span><span class="skl"></span><span class="ar-chip"></span></div>
+        <div class="ai-row"><span class="ar-dot"></span><span class="skl"></span></div>
+        <div class="ai-row"><span class="ar-dot"></span><span class="skl"></span><span class="ar-chip mint"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <span class="logo-stack" dir="ltr" role="img" aria-label="TRIP MAKER"><span class="ls-trip" aria-hidden="true"><b>T</b><b>R</b><b>I</b><b>P</b></span><span class="ls-maker" aria-hidden="true"><b>M</b><b>A</b><b>K</b><b>E</b><b>R</b></span></span> · נבנה באהבה לטיולים · <span dir="ltr">© 2026</span>
+  </footer>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/analytics.js"></script>
+  <script src="/js/geo.js"></script>
+  <script src="/js/countries.js"></script>
+  <script src="/js/webmcp.js"></script>
+  <script src="/js/webmcp-tools.js"></script>
+  <script src="/js/plan.js"></script>
+</body>
+</html>
