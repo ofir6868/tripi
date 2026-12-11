@@ -1,0 +1,10 @@
+{
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "The cute compass character from image 0 (a small cute round compass character: its round body is a polished warm-brass compass case with engraved compass tick marks around a dark navy-teal glass face, big glossy expressive cartoon eyes and a small mouth on the glass face, a bright amber-orange compass needle shaped like an arrow sticking straight up from the top of its head like a cowlick (no ring or loop on top), short stubby brass arms with white cartoon gloves, short brass legs with mint-green sneakers, a tiny mint-green backpack), exactly the same design and colors but in a new pose, pointing excitedly with one hand at a giant glowing smartphone that stands like a door in a cozy Budapest café with chandeliers, the phone screen shows a colorful map with a dotted route and pins. wide establishing shot, the character is small in the frame (about a quarter of the frame height) and placed in the upper middle, the place around it is clearly visible and detailed. 3D animated feature film still, stylized Pixar-like character render, soft global illumination, cinematic lighting, rich saturated colors, shallow depth of field, highly detailed, polished, charming, vertical 4:5 composition, keep the bottom third of the frame simple and darker so text can sit on it, no text, no letters, no words, no signs with writing, no logos, no watermark",
+  "width": 1088,
+  "height": 1360,
+  "seed": 35,
+  "refs": [
+    "mascot-ref-726ea8801d013af7.png"
+  ]
+}
