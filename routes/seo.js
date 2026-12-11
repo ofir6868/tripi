@@ -2,6 +2,7 @@ const express = require('express');
 const { pool } = require('../lib/db');
 const seo = require('../lib/seo');
 const legal = require('../lib/legal');
+const about = require('../lib/about');
 const seoEn = require('../lib/seo-en');
 const i18n = require('../lib/i18n');
 const { stampAssets } = require('../lib/asset-version');
@@ -52,6 +53,8 @@ router.get('/llms.txt', (_req, res) => {
   edge(res).set('Cache-Control', `public, max-age=${DAY}`).type('text/plain; charset=utf-8').send(renderLlms());
 });
 
+router.get('/about', (_req, res) => send(res, about.renderAbout()));
+router.get('/en/about', (_req, res) => send(res, about.renderAboutEn()));
 router.get('/terms', (_req, res) => send(res, legal.renderTerms()));
 router.get('/privacy', (_req, res) => send(res, legal.renderPrivacy()));
 router.get('/accessibility', (_req, res) => send(res, legal.renderAccessibility()));
