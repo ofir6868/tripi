@@ -9,6 +9,19 @@
   // the privacy page (/privacy) sets this; respecting it before the SDK even loads
   // means no request ever leaves the browser for an opted-out user
   if (localStorage.getItem('tm_analytics_optout') === '1') return;
+
+  // Vercel Web Analytics alongside PostHog: cookieless page counts with referrer and
+  // UTM, served from our own domain, so ad blockers that drop PostHog's script still
+  // count here — and the numbers can be read through Vercel's API without a dashboard.
+  // Production hosts only; a local or preview run has no /_vercel route to answer it.
+  if (/^(www\.)?tripmaker\.co\.il$/.test(location.hostname)) {
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    const va = document.createElement('script');
+    va.src = '/_vercel/insights/script.js';
+    va.defer = true;
+    document.head.appendChild(va);
+  }
+
   let cfg;
   try {
     cfg = await (await fetch('/api/analytics/config')).json();
