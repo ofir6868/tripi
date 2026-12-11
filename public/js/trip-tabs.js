@@ -333,7 +333,7 @@ const TripTabs = (() => {
     const wx = document.getElementById('weather-row');
     if (wx) {
       const first = [...wx.children].slice(0, 4).map((d) => d.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      set('weather', document.getElementById('weather-sub')?.textContent?.trim() || (first.length ? first.join(' · ') : 'התחזית לימי הטיול'));
+      set('weather', document.getElementById('weather-sub')?.textContent?.trim() || (first.length ? first.join(' · ') : (ctx.state.trip.start_date ? 'התחזית לימי הטיול' : 'כשתקבעו תאריכים — תחזית לכל יום')));
     }
     // a stop the AI could not pin to one real place ("קפה בפיאצה דל פופולו") stays off the
     // map; say so, or the map's count and the planner's count disagree with no reason given
