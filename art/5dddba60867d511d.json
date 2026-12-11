@@ -1,0 +1,10 @@
+{
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "The cute compass character from image 0 (a small cute round compass character: its round body is a polished warm-brass compass case with a dark navy-teal glass face, big glossy expressive cartoon eyes and a small happy mouth on the glass face, a bright amber-orange compass needle sticking up from the top of its head like a cowlick, short stubby arms with white cartoon gloves, short legs with mint-green sneakers, a tiny mint-green backpack), exactly the same design and colors, standing in the middle of Heroes' Square in Budapest on a crisp snowy winter morning, the tall column with the archangel statue and the colonnade of bronze statues behind, wrapped in a cozy mint-green scarf, steam of breath in the cold air. 3D animated feature film still, stylized Pixar-like character render, soft global illumination, cinematic lighting, rich saturated colors, shallow depth of field, highly detailed, polished, charming, vertical 4:5 composition, keep the bottom third of the frame simple and darker so text can sit on it, no text, no letters, no words, no signs with writing, no logos, no watermark",
+  "width": 1088,
+  "height": 1360,
+  "seed": 34,
+  "refs": [
+    "mascot-ref-46128cf09e3cf6b3.png"
+  ]
+}
