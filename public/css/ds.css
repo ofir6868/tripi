@@ -25,7 +25,10 @@ h1, h2, h3, .day-title, .cal-day-head, .sm-title { letter-spacing: -.01em; }
 }
 body { color: var(--paper); }
 /* quiet text a notch brighter: the old dim was too faint on a phone outdoors */
-.trip-desc, .sc-note, .item-note, .hero-sub, .section-sub, p.sub { color: var(--paper-dim); }
+.trip-desc, .sc-note, .item-note, .section-sub, p.sub { color: var(--paper-dim); }
+
+/* the line under the home headline sits on a photo: full white, with a shadow to lift it */
+.hero-sub { color: rgb(var(--paper-rgb) / .9); text-shadow: 0 1px 12px rgba(0, 0, 0, .7); }
 
 /* the film grain made every dark surface look dusty */
 body::after { opacity: .025; }
@@ -146,7 +149,7 @@ main .glass, .trip-side .glass, .my-page .glass, .section .glass {
     box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .85);
   }
   .action-btn { color: rgb(var(--paper-rgb) / .62); font-family: var(--font-display); font-weight: 500; font-size: .68rem; }
-  .action-btn.is-active { color: var(--paper); }
+  .action-btn.is-active { color: var(--paper); background: rgb(var(--paper-rgb) / .06); }
   .action-btn.is-active .ab-ic {
     background: rgb(var(--accent-rgb) / .18); color: var(--amber);
     box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / .32);
@@ -162,3 +165,7 @@ main .glass, .trip-side .glass, .my-page .glass, .section .glass {
 .search-box { border-color: var(--line-strong); }
 .search-tab { font-family: var(--font-display); font-weight: 500; }
 .search-tab.active { background: rgb(var(--paper-rgb) / .1); color: var(--paper); }
+
+/* the day strip scrolls sideways by touch; a desktop-style scrollbar under it only adds a grey bar */
+.cal-day-strip { scrollbar-width: none; }
+.cal-day-strip::-webkit-scrollbar { display: none; }
