@@ -56,41 +56,30 @@
 </head>
 <body>
 
-  <section class="hero">
+  <section class="hero hx">
     <div class="hero-clip">
-      <!-- The page's LCP element, so it is an <img> and not the background it used
-           to be. A CSS background is invisible to the preload scanner: the browser
-           could not ask for this photo until it had fetched AND parsed a 210kB
-           stylesheet, and by then the twenty card photos below the fold (backgrounds
-           too, and fetched the moment they are laid out) were already on the wire
-           taking the bandwidth. As markup it is requested in the first round trip, at
-           fetchpriority=high, and srcset means a phone gets a phone-sized crop
-           instead of the 2000px one every visitor used to download.
-           q=60: this photo is only ever seen through .hero-veil and a brightness(.8)
-           filter, so the detail a higher q buys back is behind an ink gradient. -->
-      <img class="hero-bg" alt="" aria-hidden="true" fetchpriority="high" decoding="async"
-           src="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=960&q=60"
-           srcset="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=640&q=60 640w,
-                   https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=960&q=60 960w,
-                   https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1280&q=60 1280w,
-                   https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1600&q=60 1600w"
-           sizes="100vw">
+      <!-- The page's LCP element is the first slide, an <img> in the markup so the preload
+           scanner asks for it in the first round trip (a CSS background is invisible to it)
+           and a phone gets a phone-sized crop through srcset. The other three slides carry
+           data-src only: js/home-hero.js fills them in after load, so they never compete
+           with the first photo, and a visitor who has scripts off sees one still photo. -->
+      <img class="hero-bg hx-slide is-on" alt="" aria-hidden="true" fetchpriority="high" decoding="async"
+           src="https://images.unsplash.com/photo-1613395877344-13d4a8e0d49e?auto=format&fit=crop&w=960&q=62"
+           srcset="https://images.unsplash.com/photo-1613395877344-13d4a8e0d49e?auto=format&fit=crop&w=640&q=62 640w,
+                   https://images.unsplash.com/photo-1613395877344-13d4a8e0d49e?auto=format&fit=crop&w=960&q=62 960w,
+                   https://images.unsplash.com/photo-1613395877344-13d4a8e0d49e?auto=format&fit=crop&w=1280&q=62 1280w,
+                   https://images.unsplash.com/photo-1613395877344-13d4a8e0d49e?auto=format&fit=crop&w=1600&q=62 1600w"
+           sizes="100vw" data-word="לסנטוריני" data-place="סנטוריני, יוון">
+      <img class="hero-bg hx-slide" alt="" aria-hidden="true" decoding="async" data-src="https://images.unsplash.com/photo-1552832230-c0197dd311b5" data-word="לרומא" data-place="רומא, איטליה">
+      <img class="hero-bg hx-slide" alt="" aria-hidden="true" decoding="async" data-src="https://images.unsplash.com/photo-1540959733332-eab4deabeeaf" data-word="ליפן" data-place="טוקיו, יפן">
+      <img class="hero-bg hx-slide" alt="" aria-hidden="true" decoding="async" data-src="https://images.unsplash.com/photo-1552465011-b4e21bf6e79a" data-word="לתאילנד" data-place="קו פי פי, תאילנד">
       <div class="hero-veil"></div>
     </div>
 
-    <div class="hero-kicker">· מתכננים · משתפים · נוסעים ·</div>
-    <h1>טיול טוב<br>מתכננים <span class="accent">ביחד</span></h1>
-    <p class="hero-sub">תכנון טיול AI: בוחרים יעד, מקבלים מסלול טיול יום-אחר-יום, ושולחים לחברים קוד בן 6 ספרות. זהו. כולם באותו עמוד — תרתי משמע.</p>
-    <!-- what the trip page does once the route exists, in one glance: the things people
-         otherwise piece together from a planner, a map, Splitwise and a WhatsApp group -->
-    <ul class="hero-feats" aria-label="מה יש בטיול">
-      <li>🗺️ מסלול יום-אחר-יום</li>
-      <li>📍 מפה לכל יום</li>
-      <li>💸 מי חייב למי</li>
-      <li>💱 הוצאות בכל מטבע</li>
-      <li>✡️ כשר בסביבה</li>
-      <li>✨ מתחילים בלי הרשמה</li>
-    </ul>
+    <!-- .hero-kicker stays the anchor js/home.js hangs the returning traveller's next trip on -->
+    <div class="hero-kicker hx-badge"><i aria-hidden="true"></i>מתכנן טיולים AI · בחינם · בלי הרשמה</div>
+    <h1 class="hx-title">תכננו טיול <span class="hx-word" aria-hidden="true">לסנטוריני</span><span class="sr-only">לכל יעד</span><br><span class="accent">בדקה אחת.</span></h1>
+    <p class="hero-sub">ה-AI בונה מסלול יום־אחר־יום עם מפה, אוכל ומלונות. שולחים לחבורה קוד אחד, וכולם באותו טיול.</p>
 
     <div class="search-box glass">
       <div class="search-tabs">
@@ -105,7 +94,16 @@
         <div class="search-results" id="search-results" role="listbox"></div>
       </div>
       <div class="search-hint" id="search-hint"></div>
+      <!-- the one primary action: empty box → the planner, typed text → the same as Enter
+           (a destination opens its route, a free sentence goes to the AI) -->
+      <button type="button" class="btn btn-amber btn-lg hx-go" id="hx-go">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+        בנו לי טיול
+      </button>
     </div>
+    <ul class="hx-proof" aria-label="למה כאן">
+      <li>חינם לגמרי</li><li>בלי הרשמה</li><li>מסלול תוך דקה</li><li>בעברית</li>
+    </ul>
 
     <!-- one tap on a tile = the wizard with the chips already in. Rendered from
          popular.js, the same list the wizard reads a combo back from -->
@@ -129,7 +127,7 @@
       <div class="popular-strip" id="popular-strip"></div>
     </nav>
 
-    <div class="scroll-cue"><span>טיולים מומלצים</span><span>↓</span></div>
+    <div class="hx-place" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>סנטוריני, יוון</span></div>
   </section>
 
   <!-- the same share as the band at the foot of the page, reachable without
@@ -157,58 +155,95 @@
     </div>
   </div>
 
-  <section class="section" id="suggested">
-    <div class="section-head">
-      <div>
-        <h2>צריכים <span class="accent">השראה?</span></h2>
-        <p>מסלולים מוכנים שאפשר לפתוח, להעתיק ולצאת לדרך</p>
-      </div>
-      <div class="strip-nav">
-        <button id="strip-next" aria-label="הבא">‹</button>
-        <button id="strip-prev" aria-label="הקודם">›</button>
-      </div>
+  <!-- a trip as the trip page shows it, played on a loop: the fastest way to say what
+       "a route" means here. The days and stops are sample copy written for this page and
+       drawn by js/home-hero.js; without scripts the first day stays as written. -->
+  <section class="section hx-demo" id="demo">
+    <div class="hx-demo-copy" data-reveal>
+      <span class="hx-eyebrow">ככה נראה טיול כאן</span>
+      <h2>לא רשימת המלצות.<br><span class="accent">תוכנית, יום אחרי יום.</span></h2>
+      <p>שעות, מפה, זמני נסיעה בין התחנות והוצאות של כל החבורה. ה-AI מתחיל, ואתם מזיזים מה שבא לכם.</p>
+      <a class="btn btn-amber btn-lg" href="/plan">בנו לי מסלול כזה</a>
     </div>
-    <div class="strip-wrap">
-      <div class="strip" id="trip-strip">
-        <span class="skl skl-tripcard"></span><span class="skl skl-tripcard"></span>
-        <span class="skl skl-tripcard"></span><span class="skl skl-tripcard"></span>
+    <div class="hx-phone" data-reveal aria-label="דוגמה למסלול: סופ&quot;ש ברומא" role="img">
+      <div class="ph-cover">
+        <img src="https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=640&q=62" alt="" loading="lazy" decoding="async">
+        <div class="ph-cover-text">
+          <b>סופ&quot;ש ברומא</b>
+          <span>3 ימים · 4 חברים</span>
+        </div>
+        <span class="ph-code" dir="ltr">#482 913</span>
       </div>
+      <div class="ph-days" aria-hidden="true">
+        <span class="ph-day is-on">יום 1</span><span class="ph-day">יום 2</span><span class="ph-day">יום 3</span>
+      </div>
+      <svg class="ph-route" viewBox="0 0 300 70" aria-hidden="true">
+        <path class="ph-route-line" d="M20 50 C 70 10, 110 60, 150 30 S 240 10, 280 40"/>
+        <circle cx="20" cy="50" r="6"/><circle cx="150" cy="30" r="6"/><circle cx="280" cy="40" r="6"/><circle cx="96" cy="38" r="6"/>
+      </svg>
+      <ol class="ph-stops" aria-hidden="true">
+        <li style="--i:0"><span class="ph-t">09:00</span><span class="ph-e">🏛️</span><span class="ph-n">הקולוסיאום והפורום</span><span class="ph-v">👍 4</span></li>
+        <li class="ph-leg" style="--i:1">🚶 12 דק׳</li>
+        <li style="--i:2"><span class="ph-t">12:30</span><span class="ph-e">🍝</span><span class="ph-n">קרבונרה בטרסטוורה</span><span class="ph-v">👍 3</span></li>
+        <li class="ph-leg" style="--i:3">🚕 9 דק׳</li>
+        <li style="--i:4"><span class="ph-t">16:00</span><span class="ph-e">⛲</span><span class="ph-n">מזרקת טרווי</span><span class="ph-v">👍 4</span></li>
+      </ol>
+      <div class="ph-toast" aria-hidden="true">💸 נועה שילמה €84 · כל אחד €21</div>
     </div>
   </section>
 
-  <section class="section" id="what-is">
-    <div class="home-faq home-what">
-      <h2>מה זה <span class="accent">טריפ מייקר?</span></h2>
-      <p>טריפ מייקר הוא מתכנן טיולים עם AI — אפליקציה לתכנון טיול לחו"ל שבונה לכם מסלול טיול שלם במקום שתבנו אותו מעשרים טאבים. מקלידים יעד, בוחרים תאריכים, וה-AI מרכיב מסלול טיול יום-אחר-יום: אטרקציות, מסעדות ומלונות מקובצים לפי אזור. משם זה שלכם: מזיזים, מוחקים, עורכים איך שבא לכם.</p>
-      <p>זה עובד לכל סוג טיול: <a href="/friends">תכנון טיול חברים</a> לסופ"ש ביוון, <a href="/big-trip">תכנון טיול גדול</a> — הטיול אחרי צבא לכמה מדינות, או <a href="/city-break">סופ"ש ארוך</a> בעיר אירופית. וההבדל מכל מחולל מסלולים: המסלול יוצא איתכם לטיול — מצביעים, מחלקים הוצאות, וכל תחנה נפתחת בגוגל מפות בלחיצה. <a href="/ai-trip-planner">איך תכנון טיול AI עובד ←</a></p>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="section-head">
+  <section class="section hx-feats" id="features">
+    <div class="section-head" data-reveal>
       <div>
-        <h2>איך זה <span class="accent">עובד?</span></h2>
+        <h2>כל הטיול <span class="accent">במקום אחד</span></h2>
+        <p>מה שבדרך כלל מפוזר בין אקסל, וואטסאפ, גוגל מפות ואפליקציה של חשבונות.</p>
       </div>
     </div>
-    <div class="steps-grid">
-      <div class="step-card glass">
-        <div class="step-num">1</div>
-        <div class="step-icon">🗺️</div>
-        <h3>מתכננים</h3>
-        <p>בוחרים יעד ותאריכים, וה-AI בונה מסלול טיול עם אטרקציות, מסעדות ומלונות — יום אחרי יום, בלי אקסלים. הכול ניתן לעריכה.</p>
+    <div class="bento">
+      <div class="bt bt-wide" data-reveal>
+        <span class="bt-ic">🗓️</span>
+        <h3>מסלול יום־אחר־יום</h3>
+        <p>בוקר, צהריים וערב לכל יום, עם זמני נסיעה בין התחנות. גם לטיול של שלושה חודשים בכמה מדינות.</p>
+        <span class="bt-line" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       </div>
-      <div class="step-card glass">
-        <div class="step-num">2</div>
-        <div class="step-icon">🎫</div>
-        <h3>משתפים בקוד</h3>
-        <p>כל טיול מקבל קוד בן 6 ספרות. שולחים בוואטסאפ — וכל מי שמקליד אותו רואה את המסלול המלא.</p>
+      <div class="bt" data-reveal>
+        <span class="bt-ic">🎫</span>
+        <h3>קוד אחד לכל החבורה</h3>
+        <p>שולחים בוואטסאפ, וכולם רואים את אותו מסלול.</p>
+        <span class="bt-code" dir="ltr" aria-hidden="true">482 913</span>
       </div>
-      <div class="step-card glass">
-        <div class="step-num">3</div>
-        <div class="step-icon">🧭</div>
-        <h3>נוסעים</h3>
-        <p>כל תחנה במסלול מחוברת לגוגל מפות בלחיצה. פותחים, מנווטים, ונהנים מהטיול.</p>
+      <div class="bt" data-reveal>
+        <span class="bt-ic">💸</span>
+        <h3>מי חייב למי</h3>
+        <p>הוצאות בכל מטבע, והחשבון נסגר בסוף לבד.</p>
+        <span class="bt-bars" aria-hidden="true"><i style="--w:82%"></i><i style="--w:46%"></i><i style="--w:64%"></i></span>
       </div>
+      <div class="bt" data-reveal>
+        <span class="bt-ic">🗺️</span>
+        <h3>מפה לכל יום</h3>
+        <p>כל תחנה נפתחת בגוגל מפות בלחיצה.</p>
+      </div>
+      <div class="bt" data-reveal>
+        <span class="bt-ic">✡️</span>
+        <h3>כשר בסביבה</h3>
+        <p>מסעדות כשרות ליד המסלול של כל יום.</p>
+      </div>
+      <div class="bt" data-reveal>
+        <span class="bt-ic">👍</span>
+        <h3>מצביעים ביחד</h3>
+        <p>כל אחד מסמן מה בא לו, ורואים מה החבורה רוצה.</p>
+      </div>
+      <div class="bt" data-reveal>
+        <span class="bt-ic">📴</span>
+        <h3>עובד בלי קליטה</h3>
+        <p>הטיול האחרון שפתחתם זמין גם בלי אינטרנט.</p>
+      </div>
+      <a class="bt bt-wide bt-cta" href="/plan" data-reveal>
+        <span class="bt-ic">✨</span>
+        <h3>מתחילים עכשיו, בלי הרשמה</h3>
+        <p>נרשמים רק כשרוצים לשמור ולערוך עם חברים. הכול בחינם.</p>
+        <span class="bt-go">בנו לי טיול ←</span>
+      </a>
     </div>
   </section>
 
@@ -238,6 +273,25 @@
         <p>ארבעה ימים, עיר אחת, ומסלול מוכן תוך דקה</p>
         <span class="ac-more">איך מתכננים ←</span>
       </a>
+    </div>
+  </section>
+
+  <section class="section" id="suggested">
+    <div class="section-head">
+      <div>
+        <h2>צריכים <span class="accent">השראה?</span></h2>
+        <p>מסלולים מוכנים שאפשר לפתוח, להעתיק ולצאת לדרך</p>
+      </div>
+      <div class="strip-nav">
+        <button id="strip-next" aria-label="הבא">‹</button>
+        <button id="strip-prev" aria-label="הקודם">›</button>
+      </div>
+    </div>
+    <div class="strip-wrap">
+      <div class="strip" id="trip-strip">
+        <span class="skl skl-tripcard"></span><span class="skl skl-tripcard"></span>
+        <span class="skl skl-tripcard"></span><span class="skl skl-tripcard"></span>
+      </div>
     </div>
   </section>
 
@@ -337,6 +391,14 @@
           <span class="dest-card-meta">3–5 שבועות</span>
         </a>
       </div>
+    </div>
+  </section>
+
+  <section class="section" id="what-is">
+    <div class="home-faq home-what">
+      <h2>מה זה <span class="accent">טריפ מייקר?</span></h2>
+      <p>טריפ מייקר הוא מתכנן טיולים עם AI — אפליקציה לתכנון טיול לחו"ל שבונה לכם מסלול טיול שלם במקום שתבנו אותו מעשרים טאבים. מקלידים יעד, בוחרים תאריכים, וה-AI מרכיב מסלול טיול יום-אחר-יום: אטרקציות, מסעדות ומלונות מקובצים לפי אזור. משם זה שלכם: מזיזים, מוחקים, עורכים איך שבא לכם.</p>
+      <p>זה עובד לכל סוג טיול: <a href="/friends">תכנון טיול חברים</a> לסופ"ש ביוון, <a href="/big-trip">תכנון טיול גדול</a> — הטיול אחרי צבא לכמה מדינות, או <a href="/city-break">סופ"ש ארוך</a> בעיר אירופית. וההבדל מכל מחולל מסלולים: המסלול יוצא איתכם לטיול — מצביעים, מחלקים הוצאות, וכל תחנה נפתחת בגוגל מפות בלחיצה. <a href="/ai-trip-planner">איך תכנון טיול AI עובד ←</a></p>
     </div>
   </section>
 
@@ -447,5 +509,6 @@
   <script defer src="/js/draft-nudge.js"></script>
   <script defer src="/js/trip-when.js"></script>
   <script defer src="/js/home.js"></script>
+  <script defer src="/js/home-hero.js"></script>
 </body>
 </html>
