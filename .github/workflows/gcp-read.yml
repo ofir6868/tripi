@@ -1,0 +1,50 @@
+# Read-only Google Cloud numbers for TripMaker (Places request counts, 429s, which Maps
+# APIs are on, and answers to tools/gcp/ask.txt), with no key and no PC: the keyless
+# seo-bot identity from tools/seo/google-setup.sh, given read-only roles on the Maps
+# project by tools/gcp/grant-read.sh (one paste in Cloud Shell). Output: status.md on
+# the gcp-status branch (one commit, rewritten every run).
+name: gcp-read
+on:
+  schedule:
+    - cron: '43 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/gcp/**', '.github/workflows/gcp-read.yml']
+permissions:
+  contents: write
+  id-token: write
+concurrency:
+  group: gcp-read
+  cancel-in-progress: false
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/661407540725/locations/global/workloadIdentityPools/github/providers/github-repos
+          service_account: seo-bot@seo-bot-013481.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: read
+        env:
+          OUT: gcp-out
+          CLOUDSDK_CORE_DISABLE_PROMPTS: '1'
+        run: bash tools/gcp/read.sh
+      - name: save to the gcp-status branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          [ -f gcp-out/status.md ] || exit 0
+          cd gcp-out
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init --quiet -b gcp-status
+          git config user.name seo-bot
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit --quiet -m "GCP status $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
+          git push --quiet --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gcp-status
