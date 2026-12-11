@@ -1,0 +1,57 @@
+# Draws the hero pictures of the holiday pages (tools/holidays/draw-art.js) on Cloudflare
+# Workers AI's free daily allowance. The pictures come back as the artifact "holiday-art"
+# and on the branch claude/holiday-art (a claude/* branch, so Vercel builds nothing for it);
+# main is never touched: the chosen ones go into public/img/holidays/ by hand.
+name: holiday-art
+on:
+  workflow_dispatch:
+    inputs:
+      slugs:
+        description: 'Holiday pages to draw (space separated). Empty = all'
+        required: false
+        default: ''
+      seeds:
+        description: 'Seeds, comma separated (one picture per seed)'
+        required: false
+        default: '7,11'
+permissions:
+  contents: write
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: draw
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+          IN_SLUGS: ${{ inputs.slugs }}
+          IN_SEEDS: ${{ inputs.seeds }}
+        run: |
+          set -eu
+          case "$IN_SEEDS" in *[!0-9,]*|'') echo "seeds: digits and commas only"; exit 1;; esac
+          set -f; set -- $IN_SLUGS; set +f
+          node tools/holidays/draw-art.js --out holiday-art --seeds "$IN_SEEDS" "$@"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: holiday-art
+          path: holiday-art
+          retention-days: 14
+      - name: put the pictures on the claude/holiday-art branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b"
+          git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          if git fetch -q --depth 1 origin claude/holiday-art 2>/dev/null; then git checkout -q FETCH_HEAD -b out; else git checkout -q --orphan out; fi
+          cp -r "$GITHUB_WORKSPACE/holiday-art/." .
+          git add -A
+          git -c user.name="tripmaker-art[bot]" -c user.email="tripmaker-art@users.noreply.github.com" commit -qm "holiday art" || { echo "nothing new"; exit 0; }
+          git push -q origin HEAD:claude/holiday-art
