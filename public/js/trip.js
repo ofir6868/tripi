@@ -1752,9 +1752,10 @@
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
             לשלוח בוואטסאפ</button>`;
         document.body.appendChild(el);
+        document.body.classList.add('share-ask-up');
         requestAnimationFrame(() => el.classList.add('in'));
         TRIPMAKER.track?.('share_prompt_shown', { code: trip.share_code, days: trip.days });
-        const close = () => { el.classList.remove('in'); setTimeout(() => el.remove(), 300); };
+        const close = () => { el.classList.remove('in'); document.body.classList.remove('share-ask-up'); setTimeout(() => el.remove(), 300); };
         el.querySelector('.sa-x').onclick = () => { TRIPMAKER.track?.('share_prompt_dismiss', { code: trip.share_code }); close(); };
         el.querySelector('.sa-send').onclick = () => { sendRoute('landing_prompt'); close(); };
       }, 9000);

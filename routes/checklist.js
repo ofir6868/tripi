@@ -129,14 +129,20 @@ const TOP_SCHEMA = {
   type: 'object',
   additionalProperties: false,
   properties: {
-    title: { type: 'string' },
-    why: { type: 'string' },
+    title: { type: ['string', 'null'] },
+    why: { type: ['string', 'null'] },
     search: { type: ['string', 'null'] },
     tags: { type: 'array', items: { type: 'string', enum: TAGS.KEYS } },
     due_days: { type: ['integer', 'null'] },
   },
   required: ['title', 'why', 'search', 'tags', 'due_days'],
 };
+
+// The model's way of saying "nothing here" in words: Dec 11 a Rome draft got a headline
+// item titled "אין כרגע הכנה ייעודית" with a Google search for that phrase. A pick like that
+// is no pick: it is dropped when written and hidden when read.
+const NOOP_TOP = /^\s*(אין\s|לא\s+נדרש|לא\s+צריך|ללא\s|nothing|none\b|n\/a)/i;
+const isNoopTop = (title) => !title || NOOP_TOP.test(title);
 
 const LIST_SCHEMA = {
   type: 'object',
@@ -262,6 +268,7 @@ async function generateTop(trip, ph, { force = false } = {}) {
   const raw = await ai.aiJson({
     system: `אתם היועצים של TRIP MAKER להכנות לטיול. מטיילים מישראל, הכול בעברית.
 ברשימה שלהם כבר יש eSIM וביטוח נסיעות — אל תציעו אותם. לינה, מלונות וטיסות לא שייכים לכאן — יש להם מסכים משלהם — גם אם עוד לא הוזמנו. בחרו את הדבר **האחד** הכי חשוב וספציפי ליעד הזה שהם חייבים לסדר לפני היציאה: אישור כניסה או ויזה אלקטרונית (Visit Japan Web, ESTA, ETA, K-ETA), חיסון או תעודה שנדרשים בכניסה, כרטיס תחבורה שכדאי לקנות מראש (Suica, JR Pass רק אם המסלול מצדיק), רישיון נהיגה בינלאומי אם שוכרים רכב, אישור הורים לקטין, מזומן במטבע שלא משיגים בארץ, כרטיס לאטרקציה שנגמר שבועות מראש — מה שהכי יקר לפספס **לטיול הזה**, לא כלל אצבע.
+אם באמת אין ליעד הזה שום דבר כזה מעבר לדרכון, eSIM וביטוח — החזירו title: null (ולא פריט שאומר שאין).
 כללים: title קצר (עד 8 מילים), why במשפט אחד שמסביר למה זה הכי חשוב כאן, search — מילות חיפוש שיובילו לדף הרשמי (באנגלית, כולל שם המדינה); אין להמציא כתובות אינטרנט. tags רק מהרשימה; due_days = כמה ימים לפני היציאה צריך לסיים את זה.`,
     user: brief,
     schemaName: 'checklist_top',
@@ -271,12 +278,18 @@ async function generateTop(trip, ph, { force = false } = {}) {
     timeoutMs: 30000,
     ph,
   });
-  if (!raw || !str(raw.title, 120)) {
+  if (!raw) {
     await pool.query(`UPDATE trip_checklists SET top_status = 'failed' WHERE trip_id = $1`, [trip.id]);
     return false;
   }
+  if (isNoopTop(str(raw.title, 120))) {
+    // an answer, just an empty one: no third tile, and no asking again on every visit
+    if (existing.length) await pool.query('DELETE FROM trip_checklist_items WHERE id = $1', [existing[0].id]);
+    await pool.query(`UPDATE trip_checklists SET top_status = 'ready' WHERE trip_id = $1`, [trip.id]);
+    return false;
+  }
   const item = {
-    title: str(raw.title, 120), why: strOrNull(raw.why, 220), search: strOrNull(raw.search, 160) || str(raw.title, 120),
+    title: str(raw.title, 120), why: strOrNull(raw.why, 220), search: strOrNull(raw.search, 160),
     tags: cleanTags(raw.tags), due_days: cleanDue(raw.due_days),
   };
   if (existing.length) {
@@ -423,7 +436,7 @@ async function snapshot(trip, userId) {
   for (const k of ['status', 'top_status']) if (m[k] === 'pending' && isStale(m.requested_at)) m[k] = 'failed';
   return {
     meta: { status: m.status, top_status: m.top_status, generated_at: m.generated_at },
-    items: items.rows.map((r) => ({
+    items: items.rows.filter((r) => !(r.key === 'top' && isNoopTop(r.title))).map((r) => ({
       id: r.id, key: r.key, section: r.section, title: r.title, note: r.note, why: r.why, scope: r.scope,
       mine: r.owner_id === userId, tags: Array.isArray(r.tags) ? r.tags : [], priority: r.priority, due_days: r.due_days,
       assignee_id: r.assignee_id, assignee_name: r.assignee_name, link: r.link, search: r.search, source: r.source,

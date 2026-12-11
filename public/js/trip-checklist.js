@@ -180,7 +180,7 @@ const TripChecklist = (() => {
     if (!data) return;
     const st = data.meta.top_status;
     const top = coreItem('top');
-    if (top && st === 'ready') return;
+    if (st === 'ready') return; // a pick, or the AI's word that nothing beyond the two is needed here
     if (st === 'pending') return pollUntil(() => data.meta.top_status !== 'pending');
     if (st === 'failed' && top) return; // the old pick stands; the retry is explicit
     if (topInFlight) return topInFlight;
@@ -309,7 +309,9 @@ const TripChecklist = (() => {
 
   function tileHtml(it, kind) {
     const linkLabel = it.key === 'esim' ? 'לרכישת eSIM' : it.key === 'insurance' ? 'להצעת ביטוח' : 'לפרטים';
-    const href = it.link || searchUrl(it);
+    // a link only where it leads somewhere: the item's own link, or a search the AI wrote
+    // for an official page. A Google search of the item's own words helped nobody.
+    const href = it.link || (it.search ? searchUrl(it) : '');
     const due = dueInfo(it);
     return `
       <div class="clw-tile kind-${kind}${it.done ? ' is-done' : ''}" data-id="${it.id}">
@@ -319,7 +321,7 @@ const TripChecklist = (() => {
           <small>${esc(it.why || it.note || '')}</small>
           ${due && !it.done && (due.cls === 'overdue' || due.cls === 'today' || due.cls === 'soon') ? `<span class="cl-due ${due.cls}">${esc(due.text)}</span>` : ''}
         </div>
-        <a class="clw-link" href="${esc(href)}" target="_blank" rel="noopener">${it.link ? ICON.link : ICON.search}<span>${linkLabel}</span></a>
+        ${href ? `<a class="clw-link" href="${esc(href)}" target="_blank" rel="noopener">${it.link ? ICON.link : ICON.search}<span>${linkLabel}</span></a>` : ''}
       </div>`;
   }
 
@@ -332,7 +334,10 @@ const TripChecklist = (() => {
     const full = progress(liveItems());
     const st = data.meta.top_status;
     const topReady = top && st !== 'pending';
-    const thirdTile = topReady
+    // the AI may find nothing destination-specific worth a third tile (a weekend in Rome):
+    // then the widget is two items, not a placeholder that says there is nothing
+    const noTop = !top && st === 'ready';
+    const thirdTile = noTop ? '' : topReady
       ? (shownInWidget(top) ? tileHtml(top, 'top') : '')
       : st === 'failed'
         ? `<div class="clw-tile kind-top is-failed"><span class="clw-ai">${ICON.spark}</span><div class="clw-text"><b>לא הצלחנו לבחור הפעם</b><small>ה-AI לא ענה — אפשר לנסות שוב</small></div><button type="button" class="clw-retry btn btn-ghost">${ICON.refresh} שוב</button></div>`
@@ -343,7 +348,7 @@ const TripChecklist = (() => {
       thirdTile,
     ].filter(Boolean);
     // what is still open, counting a third item the AI has not picked yet
-    const left = core.filter((it) => !it.done).length + (topReady ? 0 : 1);
+    const left = core.filter((it) => !it.done).length + (topReady || noTop ? 0 : 1);
     const allDone = !tiles.length;
     const title = left >= 3 ? 'שלושת הדברים שחייבים לפני הטיול'
       : left === 2 ? 'עוד שני דברים שחייבים לפני הטיול'
@@ -597,7 +602,8 @@ const TripChecklist = (() => {
         ? `<span class="cl-avatar${it.assignee_id === me() ? ' me' : ''}" title="אחראי: ${esc(nameOf(it.assignee_id) || it.assignee_name || '')}">${esc(initials(nameOf(it.assignee_id) || it.assignee_name))}</span>` : '';
       const stars = it.priority ? `<span class="cl-stars p${it.priority}" title="${it.priority === 2 ? 'קריטי' : 'חשוב'}">${'★'.repeat(it.priority)}</span>` : '';
       const scopeDot = pro ? `<span class="cl-scope ${it.scope}" title="${it.scope === 'shared' ? 'משותף — סימון אחד לכולם' : 'אישי — כל אחד מסמן לעצמו'}">${it.scope === 'shared' ? ICON.users : ICON.user}</span>` : '';
-      const online = it.tags.includes('online') || it.search;
+      // the row's search icon only when the AI wrote a query for an official page
+      const online = !!it.search;
       return `
         <div class="cl-item${it.done ? ' is-done' : ''}${isUrgent(it) ? ' is-hot' : ''} p${it.priority}" data-id="${it.id}">
           <button type="button" class="cl-check" data-id="${it.id}" aria-pressed="${it.done}" aria-label="${it.done ? 'ביטול סימון' : 'סימון כבוצע'}: ${esc(it.title)}">${ICON.check}</button>
