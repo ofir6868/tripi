@@ -71,12 +71,16 @@ const PUSH_BELL = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path 
 
 async function offerPushOptIn(anchor) {
   if (localStorage.getItem('tm_push_asked')) return;
-  // not on the very first open of a trip: that screen belongs to the plan itself,
-  // and on a phone the card pushed the itinerary below the fold. Ask from the
-  // second time they come back to any trip.
-  const opens = +(localStorage.getItem('tm_trip_opens') || 0) + 1;
-  localStorage.setItem('tm_trip_opens', String(opens));
-  if (opens < 2) return;
+  // not on the first open of a trip: that screen belongs to the plan itself, and on
+  // a phone the card pushed the itinerary below the fold. Ask when they come back.
+  const key = location.pathname;
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem('tm_trips_seen') || '[]'); } catch { /* corrupt */ }
+  if (!Array.isArray(seen)) seen = [];
+  if (!seen.includes(key)) {
+    localStorage.setItem('tm_trips_seen', JSON.stringify([...seen, key].slice(-30)));
+    return;
+  }
   if (await TRIPMAKER_PUSH.state() !== 'off') return;
 
   const card = document.createElement('div');
