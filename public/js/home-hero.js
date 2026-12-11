@@ -29,6 +29,17 @@
     }
   }
 
+  // ---- "or say it in a sentence": a chip types its sentence and presses the button ----
+  document.querySelectorAll('.hx-try-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      if (!go || !input || go.disabled) return;
+      input.value = chip.textContent.trim();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      if (window.TRIPMAKER && TRIPMAKER.track) TRIPMAKER.track('home_try_chip', { text: input.value });
+      go.click();
+    });
+  });
+
   // ---- hero slides ----
   const slides = [...document.querySelectorAll('.hx-slide')];
   const word = document.querySelector('.hx-word');

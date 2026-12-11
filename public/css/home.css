@@ -871,3 +871,26 @@ html.aaa-motion .bt-bars i { animation: none !important; transition: none !impor
 .hx-feats .section-head p { max-width: 40ch; margin-inline: auto; }
 /* the word is a line of its own now, so the <br> after it would leave an empty one */
 .hx .hx-title br { display: none; }
+
+/* "או כתבו במשפט" — the AI's front door, quieter than the button, louder than a hint */
+.hx .hx-try {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px;
+  margin: 14px auto 0; max-width: 640px;
+}
+.hx .hx-try-label { font-size: .84rem; font-weight: 600; color: rgb(var(--paper-rgb) / .78); text-shadow: 0 1px 10px rgba(0, 0, 0, .6); }
+.hx .hx-try-chip {
+  font: 600 .86rem/1.2 var(--font-body); color: var(--paper); cursor: pointer;
+  padding: 8px 13px; border-radius: 999px;
+  background: rgb(var(--ink-0-rgb) / .45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, .22);
+  transition: background .2s ease, border-color .2s ease, transform .2s ease;
+}
+.hx .hx-try-chip::before { content: "✨ "; }
+.hx .hx-try-chip:hover { background: rgb(var(--accent-rgb) / .22); border-color: rgb(var(--accent-rgb) / .7); transform: translateY(-1px); }
+.hx .hx-try-chip:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+@media (max-width: 520px) {
+  .hx .hx-try { gap: 6px; }
+  .hx .hx-try-label { width: 100%; text-align: center; }
+  .hx .hx-try-chip { font-size: .8rem; padding: 7px 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .hx .hx-try-chip { transition: none; } }
