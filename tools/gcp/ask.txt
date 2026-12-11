@@ -4,3 +4,4 @@
 #   gh api repos/ofir6868/tripi/contents/status.md?ref=gcp-status --jq .content | base64 -d
 # {P} stands for each project shared with the bot (ids are masked in the output). Example:
 # gcloud services list --enabled --project {P}
+gcloud alpha services quota list --service=places.googleapis.com --consumer=projects/{P} --format=json
