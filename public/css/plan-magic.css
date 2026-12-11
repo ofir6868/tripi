@@ -565,3 +565,14 @@ html.magic-on .draft-banner .btn-ghost { color: var(--paper); border-color: rgba
 .mg-credit-i { position: static; margin-inline-start: 8px; vertical-align: middle; }
 html.magic-on .site-footer { position: relative; }
 .mg-credit-i.is-open::after { left: 16px; right: 16px; bottom: 100%; width: auto; max-width: none; text-align: center; }
+
+/* ---------------------------------------------------------------- phones: the form above the fold
+   (Dec 11, home rebuild) The page opened on a small title, a tall gap of photo and the
+   preview card, and the field you have to fill started under the fold. The title now
+   speaks with the home page's voice and the gap is a breath, not a screen. */
+@media (max-width: 999px) {
+  html.magic-on .wizard-shell { padding-top: calc(84px + env(safe-area-inset-top)); }
+  html.magic-on .wizard-shell > h1 { font-size: clamp(2.1rem, 9vw, 2.6rem); font-weight: 800; line-height: 1.08; letter-spacing: -.02em; }
+  .mg-preview { margin-top: 18px; }
+  .mg-progress { margin-top: 22px; }
+}
