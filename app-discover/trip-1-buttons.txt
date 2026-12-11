@@ -1,0 +1,51 @@
+logo	TRIPMAKER מתכנן הטיולים שלך
+#nav-menu-btn	תפריט
+btn	טיול חדש
+aaa-skip	דילוג לתוכן
+crumb	🧭 מסלול שנבנה ב-Tripmaker · לתכנן טיול משלי ›
+#like-chip	4
+#tt-gear	שיתוף והגדרות
+#itinerary-btn	מסלול
+#recs-btn	המלצות
+#clone-btn	העתקה לעצמי
+tt-head	מפה7 מתוך 8 תחנות על המפה · אחת בלי מיקום מדויק
+	OpenStreetMap
+map-day	כל הימים
+map-day	יום 1ו׳
+map-day	יום 2שבת
+map-day	יום 3א׳
+map-day	יום 4ב׳
+#map-btn-full	מסך מלא
+#map-btn-in	הגדלה
+#map-btn-out	הקטנה
+#map-btn-fit	מרכוז על תחנות היום
+#map-btn-locate	המיקום שלי
+#map-btn-layers	סגנון המפה
+#map-open-pill	פתיחת המפה המלאה
+#map-fly-pill	לעוף מעל הטיול
+map-stop	🏨1 10:00 נחיתה והתמקמות בפירה לינה
+map-stop	🍜2 13:00 ארוחת צהריים יוונית אוכל
+map-stop	🌄3 18:30 שקיעה ראשונה מהקלדרה נוף
+active	רשימה
+	לוח שנה
+tt-foldall	כיווץ כל הימים
+day-route	ניווט
+tt-dayfold	
+sc-map	מפה
+sc-map	מפה
+sc-map	מפה
+nc-head	לילה 1 — איפה ישנים? סנטוריני
+day-route	ניווט
+tt-dayfold	
+sc-map	מפה
+sc-map	מפה
+nc-head	לילה 2 — איפה ישנים? סנטוריני
+tt-dayfold	
+tt-dayfold	
+btn	העתקת הטיול אליי
+	דף הבית
+	כל היעדים
+	תנאי שימוש
+	מדיניות פרטיות
+	הצהרת נגישות
+	קרדיטים
