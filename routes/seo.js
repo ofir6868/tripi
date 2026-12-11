@@ -49,6 +49,12 @@ router.get('/destinations/:slug', async (req, res, next) => {
   send(res, seo.renderDestination(d, trips));
 });
 
+router.get('/routes/:slug', (req, res, next) => {
+  const r = seo.ROUTES[req.params.slug];
+  if (!r) return next();
+  send(res, seo.renderRoute(r));
+});
+
 for (const a of [...Object.values(seo.AUDIENCES), seo.AI_PAGE]) {
   router.get(`/${a.slug}`, (_req, res) => send(res, seo.renderAudience(a)));
 }
