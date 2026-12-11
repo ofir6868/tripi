@@ -506,7 +506,7 @@
   // a trip made without AI keeps this cover, so it shows the destination itself
   // or its country (the same curated photos the trip page uses), not a stranger's road trip
   function destCover() {
-    const P = window.DEST_PHOTOS;
+    const P = typeof DEST_PHOTOS !== 'undefined' ? DEST_PHOTOS : null; // a top-level const, not on window
     const hit = P && destinations[0] && P.find(destinations[0]);
     return hit ? P.img(hit.id, 1200) : DEFAULT_COVER;
   }
