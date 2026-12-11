@@ -43,7 +43,7 @@ else
         > "$OUT/places-30d.json"
     fi
     if jq -e '.error' "$OUT/places-30d.json" >/dev/null; then
-      echo "- Places requests: not readable ($(jq -r '.error.status' "$OUT/places-30d.json")): $(jq -r '.error.message' "$OUT/places-30d.json" | head -c 300 | sed -E 's/[0-9]{8,}/<number>/g')" >> "$S"
+      echo "- Places requests: not readable ($(jq -r '.error.status' "$OUT/places-30d.json")): $(jq -r '.error.message' "$OUT/places-30d.json" | sed -E 's#https?://[^ ]*#<link>#g; s/[0-9]{8,}/<number>/g' | head -c 300)" >> "$S"
     else
       echo "- Places requests, last 30 days (method, HTTP code: total; last 7 days; yesterday):" >> "$S"
       jq -r --arg d7 "$(date -u -d '7 days ago' +%Y-%m-%d)" --arg d1 "$(date -u -d '1 day ago' +%Y-%m-%d)" '
