@@ -22,6 +22,7 @@ const express = require('express');
 const { randomUUID } = require('crypto');
 const { pool } = require('../lib/db');
 const { authRequired } = require('../lib/auth');
+const { COST_CURRENCY_FIELD } = require('../lib/stop-cost');
 const { tripWithEditAuth, cleanPlanState, areasCoverTrip } = require('../lib/trips');
 const actions = require('../lib/plan-actions');
 const clock = require('../lib/trip-clock');
@@ -36,7 +37,7 @@ const OPS_CAP = 160;
 const OP_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['action', 'id', 'day_number', 'time_label', 'title', 'note', 'place_query', 'category', 'area', 'cost'],
+  required: ['action', 'id', 'day_number', 'time_label', 'title', 'note', 'place_query', 'category', 'area', 'cost', 'cost_currency'],
   properties: {
     action: { type: 'string', enum: ['add', 'update', 'delete'] },
     id: { type: ['integer', 'null'] },
@@ -48,6 +49,7 @@ const OP_SCHEMA = {
     category: { type: ['string', 'null'] },
     area: { type: ['string', 'null'] },
     cost: { type: ['integer', 'null'] },
+    cost_currency: COST_CURRENCY_FIELD,
   },
 };
 const IMPORT_SCHEMA = {
@@ -83,7 +85,7 @@ function importPrompt({ trip, dests, items, mode, text, hotels }) {
 ${mode === 'rebuild'
     ? 'מצב: בנייה מחדש. המסלול הנוכחי נמחק כולו לפני שה-ops שלכם נכתבים — החזירו add לכל תחנה שבתוכנית, יום אחרי יום, בסדר הכרונולוגי של התוכנית, בלי update ובלי delete.'
     : 'מצב: תיקון. התאימו את המסלול הקיים (למטה, עם מזהים) לתוכנית: add לכל תחנה שבתוכנית וחסרה במסלול; update לתחנה שקיימת בשניהם אבל היום/השעה/השם/ההערה שונים (null בכל שדה שלא משתנה); delete לכל תחנה במסלול שאינה בתוכנית ולא קשורה אליה. תחנה זהה בשניהם — לא נוגעים. טיסות שכבר במסלול נשארות אלא אם התוכנית סותרת אותן.'}
-חוקי ops: title קצר בעברית (שם המקום כפי שמטייל ישראלי מכיר אותו); note — מה שהתוכנית אומרת על התחנה (טיפ, פרטים, הסתייגות), בעברית, עד 200 תווים, null כשאין; time_label HH:MM כשהתוכנית נותנת שעה או סדר ברור (בוקר≈09:00, צהריים≈13:00, ערב≈19:00), אחרת null; day_number בין 1 ל-${trip.days}; place_query באנגלית עם עיר ומדינה ("Nishiki Market, Kyoto, Japan") רק למקום אמיתי וספציפי, null לתחנה כללית ("בוקר חופשי", "נסיעה לדרום"); cost הערכה לאדם בש"ח כשהתוכנית נוקבת במחיר, אחרת null; category מתוך: ${ai.STOP_CATEGORIES.join(', ')}${multiArea ? `; area מתוך: ${areaNames.join(', ')}` : `; area תמיד "${areaNames[0] || trip.destination}"`}. תחנת נסיעה (טיסה, רכבת, מעבר בין ערים) מקבלת category "נסיעה".
+חוקי ops: title קצר בעברית (שם המקום כפי שמטייל ישראלי מכיר אותו); note — מה שהתוכנית אומרת על התחנה (טיפ, פרטים, הסתייגות), בעברית, עד 200 תווים, null כשאין; time_label HH:MM כשהתוכנית נותנת שעה או סדר ברור (בוקר≈09:00, צהריים≈13:00, ערב≈19:00), אחרת null; day_number בין 1 ל-${trip.days}; place_query באנגלית עם עיר ומדינה ("Nishiki Market, Kyoto, Japan") רק למקום אמיתי וספציפי, null לתחנה כללית ("בוקר חופשי", "נסיעה לדרום"); cost המחיר לאדם (מספר שלם) כשהתוכנית נוקבת במחיר, ו-cost_currency קוד ה-ISO של המטבע שבו הוא כתוב (ILS לשקלים) — אל תמיר בעצמך; אחרת null בשניהם; category מתוך: ${ai.STOP_CATEGORIES.join(', ')}${multiArea ? `; area מתוך: ${areaNames.join(', ')}` : `; area תמיד "${areaNames[0] || trip.destination}"`}. תחנת נסיעה (טיסה, רכבת, מעבר בין ערים) מקבלת category "נסיעה".
 כל מה שבתוכנית נכנס — גם מסעדות, גם "בוקר חופשי". איפה שהתוכנית מציינת היכן ישנים — hotel_add עם הלילות (status "booked" רק כשכתוב שהוזמן, אחרת "idea"), לעולם לא תחנה. שום דבר שלא בתוכנית לא נכנס.
 areas: אם התוכנית מחלקת את הימים לאזורים/ערים (למשל ימים 1-3 טוקיו, 4-6 קיוטו) — החזירו את החלוקה המלאה (רצף מ-1 עד ${trip.days}); אחרת [].
 facts: עד 10 עובדות קצרות מהתוכנית שחשוב לזכור (סגנון, תקציב, העדפות, החלטות) — לזיכרון של המתכנן.
