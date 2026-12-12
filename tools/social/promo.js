@@ -56,10 +56,14 @@ body { font-family: Assistant, sans-serif; direction: rtl; -webkit-font-smoothin
 `;
 
 // a phone: a dark frame around a real screen of the app
-const phone = (shot, cls = '') => `<div class="phone ${cls}"><div class="scr" style="background-image:url('${shot}')"></div><i class="island"></i></div>`;
+// the screen starts under a status bar, as on a real phone, so the island never covers the app's header
+const phone = (shot, cls = '') => `<div class="phone ${cls}"><div class="scr"><div class="sbar"><span>9:41</span><i>▮▮▮ ▰</i></div><div class="img" style="background-image:url('${shot}')"></div></div><i class="island"></i></div>`;
 const PHONE_CSS = `
 .phone { position: absolute; background: #0d0e17; border-radius: 42px; padding: 9px; box-shadow: 0 0 0 2px #2a2c3c inset, 0 30px 60px rgba(60,20,40,.35), 0 8px 18px rgba(60,20,40,.2); }
-.phone .scr { width: 100%; height: 100%; border-radius: 34px; background-size: cover; background-position: top center; }
+.phone .scr { width: 100%; height: 100%; border-radius: 34px; overflow: hidden; display: flex; flex-direction: column; background: #0b0d1a; }
+.phone .sbar { flex: 0 0 44px; display: flex; align-items: center; justify-content: space-between; padding: 6px 26px 0; color: #fff; font: 600 13px/1 system-ui, sans-serif; direction: ltr; }
+.phone .sbar i { font-style: normal; font-size: 9px; letter-spacing: 1px; opacity: .9; }
+.phone .img { flex: 1; background-size: 100% auto; background-position: top center; background-repeat: no-repeat; }
 .phone .island { position: absolute; top: 18px; left: 50%; width: 78px; height: 22px; margin-left: -39px; background: #0d0e17; border-radius: 12px; }
 `;
 
