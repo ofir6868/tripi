@@ -286,6 +286,7 @@
     // itinerary grouped by day (weatherByDate is filled by loadWeather when dates align)
     let tripItems = items.slice();
     let weatherByDate = {};
+    let locateArmed = false; // the map's geocoding pass is set up (scheduleLocate)
 
     // ---- stop votes (experimental group mode): one thumbs-up/down per participant
     // per stop. Solo planners never see it — a ballot with one voter is noise. ----
@@ -536,6 +537,7 @@
       // the sidebar map lives outside #days-container, so this is its one repaint
       // hook — add/edit/delete/drag all pass through here (no-op before init)
       TripMap.refresh();
+      scheduleLocate();
       if (viewMode === 'calendar') {
         TripCalendar.render(container, calCtx);
       } else {
@@ -2212,35 +2214,108 @@
     const destForItem = (it) =>
       tripDests.find((d) => d.name === it.area && d.lat != null) ||
       tripDests.find((d) => d.lat != null) || (currentDest.lat != null ? currentDest : null);
+    const ccOf = (name) => (typeof COUNTRIES !== 'undefined' && name ? COUNTRIES.ccByName(name) : null);
+
+    // What a geocoder hit is checked against (2026-12): a trip whose destinations are
+    // whole countries ("תאילנד · סין · יפן") keeps each one at the country's middle —
+    // Bangkok is 250km from Thailand's — so the old 80km-from-the-destination rule
+    // turned away every stop of a 60-day trip, and 88 of its 128 stops never reached
+    // the map. Now the nearest truth wins: a hit within 80km of the stops already
+    // placed that day (or the days either side) comes first; otherwise the
+    // destination vouches for it — 80km from a city, or anywhere inside the country
+    // when the destination is a country (the geocoder's country code has to match,
+    // so a same-name place across a border is still turned away).
+    function locateRule(it) {
+      const placed = (d) => tripItems.filter((x) => x.day_number === d && x.lat != null && x.id !== it.id);
+      let near = placed(it.day_number);
+      if (!near.length) near = [it.day_number - 1, it.day_number + 1].flatMap(placed);
+      const nearOk = (h) => near.some((x) => kmApart(h, x) <= LOCATE_MAX_KM);
+      const dest = destForItem(it);
+      const countryCc = dest && ccOf(dest.name);
+      // a travel day moves 700km (Bangkok → Chiang Mai), so a hit away from the day's
+      // other stops is still taken when the destination vouches for it — but a hit
+      // next to them always wins
+      const destOk = !dest ? () => false
+        : countryCc ? (h) => h.cc === countryCc && kmApart(h, dest) <= 2500
+          : (h) => kmApart(h, dest) <= LOCATE_MAX_KM;
+      const valid = (h) => Number.isFinite(h.lat) && Number.isFinite(h.lon);
+      return {
+        bias: near[0] || dest,
+        cc: countryCc || (dest && ccOf(dest.country)) || null,
+        pick: (hits) => hits.find((h) => valid(h) && nearOk(h)) || hits.find((h) => valid(h) && destOk(h)),
+      };
+    }
 
     // Photon refuses Render's datacenter IP, so the server-side pass comes back empty
     // in production while the very same lookup answers from here — the place picker
-    // has always used it from the browser. A planner's own page does the geocoding
-    // and posts the coordinates back; viewers still get whatever the server can place.
+    // has always used it from the browser. Every visitor's page places what it can,
+    // and a planner's own page posts the coordinates back so it happens once; a
+    // viewer's page keeps them for the visit. Photon first (fast, no pacing); for what
+    // it misses, Nominatim (the OSM geocoder — one request a second, by its rules).
+    // Two rounds, so a stop placed early becomes the check for the rest of its day.
+    const locateTried = new Set();
+    let locating = false;
     async function locateInBrowser() {
-      const todo = tripItems.filter((it) => it.lat == null && it.place_query).slice(0, 120);
-      const found = [];
-      for (const it of todo) {
-        const dest = destForItem(it);
-        // photonPois, deliberately: this pass needs coordinates on every hit in one
-        // request — the Google path answers with place_ids and would cost a details
-        // call per stop for nothing the verifier hasn't already stored
-        const hits = await GEO.photonPois(it.place_query, dest && dest.lat, dest && dest.lon).catch(() => []);
-        // Photon's bias only re-ranks — the distance check is what rejects a same-name
-        // place in another city, and without a located area nothing can be checked
-        const hit = hits.find((h) => Number.isFinite(h.lat) && Number.isFinite(h.lon) &&
-          (!dest || kmApart(h, dest) <= LOCATE_MAX_KM));
-        if (!hit) continue;
-        it.lat = hit.lat; it.lon = hit.lon;
-        found.push({ id: it.id, lat: hit.lat, lon: hit.lon });
-        if (tripMapReady) TripMap.refresh(); else paintMap(currentDest); // pins land one by one
-      }
-      if (!found.length) return;
+      if (locating) return;
+      locating = true;
       try {
-        await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/locate`, {
-          method: 'POST', headers: canEditHeaders, body: JSON.stringify({ coords: found }),
-        });
-      } catch { /* the map is right for this visit either way; the next load retries */ }
+        const found = [];
+        let nominatimLeft = 150; // a second apiece, so a long trip's backfill runs a couple of minutes in the background
+        for (let round = 0; round < 2; round++) {
+          const todo = tripItems.filter((it) => it.lat == null && it.place_query && !locateTried.has(`${round}:${it.id}`)).slice(0, 140);
+          if (!todo.length) break;
+          // stops whose day already has a placed neighbour go first — they have the
+          // tightest check, and each one placed tightens it for the next
+          todo.sort((x, y) => (tripItems.some((z) => z.day_number === y.day_number && z.lat != null) ? 1 : 0)
+            - (tripItems.some((z) => z.day_number === x.day_number && z.lat != null) ? 1 : 0));
+          for (const it of todo) {
+            locateTried.add(`${round}:${it.id}`);
+            if (it.lat != null) continue;
+            const rule = locateRule(it);
+            const b = rule.bias;
+            // photonPois, deliberately: this pass needs coordinates on every hit in one
+            // request — the Google path answers with place_ids and would cost a details
+            // call per stop for nothing the verifier hasn't already stored
+            let hits = round === 1 && GEO.photonDown ? []
+              : await GEO.photonPois(it.place_query, b && b.lat, b && b.lon).catch(() => []);
+            let hit = rule.pick(hits);
+            if (!hit && (round === 1 || GEO.photonDown) && nominatimLeft > 0) {
+              nominatimLeft--;
+              hits = await GEO.nominatim(it.place_query, { cc: rule.cc, near: b }).catch(() => []);
+              hit = rule.pick(hits);
+            }
+            if (!hit) continue;
+            it.lat = hit.lat; it.lon = hit.lon;
+            if (canEdit) found.push({ id: it.id, lat: hit.lat, lon: hit.lon });
+            if (tripMapReady) TripMap.refresh(); else paintMap(currentDest); // pins land one by one
+            if (typeof TripTabs !== 'undefined' && TripTabs.refresh) TripTabs.refresh(); // "40 of 128 on the map"
+          }
+        }
+        const missed = tripItems.filter((it) => it.lat == null && it.place_query).length;
+        if (missed) console.warn(`trip: ${missed} stops still have no place on the map (no geocoder hit near their day)`);
+        if (!found.length) return;
+        // in batches: the route takes up to a few hundred at once, but a long trip's
+        // first visit is the one that sends them all
+        for (let i = 0; i < found.length; i += 100) {
+          try {
+            await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/locate`, {
+              method: 'POST', headers: canEditHeaders, body: JSON.stringify({ coords: found.slice(i, i + 100) }),
+            });
+          } catch { /* the map is right for this visit either way; the next load retries */ }
+        }
+      } finally {
+        locating = false;
+      }
+    }
+    // stops that arrive while the page is open (the AI writing the rest of the trip,
+    // the planning chat) are placed too, once things settle
+    let locateTimer = null;
+    function scheduleLocate() {
+      if (!locateArmed) return;
+      clearTimeout(locateTimer);
+      locateTimer = setTimeout(() => {
+        if (tripItems.some((it) => it.lat == null && it.place_query && !locateTried.has(`1:${it.id}`))) locateInBrowser();
+      }, 4000);
     }
 
     async function locateStops() {
@@ -2328,7 +2403,13 @@
     }
 
     showDestination(dests[0]);
-    if (canEdit) locateInBrowser(); else locateStops();
+    // the server stores what it can place for anyone; the page places the rest itself
+    // (and stores it only when this visitor may edit the trip)
+    locateArmed = true;
+    // both at once: the server's batches take a while, and each side skips a stop the
+    // other has already placed
+    locateInBrowser();
+    if (!canEdit) locateStops();
     const ticketCode = document.getElementById('ticket-code');
     ticketCode.textContent = trip.share_code;
     ticketCode.classList.add('copyable');

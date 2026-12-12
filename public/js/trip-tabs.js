@@ -479,5 +479,6 @@ const TripTabs = (() => {
     if (!active) { active = true; turnOn(); } else { buildDock(); refreshSums(); }
   }
 
-  return { init, on: () => active };
+  // the map's count, again — the page places stops after it first drew (trip.js)
+  return { init, on: () => active, refresh: () => { if (active) refreshSums(); } };
 })();

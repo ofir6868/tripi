@@ -1,0 +1,154 @@
+// The trip map's own basemap styles (trip-map.js draws them through MapLibre, under
+// Leaflet's pins and route). Loaded only with MapLibre itself, never on its own.
+//
+// Why a style of our own and not one of OpenFreeMap's ready ones (2026-12: "the map
+// is crowded even when minimal, and the layer isn't nice"): a ready style is a map for
+// finding your way — every shop icon, bus stop and house number, and every name in
+// the local script with the Latin under it (Bangkok's streets came out in Thai). On a
+// trip page the map has one job: to be a quiet ground under the day's route. So these
+// draw land, water, parks, the road network by importance, faint buildings close in,
+// and a few names — places and main roads only, in Latin letters, the way street
+// signs abroad are read. No POI icons at all: the stops are the points of interest.
+//
+// Tiles and fonts: OpenFreeMap (OpenMapTiles schema) — free, no key, no request
+// limits, the planet in vector. Satellite stays Esri's imagery (also keyless), with
+// the same quiet labels over it. If any of this fails to load, trip-map.js falls back
+// to Esri's raster canvas tiles and says so in the console (PLAYBOOK §2).
+const MapStyle = (() => {
+  const OFM = 'https://tiles.openfreemap.org';
+  const ATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · '
+    + '&copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · '
+    + '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+  const ESRI_IMG = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+
+  // the site is dark navy (style.css --ink / --ink-2), so the night map is drawn in
+  // the same ink: the land a shade off the page, water a shade under it, roads as
+  // slightly lighter strokes — the day colours of the route are the only colour on it
+  const PAL = {
+    night: {
+      land: '#161a2f', water: '#0c1122', park: '#16222f', wood: '#172131', sand: '#1b1d30', building: '#1e2339',
+      motorway: '#3c4369', primary: '#323859', secondary: '#2a2f4c', minor: '#232842', path: '#20253d', rail: '#262b45',
+      casing: null, border: '#3a4064',
+      city: '#d9dbea', town: '#a9aec7', suburb: '#7a809f', road: '#727999', waterText: '#4a6390', halo: '#12152a',
+    },
+    light: {
+      land: '#f3f2ee', water: '#c8d8e5', park: '#e1e9d8', wood: '#dee6d4', sand: '#efe9dc', building: '#e7e4dd',
+      motorway: '#ffffff', primary: '#ffffff', secondary: '#ffffff', minor: '#ffffff', path: '#ebe8e1', rail: '#dad7d0',
+      casing: '#d9d4c9', border: '#b9b4c4',
+      city: '#33363f', town: '#4f5360', suburb: '#8a8e99', road: '#7b7f8a', waterText: '#5f7f99', halo: '#ffffff',
+    },
+    satellite: {
+      city: '#ffffff', town: '#f1f1f4', suburb: '#e2e3ea', road: '#eceef4', waterText: '#cfe2f5', halo: 'rgba(8, 10, 20, .78)',
+    },
+  };
+
+  const NAME = ['coalesce', ['get', 'name:latin'], ['get', 'name_en'], ['get', 'name']];
+  const REG = ['Noto Sans Regular'];
+  const BOLD = ['Noto Sans Bold'];
+  const isLine = ['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false];
+  const isPoly = ['match', ['geometry-type'], ['Polygon', 'MultiPolygon'], true, false];
+  const cls = (...c) => ['match', ['get', 'class'], c, true, false];
+  const zw = (...stops) => ['interpolate', ['exponential', 1.5], ['zoom'], ...stops];
+  const src = 'omt';
+
+  function roads(p) {
+    const out = [];
+    const road = (id, filter, color, width, minzoom, extra = {}) => {
+      out.push({
+        id, type: 'line', source: src, 'source-layer': 'transportation', minzoom,
+        filter: ['all', isLine, filter],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: { 'line-color': color, 'line-width': width, ...extra },
+      });
+    };
+    const notTunnel = ['!=', ['get', 'brunnel'], 'tunnel'];
+    road('path', ['all', cls('path', 'track'), notTunnel], p.path, zw(15, .5, 18, 2), 15, { 'line-opacity': .8 });
+    road('rail', ['all', cls('rail', 'transit'), notTunnel], p.rail, zw(11, .5, 18, 2.2), 11);
+    const minorW = zw(12, .5, 14, 1.4, 16, 4, 18, 11);
+    const secW = zw(9, .5, 12, 1.2, 14, 2.6, 16, 6, 18, 15);
+    const priW = zw(6, .5, 10, 1.2, 13, 2.6, 16, 7, 18, 18);
+    const motW = zw(5, .6, 10, 1.6, 13, 3.2, 16, 8, 18, 20);
+    // the pale map draws roads white on a thin casing (how a printed map reads); the
+    // night map draws them as plain strokes — a casing in the dark is only noise
+    if (p.casing) {
+      const plus = (w) => ['+', w, 1.4];
+      road('minor-case', ['all', cls('minor', 'service')], p.casing, plus(minorW), 13);
+      road('sec-case', ['all', cls('secondary', 'tertiary')], p.casing, plus(secW), 10);
+      road('pri-case', ['all', cls('primary', 'trunk')], p.casing, plus(priW), 8);
+      road('mot-case', ['all', cls('motorway')], p.casing, plus(motW), 6);
+    }
+    road('minor', cls('minor', 'service'), p.minor, minorW, 12);
+    road('secondary', cls('secondary', 'tertiary'), p.secondary, secW, 9);
+    road('primary', cls('primary', 'trunk'), p.primary, priW, 6);
+    road('motorway', cls('motorway'), p.motorway, motW, 5);
+    return out;
+  }
+
+  // names: a few, and only the ones that tell you where you are — the city, its
+  // quarters close in, the main roads at street level, the sea and the river
+  function labels(p) {
+    const halo = { 'text-halo-color': p.halo, 'text-halo-width': 1.4, 'text-halo-blur': .4 };
+    const place = (id, filter, minzoom, maxzoom, size, color, font, extra = {}) => ({
+      id, type: 'symbol', source: src, 'source-layer': 'place', minzoom, maxzoom, filter,
+      layout: {
+        'text-field': NAME, 'text-font': font, 'text-size': size, 'text-max-width': 8,
+        'symbol-sort-key': ['coalesce', ['get', 'rank'], 99], ...extra,
+      },
+      paint: { 'text-color': color, ...halo },
+    });
+    return [
+      {
+        id: 'water-name', type: 'symbol', source: src, 'source-layer': 'water_name', minzoom: 4,
+        filter: ['match', ['geometry-type'], ['Point', 'MultiPoint'], true, false],
+        layout: { 'text-field': NAME, 'text-font': ['Noto Sans Italic'], 'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 10, 13], 'text-letter-spacing': .12, 'text-max-width': 6 },
+        paint: { 'text-color': p.waterText, ...halo },
+      },
+      ...[['road-name', 14, cls('motorway', 'trunk', 'primary', 'secondary')], ['road-name-minor', 16, cls('tertiary', 'minor')]].map(([id, minzoom, filter]) => ({
+        id, type: 'symbol', source: src, 'source-layer': 'transportation_name', minzoom,
+        filter: ['all', isLine, filter],
+        layout: { 'symbol-placement': 'line', 'text-field': NAME, 'text-font': REG, 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 10, 18, 12.5], 'symbol-spacing': 420 },
+        paint: { 'text-color': p.road, ...halo },
+      })),
+      place('suburb', cls('suburb', 'quarter', 'neighbourhood'), 12.5, 24, ['interpolate', ['linear'], ['zoom'], 12.5, 10, 16, 12.5], p.suburb, REG,
+        { 'text-transform': 'uppercase', 'text-letter-spacing': .08 }),
+      place('village', cls('village'), 11, 24, ['interpolate', ['linear'], ['zoom'], 11, 10, 15, 13], p.town, REG),
+      place('town', cls('town'), 8, 24, ['interpolate', ['linear'], ['zoom'], 8, 10.5, 14, 15], p.town, REG),
+      place('city', cls('city'), 4, 24, ['interpolate', ['linear'], ['zoom'], 4, 11, 8, 14, 12, 18], p.city, BOLD),
+      place('country', cls('country'), 1, 7, ['interpolate', ['linear'], ['zoom'], 2, 10, 6, 14], p.suburb, BOLD,
+        { 'text-transform': 'uppercase', 'text-letter-spacing': .14 }),
+    ];
+  }
+
+  function ground(p) {
+    return [
+      { id: 'land', type: 'background', paint: { 'background-color': p.land } },
+      { id: 'sand', type: 'fill', source: src, 'source-layer': 'landcover', filter: ['all', isPoly, cls('sand')], paint: { 'fill-color': p.sand } },
+      { id: 'wood', type: 'fill', source: src, 'source-layer': 'landcover', filter: ['all', isPoly, cls('wood', 'grass')], paint: { 'fill-color': p.wood, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 6, .4, 12, 1] } },
+      { id: 'park', type: 'fill', source: src, 'source-layer': 'park', filter: isPoly, paint: { 'fill-color': p.park } },
+      { id: 'water', type: 'fill', source: src, 'source-layer': 'water', filter: ['all', isPoly, ['!=', ['get', 'brunnel'], 'tunnel']], paint: { 'fill-color': p.water } },
+      { id: 'river', type: 'line', source: src, 'source-layer': 'waterway', minzoom: 8, filter: isLine, paint: { 'line-color': p.water, 'line-width': zw(8, .5, 14, 2, 18, 6) } },
+      { id: 'building', type: 'fill', source: src, 'source-layer': 'building', minzoom: 14.5, paint: { 'fill-color': p.building, 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 16, .9] } },
+      {
+        id: 'border', type: 'line', source: src, 'source-layer': 'boundary',
+        filter: ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1]],
+        paint: { 'line-color': p.border, 'line-width': ['interpolate', ['linear'], ['zoom'], 2, .6, 8, 1.4] },
+      },
+    ];
+  }
+
+  function build(name) {
+    const sources = { [src]: { type: 'vector', url: `${OFM}/planet`, attribution: ATTR } };
+    let layers;
+    if (name === 'satellite') {
+      sources.img = { type: 'raster', tiles: [ESRI_IMG], tileSize: 256, maxzoom: 19, attribution: 'Imagery &copy; Esri' };
+      const p = PAL.satellite;
+      layers = [{ id: 'img', type: 'raster', source: 'img', paint: { 'raster-saturation': -.08, 'raster-contrast': .04 } }, ...labels(p)];
+    } else {
+      const p = PAL[name] || PAL.night;
+      layers = [...ground(p), ...roads(p), ...labels(p)];
+    }
+    return { version: 8, glyphs: `${OFM}/fonts/{fontstack}/{range}.pbf`, sources, layers };
+  }
+
+  return { build, ATTR, PAL };
+})();
