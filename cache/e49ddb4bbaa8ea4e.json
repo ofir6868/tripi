@@ -1,0 +1,12 @@
+{
+  "provider": "cpu",
+  "engine": "FLUX.2-klein-4B Q8 on CPU, drawn at 928x352 (stable-diffusion.cpp master-1233-571e42f)",
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "A wide panoramic night view through a large window: a small brass Hanukkah hanukkiah stands in the center of the frame on the windowsill, in the lower half of the picture. It holds exactly nine lit candles: a taller shamash candle in the middle, raised above the others, with exactly four candles to its left and exactly four candles to its right, the eight side candles in one straight horizontal row at the same height (not a seven-branch menorah). The upper half of the picture is open deep blue evening sky with falling snowflakes above a snowy European old town, Prague rooftops and church spires covered in snow, warm glowing windows. Photorealistic travel photograph, natural light, shallow depth of field, rich warm colors, wide landscape composition with calm empty space in the upper third, no people facing the camera, no text, no letters, no signs, no watermark.",
+  "width": 2048,
+  "height": 768,
+  "seed": 105,
+  "refs": [],
+  "drawn": "2026-12-12T14:54:02.984Z",
+  "seconds": 467
+}
