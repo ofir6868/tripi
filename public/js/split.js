@@ -230,7 +230,7 @@
   }
   $('split-wa').addEventListener('click', () => {
     track('split_shared', { method: 'whatsapp', people: state.p.length, expenses: state.e.length });
-    window.open(`https://wa.me/?text=${encodeURIComponent(shareText())}`, '_blank', 'noopener');
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText())}`, '_blank', 'noopener');
   });
   $('split-copy').addEventListener('click', async () => {
     const btn = $('split-copy');
