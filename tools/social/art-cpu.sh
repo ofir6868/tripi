@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The last provider of the drawing chain (tools/social/ai-art.js): FLUX.2 [klein] 4B, the
 # model Cloudflare runs, drawn on this machine's CPU by stable-diffusion.cpp. No account,
-# no key, no quota, but slow: a 4-core GitHub runner took 30 minutes for one 768x768
-# picture (Dec 12 2026). So it draws small (about 0.3 megapixels) and scales the result up
+# no key, no quota, but slow: a 4-core GitHub runner took 30 minutes for a full 768x768
+# picture (Dec 12 2026). So it draws small (about 0.3 megapixels, ~12 minutes) and scales up
 # to the size asked for; ai-art.js redraws such a picture with a better provider on a
 # later run. Weights (~9 GB, openly licensed and ungated on Hugging Face) and the program
 # are fetched into $ART_CPU_DIR (default ~/.cache/tripmaker-art-cpu) in about 20 seconds.
