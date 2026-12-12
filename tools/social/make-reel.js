@@ -22,9 +22,15 @@
 // screen in the first frame, over moving app, never a slow intro; about half watch
 // without sound, so the words are on screen; 12 to 20 seconds; no other app's watermark.
 //
-// Same rules as the slides (app-shots.js): public pages only, no sign-in, nothing
-// typed is ever submitted, a trip's 6-digit join code never shows, and nothing is
-// posted anywhere. Publishing is a person's yes.
+// The magic is the real thing (Dec 12 2026, his words: "זה צריך להראות את הקסם של
+// יצירת הטיול על ידי ai"): a reel can type one sentence on the home page and let the
+// live AI build the trip while the camera rolls. The wait is real and is sped up on
+// screen (`fit`, with a ⏩ mark — never hidden); the trip that gets made is a guest test
+// trip in a fresh browser, and `cleanup` deletes every trip of that browser at the end,
+// whatever happened (his words Dec 11: "תרגיש חופשי ליצור טיולי בדיקה ולמחוק אותם אחכ").
+// Otherwise the slides' rules (app-shots.js): no sign-in, a trip's 6-digit join code
+// never shows, nothing is sent (a share button is pointed at, never pressed), and
+// nothing is posted anywhere. Publishing is a person's yes.
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -47,6 +53,14 @@ function pageInit() {
   #rl-say.on{opacity:1;transform:none}
   #rl-say b{display:inline-block;background:rgba(14,16,38,.86);color:#fff;font-weight:800;font-size:27px;line-height:1.25;padding:10px 16px;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
   #rl-say i{font-style:normal;color:#ff9f43}
+  #rl-say .w{display:inline-block;animation:rlw .42s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--i) * 75ms)}
+  #rl-say.still .w{animation:none}
+  @keyframes rlw{from{opacity:0;transform:translateY(14px) scale(.85)}to{opacity:1;transform:none}}
+  #rl-ff{position:absolute;bottom:150px;left:50%;transform:translateX(-50%) scale(.8);opacity:0;transition:opacity .25s,transform .25s;
+    background:rgba(14,16,38,.88);color:#fff;font-weight:800;font-size:20px;padding:8px 16px;border-radius:999px;direction:rtl;white-space:nowrap}
+  #rl-ff.on{opacity:1;transform:translateX(-50%) scale(1)}
+  #rl-ff span{display:inline-block;color:#ff9f43;animation:rlff .6s linear infinite}
+  @keyframes rlff{50%{opacity:.35}}
   #rl-say.big{top:150px}
   #rl-say.big b{font-size:40px;line-height:1.18;padding:16px 20px;border-radius:22px;background:rgba(14,16,38,.9)}
   #rl-card{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 34px;text-align:center;
@@ -71,7 +85,7 @@ function pageInit() {
     if (document.getElementById('rl-layer')) return;
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     const layer = document.createElement('div'); layer.id = 'rl-layer';
-    layer.innerHTML = '<div id="rl-say"></div><div id="rl-card"></div><div id="rl-dot"></div>';
+    layer.innerHTML = '<div id="rl-say"></div><div id="rl-card"></div><div id="rl-dot"></div><div id="rl-ff"></div>';
     document.body.appendChild(layer);
     mask(document);
     new MutationObserver(() => mask(document)).observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -83,22 +97,36 @@ function pageInit() {
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const withHi = (text, hi) => (hi && text.includes(hi) ? esc(text).replace(esc(hi), `<i>${esc(hi)}</i>`) : esc(text));
 
-async function show(pg, beat) {
-  const say = beat.say ? `<b>${withHi(beat.say, beat.hi)}</b>` : '';
+// a line on screen, word by word: each word its own span, so it can pop in after the one
+// before it (RTL order is the reading order). `hi` keeps its accent colour.
+function kinetic(text, hi) {
+  const words = String(text).split(/\s+/).filter(Boolean);
+  const his = new Set(hi ? String(hi).split(/\s+/).map((w) => w.replace(/[.,?!:]+$/, '')) : []);
+  return words.map((w, i) => `<span class="w" style="--i:${i}">${his.has(w.replace(/[.,?!:]+$/, '')) || his.has(w) ? `<i>${esc(w)}</i>` : esc(w)}</span>`).join(' ');
+}
+const fillVars = (t, vars) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? vars[k] : m));
+
+async function show(pg, beat, vars, still = false) {
+  const sayText = fillVars(beat.say, vars);
+  const say = sayText ? `<b>${kinetic(sayText, beat.hi)}</b>` : '';
   const c = beat.card;
   const card = c ? [
     c.kicker && `<div class="k">${esc(c.kicker)}</div>`,
-    `<div class="t">${withHi(c.title, c.hi)}</div>`,
-    c.sub && `<div class="s">${esc(c.sub)}</div>`,
+    `<div class="t">${withHi(fillVars(c.title, vars), c.hi)}</div>`,
+    c.sub && `<div class="s">${esc(fillVars(c.sub, vars))}</div>`,
     c.url && `<div class="u">${esc(c.url)}</div>`,
   ].filter(Boolean).join('') : '';
-  await pg.evaluate(({ say, card, big }) => {
-    const s = document.getElementById('rl-say'), k = document.getElementById('rl-card');
+  const ff = beat.ff ? `<span>⏩</span> ${esc(beat.ff)}` : '';
+  await pg.evaluate(({ say, card, big, ff, still }) => {
+    const s = document.getElementById('rl-say'), k = document.getElementById('rl-card'), f = document.getElementById('rl-ff');
     if (!s || !k) return;
     s.classList.toggle('big', !!big);
+    s.classList.toggle('still', !!still);
     if (card) { k.innerHTML = card; k.classList.add('on'); } else k.classList.remove('on');
-    if (say) { s.innerHTML = say; s.classList.add('on'); } else s.classList.remove('on');
-  }, { say, card, big: !!beat.big });
+    // the same line again (a re-show after a navigation) keeps its words still
+    if (say) { if (s.dataset.say !== say) { s.innerHTML = say; s.dataset.say = say; } s.classList.add('on'); } else { s.classList.remove('on'); s.dataset.say = ''; }
+    if (f) { if (ff) { f.innerHTML = ff; f.classList.add('on'); } else f.classList.remove('on'); }
+  }, { say, card, big: !!beat.big, ff, still });
 }
 
 // smooth scroll by `by` px or to an element (`to`, `offset` px under the top), over `ms`
@@ -153,7 +181,16 @@ async function open(pg, url) {
   await settle(pg, 1500);
 }
 
-async function act(pg, a) {
+// the dot rests on an element and nothing is pressed (a share button: nothing is sent)
+async function point(pg, sel) {
+  const el = pg.locator(sel).first();
+  await el.waitFor({ state: 'visible', timeout: 15000 });
+  const box = await el.boundingBox();
+  if (!box) throw new Error('nothing to point at: ' + sel);
+  await pg.evaluate(({ x, y }) => { const d = document.getElementById('rl-dot'); if (d) { d.style.left = x + 'px'; d.style.top = y + 'px'; d.classList.add('on'); } }, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+}
+
+async function act(pg, a, vars = {}) {
   if (a.open) await open(pg, a.open);
   if (a.glide) await glide(pg, a.glide);
   if (a.tap) { await tap(pg, a.tap); await settle(pg, 700); }
@@ -166,12 +203,23 @@ async function act(pg, a) {
     if (!ok) throw new Error('not on the page: ' + a.press);
     await settle(pg, 700);
   }
-  if (a.type) { // typed slowly into a field, never submitted
+  if (a.type) { // typed slowly into a field (a reel that builds a trip then presses its button)
     const f = pg.locator(a.type.into).first();
     await f.scrollIntoViewIfNeeded({ timeout: 10000 });
     await f.click({ timeout: 10000 });
     await f.pressSequentially(a.type.text, { delay: a.type.delay || 140 });
   }
+  if (a.waitFor) { // the live app working: a page, an element, or an element gone
+    const w = a.waitFor, t0 = Date.now(), timeout = w.timeout || 60000;
+    if (w.url) await pg.waitForURL(new RegExp(w.url), { timeout, waitUntil: 'domcontentloaded' });
+    if (w.sel) await pg.locator(w.sel).first().waitFor({ state: 'visible', timeout: Math.max(1000, timeout - (Date.now() - t0)) });
+    if (w.gone) await pg.locator(w.gone).first().waitFor({ state: 'detached', timeout: Math.max(1000, timeout - (Date.now() - t0)) });
+    if (w.as) vars[w.as] = Math.round((Date.now() - (vars[w.since] || t0)) / 1000);
+    console.log(`  waited ${((Date.now() - t0) / 1000).toFixed(1)}s for ${w.url || w.sel || w.gone}`);
+  }
+  if (a.mark) vars[a.mark] = Date.now(); // a clock to time the live work by
+  if (a.point) await point(pg, a.point);
+  if (a.key) await pg.keyboard.press(a.key);
   if (a.wait) await pg.waitForTimeout(a.wait);
 }
 
@@ -182,23 +230,39 @@ async function film(browser, id, spec, outDir) {
   const ctx = await browser.newContext({ viewport: VIEW, deviceScaleFactor: DPR, isMobile: true, hasTouch: true, locale: 'he-IL', userAgent: UA });
   await ctx.addInitScript(pageInit);
   const pg = await ctx.newPage();
+  let shot = null;
+  try {
+    await shoot();
+  } catch (e) {
+    await pg.screenshot({ path: path.join(outDir, `fail-${id}.png`) }).catch(() => {});
+    throw e;
+  } finally {
+    if (spec.cleanup) await cleanup(pg).catch((e) => console.error(`  cleanup failed: ${e.message} — delete this browser's test trip by hand`));
+    await ctx.close();
+  }
+  return encode();
 
+  async function shoot() {
   // the first page loads before filming starts, so the reel never opens on a blank screen
   await open(pg, spec.start);
   const cdp = await ctx.newCDPSession(pg);
   const frames = [];
+  const vars = {};
   let filming = true;
+  let beatNow = 0;
   cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
     if (filming) {
       const f = path.join(work, `f${String(frames.length).padStart(5, '0')}.jpg`);
       fs.writeFileSync(f, Buffer.from(data, 'base64'));
-      frames.push({ f, t: metadata.timestamp });
+      frames.push({ f, t: metadata.timestamp, beat: beatNow });
     }
     await cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {});
   });
   const startCast = () => cdp.send('Page.startScreencast', { format: 'jpeg', quality: 88, maxWidth: W, maxHeight: H, everyNthFrame: 1 }).catch(() => {});
   pg.on('framenavigated', (fr) => { if (fr === pg.mainFrame()) startCast(); }); // a new document can end the cast
-  await show(pg, spec.beats[0]); // the hook is on screen from the first frame (no fade-in)
+  // a page the app moved to by itself (the AI done, the trip made): the line comes back, still
+  pg.on('load', () => { if (filming) show(pg, spec.beats[beatNow], vars, true).catch(() => {}); });
+  await show(pg, spec.beats[0], {}, true); // the hook is on screen from the first frame (no fade-in)
   await pg.evaluate(() => { const s = document.getElementById('rl-say'); if (s) s.style.transition = 'none'; });
   await pg.waitForTimeout(50);
   await pg.evaluate(() => { const s = document.getElementById('rl-say'); if (s) s.style.transition = ''; });
@@ -207,10 +271,14 @@ async function film(browser, id, spec, outDir) {
   const t0 = Date.now();
   for (const [i, beat] of spec.beats.entries()) {
     const bStart = Date.now();
-    await show(pg, beat);
-    for (const a of beat.do || []) await act(pg, a);
-    // re-show after a navigation (the new page has an empty layer)
-    if ((beat.do || []).some((a) => a.open || a.tap || a.tapIf || a.press)) await show(pg, beat);
+    beatNow = i;
+    await show(pg, beat, vars, i === 0);
+    for (const a of beat.do || []) {
+      const url = pg.url();
+      await act(pg, a, vars);
+      // the layer of a new page is empty: the same line again, still
+      if (pg.url() !== url || a.open || a.waitFor) await show(pg, beat, vars, true);
+    }
     const left = (beat.ms || 2500) - (Date.now() - bStart);
     if (left > 0) await pg.waitForTimeout(left);
     // a change on screen so the last moment of the beat is a frame of its own
@@ -220,16 +288,27 @@ async function film(browser, id, spec, outDir) {
   await pg.waitForTimeout(250);
   filming = false;
   await cdp.send('Page.stopScreencast').catch(() => {});
-  const cover = path.join(outDir, id, 'cover.jpg');
-  await ctx.close();
   if (frames.length < 20) throw new Error(`only ${frames.length} frames were filmed`);
-
-  // concat list: each frame stays until the next one; the last one holds 0.4 s
-  const lines = [];
-  for (let i = 0; i < frames.length; i++) {
-    const d = i + 1 < frames.length ? Math.max(0.001, frames[i + 1].t - frames[i].t) : 0.4;
-    lines.push(`file '${frames[i].f}'`, `duration ${d.toFixed(4)}`);
+  shot = { frames, vars };
   }
+
+  function encode() {
+  const { frames } = shot;
+  const cover = path.join(outDir, id, 'cover.jpg');
+
+  // concat list: each frame stays until the next one; the last one holds 0.4 s. A beat
+  // with `fit` (the live AI at work) is sped up to last that long on screen, no longer.
+  const durs = frames.map((fr, i) => (i + 1 < frames.length ? Math.max(0.001, frames[i + 1].t - fr.t) : 0.4));
+  spec.beats.forEach((b, bi) => {
+    if (!b.fit) return;
+    const idx = frames.map((fr, i) => (fr.beat === bi ? i : -1)).filter((i) => i >= 0);
+    const real = idx.reduce((n, i) => n + durs[i], 0);
+    const k = real > b.fit / 1000 ? (b.fit / 1000) / real : 1;
+    idx.forEach((i) => { durs[i] *= k; });
+    if (k < 1) console.log(`  beat ${bi + 1}: ${real.toFixed(1)}s of real time shown in ${(b.fit / 1000).toFixed(1)}s (x${(1 / k).toFixed(1)})`);
+  });
+  const lines = [];
+  for (let i = 0; i < frames.length; i++) lines.push(`file '${frames[i].f}'`, `duration ${durs[i].toFixed(4)}`);
   lines.push(`file '${frames[frames.length - 1].f}'`);
   const list = path.join(work, 'list.txt');
   fs.writeFileSync(list, lines.join('\n') + '\n');
@@ -250,6 +329,25 @@ async function film(browser, id, spec, outDir) {
   console.log(`${id}: ${frames.length} frames, ${secs.toFixed(1)} s, ${(fs.statSync(mp4).size / 1e6).toFixed(1)} MB`);
   if (secs < 3 || secs > 90) throw new Error(`${id}: ${secs.toFixed(1)} s is outside 3 to 90 s`);
   return { mp4, cover, secs };
+  }
+}
+
+// Every trip this fresh browser made is a test trip of this run: delete them all, then
+// check that none is left. The browser is a guest of its own, so nobody else's trip is
+// in its list.
+async function cleanup(pg) {
+  if (!pg.url().startsWith(SITE)) await pg.goto(SITE + '/my', { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await pg.waitForFunction(() => window.TRIPMAKER && TRIPMAKER.api, null, { timeout: 20000 });
+  const r = await pg.evaluate(async () => {
+    const mine = await TRIPMAKER.api('/api/my-trips').catch(() => []);
+    const list = Array.isArray(mine) ? mine : [];
+    let gone = 0;
+    for (const t of list) { try { await TRIPMAKER.api('/api/trips/' + t.id, { method: 'DELETE' }); gone++; } catch (_) { /* counted below */ } }
+    const left = await TRIPMAKER.api('/api/my-trips').catch(() => null);
+    return { found: list.length, gone, left: Array.isArray(left) ? left.length : -1 };
+  });
+  console.log(`  cleanup: ${r.found} test trip(s) found, ${r.gone} deleted, ${r.left} left`);
+  if (r.left !== 0) throw new Error(`${r.left} test trip(s) still listed`);
 }
 
 if (require.main === module) {

@@ -1,88 +1,104 @@
 // The Reels make-reel.js films. Each: `start` (the page open before filming begins),
-// `beats` (see make-reel.js) and `caption`. Rules as for the slides: a hook a person
-// in Israel knows, the real app on screen, no prices or opening hours, one action at
-// the end. What the research said (Dec 12 2026, sources in the strategy doc): the hook
-// is big on screen from the first frame over the moving app, not a slow title card;
-// 12 to 16 seconds; the end is short so the reel loops back to the hook; the caption
-// asks people to send it, because sends reach people who don't follow yet.
+// `beats` (see make-reel.js), `caption`, and `cleanup` when it makes a test trip.
+//
+// One story in all of them (Dec 12 2026, his words: "זה צריך להראות את הקסם של יצירת
+// הטיול על ידי ai תשקיע באנימציות וקוהרנטיות"): a pain an Israeli traveller knows →
+// one sentence typed on the home page → the live AI builds the trip (the real wait,
+// sped up on screen and marked so) → the finished trip, day by day → "send it to the
+// group" → the same end card. Same look, same order, same last line, so three reels
+// read as one series.
+//
+// Rules as for the slides: a hook a person in Israel knows, the real app on screen, no
+// prices or opening hours, plain spoken Hebrew, one action at the end. Research (Dec 12
+// 2026, sources in the strategy doc): the hook is big on screen from the first frame;
+// about half watch without sound, so every step is said on screen; the caption asks
+// people to send it, because sends reach people who don't follow yet.
 const SITE = 'tripmaker.co.il';
-const hook = (say, hi, ms, doIt) => ({ say, hi, big: true, ms, do: doIt });
-const end = (title, hi, sub) => ({ card: { title, hi, sub, url: SITE }, ms: 1900 });
+const hook = (say, hi, ms) => ({ say, hi, big: true, ms });
+const END = { card: { title: 'כותבים משפט, מקבלים טיול', hi: 'מקבלים טיול', sub: 'בחינם, בעברית, בלי הרשמה', url: SITE }, ms: 2000 };
+
+// the live flow, the same in every reel: only the words and the sentence change
+function aiReel({ hook: h, sentence, days, built, share, caption }) {
+  return {
+    start: '/',
+    cleanup: true, // a guest test trip of its own browser: deleted at the end, whatever happened
+    beats: [
+      h,
+      { say: 'כותבים במשפט אחד מה בא לכם', hi: 'משפט אחד', ms: 700,
+        do: [{ type: { into: '#search-input', text: sentence, delay: 55 } }, { wait: 450 }, { tap: '#hx-go' }] },
+      // the AI reads the sentence and opens the planner on the right place
+      { say: 'ה-AI מבין לאן, ובוחרים כמה ימים', hi: 'ה-AI', ms: 1200, fit: 3400,
+        do: [{ waitFor: { url: '/plan', sel: '#panel-2', timeout: 45000 } }, { wait: 1100 },
+          { tapIf: `.days-preset[data-days="${days}"]` }, { wait: 500 }, { tap: '#to-step-3' }, { wait: 700 }, { tap: '#ai-full' }, { mark: 'go' }] },
+      // the boarding pass the planner prints while the trip is made
+      { say: 'והטיול ממריא', hi: 'ממריא', ms: 800, fit: 3200,
+        do: [{ waitFor: { url: '/trip/', timeout: 60000 } }] },
+      // the real build: about half a minute to two, shown in a few seconds
+      { say: 'ה-AI כותב את הימים, אחד אחד', hi: 'ה-AI', ff: 'מואץ', ms: 800, fit: 3800,
+        do: [{ waitFor: { url: '/trip/[^#?/]+$', sel: '.day-block', timeout: 210000, as: 'built', since: 'go' } }] },
+      { say: built, hi: 'מוכן', ms: 4000, do: [{ wait: 500 }, { glide: { by: 760, ms: 3100 } }] },
+      // the app's own "who is travelling with you?" sheet: pointed at, never pressed
+      { say: share, hi: 'לחבורה', ms: 2700,
+        do: [{ waitFor: { sel: '.share-ask.in .sa-send', timeout: 14000 } }, { wait: 300 }, { point: '.share-ask .sa-send' }] },
+      END,
+    ],
+    caption: caption.join('\n'),
+  };
+}
 
 module.exports = {
-  'where-to-fly-january': {
-    start: '/where-to-fly/january',
-    beats: [
-      hook('עוד לא החלטתם לאן טסים בינואר?', 'בינואר', 1900, [{ glide: { by: 160, ms: 1700 } }]),
-      { say: 'חם ורחוק: תאילנד, סרי לנקה, הפיליפינים', hi: 'חם ורחוק', ms: 3000,
-        do: [{ glide: { to: 'section.guide-sec:nth-of-type(1)', offset: 120, ms: 1000 } }, { glide: { by: 300, ms: 1700 } }] },
-      { say: 'סקי קרוב: בנסקו וגאורגיה', hi: 'סקי קרוב', ms: 2700,
-        do: [{ glide: { to: 'section.guide-sec:nth-of-type(2)', offset: 120, ms: 1000 } }, { glide: { by: 220, ms: 1400 } }] },
-      { say: 'שמש בלי טיסה ארוכה: דובאי וטנריף', hi: 'שמש', ms: 2200,
-        do: [{ glide: { to: 'section.guide-sec:nth-of-type(3)', offset: 120, ms: 1000 } }] },
-      { say: 'לוחצים על יעד ומקבלים מסלול מוכן', hi: 'מסלול מוכן', ms: 3200,
-        do: [{ glide: { to: 'section.guide-sec:nth-of-type(1)', offset: 120, ms: 700 } }, { tap: 'section.guide-sec:nth-of-type(1) .dest-card' }, { glide: { by: 480, ms: 1500 } }] },
-      end('כל היעדים לינואר במקום אחד', 'לינואר', 'עם מסלול מוכן לכל יעד, בחינם ובעברית'),
-    ],
+  'ai-japan': aiReel({
+    hook: hook('17 טאבים פתוחים על יפן?', '17 טאבים', 1900),
+    sentence: 'שבוע ביפן: אוכל, מקדשים ופריחת הדובדבן',
+    days: 7,
+    built: 'שבוע שלם ביפן, מוכן תוך {built} שניות',
+    share: 'שולחים לחבורה, והם רואים הכל בלי להירשם',
     caption: [
-      'לאן טסים בינואר? 3 כיוונים 👇',
+      '17 טאבים פתוחים על יפן? אפשר לסגור אותם 👇',
       '',
-      '🌴 חם ורחוק: תאילנד, סרי לנקה והפיליפינים בעונה היבשה',
-      '⛷️ שלג קרוב: בנסקו וגאורגיה',
-      '☀️ שמש בלי טיסה ארוכה: דובאי וטנריף',
+      'כותבים משפט אחד, למשל "שבוע ביפן: אוכל, מקדשים ופריחת הדובדבן", וה-AI בונה מסלול שלם, יום אחרי יום, עם כל התחנות על המפה.',
       '',
-      `כל היעדים לינואר, ולכל אחד מסלול יום אחרי יום: ${SITE}`,
-      '',
-      'שלחו למי שעוד לא סגר טיסה לינואר 👇',
-      '',
-      '#לאןלטוס #טיול #ינואר #תכנוןטיול',
-    ].join('\n'),
-  },
-
-  'japan-15-days': {
-    start: '/itineraries/135/open',
-    beats: [
-      hook('17 טאבים פתוחים על יפן?', '17 טאבים', 1900, [{ glide: { by: 140, ms: 1700 } }]),
-      { say: 'סוגרים את כולם. הנה 15 ימים ביפן, יום אחרי יום', hi: 'יום אחרי יום', ms: 4600,
-        do: [{ glide: { to: '#days-container', offset: 150, ms: 900 } }, { tapIf: '.cal-seg button[data-v="day"]' }, { glide: { by: 260, ms: 2200 } }] },
-      { say: 'וכל התחנות על מפה אחת', hi: 'מפה אחת', ms: 3600,
-        do: [{ glide: { to: '.tt-panel[data-panel="map"]', offset: 190, ms: 700 } }, { tap: '.tt-panel[data-panel="map"] .tt-head' }, { wait: 1200 }] },
-      end('מסלול מוכן ליפן, 15 יום', 'ליפן', 'בחינם, בעברית, בלי הרשמה'),
-    ],
-    caption: [
-      '17 טאבים פתוחים על יפן, ועוד לא החלטתם איפה ישנים בקיוטו? 😅',
-      '',
-      'ב-TripMaker כותבים לאן, ומקבלים מסלול יום אחרי יום עם מפה. או לוקחים מסלול מוכן של מטיילים, כמו 15 הימים ביפן, ומשנים מה שרוצים.',
-      '',
-      `בחינם ובעברית: ${SITE}`,
+      `בחינם, בעברית, בלי הרשמה: ${SITE}`,
       '',
       'שלחו למי שיש לו 17 טאבים פתוחים על יפן 👇',
       '',
-      '#יפן #טיולביפן #טוקיו #תכנוןטיול',
-    ].join('\n'),
-  },
-
-  'cyclades-summer': {
-    start: '/itineraries/1/open',
-    beats: [
-      hook('מי שסוגר יוון עכשיו בוחר את האיים. מי שמחכה, לוקח מה שנשאר', 'בוחר את האיים', 2300, [{ glide: { by: 140, ms: 2000 } }]),
-      { say: 'מסלול בין האיים, יום אחרי יום', hi: 'יום אחרי יום', ms: 4200,
-        do: [{ glide: { to: '#days-container', offset: 150, ms: 900 } }, { tapIf: '.cal-seg button[data-v="day"]' }, { glide: { by: 480, ms: 2000 } }] },
-      { say: 'כל התחנות על מפה אחת', hi: 'מפה אחת', ms: 3400,
-        do: [{ glide: { to: '.tt-panel[data-panel="map"]', offset: 190, ms: 700 } }, { tap: '.tt-panel[data-panel="map"] .tt-head' }, { wait: 1200 }] },
-      { say: 'שולחים קוד לחבורה, וכולם רואים את אותו מסלול', hi: 'אותו מסלול', ms: 2300 },
-      end('מסלול מוכן לאיי יוון', 'לאיי יוון', 'בחינם, בעברית, בלי הרשמה'),
+      '#יפן #טיולביפן #תכנוןטיול #טיול',
     ],
+  }),
+  'ai-january': aiReel({
+    hook: hook('עוד לא החלטתם לאן טסים בינואר?', 'בינואר', 1900),
+    sentence: '10 ימים בתאילנד בינואר, חופים ואוכל רחוב',
+    days: 10,
+    built: '10 ימים בתאילנד, מוכן תוך {built} שניות',
+    share: 'שולחים לחבורה, והם רואים הכל בלי להירשם',
     caption: [
-      'יוון בקיץ? מי שמתכנן עכשיו בוחר את האיים. מי שמחכה, לוקח מה שנשאר 🇬🇷',
+      'עוד לא החלטתם לאן טסים בינואר? 👇',
       '',
-      'מסלול מוכן לאיי הקיקלדים, מהמסלולים של מטיילים ב-TripMaker: יום אחרי יום, עם מפה. לוקחים אותו כמו שהוא או משנים, ושולחים לחבורה קוד אחד.',
+      'כותבים משפט אחד, למשל "10 ימים בתאילנד בינואר, חופים ואוכל רחוב", וה-AI בונה את כל הטיול, יום אחרי יום.',
+      '',
+      `רוצים רעיונות לינואר? יש רשימה מוכנה באתר, ולכל יעד מסלול: ${SITE}`,
+      '',
+      'שלחו למי שעוד לא סגר טיסה לינואר 👇',
+      '',
+      '#לאןלטוס #תאילנד #ינואר #תכנוןטיול',
+    ],
+  }),
+  'ai-greece-group': aiReel({
+    hook: hook('סוגרים יוון עם החבר׳ה?', 'עם החבר׳ה', 1900),
+    sentence: 'שבוע באיים ביוון עם החבר׳ה: סנטוריני, נקסוס ופארוס',
+    days: 7,
+    built: 'שבוע באיים, מוכן תוך {built} שניות',
+    share: 'שולחים לחבורה, וכולם רואים את אותו מסלול',
+    caption: [
+      'סוגרים יוון עם החבר׳ה? 👇',
+      '',
+      'כותבים משפט אחד עם האיים שבא לכם, וה-AI בונה שבוע שלם, יום אחרי יום. שולחים קישור לקבוצה, וכולם רואים את אותו מסלול, בלי להירשם.',
       '',
       `בחינם ובעברית: ${SITE}`,
       '',
-      'שלחו למי שאתם טסים איתו ליוון 👇',
+      'שלחו לקבוצה של הטיול 👇',
       '',
       '#יוון #סנטוריני #טיולביוון #תכנוןטיול',
-    ].join('\n'),
-  },
+    ],
+  }),
 };
