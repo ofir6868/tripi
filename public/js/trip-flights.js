@@ -147,7 +147,9 @@ const TripFlights = (() => {
         const n = parseLeg(item.note, item.note);
         from = from || n.from; to = to || n.to;
       }
-      date = dateOfDay(st, item.day_number);
+      // a trip with no dates yet keeps the flight's day in the note (saveToTrip)
+      const m = /(^|[^\d.])(\d{1,2})\.(\d{1,2})\.(20\d{2})(?![\d.])/.exec(String(item.note || ''));
+      date = dateOfDay(st, item.day_number) || (m ? `${m[4]}-${pad(+m[3])}-${pad(+m[2])}` : '');
     } else {
       from = AIRPORTS.byCode('TLV');
       to = firstDestination(st);
@@ -552,7 +554,16 @@ const TripFlights = (() => {
     const { ctx, item } = S;
     const pd = plusDays(j);
     const found = new Date().toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
+    // the day goes in the note when the trip's own day can't say it: no dates yet, or a
+    // date outside the trip
+    const flightDay = j.departDate || S.q.date;
+    const own = dateOfDay(ctx.state, item.day_number);
+    const startIso = ctx.state.trip.start_date ? String(ctx.state.trip.start_date).slice(0, 10) : '';
+    const endIso = startIso ? dateOfDay(ctx.state, ctx.state.trip.days) : '';
+    const sayDay = flightDay && own !== flightDay && !(startIso && flightDay >= startIso && flightDay <= endIso);
+    const [fy, fm, fd] = String(flightDay || '').split('-');
     const note = [
+      sayDay ? `${+fd}.${+fm}.${fy}` : '',
       `${airlineName(j)} ${j.flightNumbers.join(' + ')}`,
       `${j.from} ${j.depart} → ${j.to} ${j.arrive}${pd ? ` (+${pd})` : ''}`,
       `${stopsText(j)}, ${hm(j.minutes)}`,
