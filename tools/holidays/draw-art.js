@@ -17,7 +17,7 @@ const ART = {
   'long-weekends': 'A Shavuot breakfast on a balcony in Athens in late spring: a cheesecake, white cheeses, fresh figs and cherries, a bundle of golden wheat stalks and white flowers on a wooden table; behind it the Acropolis and the Parthenon on the hill under a clear blue sky.',
   summer: 'Summer holiday by an alpine lake in the Dolomites: a wooden pier, two children\'s inflatable rings and a picnic basket on the pier, turquoise clear water, green meadows and dramatic jagged mountain peaks under a bright blue summer sky.',
   tishrei: 'A small decorated sukkah on a seaside terrace in Crete at sunset: a roof of green palm branches, colorful paper chains and hanging pomegranates and lemons inside, a table with a lulav and an etrog in a silver box; behind it the calm Mediterranean sea and white Greek houses glowing in warm sunset light.',
-  hanukkah: 'A Hanukkah menorah (hanukkiah) with nine candle holders, all nine candles lit, standing on a windowsill at night; outside the window a snowy European old town, Prague rooftops and church spires covered in snow, falling snowflakes, warm glowing windows, deep blue evening sky.',
+  hanukkah: 'A brass Hanukkah hanukkiah with exactly nine candles: eight candles standing in one straight horizontal row at the same height, plus one taller shamash candle raised above the row in the center, all nine candles lit with small flames, standing on a windowsill at night (not a seven-branch menorah); outside the window a snowy European old town, Prague rooftops and church spires covered in snow, falling snowflakes, warm glowing windows, deep blue evening sky.',
 };
 
 async function main() {
