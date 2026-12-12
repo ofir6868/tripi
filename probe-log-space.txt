@@ -1,0 +1,226 @@
+== HF space API ==
+--- black-forest-labs/FLUX.2-klein-4B
+stage RUNNING hw zero-a10g sdk gradio None
+31:MAX_SEED = np.iinfo(np.int32).max
+32:MAX_IMAGE_SIZE = 1024
+92:def image_to_data_uri(img):
+99:def upsample_prompt_logic(prompt, image_list):
+130:            max_tokens=1024
+139:def update_dimensions_from_image(image_list):
+169:def update_steps_from_mode(mode_choice):
+174:@spaces.GPU(duration=95)
+175:def infer(prompt, input_images=None, mode_choice="Distilled (4 steps)", seed=42, randomize_seed=False, width=1024, height=1024, num_inference_steps=4, guidance_scale=4.0, prompt_upsampling=False, progress=gr.Progress(track_tqdm=True)):
+178:        seed = random.randint(0, MAX_SEED)
+257:                        max_lines=2,
+266:                    input_images = gr.Gallery(
+281:                    prompt_upsampling = gr.Checkbox(
+287:                    seed = gr.Slider(
+290:                        maximum=MAX_SEED,
+295:                    randomize_seed = gr.Checkbox(label="Randomize seed", value=True)
+299:                        width = gr.Slider(
+302:                            maximum=MAX_IMAGE_SIZE,
+307:                        height = gr.Slider(
+310:                            maximum=MAX_IMAGE_SIZE,
+317:                        num_inference_steps = gr.Slider(
+325:                        guidance_scale = gr.Slider(
+335:                result = gr.Image(label="Result", show_label=False)
+Loaded as API: https://black-forest-labs-flux-2-klein-4b.hf.space
+Client.predict() Usage Info
+---------------------------
+Named API endpoints: 3
+
+ - predict(image_list, api_name="/update_dimensions_from_image") -> (width, height)
+    Parameters:
+     - [Gallery] image_list: list[dict(image: dict(path: str | None (Path to a local file), url: str | None (Publicly available url or base64 encoded image), size: int | None (Size of image in bytes), orig_name: str | None (Original filename), mime_type: str | None (mime type of image), is_stream: bool (Can always be set to False), meta: dict(str, Any)), caption: str | None) | dict(video: filepath, caption: str | None)] (not required, defaults to:   [])  
+    Returns:
+     - [Slider] width: float (numeric value between 256 and 1024) 
+     - [Slider] height: float (numeric value between 256 and 1024) 
+
+ - predict(mode_choice, api_name="/update_steps_from_mode") -> (number_of_inference_steps, guidance_scale)
+    Parameters:
+     - [Radio] mode_choice: Literal['Distilled (4 steps)', 'Base (50 steps)'] (not required, defaults to:   Distilled (4 steps))  
+    Returns:
+     - [Slider] number_of_inference_steps: float (numeric value between 1 and 100) 
+     - [Slider] guidance_scale: float (numeric value between 0.0 and 10.0) 
+
+ - predict(prompt, input_images, mode_choice, seed, randomize_seed, width, height, num_inference_steps, guidance_scale, prompt_upsampling, api_name="/infer") -> (result, seed)
+    Parameters:
+     - [Textbox] prompt: str (required)  
+     - [Gallery] input_images: list[dict(image: dict(path: str | None (Path to a local file), url: str | None (Publicly available url or base64 encoded image), size: int | None (Size of image in bytes), orig_name: str | None (Original filename), mime_type: str | None (mime type of image), is_stream: bool (Can always be set to False), meta: dict(str, Any)), caption: str | None) | dict(video: filepath, caption: str | None)] (not required, defaults to:   [])  
+     - [Radio] mode_choice: Literal['Distilled (4 steps)', 'Base (50 steps)'] (not required, defaults to:   Distilled (4 steps))  
+     - [Slider] seed: float (not required, defaults to:   0)  
+     - [Checkbox] randomize_seed: bool (not required, defaults to:   True)  
+     - [Slider] width: float (not required, defaults to:   1024)  
+     - [Slider] height: float (not required, defaults to:   1024)  
+     - [Slider] num_inference_steps: float (not required, defaults to:   4)  
+     - [Slider] guidance_scale: float (not required, defaults to:   1.0)  
+     - [Checkbox] prompt_upsampling: bool (not required, defaults to:   False)  
+    Returns:
+     - [Image] result: dict(path: str | None (Path to a local file), url: str | None (Publicly available url or base64 encoded image), size: int | None (Size of image in bytes), orig_name: str | None (Original filename), mime_type: str | None (mime type of image), is_stream: bool (Can always be set to False), meta: dict(str, Any)) 
+     - [Slider] seed: float (numeric value between 0 and 2147483647) 
+
+--- black-forest-labs/FLUX.2-klein-9B
+stage RUNNING hw zero-a10g sdk gradio None
+31:MAX_SEED = np.iinfo(np.int32).max
+32:MAX_IMAGE_SIZE = 1024
+91:def image_to_data_uri(img):
+107:def upsample_prompt_logic(prompt, image_list):
+148:            max_tokens=1024
+157:def update_dimensions_from_image(image_list):
+197:def update_steps_from_mode(mode_choice):
+210:@spaces.GPU(duration=95, size="xlarge")
+211:def infer(
+263:        seed = random.randint(0, MAX_SEED)
+342:                        max_lines=2,
+351:                    input_images = gr.Gallery(
+366:                    prompt_upsampling = gr.Checkbox(
+372:                    seed = gr.Slider(
+375:                        maximum=MAX_SEED,
+380:                    randomize_seed = gr.Checkbox(label="Randomize seed", value=True)
+384:                        width = gr.Slider(
+387:                            maximum=MAX_IMAGE_SIZE,
+392:                        height = gr.Slider(
+395:                            maximum=MAX_IMAGE_SIZE,
+402:                        num_inference_steps = gr.Slider(
+410:                        guidance_scale = gr.Slider(
+420:                result = gr.Image(label="Result", show_label=False)
+460:        api_name="generate"  # Explicit API name for MCP tool
+Loaded as API: https://black-forest-labs-flux-2-klein-9b.hf.space
+Client.predict() Usage Info
+---------------------------
+Named API endpoints: 3
+
+ - predict(image_list, api_name="/update_dimensions_from_image") -> (width, height)
+    Parameters:
+     - [Gallery] image_list: list[dict(image: dict(path: str | None (Path to a local file), url: str | None (Publicly available url or base64 encoded image), size: int | None (Size of image in bytes), orig_name: str | None (Original filename), mime_type: str | None (mime type of image), is_stream: bool (Can always be set to False), meta: dict(str, Any)), caption: str | None) | dict(video: filepath, caption: str | None)] (not required, defaults to:   [])  
+    Returns:
+     - [Slider] width: float (numeric value between 256 and 1024) 
+     - [Slider] height: float (numeric value between 256 and 1024) 
+
+ - predict(mode_choice, api_name="/update_steps_from_mode") -> (number_of_inference_steps, guidance_scale)
+    Parameters:
+     - [Radio] mode_choice: Literal['Distilled (4 steps)', 'Base (50 steps)'] (not required, defaults to:   Distilled (4 steps))  
+    Returns:
+     - [Slider] number_of_inference_steps: float (numeric value between 1 and 100) 
+     - [Slider] guidance_scale: float (numeric value between 0.0 and 10.0) 
+
+ - predict(prompt, input_images, mode_choice, seed, randomize_seed, width, height, num_inference_steps, guidance_scale, prompt_upsampling, api_name="/generate") -> (result, seed)
+    Parameters:
+     - [Textbox] prompt: str (required)  
+     - [Gallery] input_images: list[dict(image: dict(path: str | None (Path to a local file), url: str | None (Publicly available url or base64 encoded image), size: int | None (Size of image in bytes), orig_name: str | None (Original filename), mime_type: str | None (mime type of image), is_stream: bool (Can always be set to False), meta: dict(str, Any)), caption: str | None) | dict(video: filepath, caption: str | None)] (not required, defaults to:   [])  
+     - [Radio] mode_choice: Literal['Distilled (4 steps)', 'Base (50 steps)'] (not required, defaults to:   Distilled (4 steps))  
+     - [Slider] seed: float (not required, defaults to:   0)  
+     - [Checkbox] randomize_seed: bool (not required, defaults to:   True)  
+     - [Slider] width: float (not required, defaults to:   1024)  
+     - [Slider] height: float (not required, defaults to:   1024)  
+     - [Slider] num_inference_steps: float (not required, defaults to:   4)  
+     - [Slider] guidance_scale: float (not required, defaults to:   1.0)  
+     - [Checkbox] prompt_upsampling: bool (not required, defaults to:   False)  
+    Returns:
+     - [Image] result: dict(path: str | None (Path to a local file), url: str | None (Publicly available url or base64 encoded image), size: int | None (Size of image in bytes), orig_name: str | None (Original filename), mime_type: str | None (mime type of image), is_stream: bool (Can always be set to False), meta: dict(str, Any)) 
+     - [Slider] seed: float (numeric value between 0 and 2147483647) 
+
+--- black-forest-labs/flux-3-image-klein
+stage RUNNING hw zero-a10g sdk gradio None
+51:MAX_SEED = np.iinfo(np.int32).max
+52:MAX_IMAGE_SIZE = 4096
+53:MAX_REF_PIXELS = 1024 * 1024
+54:MAX_STEPS = 50
+69:def first_available(*repos):
+102:def load_transformer(repo, config_dir):
+142:def with_eager_fallback(compiled, eager, label):
+145:    def forward(*args, **kwargs):
+157:def load_aoti(transformer, repo, label):
+165:    def blocks(name):
+213:def image_to_data_uri(img):
+220:def upsample_prompt_logic(prompt, image_list):
+236:        completion = pup_client.chat.completions.create(model=PUP_MODEL, messages=messages, max_tokens=1024, temperature=0.0,
+245:def fit_reference(img, max_pixels=MAX_REF_PIXELS):
+248:    if pixels <= max_pixels:
+250:    scale = (max_pixels / pixels) ** 0.5
+270:def update_dimensions_from_image(image_list, resolution="1K"):
+281:def dimensions_for_aspect(aspect_ratio, resolution="1K"):
+286:    scale = min(1.0, MAX_IMAGE_SIZE / max(new_width, new_height))
+287:    new_width = max(256, min(MAX_IMAGE_SIZE, round(new_width * scale / 16) * 16))
+288:    new_height = max(256, min(MAX_IMAGE_SIZE, round(new_height * scale / 16) * 16))
+293:def update_steps_from_mode(mode_choice, aspect, image_list):
+308:def get_duration(
+328:        tokens += min(img.width * img.height, MAX_REF_PIXELS) / 256
+338:def get_duration_xl(
+353:    """GPU seconds for a full RTX Pro 6000 (ZeroGPU xlarge, no duration factor; costs 2x quota)."""
+359:        tokens += min(img.width * img.height, MAX_REF_PIXELS) / 256
+366:def _infer_gpu_body(
+398:        seed = random.randint(0, MAX_SEED)
+402:    num_inference_steps = max(1, min(int(num_inference_steps), MAX_STEPS))
+434:        mem = f" peak_gb={torch.cuda.max_memory_allocated() / 2**30:.1f} total_gb={torch.cuda.mem_get_info()[1] / 2**30:.0f}"
+444:@spaces.GPU(duration=get_duration)
+445:def _infer_gpu(prompt, input_images=None, mode_choice=DISTILLED, seed=42, randomize_seed=False, width=1024,
+453:@spaces.GPU(duration=get_duration_xl, size="xlarge")
+454:def _infer_gpu_xl(prompt, input_images=None, mode_choice=DISTILLED, seed=42, randomize_seed=False, width=1024,
+462:def infer(
+499:    raw_estimate = get_duration(prompt, input_images, mode_choice, seed, randomize_seed, width, height,
+503:        xl_estimate = get_duration_xl(prompt, input_images, mode_choice, seed, randomize_seed, width, height,
+528:def local_path(value):
+537:def flux3_klein(
+584:def set_aspect(aspect, image_list, resolution):
+592:def sync_references(image_list, aspect, prompt, resolution):
+603:def use_as_reference(result_image, image_list):
+611:def describe_result(seed, mode_choice, width, height):
+615:def split_prompt_table(prompt):
+629:def prompt_boxes(prompt):
+639:def draw_boxes(image, boxes):
+656:def toggle_boxes(show, plain, final_prompt):
+664:def boxes_toggle(final_prompt, image):
+667:    return gr.Checkbox(label=f"Show the boxes ({n})" if n else "No boxes in this prompt", interactive=bool(n), value=False), image
+702:def seed_example_cache(block, rows):
+743:def bbox_state(boxes=(), aspect=1.0, image=None):
+747:def read_bbox_state(value):
+758:def grid_box(box):
+769:def editor_box(row):
+783:def box_rows(state):
+801:def short_desc(desc, words=6):
+810:def edit_instruction(rows):
+812:    def named(row):
+830:def bbox_prompt(caption, value):
+grep: write error: Broken pipe
+Loaded as API: https://black-forest-labs-flux-3-image-klein.hf.space
+Client.predict() Usage Info
+---------------------------
+Named API endpoints: 4
+
+ - predict(api_name="/_load_initial") -> 
+    Parameters:
+     - None
+    Returns:
+     - None
+
+ - predict(api_name="/_check_login_status") -> 
+    Parameters:
+     - None
+    Returns:
+     - None
+
+ - predict(in_0, api_name="/image") -> image
+    Acts on your behalf: this endpoint takes your Hugging Face token (optional). Pass it with Client(..., oauth_token=...) to grant it.
+    Parameters:
+     - [Textbox] in_0: str (not required, defaults to:   A wide-angle wildlife photograph of a red fox standing alert in a snow-covered forest clearing at golden hour. The fox is centered in the frame, its thick orange winter coat contrasting with the fresh white snow, breath visible in the cold air. Snow-laden pine trees fill the softly blurred background, and low warm sunlight rakes across the scene from the left, casting long blue shadows.)  
+    Returns:
+     - [Image] image: filepath 
+
+ - predict(prompt, input_images, mode_choice, seed, randomize_seed, width, height, num_inference_steps, guidance_scale, prompt_upsampling, api_name="/generate") -> (value_50, seed, value_57)
+    Parameters:
+     - [Textbox] prompt: str (required)  
+     - [Gallery] input_images: list[dict(image: filepath, caption: str | None) | dict(video: filepath, caption: str | None)] (not required, defaults to:   [])  
+     - [Radio] mode_choice: Literal['Distilled (16 steps)', 'Base (50 steps)'] (not required, defaults to:   Distilled (16 steps))  
+     - [Slider] seed: float (not required, defaults to:   0)  
+     - [Checkbox] randomize_seed: bool (not required, defaults to:   True)  
+     - [Slider] width: float (not required, defaults to:   2048)  
+     - [Slider] height: float (not required, defaults to:   2048)  
+     - [Slider] num_inference_steps: float (not required, defaults to:   16)  
+     - [Slider] guidance_scale: float (not required, defaults to:   1.0)  
+     - [Checkbox] prompt_upsampling: bool (not required, defaults to:   True)  
+    Returns:
+     - [Image] value_50: filepath 
+     - [Slider] seed: float (numeric value between 0 and 2147483647) 
+     - [Textbox] value_57: str 
+
