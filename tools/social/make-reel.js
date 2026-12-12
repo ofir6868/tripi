@@ -169,8 +169,9 @@ async function tap(pg, sel) {
   await pg.evaluate(() => { const d = document.getElementById('rl-dot'); if (d) d.classList.remove('on'); }).catch(() => {});
 }
 
-async function settle(pg, ms = 900) {
-  await pg.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+async function settle(pg, ms = 900, idle = 15000) {
+  // a page with a live globe never goes quiet: a tap waits a few seconds at most
+  await pg.waitForLoadState('networkidle', { timeout: idle }).catch(() => {});
   await pg.evaluate(() => document.fonts && document.fonts.ready).catch(() => {});
   await pg.waitForTimeout(ms);
 }
@@ -193,9 +194,9 @@ async function point(pg, sel) {
 async function act(pg, a, vars = {}) {
   if (a.open) await open(pg, a.open);
   if (a.glide) await glide(pg, a.glide);
-  if (a.tap) { await tap(pg, a.tap); await settle(pg, 700); }
+  if (a.tap) { await tap(pg, a.tap); await settle(pg, 700, 3000); }
   if (a.tapIf) { // a tap only where the page has it (a short trip has no day switch)
-    if (await pg.locator(a.tapIf).first().isVisible().catch(() => false)) { await tap(pg, a.tapIf); await settle(pg, 700); }
+    if (await pg.locator(a.tapIf).first().isVisible().catch(() => false)) { await tap(pg, a.tapIf); await settle(pg, 700, 3000); }
     else console.log('  (skipped, not on this page: ' + a.tapIf + ')');
   }
   if (a.press) { // a button the phone layout keeps in a menu: pressed by script, no dot
@@ -337,7 +338,8 @@ async function film(browser, id, spec, outDir) {
 // in its list.
 async function cleanup(pg) {
   if (!pg.url().startsWith(SITE)) await pg.goto(SITE + '/my', { waitUntil: 'domcontentloaded', timeout: 45000 });
-  await pg.waitForFunction(() => window.TRIPMAKER && TRIPMAKER.api, null, { timeout: 20000 });
+  // TRIPMAKER is a top-level const of the page, not a property of window
+  await pg.waitForFunction(() => typeof TRIPMAKER !== 'undefined' && !!TRIPMAKER.api, null, { timeout: 30000 });
   const r = await pg.evaluate(async () => {
     const mine = await TRIPMAKER.api('/api/my-trips').catch(() => []);
     const list = Array.isArray(mine) ? mine : [];

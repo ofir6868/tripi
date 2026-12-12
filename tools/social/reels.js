@@ -35,7 +35,10 @@ function aiReel({ hook: h, sentence, days, built, share, caption }) {
         do: [{ waitFor: { url: '/trip/', timeout: 60000 } }] },
       // the real build: about half a minute to two, shown in a few seconds
       { say: 'ה-AI כותב את הימים, אחד אחד', hi: 'ה-AI', ff: 'מואץ', ms: 800, fit: 3800,
-        do: [{ waitFor: { url: '/trip/[^#?/]+$', sel: '.day-block', timeout: 210000, as: 'built', since: 'go' } }] },
+        // the build screen comes up on the new trip, goes when the days are written, and
+        // the page reloads onto them (trip-plan.js landOnRoute)
+        do: [{ waitFor: { sel: '.ai-overlay', timeout: 40000 } }, { waitFor: { gone: '.ai-overlay', timeout: 210000 } },
+          { waitFor: { sel: '.day-block', timeout: 60000, as: 'built', since: 'go' } }, { wait: 600 }] },
       { say: built, hi: 'מוכן', ms: 4000, do: [{ wait: 500 }, { glide: { by: 760, ms: 3100 } }] },
       // the app's own "who is travelling with you?" sheet: pointed at, never pressed
       { say: share, hi: 'לחבורה', ms: 2700,
