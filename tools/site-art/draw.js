@@ -1,5 +1,5 @@
-// Pictures of צפי (TripMaker's compass mascot) for the site itself, drawn on Cloudflare
-// Workers AI's free daily allowance by the engine in tools/social/ai-art.js:
+// Pictures of צפי (TripMaker's compass mascot) for the site itself, drawn by the free
+// drawing chain in tools/social/ai-art.js (Cloudflare first, then the fallbacks):
 //
 //   tzafi   — the character alone, on a flat magenta background, for the app's empty,
 //             waiting and error screens. tools/site-art/cutout.js keys the magenta out

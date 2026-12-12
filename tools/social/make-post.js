@@ -18,7 +18,7 @@
 // Each post becomes <out>/<id>/01.jpg … and <out>/<id>/caption.txt, plus <out>/index.json.
 // Kinds: intro | <slug>:itinerary | <slug>:mistakes | <slug>:facts, or an illustrated post
 // from ai-posts.js by its id (meet-tzafi, budapest-3days, too-many-tabs); those need the
-// CF_ACCOUNT_ID and CF_AI_TOKEN secrets (see ai-art.js).
+// drawing chain of ai-art.js (Cloudflare with CF_ACCOUNT_ID / CF_AI_TOKEN, then fallbacks).
 const fs = require('fs');
 const path = require('path');
 

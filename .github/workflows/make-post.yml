@@ -27,7 +27,8 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 15 minutes cover a normal run; the rest is for the last-resort CPU drawing (ai-art.js)
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,6 +58,8 @@ jobs:
           ART_DIR: ${{ github.workspace }}/social-out/art
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+          # optional: a free Hugging Face account's token gives the fallback Space more quota
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: |
           set -eu
           # the input is split into words here and passed as arguments, never run
