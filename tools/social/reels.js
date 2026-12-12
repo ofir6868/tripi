@@ -44,7 +44,7 @@ module.exports = {
     beats: [
       hook('17 טאבים פתוחים על יפן?', '17 טאבים', 1900, [{ glide: { by: 140, ms: 1700 } }]),
       { say: 'סוגרים את כולם. 15 ימים, יום אחרי יום', hi: 'יום אחרי יום', ms: 4600,
-        do: [{ glide: { to: '#days-container', offset: 150, ms: 900 } }, { tapIf: '.cal-seg button[data-v="day"]' }, { glide: { by: 520, ms: 2200 } }] },
+        do: [{ glide: { to: '#days-container', offset: 150, ms: 900 } }, { tapIf: '.cal-seg button[data-v="day"]' }, { glide: { by: 260, ms: 2200 } }] },
       { say: 'וכל התחנות על מפה אחת', hi: 'מפה אחת', ms: 3600,
         do: [{ glide: { to: '.tt-panel[data-panel="map"]', offset: 190, ms: 700 } }, { tap: '.tt-panel[data-panel="map"] .tt-head' }, { wait: 1200 }] },
       end('יפן, מוכן לקחת', 'מוכן לקחת', 'בחינם, בעברית, בלי הרשמה'),
