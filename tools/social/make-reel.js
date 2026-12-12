@@ -162,13 +162,18 @@ async function glide(pg, { by, to, offset = 0, ms = 1600 }) {
 // a visible tap: the dot lands on the element, then the click
 async function tap(pg, sel) {
   const el = pg.locator(sel).first();
-  await el.scrollIntoViewIfNeeded({ timeout: 10000 });
+  // the planner's globe keeps the page busy, so Playwright's "stable" check can wait
+  // forever: after a few seconds, scroll and press the element directly instead
+  try { await el.scrollIntoViewIfNeeded({ timeout: 4000 }); } catch (_) {
+    await el.evaluate((e) => e.scrollIntoView({ block: 'center' }), null, { timeout: 8000 });
+    await pg.waitForTimeout(400);
+  }
   const box = await el.boundingBox();
   if (!box) throw new Error('nothing to tap: ' + sel);
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   await pg.evaluate(({ x, y }) => { const d = document.getElementById('rl-dot'); if (d) { d.style.left = x + 'px'; d.style.top = y + 'px'; d.classList.add('on'); } }, { x, y });
   await pg.waitForTimeout(380);
-  await el.click({ timeout: 10000 });
+  try { await el.click({ timeout: 4000 }); } catch (_) { await el.evaluate((e) => e.click(), null, { timeout: 8000 }); }
   await pg.evaluate(() => { const d = document.getElementById('rl-dot'); if (d) d.classList.remove('on'); }).catch(() => {});
 }
 
@@ -356,6 +361,7 @@ async function cleanup(pg) {
     return { found: list.length, gone, left: Array.isArray(left) ? left.length : -1 };
   });
   console.log(`  cleanup: ${r.found} test trip(s) found, ${r.gone} deleted, ${r.left} left`);
+  if (r.found === 0 && r.left === -1) return; // no identity yet: this browser made no trip
   if (r.left !== 0) throw new Error(`${r.left} test trip(s) still listed`);
 }
 
