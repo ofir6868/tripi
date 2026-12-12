@@ -564,8 +564,9 @@ const PlanMagic = (() => {
 
   function dressCopy() {
     const h1 = document.querySelector('.wizard-shell > h1');
-    if (h1) h1.innerHTML = window.TM_LANG === 'en' ? 'Plan a <span class="mg-shine">new trip</span>'
-      : 'בונים <span class="mg-shine">טיול חדש</span>';
+    const wave = '<img class="h-tzafi" src="/img/tzafi/hello-v2.svg" alt="" width="40" height="40">';
+    if (h1) h1.innerHTML = (window.TM_LANG === 'en' ? 'Plan a <span class="mg-shine">new trip</span>'
+      : 'בונים <span class="mg-shine">טיול חדש</span>') + wave;
     const sub = document.querySelector('.wizard-shell > .page-sub');
     if (sub) sub.textContent = 'שלוש שאלות, וצופים בטיול שלכם נבנה מול העיניים.';
     const cta = document.getElementById('ai-full');

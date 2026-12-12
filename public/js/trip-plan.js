@@ -137,7 +137,7 @@ const TripPlan = (() => {
   };
   const quotaMsg = (kind) => ({ role: 'ai', quota: kind, payload: {}, transient: true });
 
-  function quotaMsgHtml(m, referral, avatar = '🧭') {
+  function quotaMsgHtml(m, referral) {
     const bonus = referral && referral.bonus;
     const r = referral || {};
     const progress = referral && !bonus
@@ -146,7 +146,7 @@ const TripPlan = (() => {
       : '';
     return `
       <div class="chat-msg ai">
-        <span class="chat-avatar" aria-hidden="true">${avatar}</span>
+        <span class="chat-avatar tz" aria-hidden="true"></span>
         <div class="chat-col">
           <div class="chat-bubble">${esc(QUOTA_LINES[m.quota] || QUOTA_LINES.plan)} זה בסדר גמור — הטיול לא הולך לשום מקום: אפשר להמשיך לתכנן ידנית בדף הטיול, ואני חוזר מחר עם מכסה חדשה.${
             bonus ? ' המכסה שלכם כבר כפולה 💛 — נתראה מחר.' : ' ואם מתחשק לכם: שתפו את TRIP MAKER עם שלושה חברים — כשהם נרשמים דרך הקישור שלכם, המכסה היומית שלכם מוכפלת, לתמיד.'}</div>
@@ -470,7 +470,7 @@ const TripPlan = (() => {
     const p = m.payload || {};
     return `
       <div class="chat-msg ai" data-i="${i}">
-        <span class="chat-avatar" aria-hidden="true">🧭</span>
+        <span class="chat-avatar tz" aria-hidden="true"></span>
         <div class="chat-col">
           ${ChatUI.workHtml(p.tools)}
           ${m.text ? `<div class="chat-bubble chat-md">${ChatUI.md(m.text)}</div>` : ''}
@@ -710,7 +710,7 @@ const TripPlan = (() => {
     // anything else — a thread that exists — waits for its history behind the dots.
     const hello = !(ctx.trip.plan_state || {}).opened ? openingHello(ctx.trip) : '';
     const openedAt = Date.now();
-    body.innerHTML = `<div class="chat-thread" id="plan-thread"><div class="chat-msg ai${hello ? ' chat-in' : ''}"><span class="chat-avatar" aria-hidden="true">🧭</span>${hello
+    body.innerHTML = `<div class="chat-thread" id="plan-thread"><div class="chat-msg ai${hello ? ' chat-in' : ''}"><span class="chat-avatar tz" aria-hidden="true"></span>${hello
       ? `<div class="chat-col"><div class="chat-bubble">${esc(hello)} <span class="chat-typing chat-typing-inline" aria-label="כותב…"><i></i><i></i><i></i></span></div>${waitNoteHtml(openedAt, 'opening')}</div>`
       : '<div class="chat-bubble chat-typing" aria-label="טוען…"><i></i><i></i><i></i></div>'}</div></div>`;
     // The composer floats over the thread, in the trip page's ask-bar clothes (glass, a
@@ -1046,7 +1046,7 @@ const TripPlan = (() => {
       // while a card shows its own "מכניסים למסלול…" the thinking bubble would be saying
       // the same thing twice — it waits until the card has flipped
       if (busy && !deciding) thread.insertAdjacentHTML('beforeend', `
-        <div class="chat-msg ai chat-in chat-wait"><span class="chat-avatar" aria-hidden="true">🧭</span>
+        <div class="chat-msg ai chat-in chat-wait"><span class="chat-avatar tz" aria-hidden="true"></span>
           <div class="chat-col">${ChatUI.workHtml(liveSteps, { live: true })}<div class="chat-bubble chat-typing" aria-label="חושב…"><i></i><i></i><i></i></div>
           ${waitNoteHtml(busySince)}</div></div>`);
       // the turn typed ahead sits under the dots, plainly not sent yet
@@ -1459,7 +1459,7 @@ const TripPlan = (() => {
       el.innerHTML = `
         <div class="ai-glow g1"></div><div class="ai-glow g2"></div>
         <div class="ai-overlay-content">
-          <img class="tzafi ai-tzafi" src="/img/tzafi/tzafi-v1.webp" alt="" width="150" height="150" decoding="async">
+          <img class="tzafi ai-tzafi" src="/img/tzafi/${est ? 'map' : 'think'}-v2.svg" alt="" width="150" height="150" decoding="async">
           <h2 class="ai-overlay-title">ה-AI בונה ${esc(label)}</h2>
           <div class="ai-overlay-sub">${esc(est ? BUILD_STEPS[0][1] : QUIPS[0])}</div>
           ${est ? `
