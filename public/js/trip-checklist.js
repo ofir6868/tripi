@@ -939,7 +939,7 @@ const TripChecklist = (() => {
       TRIPMAKER.track?.('checklist_export', { code: ctx.trip.share_code, how: 'copy' });
     }
     function shareWa(list, heading) {
-      window.open('https://wa.me/?text=' + encodeURIComponent(asText(list, heading)), '_blank', 'noopener');
+      window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(asText(list, heading)), '_blank', 'noopener');
       TRIPMAKER.track?.('checklist_export', { code: ctx.trip.share_code, how: 'whatsapp' });
     }
 

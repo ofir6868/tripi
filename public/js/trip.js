@@ -568,7 +568,8 @@
     const SHARED_KEY = 'tm_shared_' + trip.share_code;
     const markShared = () => { try { localStorage.setItem(SHARED_KEY, '1'); } catch { /* asked again later */ } };
     const shareTag = (surface) => `utm_source=trip_share&utm_content=${encodeURIComponent(surface || 'trip')}`;
-    const openWa = (text) => window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    // api.whatsapp.com, not wa.me: wa.me's redirect turns every emoji into "\uFFFD" (seen Dec 12)
+    const openWa = (text) => window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank', 'noopener');
     function sendRoute(surface) {
       TRIPMAKER.trackNow?.('trip_share', { via: 'whatsapp', kind: 'view', surface, code: trip.share_code, is_draft: !!trip.is_draft, role: canEdit ? 'editor' : 'viewer', guest: TRIPMAKER.isGuest() });
       markShared();

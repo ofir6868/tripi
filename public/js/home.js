@@ -566,7 +566,7 @@
       const track = (via) => TRIPMAKER.track?.('app_share', { via, surface: name, referral: withReferral });
       waEl.addEventListener('click', () => {
         track('whatsapp');
-        window.open('https://wa.me/?text=' + encodeURIComponent(message()), '_blank', 'noopener');
+        window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(message()), '_blank', 'noopener');
       });
       copyEl.addEventListener('click', async () => {
         track('copy');

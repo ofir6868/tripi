@@ -222,7 +222,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <a class="mt-act" href="${href(t)}"><span aria-hidden="true">🧭</span>פתיחת הטיול</a>
         ${t.is_draft ? '' : `
         <button type="button" class="mt-act" data-act="copy"><span aria-hidden="true">#</span>העתקת קוד הטיול <b dir="ltr">${esc(t.share_code)}</b></button>
-        <a class="mt-act" data-act="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(shareText)}">${TRIPMAKER.waIcon}שליחה לחברים בוואטסאפ</a>`}
+        <a class="mt-act" data-act="wa" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}">${TRIPMAKER.waIcon}שליחה לחברים בוואטסאפ</a>`}
         ${t.is_mine ? '<button type="button" class="mt-act danger" data-act="del"><span aria-hidden="true">🗑</span>מחיקת הטיול</button>' : ''}
         <button type="button" class="mt-act cancel" data-act="close">סגירה</button>
       </div>`;

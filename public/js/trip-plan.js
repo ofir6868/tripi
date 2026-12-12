@@ -46,7 +46,7 @@ const TripPlan = (() => {
   ];
 
   const api = (ctx, path, opts) => TRIPMAKER.api(`/api/trips/code/${ctx.trip.share_code}/plan${path}`, opts);
-  const WA = (text) => window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+  const WA = (text) => window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank', 'noopener');
 
   // =================================================================
   //  THE FIRST SECONDS — nothing on screen may wait for the model
