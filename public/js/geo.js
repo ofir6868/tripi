@@ -205,7 +205,12 @@ const GEO = {
     // server-side place verifier (lib/places.js) matches Latin tokens anyway.
     let url = 'https://photon.komoot.io/api/?limit=6&lang=en&q=' + encodeURIComponent(q);
     if (Number.isFinite(biasLat) && Number.isFinite(biasLon)) url += `&lat=${biasLat}&lon=${biasLon}`;
-    const res = await fetch(url);
+    let res;
+    try { res = await fetch(url); } catch (e) { this.photonDown = true; throw e; }
+    // Photon is one free server; when it is down (Dec 12: "upstream connect error" for
+    // every request) the map's backfill goes straight to Nominatim instead of asking it
+    // a hundred times first
+    this.photonDown = res.status >= 500;
     if (!res.ok) return [];
     const data = await res.json();
     return (data.features || []).map((f) => {

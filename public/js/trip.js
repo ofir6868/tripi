@@ -2260,7 +2260,7 @@
       locating = true;
       try {
         const found = [];
-        let nominatimLeft = 40;
+        let nominatimLeft = 150; // a second apiece, so a long trip's backfill runs a couple of minutes in the background
         for (let round = 0; round < 2; round++) {
           const todo = tripItems.filter((it) => it.lat == null && it.place_query && !locateTried.has(`${round}:${it.id}`)).slice(0, 140);
           if (!todo.length) break;
@@ -2276,9 +2276,10 @@
             // photonPois, deliberately: this pass needs coordinates on every hit in one
             // request — the Google path answers with place_ids and would cost a details
             // call per stop for nothing the verifier hasn't already stored
-            let hits = await GEO.photonPois(it.place_query, b && b.lat, b && b.lon).catch(() => []);
+            let hits = round === 1 && GEO.photonDown ? []
+              : await GEO.photonPois(it.place_query, b && b.lat, b && b.lon).catch(() => []);
             let hit = rule.pick(hits);
-            if (!hit && round === 1 && nominatimLeft > 0) {
+            if (!hit && (round === 1 || GEO.photonDown) && nominatimLeft > 0) {
               nominatimLeft--;
               hits = await GEO.nominatim(it.place_query, { cc: rule.cc, near: b }).catch(() => []);
               hit = rule.pick(hits);
@@ -2402,10 +2403,13 @@
     }
 
     showDestination(dests[0]);
-    // the server places what it can first (a viewer's page cannot store coordinates);
-    // whatever it could not, this page places itself
+    // the server stores what it can place for anyone; the page places the rest itself
+    // (and stores it only when this visitor may edit the trip)
     locateArmed = true;
-    if (canEdit) locateInBrowser(); else locateStops().finally(locateInBrowser);
+    // both at once: the server's batches take a while, and each side skips a stop the
+    // other has already placed
+    locateInBrowser();
+    if (!canEdit) locateStops();
     const ticketCode = document.getElementById('ticket-code');
     ticketCode.textContent = trip.share_code;
     ticketCode.classList.add('copyable');
