@@ -85,6 +85,8 @@ html,body{width:432px;height:768px;overflow:hidden;background:var(--ink);font-fa
 .msg small{display:block;font-size:13px;font-weight:800;margin-bottom:2px}
 .msg.l{left:22px;background:#2a2e5c;border-bottom-left-radius:5px}
 .msg.r{right:22px;background:#1f8f5f;border-bottom-right-radius:5px}
+.note{position:absolute;width:176px;min-height:66px;padding:11px 13px;background:#ffe27a;color:#3a2a00;font-size:19px;font-weight:800;line-height:1.2;border-radius:3px 3px 14px 3px;box-shadow:0 12px 26px rgba(0,0,0,.45);opacity:0}
+.note:before{content:'';position:absolute;top:-9px;left:50%;width:56px;height:18px;margin-left:-28px;background:rgba(255,255,255,.55);transform:rotate(-4deg)}
 .cnt{position:absolute;top:96px;left:50%;transform:translateX(-50%);background:var(--p);color:#fff;font-weight:900;font-size:18px;padding:4px 14px;border-radius:999px;opacity:0}
 /* end */
 #end{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 25%,#2a2e6e,#0b0d22 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:0 30px;opacity:0}
@@ -204,6 +206,17 @@ if (AD.hookKind === 'tabs') {
     if (i === AD.pick) { pc.style.zIndex = 4; pc.style.setProperty('--px', (141 - (36 + i * 92)) + 'px'); pc.style.setProperty('--py', '-20px'); anims.push(['pick', 0.35, 1.95, 'cubic-bezier(.2,.9,.3,1.2)']); }
     anim(pc, anims);
   });
+} else if (AD.hookKind === 'notes') {
+  // sticky notes pile up: the to-dos (or the old ways) a planner carries in their head
+  AD.notes.forEach((t, i) => {
+    const n = el('div', 'note', esc(t), hookLayer);
+    const col = i % 2, row = Math.floor(i / 2);
+    n.style.left = (col ? 222 : 34) + (row % 2) * 10 + 'px';
+    n.style.top = (300 + row * 96) + 'px';
+    n.style.setProperty('--r', ((i * 41) % 15 - 7) + 'deg');
+    anim(n, [['tab-in', 0.5, 0.15 + i * 0.16, 'cubic-bezier(.2,.9,.3,1.2)']]);
+  });
+  if (AD.notesTag) { const c = el('div', 'cnt', esc(AD.notesTag), hookLayer); anim(c, [['pop', 0.35, 0.3 + AD.notes.length * 0.16, 'cubic-bezier(.2,.9,.3,1.4)']]); }
 } else if (AD.hookKind === 'chat') {
   AD.msgs.forEach((m, i) => {
     const b = el('div', 'msg ' + (i % 2 ? 'r' : 'l'), `<small style="color:${['#ff9f43', '#5cdec8', '#c9a7ff', '#ff9db1'][i % 4]}">${esc(m[0])}</small>${esc(m[1])}`, hookLayer);
