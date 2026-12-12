@@ -9,6 +9,7 @@ const { verifyPlaces, statsSnapshot: geoStats } = require('../lib/places');
 const { stopPhoto } = require('../lib/stop-photos');
 const { fitItinerary } = require('../lib/hours-fit');
 const travelFit = require('../lib/travel-fit');
+const { convertCosts, tripCurrency, COST_RULE, COST_CURRENCY_FIELD } = require('../lib/stop-cost');
 // the Hebrew country name → ISO code table the client uses for flags, read here to tell
 // whether a stop landed in a country the traveller actually picked. It lives under
 // public/ because the browser and the service worker load it too — one table, so a
@@ -1249,7 +1250,7 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
       'title קצר וקולע בעברית; note טיפ פרקטי קצר בעברית (הזמנות מראש, מתי להגיע, מה לא לפספס); ' +
       'place_query הוא שם המקום באנגלית כפי שמחפשים בגוגל מפות, ותמיד חייב לכלול גם את שם העיר וגם את שם המדינה (למשל "Sensoji Temple, Asakusa, Tokyo, Japan" ולא סתם "Sensoji Temple") — כדי שגוגל מפות לא יטעה למקום דומה במדינה אחרת; ' +
       'time_label בפורמט HH:MM; ' +
-      'cost הוא הערכת עלות ריאלית לאדם בשקלים חדשים (מספר שלם): כרטיס כניסה, ארוחה ממוצעת או מחיר נסיעה — לתחנה חינמית (רחוב, פארק, נוף, שוק בלי קנייה) החזר null. ' +
+      `${COST_RULE}. המחיר הוא כרטיס כניסה, ארוחה ממוצעת או מחיר נסיעה — לתחנה חינמית (רחוב, פארק, נוף, שוק בלי קנייה) החזר null. ` +
       'גוון בין קטגוריות והימנע מתחנות גנריות. ' +
       'לינה אינה תחנה: אל תוסיף צ\'ק-אין, צ\'ק-אאוט, "חזרה למלון" או מלון כתחנה — המלונות מנוהלים בנפרד, והאפליקציה מציגה את מקום הלינה בסוף כל יום בעצמה.',
     user: userMsg,
@@ -1269,7 +1270,7 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
           items: {
             type: 'object',
             additionalProperties: false,
-            required: ['day_number', 'time_label', 'title', 'note', 'place_query', 'category', 'area', 'cost'],
+            required: ['day_number', 'time_label', 'title', 'note', 'place_query', 'category', 'area', 'cost', 'cost_currency'],
             properties: {
               day_number: { type: 'integer' },
               time_label: { type: 'string' },
@@ -1279,6 +1280,7 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
               category: { type: 'string', enum: STOP_CATEGORIES },
               area: { type: 'string' },
               cost: { type: ['integer', 'null'] },
+              cost_currency: COST_CURRENCY_FIELD,
             },
           },
         },
@@ -1311,6 +1313,7 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
         category: AI_CATEGORIES.includes(it.category) ? it.category : 'אטרקציה',
         area,
         cost: cleanCost(it.cost),
+        cost_currency: it.cost_currency || null, // converted where the trip's currency is known (lib/stop-cost.js)
       };
     });
   // travel stops are mandatory between areas: if the model skipped the נסיעה stop
@@ -1676,6 +1679,8 @@ router.post('/api/ai/itinerary', authRequired, async (req, res) => {
     if (!built.items.length) return res.status(503).json({ error: 'ה-AI החזיר מסלול ריק — נסו שוב' });
 
     spend();
+    // no trip yet, so no budget currency: a new trip counts in shekels (lib/stop-cost.js)
+    await convertCosts(built.items, 'ILS');
     res.json({
       items: built.items,
       plan: built.plan,
@@ -1971,7 +1976,7 @@ async function aiEditOpsRaw({ title, destText, dests, days, items, prompt, descr
       'update/delete חייבים id של תחנה קיימת; ב-update החזר null בכל שדה שלא משתנה. ' +
       'add חייב title קצר בעברית; note טיפ פרקטי קצר בעברית; time_label בפורמט HH:MM; ' +
       'place_query באנגלית וכולל תמיד עיר ומדינה (למשל "Nishiki Market, Kyoto, Japan"), ורק למקום אמיתי וספציפי שניתן למצוא בגוגל מפות — לתחנה כללית (כמו "ארוחת ערב" בלי מקום מוגדר) החזר null; ' +
-      'cost הוא הערכת עלות לאדם במטבע התקציב (מספר שלם) — מלא אותו בהוספת תחנה עם עלות אופיינית, והחזר null לתחנה חינמית או כשאין שינוי; ' +
+      `${COST_RULE} — מלא אותו בהוספת תחנה עם עלות אופיינית, והחזר null כשאין שינוי; ` +
       `category מתוך: ${STOP_CATEGORIES.join(', ')} (לינה אינה תחנה — מלונות מנוהלים בדף המלונות, ואין להוסיף צ'ק-אין או "חזרה למלון")` +
       (areaNames.length > 1 ? `; area מתוך: ${areaNames.join(', ')}.` : '.'),
     user: userMsg + (fixNote || ''),
@@ -1991,7 +1996,7 @@ async function aiEditOpsRaw({ title, destText, dests, days, items, prompt, descr
           items: {
             type: 'object',
             additionalProperties: false,
-            required: ['action', 'id', 'day_number', 'time_label', 'title', 'note', 'place_query', 'category', 'area', 'cost'],
+            required: ['action', 'id', 'day_number', 'time_label', 'title', 'note', 'place_query', 'category', 'area', 'cost', 'cost_currency'],
             properties: {
               action: { type: 'string', enum: ['add', 'update', 'delete'] },
               id: { type: ['integer', 'null'] },
@@ -2003,6 +2008,7 @@ async function aiEditOpsRaw({ title, destText, dests, days, items, prompt, descr
               category: { type: ['string', 'null'] },
               area: { type: ['string', 'null'] },
               cost: { type: ['integer', 'null'] },
+              cost_currency: COST_CURRENCY_FIELD,
             },
           },
         },
@@ -2146,6 +2152,9 @@ async function verifyEditOps(result, args) {
 // Returns the counts and the exact inverse of what was written — computed from the
 // pre-edit rows, so an undo never touches a stop a co-planner changed meanwhile.
 async function applyEditOps(client, trip, items, ops, { area = null, from = 1, to = null } = {}) {
+  // the model writes prices as they are paid there; the trip counts in its own currency
+  const priced = ops.filter((op) => op && op.cost != null && (op.action === 'add' || op.action === 'update'));
+  if (priced.length) await convertCosts(priced, await tripCurrency(client, trip.id));
   const last = to || trip.days;
   const byId = new Map(items.map((it) => [it.id, it]));
   const inScope = (day) => !area || (day >= from && day <= last);
@@ -2425,7 +2434,7 @@ function recsSystemPrompt({ trip, dests, items, edit = false, prefs = null, side
 עריכת המסלול (ops): המטיילים אפשרו לכם לשנות את המסלול בעצמכם, וכל שינוי שתציעו מוצג להם ככרטיס לאישור לפני שהוא נכנס.
 - ops חוזר לא ריק אך ורק כשהבקשה היא במפורש לשנות את המסלול: "תוסיף את זה ליום 3", "תוריד את המוזיאון", "תזיז את השוק לבוקר", "תחליף את הארוחה במשהו אחר", "תכניס לי יום שלם ב…". כל שאלה אחרת — מה יש, מה כדאי, איפה אוכלים, טיפים, "תכננו לי יום" בלי בקשה להכניס — היא המלצה: ops ריק, ו-cards כרגיל.
 - כשמציעים שינוי: text מנוסח כהצעה ("אני מציע להוסיף… מאשרים?") ובלי cards כפולים של אותם מקומות.
-- add: title קצר בעברית, note טיפ פרקטי קצר, time_label בפורמט HH:MM או null, day_number בין 1 ל-${trip.days}, place_query באנגלית עם עיר ומדינה רק למקום אמיתי (אחרת null), cost הערכה לאדם בש"ח או null, category מתוך: ${STOP_CATEGORIES.join(', ')} (מלון — רק hotel_add, ראו למטה), area מתוך: ${areaNames.map((a) => `"${a}"`).join(', ')}.
+- add: title קצר בעברית, note טיפ פרקטי קצר, time_label בפורמט HH:MM או null, day_number בין 1 ל-${trip.days}, place_query באנגלית עם עיר ומדינה רק למקום אמיתי (אחרת null), ${COST_RULE}, category מתוך: ${STOP_CATEGORIES.join(', ')} (מלון — רק hotel_add, ראו למטה), area מתוך: ${areaNames.map((a) => `"${a}"`).join(', ')}.
 - update/delete: id של תחנה קיימת מהמסלול למעלה; ב-update null בכל שדה שלא משתנה. לא נוגעים בתחנות שלא התבקשו.
 - כל מה שכתוב ב-text שאתם עושים חייב להופיע באותו תור ב-ops או ב-actions — אחרת לא קרה כלום בטיול. כשבקשה דורשת משהו שאין לו פעולה כאן, אמרו זאת בפשטות ואמרו איך עושים את זה ידנית בדף.
 ${actions.PROMPT_RULES(trip.days)}
@@ -2464,7 +2473,7 @@ const RECS_EDIT_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['action', 'id', 'day_number', 'time_label', 'title', 'note', 'place_query', 'category', 'area', 'cost'],
+        required: ['action', 'id', 'day_number', 'time_label', 'title', 'note', 'place_query', 'category', 'area', 'cost', 'cost_currency'],
         properties: {
           action: { type: 'string', enum: ['add', 'update', 'delete'] },
           id: { type: ['integer', 'null'] },
@@ -2476,6 +2485,7 @@ const RECS_EDIT_SCHEMA = {
           category: { type: ['string', 'null'] },
           area: { type: ['string', 'null'] },
           cost: { type: ['integer', 'null'] },
+              cost_currency: COST_CURRENCY_FIELD,
         },
       },
     },
