@@ -895,7 +895,7 @@
           </div>
           ${hotelLines.length ? `<div class="day-hotels">${hotelLines.map((l) =>
             `<span class="day-hotel ${l.cls}">${l.html}</span>`).join('')}</div>` : ''}
-          <div class="timeline" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(day) : '#ff964a'}">
+          <div class="timeline tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(day) : '#ff964a'}">
             ${byDay.get(day).map((it) => TripCalendar.stopCardHtml(calCtx, it, {
               cls: 'item-card tappable',
               attrs: `data-item-id="${it.id}"${it.category === 'נסיעה' ? ` data-ticon="${TripModals.travelIcon(it)}"` : ''}`,

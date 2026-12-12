@@ -79,7 +79,21 @@ const TripMoments = (() => {
     if (left < 0) return 'עכשיו';
     return leadText(left);
   }
-  const tzLabel = (z) => (z === 'Asia/Jerusalem' ? 'שעון ישראל' : z ? `שעון ${z.split('/').pop().replace(/_/g, ' ')}` : '');
+  // the clock's city in Hebrew; a zone we have no name for keeps its English city
+  const TZ_HE = {
+    'Asia/Jerusalem': 'ישראל', 'Europe/London': 'לונדון', 'Europe/Lisbon': 'ליסבון', 'Europe/Dublin': 'דבלין', 'Europe/Paris': 'פריז',
+    'Europe/Madrid': 'מדריד', 'Europe/Rome': 'רומא', 'Europe/Berlin': 'ברלין', 'Europe/Amsterdam': 'אמסטרדם', 'Europe/Brussels': 'בריסל',
+    'Europe/Vienna': 'וינה', 'Europe/Prague': 'פראג', 'Europe/Budapest': 'בודפשט', 'Europe/Warsaw': 'ורשה', 'Europe/Zurich': 'ציריך',
+    'Europe/Copenhagen': 'קופנהגן', 'Europe/Stockholm': 'שטוקהולם', 'Europe/Oslo': 'אוסלו', 'Europe/Athens': 'אתונה', 'Europe/Istanbul': 'איסטנבול',
+    'Europe/Bucharest': 'בוקרשט', 'Europe/Sofia': 'סופיה', 'Europe/Belgrade': 'בלגרד', 'Europe/Malta': 'מלטה', 'Asia/Nicosia': 'קפריסין',
+    'Asia/Tbilisi': 'טביליסי', 'Asia/Dubai': 'דובאי', 'Asia/Bangkok': 'בנגקוק', 'Asia/Tokyo': 'טוקיו', 'Asia/Seoul': 'סיאול',
+    'Asia/Kolkata': 'הודו', 'Asia/Kathmandu': 'נפאל', 'Asia/Ho_Chi_Minh': 'וייטנאם', 'Asia/Singapore': 'סינגפור', 'Asia/Manila': 'מנילה',
+    'Asia/Shanghai': 'סין', 'Asia/Hong_Kong': 'הונג קונג', 'Africa/Cairo': 'קהיר', 'Africa/Johannesburg': 'יוהנסבורג', 'Africa/Nairobi': 'ניירובי',
+    'America/New_York': 'ניו יורק', 'America/Chicago': 'שיקגו', 'America/Denver': 'דנוור', 'America/Los_Angeles': 'לוס אנג׳לס', 'America/Toronto': 'טורונטו',
+    'America/Mexico_City': 'מקסיקו סיטי', 'America/Cancun': 'קנקון', 'America/Bogota': 'בוגוטה', 'America/Lima': 'לימה', 'America/Sao_Paulo': 'ברזיל',
+    'America/Argentina/Buenos_Aires': 'בואנוס איירס', 'America/Santiago': 'סנטיאגו', 'Australia/Sydney': 'סידני', 'Pacific/Auckland': 'אוקלנד', 'Indian/Maldives': 'האיים המלדיביים',
+  };
+  const tzLabel = (z) => (!z ? '' : `שעון ${TZ_HE[z] || z.split('/').pop().replace(/_/g, ' ')}`);
   const kindOf = (m) => KINDS[m.kind] || KINDS.other;
   const whenLine = (m) => [dayLabel(m), clock(m) && `בשעה ${clock(m)}`, m.tz && m.tz !== 'Asia/Jerusalem' ? tzLabel(m.tz) : ''].filter(Boolean).join(' · ');
 

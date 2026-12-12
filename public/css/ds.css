@@ -177,15 +177,17 @@ body::after { opacity: .025; }
    sits on the line; a stop with a real photo opens on it.
    No dashes anywhere: a dashed edge reads as unfinished.
    ============================================================ */
-.timeline { --day: var(--amber); counter-reset: stop; padding-right: 42px; }
-.timeline::before {
+.tm-route { --day: var(--amber); counter-reset: stop; position: relative; padding-right: 42px; }
+.tm-route > .stop-card { position: relative; }
+.tm-route::before {
+  content: ''; position: absolute;
   right: 12.5px; width: 3px; top: 30px; bottom: 30px; border-radius: 3px;
   background: linear-gradient(180deg, var(--day) 0%, color-mix(in srgb, var(--day) 55%, rgb(var(--mint-rgb))) 70%, rgb(var(--mint-rgb) / .2) 100%);
   box-shadow: 0 0 14px color-mix(in srgb, var(--day) 40%, transparent);
 }
-.timeline:not(:has(.item-card ~ .item-card))::before { display: none; }
+.tm-route:not(:has(.stop-card ~ .stop-card))::before { display: none; }
 /* a soft light travelling down the route, once, then again */
-.timeline:has(.item-card ~ .item-card)::after {
+.tm-route:has(.stop-card ~ .stop-card)::after {
   content: ''; position: absolute; right: 11.5px; width: 5px; height: 70px; top: 30px; border-radius: 5px; pointer-events: none;
   background: linear-gradient(180deg, transparent, rgb(255 255 255 / .9), transparent);
   filter: blur(1.5px); opacity: 0;
@@ -197,20 +199,20 @@ body::after { opacity: .025; }
   80% { opacity: .5; }
   100% { top: calc(100% - 100px); opacity: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .timeline::after { animation: none !important; display: none; } }
+@media (prefers-reduced-motion: reduce) { .tm-route::after { animation: none !important; display: none; } }
 
 /* the stop's node: its number on the line, ringed by the page so the line threads through it */
-.timeline > .item-card { counter-increment: stop; }
-.timeline > .item-card::before {
-  content: counter(stop); display: grid; place-items: center;
+.tm-route > .stop-card { counter-increment: stop; }
+.tm-route > .stop-card::before {
+  content: counter(stop); position: absolute; display: grid; place-items: center;
   top: 30px; right: -42px; width: 28px; height: 28px; border-radius: 50%;
   font: 800 .78rem/1 var(--font-body); font-variant-numeric: tabular-nums; color: rgb(var(--ink-0-rgb));
   background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--day) 55%, #fff), var(--day) 70%);
   box-shadow: 0 0 0 4px var(--ink), 0 0 0 6px color-mix(in srgb, var(--day) 35%, transparent), 0 4px 14px -2px color-mix(in srgb, var(--day) 60%, transparent);
 }
 /* a move between areas keeps its mode on the node (data-ticon) and isn't counted as a stop */
-.timeline > .item-card.travel { counter-increment: none; }
-.timeline > .item-card.travel::before {
+.tm-route > .stop-card.travel { counter-increment: none; }
+.tm-route > .stop-card.travel::before {
   content: attr(data-ticon); font-size: .8rem; color: inherit;
   width: 28px; height: 28px; top: 30px; right: -42px;
   background: var(--ink-3); border: 0;
@@ -218,34 +220,35 @@ body::after { opacity: .025; }
 }
 
 /* the drive to the next stop, sitting on the line */
-.timeline > .travel-leg {
+.tm-route > .travel-leg {
   position: relative; margin: -2px -42px 8px 0; padding: 0; gap: 12px;
   color: var(--paper-dim); font-size: .78rem; font-weight: 700;
 }
-.timeline > .travel-leg .ic {
+.tm-route > .travel-leg .ic {
   flex: none; box-sizing: border-box; width: 28px; height: 28px; padding: 6px; border-radius: 50%; opacity: 1;
   color: var(--mint); background: var(--ink-3);
   box-shadow: 0 0 0 4px var(--ink), inset 0 0 0 1px rgb(var(--mint-rgb) / .45);
 }
 
 /* a stop with a real photo opens on it: the photo across the card, not a stamp beside it */
-.timeline .stop-card:has(.sc-media.has-photo) { flex-wrap: wrap; row-gap: 10px; }
-.timeline .stop-card:has(.sc-media.has-photo) .sc-media {
+.tm-route > .stop-card:has(.sc-media.has-photo) { flex-wrap: wrap; row-gap: 10px; }
+.tm-route > .stop-card:has(.sc-media.has-photo) .sc-media {
   flex: 1 0 100%; height: 160px; border-radius: 14px;
   box-shadow: inset 0 -40px 40px -30px rgb(var(--ink-0-rgb) / .6);
 }
-.timeline .item-card:has(.sc-media.has-photo)::before { top: 78px; }
-.timeline .stop-card .sc-media.has-photo img { transition: opacity .3s ease, transform .6s ease; }
-@media (hover: hover) { .timeline .stop-card:hover .sc-media.has-photo img { transform: scale(1.04); } }
+.tm-route > .stop-card:has(.sc-media.has-photo)::before { top: 78px; }
+.tm-route > .stop-card .sc-media.has-photo img { transition: opacity .3s ease, transform .6s ease; }
+@media (hover: hover) { .tm-route > .stop-card:hover .sc-media.has-photo img { transform: scale(1.04); } }
 
 @media (max-width: 560px) {
-  .timeline { padding-right: 36px; }
-  .timeline::before { right: 10.5px; top: 26px; bottom: 26px; }
-  .timeline:has(.item-card ~ .item-card)::after { right: 9.5px; }
-  .timeline > .item-card::before, .timeline > .item-card.travel::before { top: 26px; right: -36px; width: 24px; height: 24px; font-size: .72rem; }
-  .timeline > .travel-leg { margin-right: -36px; gap: 10px; }
-  .timeline > .travel-leg .ic { width: 24px; height: 24px; padding: 5px; }
-  .timeline .stop-card:has(.sc-media.has-photo) .sc-media { height: 140px; }
-  .timeline .item-card:has(.sc-media.has-photo)::before { top: 70px; }
+  .tm-route { padding-right: 36px; }
+  .tm-route::before { right: 10.5px; top: 26px; bottom: 26px; }
+  .tm-route:has(.stop-card ~ .stop-card)::after { right: 9.5px; }
+  .tm-route > .stop-card::before, .tm-route > .stop-card.travel::before { top: 26px; right: -36px; width: 24px; height: 24px; font-size: .72rem; }
+  .tm-route > .travel-leg { margin-right: -36px; gap: 10px; }
+  .tm-route > .travel-leg .ic { width: 24px; height: 24px; padding: 5px; }
+  .tm-route > .stop-card:has(.sc-media.has-photo) .sc-media { height: 140px; }
+  .tm-route > .stop-card:has(.sc-media.has-photo)::before { top: 70px; }
 }
-@media print { .timeline::after { display: none; } }
+.cal-day-list.tm-route > .travel-leg { margin-top: -6px; margin-bottom: -4px; }
+@media print { .tm-route::after { display: none; } }
