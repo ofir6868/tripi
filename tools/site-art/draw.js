@@ -47,7 +47,7 @@ const WHAT = {
   february: 'skiing happily down a snowy mountain slope in a pine forest, wearing tiny ski goggles pushed up on its head, a little wooden ski village with snowy roofs in the valley below, blue sky',
   march: 'standing on the wooden deck of a small traditional junk boat in Ha Long Bay, Vietnam, dozens of green limestone islands rising from calm emerald water, soft morning mist',
   april: 'riding a small bicycle along a path between colorful rows of red, yellow and pink tulip fields in the Netherlands, a traditional windmill behind, spring sky with white clouds',
-  may: 'standing next to a yellow vintage tram on a steep cobblestone street in Lisbon, purple jacaranda trees in bloom, pastel houses with tiled facades, warm late afternoon light',
+  may: 'standing next to a yellow vintage tram (its roof destination board blank, no lettering) on a steep cobblestone street in Lisbon, purple jacaranda trees in bloom, pastel houses with tiled facades, warm late afternoon light',
   june: 'sitting on the old stone city walls of Dubrovnik, Croatia, looking at terracotta rooftops and the bright blue Adriatic sea, sunny early summer day',
   july: 'hiking on a green alpine meadow full of wildflowers in the Swiss Alps, a turquoise lake and snowy peaks behind, a small wooden chalet, clear summer sky',
   august: 'standing on black volcanic rocks in front of a huge waterfall in Iceland with a rainbow in the mist, wearing a tiny yellow raincoat, green moss everywhere',
