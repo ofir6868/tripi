@@ -604,7 +604,7 @@
         <div class="sa-bg"></div>
         <div class="sa-sheet" role="dialog" aria-modal="true" aria-labelledby="sa-title">
           <button type="button" class="sa-x" aria-label="סגירה">✕</button>
-          <img class="sa-tzafi" src="/img/tzafi/cheer-v2.svg" alt="" width="96" height="96" decoding="async">
+          <img class="sa-tzafi" src="/img/tzafi/cheer-403c1dbf.webp" alt="" width="96" height="96" decoding="async">
           <h2 class="sa-title" id="sa-title">${title}</h2>
           <p class="sa-sub">${sub}</p>
           <div class="sa-preview" aria-hidden="true">
@@ -894,7 +894,7 @@
       // for it, a viewer's says it is free. A trip with no stops at all still reads as
       // one line to a viewer, not as N empty days.
       if (!tripItems.length && !editMode) {
-        container.innerHTML = '<div class="empty-day glass" style="margin-top:20px;border-radius:var(--radius)"><img class="tzafi sm" src="/img/tzafi/empty-v2.svg" alt="" width="96" height="96" loading="lazy" decoding="async">המסלול עדיין ריק. בעל הטיול עוד לא הוסיף תחנות.</div>';
+        container.innerHTML = '<div class="empty-day glass" style="margin-top:20px;border-radius:var(--radius)"><img class="tzafi sm" src="/img/tzafi/empty-0942e913.webp" alt="" width="96" height="96" loading="lazy" decoding="async">המסלול עדיין ריק. בעל הטיול עוד לא הוסיף תחנות.</div>';
         return;
       }
       const byDay = new Map();
@@ -2081,7 +2081,7 @@
       wrap.className = 'modal-backdrop';
       wrap.innerHTML = `
         <div class="modal glass celebrate">
-          <img class="tzafi" src="/img/tzafi/cheer-v2.svg" alt="" width="120" height="120" decoding="async">
+          <img class="tzafi" src="/img/tzafi/cheer-403c1dbf.webp" alt="" width="120" height="120" decoding="async">
           <h2>הטיול מוכן לדרך!</h2>
           <p class="modal-sub">זה קוד הטיול שלכם — משתפים אותו עם מי שרוצים, ושולחים לחברים קישור הזמנה לתכנון משותף</p>
           <div class="ticket glass" style="max-width:340px;margin:0 auto">
