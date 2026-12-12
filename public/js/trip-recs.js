@@ -221,13 +221,13 @@ const TripRecs = (() => {
     let attach = null; // the + beside the composer (editors only)
 
     let box = null;
-    const PLACEHOLDER = ctx.canEdit ? 'שאלו, או בקשו שינוי בטיול…' : `שאלו על ${mainDest}…`;
+    const PLACEHOLDER = ctx.canEdit ? 'שאלו את צפי, או בקשו שינוי בטיול…' : `שאלו את צפי על ${mainDest}…`;
     function paintFoot() {
       foot.innerHTML = '';
       if (locked) {
         foot.innerHTML = `
           <div class="chat-dock"><form class="chat-pill chat-locked" id="chat-form">
-            <textarea class="cp-input" rows="1" placeholder="העתיקו את הטיול כדי לשוחח עם ה-AI" disabled></textarea>
+            <textarea class="cp-input" rows="1" placeholder="העתיקו את הטיול כדי לשוחח עם צפי" disabled></textarea>
             <button type="submit" class="cp-send" aria-label="שליחה" disabled><span class="cp-send-ic">${ChatUI.ICON.up}</span></button>
           </form></div>`;
         input = null;

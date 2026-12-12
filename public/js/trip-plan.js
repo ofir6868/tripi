@@ -66,7 +66,7 @@ const TripPlan = (() => {
   function openingHello(trip) {
     const names = (Array.isArray(trip.destinations) ? trip.destinations : []).filter((d) => d && d.name).map((d) => d.name);
     const where = listNames(names) || trip.destination || '';
-    return where ? `היי! מתכננים יחד את הטיול ל${where} — ${trip.days} ימים.` : '';
+    return where ? `היי, זה צפי! מתכננים יחד את הטיול ל${where} — ${trip.days} ימים.` : '';
   }
 
   // What a long wait says, by how long it has been. Three dots are enough for a second;
@@ -132,7 +132,7 @@ const TripPlan = (() => {
     plan: 'ניצלנו להיום את מכסת הודעות התכנון שלי 🙏',
     files: 'ניצלנו להיום את שלושת הקבצים שאני יכול לקרוא 🙏 — אפשר לכתוב לי את הפרטים במילים',
     recs: 'ניצלנו להיום את מכסת השאלות שלי 🙏',
-    build: 'ניצלנו להיום את מכסת הבניות של ה-AI 🙏',
+    build: 'ניצלנו להיום את מכסת הבניות שלי 🙏',
     edit: 'ניצלנו להיום את מכסת השינויים החכמים 🙏',
   };
   const quotaMsg = (kind) => ({ role: 'ai', quota: kind, payload: {}, transient: true });
@@ -719,7 +719,7 @@ const TripPlan = (() => {
     // above it: they are the one-tap answers to the last question.
     foot.innerHTML = '<div class="chat-chips" id="plan-chips"></div>';
     // the composer: one pill, the + for everything that is not typing (ChatUI)
-    const PLACEHOLDER = 'כתבו לי מה תרצו…';
+    const PLACEHOLDER = 'כתבו לצפי מה תרצו…';
     const box = ChatUI.composer(foot, { id: 'plan', placeholder: PLACEHOLDER, maxLength: 400, onSend: (v) => send(v) });
     const thread = body.querySelector('#plan-thread');
     const chips = foot.querySelector('#plan-chips');
@@ -1460,7 +1460,7 @@ const TripPlan = (() => {
         <div class="ai-glow g1"></div><div class="ai-glow g2"></div>
         <div class="ai-overlay-content">
           <img class="tzafi ai-tzafi" src="/img/tzafi/${est ? 'map' : 'think'}-v2.svg" alt="" width="150" height="150" decoding="async">
-          <h2 class="ai-overlay-title">ה-AI בונה ${esc(label)}</h2>
+          <h2 class="ai-overlay-title">צפי בונה ${esc(label)}</h2>
           <div class="ai-overlay-sub">${esc(est ? BUILD_STEPS[0][1] : QUIPS[0])}</div>
           ${est ? `
           <div class="ai-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="התקדמות הבנייה"><span></span></div>

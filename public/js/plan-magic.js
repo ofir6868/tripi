@@ -839,7 +839,7 @@ const PlanMagic = (() => {
     const when = snap.start ? fmtRange(snap) : 'תאריך פתוח';
     const lines = path === 'manual'
       ? ['אורזים את מה שסיפרתם', 'מסמנים את היעדים על המפה', 'מכינים לכם דף טיול נקי']
-      : ['אורזים את מה שסיפרתם', 'מסמנים את היעדים על המפה', 'מעירים את מתכנן ה-AI', 'פותחים את חדר התכנון'];
+      : ['אורזים את מה שסיפרתם', 'מסמנים את היעדים על המפה', 'צפי מתחיל לתכנן', 'פותחים את חדר התכנון'];
     const ov = document.createElement('div');
     ov.className = 'mg-launch';
     ov.setAttribute('role', 'status');
@@ -860,7 +860,7 @@ const PlanMagic = (() => {
           <div><small>נוסעים</small><b>${esc(who)}</b></div>
           <div><small>מתי</small><b>${esc(when)}</b></div>
           <div><small>משך</small><b>${snap.days} ימים</b></div>
-          <div><small>שער</small><b dir="ltr">AI</b></div>
+          <div><small>מתכנן</small><b>צפי</b></div>
         </div>
         <div class="mg-pass-tear"></div>
         <div class="mg-pass-foot">

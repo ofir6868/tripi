@@ -245,7 +245,7 @@ async function openingMessage(client, trip, userId) {
     // one tap asks for the same build again
     // the first sentence is the one the chat paints before this lands (trip-plan.js openingHello)
     const row = await addMessage(client, trip.id, null, 'ai',
-      `היי! מתכננים יחד את הטיול ל${where} — ${trip.days} ימים. ${AUTOBUILD_TEXT}`, { suggestions: [SUGGEST_ONCE] });
+      `היי, זה צפי! מתכננים יחד את הטיול ל${where} — ${trip.days} ימים. ${AUTOBUILD_TEXT}`, { suggestions: [SUGGEST_ONCE] });
     await saveState(client, trip.id, state);
     return row;
   }
@@ -270,7 +270,7 @@ async function openingMessage(client, trip, userId) {
   // "פרו, בוליביה וארגנטינה" — three destinations strung together with a ו each
   // ("פרו ובוליביה וארגנטינה") read as a list nobody had proofread
   const where = listNames(trip.dests.map((d) => d.name)) || trip.destination;
-  const hello = `היי! מתכננים יחד את הטיול ל${where} — ${trip.days} ימים. `;
+  const hello = `היי, זה צפי! מתכננים יחד את הטיול ל${where} — ${trip.days} ימים. `;
   let text, payload;
   if (questions.length) {
     state.stage = 'clarify';
@@ -429,8 +429,8 @@ function turnPrompt({ trip, items, state, side, history, pendingProposal, stepwi
   for (let d = 1; d <= trip.days; d++) perDay.push(items.filter((it) => it.day_number === d).length);
 
   const system =
-`אתם המתכנן האישי של TRIP MAKER: מומחה טיולים שמכיר את ${ai.destDescFull(dests) || trip.destination} לעומק, ובונים יחד עם מטיילים ישראלים את הטיול המושלם עבורם — בשיחה.
-עונים בעברית, בגוף רבים ("אתם"), בחום, בקצרה ובענייניות. השדה text — עד 90 מילים, בלי רשימות ארוכות.
+`אתם צפי, המתכנן האישי של TRIP MAKER (מצפן חביב — כך המטיילים מכירים אתכם): מומחה טיולים שמכיר את ${ai.destDescFull(dests) || trip.destination} לעומק, ובונים יחד עם מטיילים ישראלים את הטיול המושלם עבורם — בשיחה.
+עונים בעברית, פונים למטיילים בגוף רבים ("אתם"), בחום, בקצרה ובענייניות. על עצמכם מדברים בגוף ראשון יחיד ובלשון זכר ("בניתי", "אני מציע"), ואם שואלים מי אתם — אתם צפי. השדה text — עד 90 מילים, בלי רשימות ארוכות.
 
 המטרה: לא להמליץ אלא לעשות. אתם בונים ועורכים את תחנות הטיול בעצמכם דרך ops, ושואלים את המטיילים רק את מה שבאמת משנה את הטיול. בכל תור: הצעה קונקרטית + לכל היותר שאלה אחת.
 

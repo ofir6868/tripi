@@ -247,6 +247,8 @@
       updateEndHint(!end); // half a range: say so instead of showing a return date
       userTouched = true;
       scheduleSave();
+      // the conversation with צפי (js/plan-chat.js) moves on when a range is whole
+      document.dispatchEvent(new CustomEvent('plan:dates', { detail: { start, end, days } }));
     },
   });
 
@@ -402,7 +404,8 @@
       s.classList.toggle('active', sn === n);
       s.classList.toggle('done', sn < n);
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // the chat (plan-chat.js) scrolls itself; jumping to the top would lose the question
+    if (!document.documentElement.classList.contains('pc-on')) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   document.getElementById('to-step-2').onclick = () => {
@@ -768,6 +771,27 @@
     add(d) { addDestination(d); if (d.lat == null) fillCoords(d); },
     remove: removeDestination,
     goStep,
+    // the conversation with צפי (js/plan-chat.js) answers the same questions in its own
+    // widgets and free text; these are the same writes the panels' own controls make
+    setDays(n) { daysSel.value = n; clampDays(); userTouched = true; scheduleSave(); },
+    clearDates() { tripStart = null; datesPicker.set(null, null); updateEndHint(); userTouched = true; scheduleSave(); },
+    setInterests(list) {
+      selectedInterests.clear();
+      (list || []).forEach((x) => selectedInterests.add(x));
+      interestRow.querySelectorAll('.interest-chip').forEach((b) => {
+        const label = (b.querySelector('.mg-il') || b).textContent.replace(/^[^ ]+ /, '').trim();
+        b.classList.toggle('selected', selectedInterests.has(label) || selectedInterests.has(b.textContent.replace(/^[^ ]+ /, '').trim()));
+      });
+      userTouched = true;
+      scheduleSave();
+    },
+    setNotes(text) { document.getElementById('ai-notes').value = String(text || '').slice(0, 500); userTouched = true; scheduleSave(); },
+    touch() { userTouched = true; scheduleSave(); },
+    interests: INTERESTS,
+    hasDraft: () => !draftBanner.hidden,
+    continueDraft: () => document.getElementById('draft-continue').click(),
+    dropDraft: () => document.getElementById('draft-reset').click(),
+    draftLabel: () => document.getElementById('draft-banner-text').textContent,
   };
 
   renderChips();
