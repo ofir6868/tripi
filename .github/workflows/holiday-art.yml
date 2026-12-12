@@ -1,13 +1,18 @@
 # Draws the hero pictures of the holiday pages (tools/holidays/draw-art.js) on Cloudflare
-# Workers AI's free daily allowance. The pictures come back as the artifact "holiday-art"
+# Workers AI's free daily allowance. With set = tzafi or months it draws the site's other
+# pictures instead (tools/site-art/draw.js: צפי for the app's screens, the month pages). The pictures come back as the artifact "holiday-art"
 # and on the branch claude/holiday-art (a claude/* branch, so Vercel builds nothing for it);
 # main is never touched: the chosen ones go into public/img/holidays/ by hand.
 name: holiday-art
 on:
   workflow_dispatch:
     inputs:
+      set:
+        description: 'What to draw: holidays | tzafi | months'
+        required: false
+        default: 'holidays'
       slugs:
-        description: 'Holiday pages to draw (space separated). Empty = all'
+        description: 'Names to draw (space separated). Empty = all of the set'
         required: false
         default: ''
       seeds:
@@ -25,8 +30,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: pictures drawn before
+        run: |
+          set -eu
+          mkdir -p holiday-art "$RUNNER_TEMP/prev" && cd "$RUNNER_TEMP/prev"
+          git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          if git fetch -q --depth 1 origin claude/holiday-art 2>/dev/null && git checkout -q FETCH_HEAD -- cache 2>/dev/null; then
+            cp -r cache "$GITHUB_WORKSPACE/holiday-art/"; echo "kept: $(ls cache | wc -l)"
+          else echo "nothing kept"; fi
       - name: draw
         env:
+          IN_SET: ${{ inputs.set }}
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
           IN_SLUGS: ${{ inputs.slugs }}
@@ -35,7 +49,11 @@ jobs:
           set -eu
           case "$IN_SEEDS" in *[!0-9,]*|'') echo "seeds: digits and commas only"; exit 1;; esac
           set -f; set -- $IN_SLUGS; set +f
-          node tools/holidays/draw-art.js --out holiday-art --seeds "$IN_SEEDS" "$@"
+          case "$IN_SET" in
+            holidays|'') node tools/holidays/draw-art.js --out holiday-art --seeds "$IN_SEEDS" "$@" ;;
+            tzafi|months) node tools/site-art/draw.js --out holiday-art --set "$IN_SET" --seeds "$IN_SEEDS" "$@" ;;
+            *) echo "set: holidays, tzafi or months"; exit 1 ;;
+          esac
       - uses: actions/upload-artifact@v4
         if: always()
         with:

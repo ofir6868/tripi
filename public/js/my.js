@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     sub.textContent = 'כאן יחכו הטיול הבא, מה שבתכנון, וכל מה שכבר עשיתם';
     wrap.innerHTML = `
       <div class="my-empty glass">
-        <div class="my-gate-art" aria-hidden="true"><span>🗺️</span></div>
+        <img class="tzafi" src="/img/tzafi/tzafi-v1.webp" alt="" width="140" height="140" decoding="async">
         <h2>עוד אין כאן טיולים</h2>
         <p>בוחרים יעד ותאריכים, וה-AI בונה איתכם מסלול <span class="nowrap">יום־אחר־יום</span>.</p>
         <a class="btn btn-amber btn-lg" href="/plan">+ מתכננים טיול ראשון</a>
@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     trips = await TRIPMAKER.api('/api/my-trips');
   } catch (err) {
     done();
-    wrap.innerHTML = `<div class="my-empty glass"><h2>לא הצלחנו לטעון את הטיולים</h2><p>${esc(err.message)}</p>
+    wrap.innerHTML = `<div class="my-empty glass"><img class="tzafi" src="/img/tzafi/tzafi-v1.webp" alt="" width="140" height="140" decoding="async"><h2>לא הצלחנו לטעון את הטיולים</h2><p>${esc(err.message)}</p>
       <button type="button" class="btn btn-ghost" onclick="location.reload()">לנסות שוב</button></div>`;
     return;
   }

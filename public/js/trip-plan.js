@@ -1459,7 +1459,7 @@ const TripPlan = (() => {
       el.innerHTML = `
         <div class="ai-glow g1"></div><div class="ai-glow g2"></div>
         <div class="ai-overlay-content">
-          <div class="ai-orb">🧭</div>
+          <img class="tzafi ai-tzafi" src="/img/tzafi/tzafi-v1.webp" alt="" width="150" height="150" decoding="async">
           <h2 class="ai-overlay-title">ה-AI בונה ${esc(label)}</h2>
           <div class="ai-overlay-sub">${esc(est ? BUILD_STEPS[0][1] : QUIPS[0])}</div>
           ${est ? `

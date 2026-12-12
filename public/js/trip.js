@@ -794,7 +794,7 @@
       // for it, a viewer's says it is free. A trip with no stops at all still reads as
       // one line to a viewer, not as N empty days.
       if (!tripItems.length && !editMode) {
-        container.innerHTML = '<div class="empty-day glass" style="margin-top:20px;border-radius:var(--radius)">המסלול עדיין ריק — בעל הטיול עוד לא הוסיף תחנות</div>';
+        container.innerHTML = '<div class="empty-day glass" style="margin-top:20px;border-radius:var(--radius)"><img class="tzafi sm" src="/img/tzafi/tzafi-v1.webp" alt="" width="96" height="96" loading="lazy" decoding="async">המסלול עדיין ריק. בעל הטיול עוד לא הוסיף תחנות.</div>';
         return;
       }
       const byDay = new Map();

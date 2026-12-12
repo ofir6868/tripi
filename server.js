@@ -114,6 +114,15 @@ app.use(require('./routes/tools'));
 app.use(require('./routes/cron'));
 app.use(require('./routes/pages'));
 
+// Last: an address nothing above answered. The API keeps answering in JSON; a page gets a
+// Hebrew 404 page (lib/not-found.js) instead of Express's "Cannot GET".
+app.use((req, res) => {
+  if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'לא נמצא' });
+  if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(404).end();
+  const { stampAssets } = require('./lib/asset-version');
+  res.status(404).set('Cache-Control', 'no-store').type('html').send(stampAssets(require('./lib/not-found').renderNotFound()));
+});
+
 // Boot order after a database rotation (tools/db-rotation-runbook.md): first re-discover
 // the live instance (DATABASE_URL may still name the deleted one), then bring the schema
 // up. Nothing here is allowed to reject: a database that is down must not stop the app

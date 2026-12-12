@@ -88,6 +88,8 @@ jobs:
           if [ "$RENDERED" = success ]; then cp -r "$GITHUB_WORKSPACE/social-out/." .
           else mkdir -p art && cp -r "$GITHUB_WORKSPACE/social-out/art/." art/ 2>/dev/null || true; fi
           rm -f index.json
+          # slides only: no Vercel build of this branch (it counts toward the 100 deploys a day)
+          printf '{ "git": { "deploymentEnabled": false } }\n' > vercel.json
           printf '# @tripmaker.il slides\n\nMade by .github/workflows/make-post.yml. One folder per post: NN.jpg (1080x1350) and caption.txt. art/ holds the drawn pictures, kept for reuse.\n' > README.md
           git add -A
           git -c user.name="tripmaker-social[bot]" -c user.email="tripmaker-social@users.noreply.github.com" commit -qm "slides: $IN_POSTS" || { echo "nothing new"; exit 0; }

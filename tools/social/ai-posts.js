@@ -223,4 +223,4 @@ const POSTS = {
   };
 }
 
-module.exports = { POSTS, MASCOT, TZAFI };
+module.exports = { POSTS, MASCOT, TZAFI, scene };

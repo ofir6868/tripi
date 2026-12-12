@@ -942,6 +942,15 @@ button.dest-chip.dc-add .ic { width: 15px; height: 15px; }
 .tc-delete:hover .td-lid { transform: rotate(-16deg) translateY(-1px); }
 .empty-state { text-align: center; padding: 70px 20px; color: var(--paper-dim); font-weight: 300; }
 .empty-state .big { font-size: 3rem; margin-bottom: 14px; }
+/* צפי, the compass mascot, on the screens that have nothing else to show: empty, lost,
+   failed, waiting (public/img/tzafi/tzafi-v1.webp, 18 kB, transparent: his master drawing
+   with the backdrop cut out). A new drawing or pose gets a new name: the folder is served
+   immutable. */
+.tzafi { display: block; width: 140px; height: 140px; margin: 0 auto 12px; object-fit: contain;
+  filter: drop-shadow(0 12px 22px rgb(0 0 0 / .35)); animation: tzafi-bob 3.2s ease-in-out infinite alternate; }
+.tzafi.sm { width: 96px; height: 96px; }
+@keyframes tzafi-bob { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-8px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .tzafi { animation: none; } }
 .draft-banner .btn { padding: 7px 14px; font-size: .85rem; }
 
 .manual-link {
