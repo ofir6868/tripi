@@ -251,7 +251,10 @@ async function act(pg, a, vars = {}) {
   if (a.idle) await idle(pg, a.idle);
   if (a.tap) { await press(pg, a.tap); await after(); }
   if (a.tapIf) { // a tap only where the page has it (a short trip has no day switch)
-    if (await pg.locator(a.tapIf).first().isVisible().catch(() => false)) { await press(pg, a.tapIf); await after(); }
+    if (await pg.locator(a.tapIf).first().isVisible().catch(() => false)) {
+      // a live widget can go between the look and the tap (צפי swaps his question): a miss, not a failure
+      try { await press(pg, a.tapIf); await after(); } catch (e) { console.log('  (gone before the tap: ' + a.tapIf + ')'); }
+    }
     else console.log('  (skipped, not on this page: ' + a.tapIf + ')');
   }
   if (a.press) { // a button the phone layout keeps in a menu: pressed by script, no dot
