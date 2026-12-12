@@ -503,13 +503,17 @@ const TripModals = (() => {
       const anchor = nightAnchor(state, seg.from);
       const area = (anchor && anchor.area) || state.trip.destination || '';
       const when = d ? `${d.wd} ${d.dm}` : '';
+      const cover = stayPhoto(state, {}, area);
+      const nights = seg.to - seg.from + 1;
       return `
         <article class="hp-gap" id="hp-seg-${seg.from}" data-night="${seg.from}" style="--d:${dayTint(seg.from)}">
-          <div class="hg-head">
-            <span class="hg-moon">${NC_ICON.moon}</span>
+          <div class="hg-cover">
+            ${cover ? `<img src="${esc(cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+            <span class="hg-badge">${NC_ICON.moon}${seg.idea ? 'יש רעיון, עוד לא הוזמן' : 'עוד אין איפה לישון'}</span>
+            <span class="stc-nights">${nightsWord(nights)}</span>
             <div class="hg-titles">
-              <h3>${rangeWord(seg.from, seg.to)}${when ? ` <small>· ${when}</small>` : ''}</h3>
-              <p>${area ? `${esc(area)} · ` : ''}${seg.idea ? 'יש רעיון — עוד לא הוזמן' : 'עוד אין איפה לישון'}</p>
+              <h3>${area ? esc(area) : rangeWord(seg.from, seg.to)}</h3>
+              <p>${area ? `${rangeWord(seg.from, seg.to)}${when ? ` · ${when}` : ''}` : when}</p>
             </div>
           </div>
           ${seg.ideas.length ? `<div class="hg-ideas">${seg.ideas.map(ideaRow).join('')}</div>` : ''}
