@@ -29,6 +29,13 @@ async function render(browser, id, ad, outDir) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ad-'));
   try {
     await ctx.route(PAGE, (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html }));
+    // צפי's drawings come from this checkout, so a new pose is in the ad before the site deploys it
+    await ctx.route(ORIGIN + '/img/tzafi/*', (r) => {
+      const file = path.join(__dirname, '..', '..', 'public', 'img', 'tzafi', path.basename(new URL(r.request().url()).pathname));
+      if (!fs.existsSync(file)) return r.continue();
+      const type = file.endsWith('.webp') ? 'image/webp' : file.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream';
+      return r.fulfill({ status: 200, contentType: type, body: fs.readFileSync(file) });
+    });
     await ctx.addInitScript((data) => { window.AD = data; }, ad);
     const pg = await ctx.newPage();
     const errors = [];
