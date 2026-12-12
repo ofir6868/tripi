@@ -1,0 +1,43 @@
+# The planning chat (צפי) tried on the live site the way travellers try it
+# (tools/ai-eval/chat-live.js). The sandbox where the chat is worked on cannot reach
+# tripmaker.co.il; a runner can. Runs on a push to a claude/* work branch that touches
+# the eval itself, or whose commit message carries "[chat-eval]" / "[chat-eval: id id]".
+# The results are printed to the log between markers (results.md, and results.json
+# gzipped + base64), so they are read from the job log — nothing is committed.
+# Costs real model calls on the site's key: run it on purpose, not on every push.
+name: chat-eval
+on:
+  push:
+    branches: ['claude/**']
+permissions:
+  contents: read
+concurrency:
+  group: chat-eval
+  cancel-in-progress: false
+jobs:
+  eval:
+    if: contains(github.event.head_commit.message, '[chat-eval')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: run
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          IDS=$(printf '%s' "$MSG" | grep -o '\[chat-eval:[^]]*\]' | head -1 | sed 's/\[chat-eval:\(.*\)\]/\1/')
+          echo "ids: ${IDS:-all}"
+          node tools/ai-eval/chat-live.js --out out $IDS
+      - name: results
+        if: always()
+        run: |
+          echo '=====RESULTS-MD-BEGIN====='
+          cat out/results.md || true
+          echo '=====RESULTS-MD-END====='
+          echo '=====RESULTS-JSON-BEGIN====='
+          gzip -c out/results.json | base64 -w 0 || true
+          echo
+          echo '=====RESULTS-JSON-END====='
