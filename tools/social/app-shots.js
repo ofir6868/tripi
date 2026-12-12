@@ -6,7 +6,8 @@
 // A shot spec:
 //   { url: '/plan' | 'trip:<words>',   'trip:' = a published gallery trip whose title or
 //                                        destination holds one of the words (any if none)
-//     steps: [{ click: '#map-open-btn' }, { scroll: 600 }, { scrollTo: '.map-card', offset: 80 }, { wait: 1500 }],
+//     steps: [{ click: '#map-open-btn' }, { scroll: 600 }, { scrollTo: '.map-card', offset: 80 }, { wait: 1500 },
+//             { type: { into: '.pc-compose input', text: '…' } }],
 //     storage: { tm_tt_panels: { map: true } },   localStorage before the page loads
 //     hide: ['.cookie', ...] }          elements to hide before the picture
 //
@@ -63,6 +64,13 @@ async function runSteps(pg, steps = []) {
         window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - off);
       }, { sel: s.scrollTo, off: s.offset || 0 });
       await pg.waitForTimeout(700);
+    }
+    if (s.type) { // a message typed into a box and sent with Enter, as a person would (the /plan chat with צפי)
+      const f = pg.locator(s.type.into).first();
+      await f.click({ timeout: 10000 });
+      await f.pressSequentially(s.type.text, { delay: 25 });
+      await pg.keyboard.press('Enter');
+      await settle(pg, 800);
     }
     if (s.wait) await pg.waitForTimeout(s.wait);
   }

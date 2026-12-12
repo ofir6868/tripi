@@ -33,9 +33,19 @@ const SITE = 'tripmaker.co.il';
 const W = 540, DPR = 2;
 const SIZES = { feed: 675, story: 960 };
 
+// the planner as a conversation with צפי (public/js/plan-chat.js, live since Dec 12 2026): a
+// fresh visitor on /plan, nothing saved, and the trip is never built (no create call)
+const CHAT_SAY = 'שבוע ביוון עם חברים, אוהבים אוכל וחופים';
+const CHAT_IN = '.pc-compose input';
+const CHAT_TYPED = [{ wait: 4500 }, { type: { into: CHAT_IN, text: CHAT_SAY } }, { wait: 5500 }];
 const APP = {
   day: { url: 'trip:קיקלדים', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
   map: { url: 'trip:קיקלדים', storage: { tm_tt_panels: { map: true } }, steps: [{ wait: 2500 }, { scrollTo: '.map-card', offset: 84 }, { wait: 2500 }] },
+  chatHello: { url: '/plan', steps: [{ wait: 6000 }] },
+  chatTyped: { url: '/plan', steps: CHAT_TYPED },
+  // "no dates yet" → צפי already caught days, who and style from the sentence, so it asks the budget
+  chatBudget: { url: '/plan', steps: [...CHAT_TYPED, { click: '.pc-chips-top .pc-chip' }, { wait: 6000 }] },
+  chatReview: { url: '/plan', steps: [...CHAT_TYPED, { click: '.pc-chips-top .pc-chip' }, { wait: 6000 }, { click: '.pc-chip[data-v="באמצע"]' }, { wait: 6000 }] },
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -243,11 +253,104 @@ const CAPTION_TZAFI = [
   '#תכנוןטיול #טיולעםחברים #טיול #מטיילים #ישראליםבעולם #טריפמייקר',
 ].join('\n');
 
+// ---------------------------------------------------------------------------------------
+// C: "תכירו את צפי", the chat version (Dec 12 2026, his words: "הייתי רוצה להדגיש יותר את אלמנט
+// הצ׳ט והווידגטים שבו שמאפשרים בקלות להגדיר את הטיול במסגרת שיחה עם צפי"). A carousel: every
+// phone is the real /plan chat at one step, and around it the same answers drawn big, so the
+// point (a conversation, one tap per answer) reads at a glance. The chips copy the app's own
+// options word for word (plan-chat.js WHO / PACE / BUDGET), and the "caught" tags are what
+// צפי really answers to CHAT_SAY. Our warm sunrise look, not anyone else's.
+const CHAT_CSS = `
+.page { height: 675px; background:
+  radial-gradient(520px 420px at 85% 108%, rgba(255,120,70,.5), transparent 70%),
+  radial-gradient(460px 380px at -5% 75%, rgba(255,190,120,.5), transparent 70%),
+  linear-gradient(180deg, #fff8ef 0%, #ffeedd 50%, #ffd8bd 100%); }
+.top { position: absolute; top: 26px; left: 0; right: 0; text-align: center; z-index: 5; }
+.brand { font-size: 16px; } .brand svg { width: 26px; height: 26px; border-radius: 8px; }
+.h { margin: 14px 26px 0; font-family: Rubik; font-weight: 900; font-size: 38px; line-height: 1.1; letter-spacing: -.8px; color: #1b1840; }
+.h em { font-style: normal; position: relative; z-index: 0; white-space: nowrap; }
+.h em::after { content: ''; position: absolute; left: -5px; right: -5px; bottom: 3px; height: 13px; z-index: -1; border-radius: 8px;
+  background: linear-gradient(90deg, #ffb45f, #ff6840); opacity: .5; transform: rotate(-1deg); }
+.sub { margin: 8px 40px 0; font-family: Rubik; font-weight: 500; font-size: 18px; line-height: 1.3; color: #5b4a63; }
+.phone { width: 236px; height: 486px; top: 168px; right: 34px; transform: rotate(3deg); z-index: 2; }
+.side { position: absolute; top: 186px; left: 22px; width: 248px; z-index: 4; }
+.card { background: #fff; border-radius: 18px; padding: 11px 12px 12px; box-shadow: 0 16px 34px rgba(60,20,40,.2); margin-bottom: 12px; }
+.card small { display: block; font-family: Rubik; font-weight: 700; font-size: 12.5px; color: #ff6840; letter-spacing: .2px; }
+.card p { margin-top: 4px; font-family: Rubik; font-weight: 700; font-size: 17px; line-height: 1.28; color: #1b1840; }
+.q { display: flex; gap: 7px; align-items: center; font-family: Rubik; font-weight: 700; font-size: 14.5px; color: #1b1840; }
+.q img { width: 26px; height: 26px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 999px; background: #f6efe6; border: 1.5px solid #ead9c6;
+  font-family: Rubik; font-weight: 600; font-size: 13.5px; color: #1b1840; }
+.chip.on { background: linear-gradient(160deg, #ffd3a8, #ffb27a); border-color: #ff7a2f; box-shadow: 0 4px 10px rgba(255,110,50,.3); }
+.tag { display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 12px; background: #1b1840; color: #fff;
+  font-family: Rubik; font-weight: 700; font-size: 15px; box-shadow: 0 8px 18px rgba(27,24,64,.25); }
+.tag b { color: #ffb45f; }
+.tz { position: absolute; z-index: 5; }
+.say { position: absolute; z-index: 6; background: #fff; border-radius: 18px 18px 18px 4px; padding: 9px 14px; font-family: Rubik; font-weight: 700; font-size: 16px;
+  color: #1b1840; box-shadow: 0 12px 26px rgba(60,20,40,.2); }
+.swipe { position: absolute; bottom: 16px; left: 22px; font-family: Rubik; font-weight: 700; font-size: 14px; color: #5b4a63; z-index: 6; }
+`;
+const chatTop = (h, sub) => `<div class="top"><div class="brand">${ICON}<span>TripMaker</span></div><div class="h">${h}</div>${sub ? `<div class="sub">${sub}</div>` : ''}</div>`;
+const chatPage = (body) => `<style>${BASE}${PHONE_CSS}${CHAT_CSS}</style><div class="page">${body}<div class="grain"></div></div>`;
+const chips = (list, on = '') => `<div class="chips">${list.map(([e, l]) => `<span class="chip${l === on ? ' on' : ''}">${e} ${l}</span>`).join('')}</div>`;
+const WHO = [['🧍', 'לבד'], ['💑', 'זוג'], ['👯', 'חברים'], ['👨‍👩‍👧', 'משפחה עם ילדים'], ['🧑‍🤝‍🧑', 'קבוצה גדולה']];
+const PACE = [['🐢', 'רגוע ונינוח'], ['⚖️', 'מאוזן'], ['⚡', 'אינטנסיבי']];
+const BUDGET = [['💸', 'חסכוני'], ['👌', 'באמצע'], ['💎', 'מפנק']];
+
+const TZAFI_CHAT = [
+  (sh) => chatPage(`${chatTop('תכירו את <em>צפי</em>', 'מתכננים טיול בשיחה, לא בטופס')}
+    ${phone(sh.chatHello)}
+    <img class="tz" src="${TZAFI('hello')}" alt="" style="width:236px;left:22px;bottom:34px">
+    <div class="say" style="left:44px;top:236px">היי, אני צפי 👋<br><span style="font-weight:500;font-size:14px">נבנה יחד את הטיול שלכם</span></div>
+    <div class="swipe">החליקו ←</div>`),
+  (sh) => chatPage(`${chatTop('כותבים לו <em>כמו לחבר</em>', 'משפט אחד, וצפי קולט לבד לאן, כמה ימים ועם מי')}
+    ${phone(sh.chatTyped)}
+    <div class="side">
+      <div class="card"><small>כתבתם לצפי</small><p>״${CHAT_SAY}״</p></div>
+      <div class="card"><div class="q"><img src="${TZAFI('face')}" alt="">צפי קלט:</div>
+        <div class="chips" style="gap:7px;margin-top:10px">${['🇬🇷 <b>יוון</b>', '📅 7 ימים', '👯 חברים', '🍜 אוכל ומסעדות', '🏖️ חופים וים'].map((t) => `<span class="tag">${t}</span>`).join('')}</div></div>
+    </div>`),
+  (sh) => chatPage(`${chatTop('שאלה אחת בכל פעם,<br>תשובה <em>בלחיצה</em>', '')}
+    ${phone(sh.chatBudget)}
+    <div class="side" style="top:150px">
+      <div class="card"><div class="q"><img src="${TZAFI('face')}" alt="">מי מצטרף לטיול?</div>${chips(WHO, 'חברים')}</div>
+      <div class="card"><div class="q"><img src="${TZAFI('face')}" alt="">באיזה קצב?</div>${chips(PACE, 'מאוזן')}</div>
+      <div class="card"><div class="q"><img src="${TZAFI('face')}" alt="">ואיך עם התקציב?</div>${chips(BUDGET, 'באמצע')}</div>
+    </div>`),
+  (sh) => chatPage(`${chatTop('צפי מסכם הכל <em>בכרטיס אחד</em>', 'משנים כל שורה בלחיצה, ואז הוא בונה את הטיול')}
+    ${phone(sh.chatReview)}
+    <img class="tz" src="${TZAFI('think')}" alt="" style="width:200px;left:34px;bottom:40px">
+    <div class="say" style="left:30px;top:250px;width:230px">זהו, יש לי כל מה שצריך ✨<br><span style="font-weight:500;font-size:14px">מסלול שלם, יום אחרי יום</span></div>`),
+  () => chatPage(`<div class="top" style="top:40px"><div class="brand">${ICON}<span>TripMaker</span></div>
+      <div class="h" style="margin-top:22px;font-size:44px">ספרו לצפי<br><em>לאן בא לכם</em></div></div>
+    <img class="tz" src="${TZAFI('cheer')}" alt="" style="width:300px;left:50%;margin-left:-150px;top:210px">
+    <div style="position:absolute;left:0;right:0;bottom:58px;text-align:center;z-index:6">
+      <div style="display:inline-block;padding:13px 28px;border-radius:999px;background:#1b1840;color:#fff;font-family:Rubik;font-weight:800;font-size:22px;box-shadow:0 12px 26px rgba(27,24,64,.3);direction:ltr">${SITE}</div>
+      <div class="chips" style="justify-content:center;margin-top:14px;gap:8px">${['חינם', 'בעברית', 'בלי הרשמה'].map((t) => `<span class="chip" style="font-size:15px;background:#fff">${t}</span>`).join('')}</div>
+    </div>`),
+];
+const CAPTION_TZAFI_CHAT = [
+  'תכירו את צפי 🧭',
+  '',
+  `מתכננים איתו טיול כמו בשיחה עם חבר. כותבים משפט אחד, למשל "${CHAT_SAY}", וצפי קולט לבד לאן, כמה ימים ועם מי.`,
+  'מה שחסר הוא שואל, שאלה אחת בכל פעם, ועונים בלחיצה: תאריכים, מי מצטרף, מה כיף לכם, איזה קצב ואיזה תקציב.',
+  'בסוף הוא מסכם הכל בכרטיס אחד ובונה מסלול שלם, יום אחרי יום.',
+  '',
+  `בחינם, בעברית, בלי הרשמה: ${SITE} (הלינק בביו)`,
+  '',
+  'מה הייתם כותבים לצפי? ספרו בתגובות 👇',
+  '',
+  '#תכנוןטיול #טיול #טיולעםחברים #טריפמייקר',
+].join('\n');
+
 const POSTS = {
   'promo-sentence-1': { html: (s, sh) => sentencePage(1, s, sh), caption: CAPTION_SENTENCE, shots: true },
   'promo-sentence-2': { html: (s, sh) => sentencePage(2, s, sh), caption: CAPTION_SENTENCE, shots: true },
   'promo-sentence-3': { html: (s, sh) => sentencePage(3, s, sh), caption: CAPTION_SENTENCE, shots: true },
   'promo-tzafi': { html: (s) => tzafiPage(s), caption: CAPTION_TZAFI },
+  // a carousel: feed size only, 01.jpg … 05.jpg
+  'tzafi-chat': { slides: TZAFI_CHAT, caption: CAPTION_TZAFI_CHAT, need: ['chatHello', 'chatTyped', 'chatBudget', 'chatReview'] },
 };
 
 async function main() {
@@ -259,22 +362,23 @@ async function main() {
   const { chromium } = require('playwright');
   const browser = await chromium.launch({ args: ['--allow-file-access-from-files'] });
   try {
-    let shots = null;
-    if (ids.some((id) => POSTS[id].shots)) {
-      const dir = path.join(out, '.shots');
-      shots = { day: 'file://' + await shoot(browser, APP.day, dir), map: 'file://' + await shoot(browser, APP.map, dir) };
-      console.log('app screens taken');
-    }
+    const shots = {};
+    const need = new Set(ids.flatMap((id) => POSTS[id].need || (POSTS[id].shots ? ['day', 'map'] : [])));
+    for (const k of need) shots[k] = 'file://' + await shoot(browser, APP[k], path.join(out, '.shots'));
+    if (need.size) console.log(`app screens taken: ${[...need].join(', ')}`);
     for (const id of ids) {
       const dir = path.join(out, id);
       fs.mkdirSync(dir, { recursive: true });
-      for (const [size, H] of Object.entries(SIZES)) {
+      const pages = POSTS[id].slides
+        ? POSTS[id].slides.map((f, i) => [String(i + 1).padStart(2, '0'), SIZES.feed, f])
+        : Object.entries(SIZES).map(([size, H]) => [size, H, (sh) => POSTS[id].html(size, sh)]);
+      for (const [size, H, render] of pages) {
         const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: DPR, locale: 'he-IL' });
         const pg = await ctx.newPage();
         const bad = [];
         pg.on('requestfailed', (r) => bad.push(r.url()));
         const file = path.join(dir, `.${size}.html`);
-        fs.writeFileSync(file, `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"></head><body>${POSTS[id].html(size, shots)}</body></html>`);
+        fs.writeFileSync(file, `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"></head><body>${render(shots)}</body></html>`);
         await pg.goto('file://' + file, { waitUntil: 'networkidle', timeout: 45000 });
         await pg.evaluate(() => document.fonts.ready);
         const fontOk = await pg.evaluate(() => document.fonts.check('900 40px Rubik', 'אב'));
@@ -285,7 +389,7 @@ async function main() {
         await ctx.close();
       }
       fs.writeFileSync(path.join(dir, 'caption.txt'), POSTS[id].caption + '\n');
-      console.log(`${id}: feed.jpg, story.jpg`);
+      console.log(`${id}: ${pages.map(([n]) => n + '.jpg').join(', ')}`);
     }
     fs.rmSync(path.join(out, '.shots'), { recursive: true, force: true });
   } finally { await browser.close(); }
