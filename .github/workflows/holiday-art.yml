@@ -45,12 +45,14 @@ jobs:
           CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
           IN_SLUGS: ${{ inputs.slugs }}
           IN_SEEDS: ${{ inputs.seeds }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           case "$IN_SEEDS" in *[!0-9,]*|'') echo "seeds: digits and commas only"; exit 1;; esac
           set -f; set -- $IN_SLUGS; set +f
           case "$IN_SET" in
             holidays|'') node tools/holidays/draw-art.js --out holiday-art --seeds "$IN_SEEDS" "$@" ;;
+            probe) bash tools/site-art/probe/probe.sh holiday-art/probe 2>&1 | tee holiday-art/probe-log.txt ;;
             tzafi|months) node tools/site-art/draw.js --out holiday-art --set "$IN_SET" --seeds "$IN_SEEDS" "$@" ;;
             *) echo "set: holidays, tzafi or months"; exit 1 ;;
           esac
