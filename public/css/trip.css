@@ -5258,3 +5258,14 @@ body.share-ask-up .ai-ask-cta { opacity: 0; pointer-events: none; }
 .nb-food-cta.is-quiet:hover { box-shadow: 0 12px 26px -16px rgba(0, 0, 0, .8); }
 .nb-food-cta.is-quiet .nb-food-txt span { color: var(--paper-dim); opacity: 1; }
 .nb-food-cta.is-quiet .nb-food-go { color: var(--amber); }
+
+/* the share sheet: צפי cheering beside the question, a big green button, the invite under it */
+.share-ask .sa-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding-inline-end: 30px; }
+.share-ask .sa-head .sa-text { margin: 0; padding: 0; }
+.share-ask .sa-tzafi { flex: none; width: 56px; height: 56px; }
+.share-ask .sa-send { min-height: 52px; font-size: 1.05rem; }
+.share-ask .sa-invite {
+  display: block; width: 100%; margin-top: 10px; padding: 6px; border: 0; background: transparent; cursor: pointer;
+  color: rgb(var(--paper-rgb) / .8); font: inherit; font-size: .88rem; text-decoration: underline; text-underline-offset: 3px;
+}
+.share-ask .sa-invite:hover, .share-ask .sa-invite:focus-visible { color: var(--paper); }
