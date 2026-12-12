@@ -163,6 +163,37 @@ async function glide(pg, { by, to, offset = 0, ms = 1600 }) {
   }, { by, to, offset, ms });
 }
 
+// a tap with no waiting on Playwright's checks: for a page whose globe never holds still,
+// where those checks can take seconds a tap. Scroll, dot, click, all in the page itself.
+async function quickTap(pg, sel) {
+  const at = await pg.evaluate((sel) => {
+    const e = document.querySelector(sel);
+    if (!e) return null;
+    const r0 = e.getBoundingClientRect();
+    if (r0.top < 0 || r0.bottom > innerHeight) e.scrollIntoView({ block: 'center' });
+    const r = e.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const d = document.getElementById('rl-dot'); if (d) { d.style.left = x + 'px'; d.style.top = y + 'px'; d.classList.add('on'); }
+    return { x, y };
+  }, sel);
+  if (!at) throw new Error('nothing to tap: ' + sel);
+  await pg.waitForTimeout(420);
+  await pg.evaluate((sel) => { const e = document.querySelector(sel); if (e) e.click(); const d = document.getElementById('rl-dot'); if (d) d.classList.remove('on'); }, sel);
+}
+
+// until the page answers quickly again (a heavy page just opened): inside a cut, so the wait never shows
+async function idle(pg, max) {
+  const t0 = Date.now();
+  let ok = 0;
+  while (Date.now() - t0 < max && ok < 3) {
+    const t = Date.now();
+    await pg.evaluate(() => 0).catch(() => {});
+    ok = Date.now() - t < 120 ? ok + 1 : 0;
+    await pg.waitForTimeout(150);
+  }
+  console.log(`  page answered quickly after ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+}
+
 // a visible tap: the dot lands on the element, then the click
 async function tap(pg, sel) {
   const el = pg.locator(sel).first();
@@ -207,10 +238,12 @@ async function act(pg, a, vars = {}) {
   if (a.open) await open(pg, a.open);
   if (a.glide) await glide(pg, a.glide);
   // `quick`: a tap on a page that never goes quiet (the planner's globe) waits less after
-  const after = a.quick ? [350, 400] : [700, 3000];
-  if (a.tap) { await tap(pg, a.tap); await settle(pg, ...after); }
+  const press = a.quick ? quickTap : tap;
+  const after = () => (a.quick ? pg.waitForTimeout(300) : settle(pg, 700, 3000));
+  if (a.idle) await idle(pg, a.idle);
+  if (a.tap) { await press(pg, a.tap); await after(); }
   if (a.tapIf) { // a tap only where the page has it (a short trip has no day switch)
-    if (await pg.locator(a.tapIf).first().isVisible().catch(() => false)) { await tap(pg, a.tapIf); await settle(pg, ...after); }
+    if (await pg.locator(a.tapIf).first().isVisible().catch(() => false)) { await press(pg, a.tapIf); await after(); }
     else console.log('  (skipped, not on this page: ' + a.tapIf + ')');
   }
   if (a.press) { // a button the phone layout keeps in a menu: pressed by script, no dot

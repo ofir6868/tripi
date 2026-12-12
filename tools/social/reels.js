@@ -30,7 +30,7 @@ function aiReel({ hook: h, sentence, days, built, share, caption }) {
       // the AI reads the sentence and opens the planner on the right place. The wait for it
       // is cut out (a breath of it stays), the taps on the planner are real time
       { say: 'ה-AI מבין לאן, ובוחרים כמה ימים', hi: 'ה-AI', ms: 1200,
-        do: [{ cut: true }, { keep: 0.9 }, { waitFor: { url: '/plan', sel: '#panel-2', timeout: 45000 } }, { wait: 500 }, { cut: false },
+        do: [{ cut: true }, { keep: 0.9 }, { waitFor: { url: '/plan', sel: '#panel-2', timeout: 45000 } }, { idle: 30000 }, { wait: 300 }, { cut: false },
           { wait: 500 }, { tapIf: `.days-preset[data-days="${days}"]`, quick: true }, { wait: 300 },
           { tap: '#to-step-3', quick: true }, { wait: 350 }, { tap: '#ai-full', quick: true }, { mark: 'go' }] },
       // the boarding pass the planner prints while the trip is made: a few real seconds of it,
