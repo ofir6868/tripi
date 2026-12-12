@@ -34,7 +34,7 @@ const TripMap = (() => {
   let base = null;          // the big map's tile layers — see mountBase
   let pinLayer = null;      // numbered markers (above the route)
   let routeLayer = null;    // the walking-order line
-  let lodgeLayer = null;    // where each day ends: the night's hotel, and the dashed walk to it
+  let lodgeLayer = null;    // where each day ends: the night's hotel, and the walk to it
   let youLayer = null;      // the traveller's own position (locate)
   let shotLayer = null;     // the day's own pictures, where they were taken (trip-day-photos.js)
   let ctx = null;
@@ -44,49 +44,90 @@ const TripMap = (() => {
   let framed = false;       // the map has shown a day once — later re-frames fly, the first one cuts
   let geoWatch = null;
   let miniMap = null;       // the stop sheet's static map, one at a time
-  const STYLE_KEY = 'tripmaker_map_style';
+  // Basemaps (2026-12, "the map is crowded even when minimal, and the layer isn't
+  // nice"): three styles, each a vector map of our own (map-style.js — OpenFreeMap's
+  // free planet tiles drawn through MapLibre, under Leaflet's own pins and route):
+  // land, water, roads by importance and a handful of Latin names, nothing else.
+  // MapLibre is a megabyte, so it is fetched once the page is up; until it arrives
+  // the canvas is the night map's own ground colour, and if it does not arrive in a
+  // few seconds (slow line) the Esri raster tiles of the same style stand in and are
+  // swapped out when it does. No WebGL, a script that fails, or tiles that error
+  // before the first frame → the raster tiles for the visit, with a console.warn
+  // (PLAYBOOK §2 — keyless first, graceful fall, quiet is a bug).
+  //
+  // The earlier history still holds: CARTO's raster endpoint started answering every
+  // tile with an "API KEY REQUIRED" picture in 2026-10, so it is gone for good.
+  const STYLE_KEY = 'tripmaker_map_style2'; // a new key: everyone starts on the new night map
   const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
-  const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
   const ESRI_ATTR = 'Tiles &copy; Esri';
   const STYLES = {
-    streets: {
-      label: 'רחובות',
-      sources: [
-        { url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opts: { maxZoom: 19, attribution: OSM_ATTR } },
-        { url: `${ESRI}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`, opts: { maxZoom: 19, attribution: ESRI_ATTR } },
+    night: {
+      label: 'כהה',
+      title: 'מפה כהה ושקטה, בצבעי האתר',
+      // Esri's canvas is drawn to zoom 16; Leaflet scales those tiles up to 18
+      raster: [
+        { url: `${ESRI}/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, opts: { maxNativeZoom: 16, maxZoom: 19, attribution: ESRI_ATTR } },
+        { url: `${ESRI}/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, opts: { maxNativeZoom: 16, maxZoom: 19 } },
       ],
     },
-    dark: {
-      label: 'כהה',
-      title: 'מפה כהה, בצבעי האתר',
-      dark: true,
-      // Esri's canvas is drawn to zoom 16; Leaflet scales those tiles up to 18 so
-      // a day's pins never hit a wall where the other styles still zoom in
-      sources: [{ url: `${ESRI}/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, opts: { maxNativeZoom: 16, maxZoom: 18, attribution: ESRI_ATTR } }],
-      overlays: [{ url: `${ESRI}/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, opts: { maxNativeZoom: 16, maxZoom: 18, pane: 'overlayPane' } }],
+    light: {
+      label: 'בהיר',
+      title: 'מפה בהירה ושקטה',
+      raster: [
+        { url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, opts: { maxNativeZoom: 16, maxZoom: 19, attribution: ESRI_ATTR } },
+        { url: `${ESRI}/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`, opts: { maxNativeZoom: 16, maxZoom: 19 } },
+      ],
     },
     satellite: {
       label: 'לוויין',
+      title: 'צילום לוויין עם שמות המקומות',
       photo: true,
-      sources: [{ url: `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, opts: { maxZoom: 19, attribution: ESRI_ATTR } }],
-    },
-    hybrid: {
-      label: 'לוויין משולב',
-      title: 'לוויין עם שמות מקומות וכבישים',
-      photo: true,
-      sources: [{ url: `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, opts: { maxZoom: 19, attribution: ESRI_ATTR } }],
-      overlays: [
-        { url: `${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`, opts: { maxZoom: 19, pane: 'overlayPane' } },
-        { url: `${ESRI}/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}`, opts: { maxZoom: 19, pane: 'overlayPane' } },
+      raster: [
+        { url: `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, opts: { maxZoom: 19, attribution: ESRI_ATTR } },
+        { url: `${ESRI}/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`, opts: { maxZoom: 19 } },
       ],
     },
   };
-  const STYLE_ORDER = ['streets', 'dark', 'satellite', 'hybrid'];
-  let mapStyle = 'streets';
-  // which source each style is currently served from — a fallback that kicked in
-  // once holds for the visit, so a style switch does not retry the dead host
-  const sourceIdx = {};
+  const STYLE_ORDER = ['night', 'light', 'satellite'];
+  // what a choice from the old picker (tripmaker_map_style) becomes
+  const OLD_STYLE = { streets: 'night', dark: 'night', satellite: 'satellite', hybrid: 'satellite' };
+  let mapStyle = 'night';
 
+  // ---- the vector engine: MapLibre + the Leaflet bridge + our styles, fetched once ----
+  let glState = 'idle'; // idle → loading → ready | failed
+  let glPromise = null;
+  function webglOk() {
+    try {
+      const c = document.createElement('canvas');
+      return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    } catch { return false; }
+  }
+  function loadGL() {
+    if (glPromise) return glPromise;
+    if (!webglOk()) {
+      console.warn('trip-map: no WebGL in this browser — using raster tiles');
+      glState = 'failed';
+      glPromise = Promise.reject(new Error('no webgl'));
+      glPromise.catch(() => {});
+      return glPromise;
+    }
+    glState = 'loading';
+    loadCss('/vendor/maplibre/maplibre-gl.css');
+    glPromise = (typeof maplibregl !== 'undefined' ? Promise.resolve() : loadScript('/vendor/maplibre/maplibre-gl.js'))
+      .then(() => Promise.all([
+        L.maplibreGL ? null : loadScript('/vendor/maplibre/leaflet-maplibre-gl.js'),
+        typeof MapStyle !== 'undefined' ? null : loadScript('/js/map-style.js'),
+      ]))
+      .then(() => {
+        if (!L.maplibreGL || typeof MapStyle === 'undefined') throw new Error('bridge missing');
+        glState = 'ready';
+      });
+    glPromise.catch((e) => {
+      glState = 'failed';
+      console.warn(`trip-map: the vector map did not load (${e && e.message}) — using raster tiles`);
+    });
+    return glPromise;
+  }
   // the little-category emoji: same table as the calendar's tiles, so a stop looks
   // the same in the strip as it does in the list
   const CAT_EMOJI = {
@@ -128,26 +169,21 @@ const TripMap = (() => {
     car: '<svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>',
   };
 
-  // The stop itself on the map, not a number on a teardrop (2026-11: "the dotted line
-  // and the pins aren't pretty"): a round bubble with the stop's photo — the same
-  // free photo the itinerary card shows (trip-photos.js) — ringed in white and in the
-  // day's colour, its number as a badge, a pointer under it, and its name on a chip
-  // that comes out when the stop is selected or hovered. A stop with no photo gets
-  // its category emoji on the day's colour. The overview draws them a size smaller.
+  // The stop on the map (2026-12, "crowded even when minimal"): a small dot in the
+  // day's colour with its number in it, ringed in white so it holds on every style —
+  // the photo bubbles it replaces were 48px each and a day of eight stops buried its
+  // own route. The photo lives where there is room for it: the strip under the map,
+  // the stop panel and the sheet. On the full page the selected stop grows and its
+  // hour and name come out beside it; the preview card shows no names at all. The
+  // overview (every day at once) draws plain dots without numbers.
   const photoOf = (it) => (typeof TripPhotos !== 'undefined' ? TripPhotos.get(it.id) : null);
-  const photoIcon = (it, n, i, small, still) => {
-    const ph = photoOf(it);
-    const size = small ? 36 : 48;
+  const dotIcon = (it, n, i, small) => {
+    const size = small ? 12 : 24;
     return L.divIcon({
-      className: 'map-ph-wrap' + (small ? ' map-ph-small' : '') + (still ? ' still' : ''),
-      html: `<span class="map-ph" style="--pin:${dayColor(it.day_number)};animation-delay:${Math.min(i || 0, 24) * 55}ms">
-          <span class="mph-ring"></span>
-          <span class="mph-img${ph ? ' has-photo' : ''}"><span class="mph-emoji">${stopEmoji(it)}</span>${ph ? `<img alt="" decoding="async" referrerpolicy="no-referrer" src="${esc(ph.url)}" onerror="this.parentNode.classList.remove('has-photo');this.remove()">` : ''}</span>
-          <span class="mph-num">${n}</span>
-          <span class="mph-label">${it.time_label && !small ? `<b dir="ltr">${esc(it.time_label)}</b>` : ''}${esc(it.title)}</span>
-        </span>`,
-      iconSize: [size, size + 8],
-      iconAnchor: [size / 2, size + 8],
+      className: 'map-dot-wrap' + (small ? ' map-dot-small' : ''),
+      html: `<span class="map-dot" style="--pin:${dayColor(it.day_number)};animation-delay:${Math.min(i || 0, 24) * 40}ms">${small ? '' : `<b>${n}</b>`}<span class="mdot-label">${it.time_label ? `<i dir="ltr">${esc(it.time_label)}</i>` : ''}${esc(it.title)}</span></span>`,
+      iconSize: [size, size],
+      iconAnchor: [size / 2, size / 2],
     });
   };
 
@@ -176,7 +212,7 @@ const TripMap = (() => {
   // A hotel is never a stop (it lives on the hotels page, with its nights and its price);
   // the map draws it on its own as the place the day ends — night N is slept after day N.
   // A house-shaped pin, not a photo bubble, so it never reads as one more stop, joined to
-  // the day's last stop by a thin dashed walk. A tap opens the hotel's card.
+  // the day's last stop by a thin faint walk (solid — dashes read cheap). A tap opens the hotel's card.
   const nightHotel = (day) => (ctx && ctx.state && typeof TripModals !== 'undefined' && TripModals.nightHotel
     && day >= 1 && day < ctx.trip.days ? TripModals.nightHotel(ctx.state, day) : null);
   const placedHotel = (h) => h && h.lat != null && h.lon != null;
@@ -213,8 +249,8 @@ const TripMap = (() => {
         const last = stops.filter((s) => s.day_number === d).pop();
         if (last && kmApart({ lat: last.lat, lon: last.lon }, { lat: at[0], lon: at[1] }) < 60) {
           lodgeLayer.addLayer(L.polyline([[last.lat, last.lon], at], {
-            className: 'route-home', color: dayColor(d), weight: selectedDay ? 3 : 2, opacity: .9,
-            dashArray: '1 8', lineCap: 'round', interactive: false,
+            className: 'route-home', color: dayColor(d), weight: selectedDay ? 2.5 : 1.5, opacity: .45,
+            lineCap: 'round', interactive: false,
           }));
         }
       }
@@ -247,43 +283,102 @@ const TripMap = (() => {
     try {
       const saved = localStorage.getItem(STYLE_KEY);
       if (saved && STYLES[saved]) return saved;
+      const old = OLD_STYLE[localStorage.getItem('tripmaker_map_style')];
+      if (old) return old;
     } catch { /* storage blocked */ }
-    return 'streets';
+    return 'night';
   }
 
-  // Lay a style's tiles on a map. `holder` keeps the layers so they can be taken off
-  // again (a style switch) — one per map, since the stop sheet's static map shares
-  // this code. The fallback watch: a source whose first tiles all fail (three errors
-  // before a single load) is replaced by the style's next source, if it has one.
-  function mountBase(m, name, holder) {
-    const spec = STYLES[name];
-    if (holder.tile) m.removeLayer(holder.tile);
-    (holder.overlays || []).forEach((l) => m.removeLayer(l));
-    holder.overlays = [];
-    const idx = Math.min(sourceIdx[name] || 0, spec.sources.length - 1);
-    const src = spec.sources[idx];
-    const tile = L.tileLayer(src.url, src.opts);
+  // Lay a style on a map. `holder` keeps what is mounted so a style switch can take
+  // it off again — one per map, since the stop sheet's little map shares this code.
+  // The vector map when MapLibre is (or becomes) ready; the raster tiles while it is
+  // late, and for good once it has failed.
+  let vectorDown = false; // tiles or WebGL failed once — the raster holds for the visit
+  const RASTER_GRACE = 2500;
+  function clearBase(m, holder) {
+    (holder.tiles || []).forEach((l) => m.removeLayer(l));
+    holder.tiles = [];
+    if (holder.gl) { try { m.removeLayer(holder.gl); } catch { /* already gone */ } holder.gl = null; }
+    clearTimeout(holder.wait);
+  }
+  function mountRaster(m, name, holder) {
+    clearBase(m, holder);
+    holder.kind = 'raster';
+    holder.mounted = name;
+    STYLES[name].raster.forEach((src, i) => {
+      holder.tiles.push(L.tileLayer(src.url, i ? { ...src.opts, pane: 'overlayPane' } : src.opts).addTo(m));
+    });
+    // the place names of the raster layer sit in the overlay pane — under the route
+    holder.tiles.slice(1).forEach((l) => l.bringToBack());
+    syncBaseClass(holder);
+  }
+  function mountVector(m, name, holder) {
+    let layer;
+    try {
+      layer = L.maplibreGL({
+        style: MapStyle.build(name),
+        interactive: false,
+        attributionControl: { customAttribution: name === 'satellite' ? `${MapStyle.ATTR} · Imagery &copy; Esri` : MapStyle.ATTR },
+        fadeDuration: 120,
+        maxTileCacheZoomLevels: 3,
+      });
+      clearBase(m, holder);
+      layer.addTo(m);
+    } catch (e) {
+      vectorDown = true;
+      console.warn(`trip-map: the vector map could not start (${e && e.message}) — using raster tiles`);
+      mountRaster(m, name, holder);
+      return;
+    }
+    holder.gl = layer;
+    holder.kind = 'vector';
+    holder.mounted = name;
+    syncBaseClass(holder);
+    const gl = layer.getMaplibreMap();
+    let loaded = false;
     let errors = 0;
-    let loads = 0;
-    tile.on('tileload', () => { loads++; });
-    tile.on('tileerror', () => {
-      errors++;
-      if (loads || errors < 3 || idx + 1 >= spec.sources.length || holder.tile !== tile) return;
-      const next = spec.sources[idx + 1];
-      console.warn(`trip-map: ${name} tiles from ${new URL(src.url.replace(/\{[^}]+\}/g, 'x')).host} are failing — falling back to ${new URL(next.url.replace(/\{[^}]+\}/g, 'x')).host}`);
-      sourceIdx[name] = idx + 1;
-      mountBase(m, name, holder);
+    const giveUp = (why) => {
+      if (loaded || holder.gl !== layer) return;
+      vectorDown = true;
+      console.warn(`trip-map: the vector map ${why} — falling back to raster tiles`);
+      mountRaster(m, name, holder);
+    };
+    const t = setTimeout(() => giveUp('did not draw within 12s'), 12000);
+    gl.once('load', () => { loaded = true; clearTimeout(t); });
+    gl.on('error', (e) => {
+      if (loaded) return; // a stray tile later on is not worth a whole other map
+      if (++errors >= 3) giveUp(`keeps failing (${e && e.error && e.error.message})`);
     });
-    tile.addTo(m);
-    holder.tile = tile;
-    (spec.overlays || []).forEach((ov) => {
-      const layer = L.tileLayer(ov.url, ov.opts).addTo(m);
-      holder.overlays.push(layer);
+  }
+  function mountBase(m, name, holder) {
+    holder.want = name;
+    if (vectorDown || glState === 'failed') { mountRaster(m, name, holder); return; }
+    // the bridge reads the Leaflet map's centre when it is added — a map with no view
+    // yet (the very first paint) gets its base the moment it has one
+    if (!m._loaded) { m.whenReady(() => { if (holder.want === name && holder.mounted !== name) mountBase(m, name, holder); }); return; }
+    if (glState === 'ready') { mountVector(m, name, holder); return; }
+    loadGL();
+    clearTimeout(holder.wait);
+    holder.wait = setTimeout(() => {
+      if (holder.want === name && holder.mounted !== name && !holder.dead && m._container) mountRaster(m, name, holder);
+    }, RASTER_GRACE);
+    glPromise.then(() => {
+      if (holder.want !== name || holder.dead || !m._container || (holder.kind === 'vector' && holder.mounted === name)) return;
+      mountVector(m, name, holder);
+    }, () => {
+      if (holder.want !== name || holder.dead || !m._container || holder.mounted === name) return;
+      mountRaster(m, name, holder);
     });
+  }
+  // the canvas behind the tiles takes the style's ground colour, so the moment before
+  // the first tile is the map's own colour, never a grey flash
+  function syncBaseClass(holder) {
+    const c = card();
+    if (c && holder === base) c.dataset.base = holder.kind || '';
   }
 
   function applyStyle(name, persist) {
-    mapStyle = STYLES[name] ? name : 'streets';
+    mapStyle = STYLES[name] ? name : 'night';
     if (persist) {
       try { localStorage.setItem(STYLE_KEY, mapStyle); } catch { /* ignore */ }
     }
@@ -291,20 +386,29 @@ const TripMap = (() => {
     if (c) {
       c.dataset.style = mapStyle;
       c.classList.toggle('map-photo', !!STYLES[mapStyle].photo);
-      c.classList.toggle('map-dark', !!STYLES[mapStyle].dark);
     }
     if (map) {
       mountBase(map, mapStyle, base);
-      if (routeLayer) routeLayer.bringToFront();
-      if (pinLayer) pinLayer.bringToFront();
+      // the route's soft edge follows the ground (dark on dark, white on pale)
+      const [edge, edgeOp] = CASING[mapStyle] || CASING.night;
+      routeLayer?.eachLayer((l) => { if (l.options.className === 'route-casing') l.setStyle({ color: edge, opacity: edgeOp }); });
     }
     renderLayerPicker();
   }
 
-  // ---- the style picker: a popover of real tile thumbnails of where the map is ----
-
-  // slippy-map tile coordinates for a point, so each thumbnail shows THIS trip's
-  // streets in that style rather than a stock swatch of somewhere else
+  // ---- the style picker (full page): three swatches ----
+  //
+  // Drawn, not fetched: each swatch is a little picture of that style — its land,
+  // water, a road and the route over it — in the style's own colours (map-style.js
+  // shares the palette); satellite shows a real imagery tile of where the map is.
+  const SWATCH = {
+    night: { land: '#161a2f', water: '#0c1122', road: '#323859', park: '#16222f' },
+    light: { land: '#f3f2ee', water: '#c8d8e5', road: '#ffffff', park: '#e1e9d8' },
+  };
+  const swatchSvg = (p) => `<svg viewBox="0 0 68 48" aria-hidden="true"><rect width="68" height="48" fill="${p.land}"/>
+      <path d="M0 34c12-4 20 6 34 2s20-10 34-6v18H0Z" fill="${p.water}"/><rect x="40" y="6" width="18" height="12" rx="3" fill="${p.park}"/>
+      <path d="M-2 22 70 12M20 -2l6 50" stroke="${p.road}" stroke-width="3" fill="none"/>
+      <path d="M10 30 26 18 44 24 58 10" stroke="#ff964a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   function tileXY(lat, lon, z) {
     const n = 2 ** z;
     const x = Math.floor(((lon + 180) / 360) * n);
@@ -312,7 +416,6 @@ const TripMap = (() => {
     const y = Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n);
     return { x: Math.min(Math.max(x, 0), n - 1), y: Math.min(Math.max(y, 0), n - 1), z };
   }
-  const tileUrl = (tpl, t) => tpl.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y).replace('{s}', 'a').replace('{r}', '');
 
   function renderLayerPicker() {
     const pop = $('map-layers');
@@ -321,7 +424,7 @@ const TripMap = (() => {
       pop.innerHTML = STYLE_ORDER.map((id) => {
         const spec = STYLES[id];
         return `<button type="button" class="map-layer" role="menuitemradio" data-style="${id}"${spec.title ? ` title="${spec.title}"` : ''}>
-          <span class="ml-thumb"></span><span class="ml-label">${spec.label}</span></button>`;
+          <span class="ml-thumb">${SWATCH[id] ? swatchSvg(SWATCH[id]) : ''}</span><span class="ml-label">${spec.label}</span></button>`;
       }).join('');
       pop.querySelectorAll('.map-layer').forEach((b) => {
         b.onclick = () => { applyStyle(b.dataset.style, true); closeLayers(); };
@@ -335,19 +438,15 @@ const TripMap = (() => {
     $('map-btn-layers')?.setAttribute('aria-expanded', pop.hidden ? 'false' : 'true');
   }
 
-  // thumbnails are fetched the first time the picker opens, centred on the map
+  // the satellite swatch is a real picture of where the map is, fetched on first open
   function fillThumbs() {
     const pop = $('map-layers');
     if (!pop || pop.dataset.thumbs || !map) return;
     pop.dataset.thumbs = '1';
     const c = map.getCenter();
-    const t = tileXY(c.lat, c.lng, 12);
-    pop.querySelectorAll('.map-layer').forEach((b) => {
-      const spec = STYLES[b.dataset.style];
-      const src = spec.sources[Math.min(sourceIdx[b.dataset.style] || 0, spec.sources.length - 1)];
-      const imgs = [src, ...(spec.overlays || [])].map((s) => `<img alt="" loading="lazy" decoding="async" src="${tileUrl(s.url, t)}">`);
-      b.querySelector('.ml-thumb').innerHTML = imgs.join('');
-    });
+    const t = tileXY(c.lat, c.lng, 13);
+    const sat = pop.querySelector('.map-layer[data-style="satellite"] .ml-thumb');
+    if (sat) sat.innerHTML = `<img alt="" loading="lazy" decoding="async" src="${ESRI}/World_Imagery/MapServer/tile/${t.z}/${t.y}/${t.x}">`;
   }
 
   function openLayers() {
@@ -399,19 +498,27 @@ const TripMap = (() => {
       // until the map is full screen and the page is not what is under the wheel
       scrollWheelZoom: false,
       zoomSnap: .5,
+      minZoom: 2,
+      maxZoom: 19,
       wheelPxPerZoomLevel: 120,
     });
     // the attribution sits bottom-left, under the controls, so the bottom-right
     // corner stays free for the destination chip — folded to a small "i"
     compactAttribution(L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map));
-    base = { tile: null, overlays: [] };
+    base = { tiles: [], gl: null };
     applyStyle(mapStyle, false);
+    loadGL(); // start fetching the engine now; the base mounts once the map has a view
     routeLayer = L.featureGroup().addTo(map);
     lodgeLayer = L.featureGroup().addTo(map);
     pinLayer = L.featureGroup().addTo(map);
     youLayer = L.featureGroup().addTo(map);
     shotLayer = L.featureGroup().addTo(map);
-    map.on('click', closeLayers);
+    // The preview is a picture of the day, not a second map to fight with (2026-12):
+    // on the card it does not pan or zoom — a finger on it scrolls the page, as it
+    // should on a phone — and a tap anywhere on it opens the full map, where it is a
+    // map again. A tap on a stop's dot still opens that stop.
+    map.on('click', () => { closeLayers(); if (!fullscreen) openFull(); });
+    syncInteract();
     map.on('dragstart', closeLayers);
     wireControls();
     // the sidebar changes width at the breakpoints and the card changes size in
@@ -515,7 +622,7 @@ const TripMap = (() => {
       btn.title = fullscreen ? 'סגירת מסך מלא' : 'מסך מלא';
       btn.setAttribute('aria-label', btn.title);
     }
-    if (fullscreen) map.scrollWheelZoom.enable(); else map.scrollWheelZoom.disable();
+    syncInteract();
     closeLayers();
     renderPanel();
     renderDetail();
@@ -529,6 +636,13 @@ const TripMap = (() => {
       flip = c.animate([{ clipPath: 'inset(0 0 0 0 round 0)' }, { clipPath: inset }], { duration: 400, easing: 'cubic-bezier(.4, 0, .2, 1)' });
       flip.onfinish = () => { flip = null; apply(false); settle(); };
     }
+  }
+
+  function syncInteract() {
+    if (!map) return;
+    [map.dragging, map.touchZoom, map.doubleClickZoom, map.boxZoom, map.keyboard, map.scrollWheelZoom]
+      .forEach((h) => { if (h) { if (fullscreen) h.enable(); else h.disable(); } });
+    card()?.classList.toggle('map-tap-open', !fullscreen);
   }
 
   // ---- my location ----
@@ -931,9 +1045,8 @@ const TripMap = (() => {
   // the top, the control stack on the left, the destination chip bottom-right — and
   // on the full page, the itinerary panel on the right with the stop panel beside
   // the controls on the left
-  // a photo bubble stands ~56px above its point (and half its width each side) —
-  // the frame keeps room for the bubble, not just for the point
-  const BUBBLE = 50;
+  // a dot is centred on its point — the frame keeps a little room around it
+  const BUBBLE = 16;
   const framePad = () => {
     const detail = detailOpen();
     const panel = panelOn();
@@ -992,7 +1105,7 @@ const TripMap = (() => {
     stops.forEach((it, i) => {
       const n = selectedDay ? i + 1 : numInDay(it);
       const m = L.marker([it.lat, it.lon], {
-        icon: photoIcon(it, n, i, !selectedDay),
+        icon: dotIcon(it, n, i, !selectedDay),
         title: '',
         alt: `${selectedDay ? '' : `יום ${it.day_number}, `}${n}. ${it.title}`,
         keyboard: true,
@@ -1041,48 +1154,37 @@ const TripMap = (() => {
   }
 
   // The photos arrive after the pins (one request per trip, cached — trip-photos.js);
-  // when they land, every bubble and card that has one is repainted in place — no
-  // re-framing, no second drop-in.
+  // when they land, the strip's cards and the panel's rows are repainted in place.
   let photosAsked = false;
   function loadPhotos() {
     if (photosAsked || typeof TripPhotos === 'undefined' || !ctx.trip.share_code) return;
     photosAsked = true;
     TripPhotos.load(ctx.trip.share_code).then((data) => {
       if (!data || !data.stops || !map) return;
-      pinLayer.eachLayer((m) => {
-        const it = ctx.items().find((x) => x.id === m.options.stopId);
-        if (!it || !photoOf(it)) return;
-        const on = m.options.stopId === activeId;
-        m.setIcon(photoIcon(it, m.options.stopN, 0, !selectedDay, true));
-        if (on) m.getElement()?.classList.add('is-active');
-      });
       renderStrip();
       if (fullscreen) renderPanel();
-    }).catch(() => { /* the emoji bubbles are the map without photos */ });
+    }).catch(() => { /* the cards keep their emoji */ });
   }
 
-  // The walking order as a road, not a row of dots: a dark casing so it holds on
-  // pale streets and satellite photo alike, the line in the day's colour, and over
-  // it a soft light that runs along it in walking order — the direction without
-  // arrows. A day the map has just been switched to draws its line in, from the
-  // first stop to the last. Adds to the route layer (the overview draws one per
-  // day, without the running light); callers clear it first.
+  // The walking order as one clean line in the day's colour, on a soft edge that
+  // lifts it off the ground — dark on the night map and the photo, white on the pale
+  // one. No dashes and no running light (2026-12: the dashes read cheap): the order is
+  // in the numbers. A day the map has just been switched to draws its line in, from
+  // the first stop to the last. Adds to the route layer (the overview draws one per
+  // day, thinner); callers clear it first.
+  const CASING = { night: ['#0a0c18', .6], light: ['#ffffff', .95], satellite: ['#05060c', .4] };
   function drawRoute(latlngs, color, thin, settled) {
     if (latlngs.length < 2) return;
     const c = color || '#ff964a';
+    const [edge, edgeOp] = CASING[mapStyle] || CASING.night;
     const casing = L.polyline(latlngs, {
-      className: 'route-casing', color: '#06100d', weight: thin ? 7 : 10, opacity: .45, lineCap: 'round', lineJoin: 'round', interactive: false,
+      className: 'route-casing', color: edge, weight: thin ? 5 : 7.5, opacity: edgeOp, lineCap: 'round', lineJoin: 'round', interactive: false,
     });
     const line = L.polyline(latlngs, {
-      className: 'route-line', color: c, weight: thin ? 3.5 : 5, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false,
+      className: 'route-line', color: c, weight: thin ? 2.5 : 4, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false,
     });
     routeLayer.addLayer(casing);
     routeLayer.addLayer(line);
-    if (!thin) {
-      routeLayer.addLayer(L.polyline(latlngs, {
-        className: 'route-flow', color: '#fff', weight: 3, opacity: .75, dashArray: '2 28', lineCap: 'round', lineJoin: 'round', interactive: false,
-      }));
-    }
     if (settled || reduced()) return;
     // draw in: each path's dash is its own length, run from hidden to whole
     [casing, line].forEach((pl) => {
@@ -1276,13 +1378,19 @@ const TripMap = (() => {
   }
 
   let flyLoading = null;
+  // one request per script, however many callers ask (the base map and the flyover
+  // both want MapLibre)
+  const scripts = {};
   function loadScript(src) {
-    return new Promise((res, rej) => {
+    if (scripts[src]) return scripts[src];
+    scripts[src] = new Promise((res, rej) => {
       const el = document.createElement('script');
       el.src = src; el.async = true;
       el.onload = res; el.onerror = () => rej(new Error(src));
       document.head.appendChild(el);
     });
+    scripts[src].catch(() => { delete scripts[src]; });
+    return scripts[src];
   }
   function loadCss(href) {
     if (document.querySelector(`link[href="${href}"]`)) return;
@@ -1315,16 +1423,22 @@ const TripMap = (() => {
 
   function mini(el, it) {
     if (!available() || !el || it.lat == null || it.lon == null) return null;
-    if (miniMap) { try { miniMap.remove(); } catch { /* already gone with its sheet */ } miniMap = null; }
+    if (miniMap) {
+      miniMap._holder.dead = true;
+      try { miniMap.remove(); } catch { /* already gone with its sheet */ }
+      miniMap = null;
+    }
     const m = L.map(el, {
       zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false,
-      doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, tapHold: false,
+      doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, tapHold: false, maxZoom: 19,
     });
     compactAttribution(L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(m));
-    mountBase(m, mapStyle, { tile: null, overlays: [] });
-    L.marker([it.lat, it.lon], { icon: photoIcon(it, ctx ? numInDay(it) || '' : '', 0, false, true), interactive: false, keyboard: false }).addTo(m);
     m.setView([it.lat, it.lon], 15);
+    m._holder = { tiles: [], gl: null };
+    mountBase(m, mapStyle, m._holder);
+    L.marker([it.lat, it.lon], { icon: dotIcon(it, ctx ? numInDay(it) || '' : '', 0, false), interactive: false, keyboard: false }).addTo(m);
     el.classList.add('map-photo-' + (STYLES[mapStyle].photo ? 'on' : 'off'));
+    el.dataset.style = mapStyle;
     setTimeout(() => m.invalidateSize(), 60); // the sheet is still sliding in
     miniMap = m;
     return m;

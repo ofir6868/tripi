@@ -202,10 +202,30 @@
 .map-card:not(.map-live) .map-ctl,
 .map-card:not(.map-live) .map-note,
 .map-card:not(.map-live) .map-layers { display: none; }
-/* street tiles get a gentle grade so they sit inside the dusk palette; the dark
-   canvas is pulled toward the ink green; satellite stays true-colour */
-.map-card:not(.map-photo):not(.map-dark) .leaflet-tile-pane { filter: saturate(.86) contrast(1.04); }
-.map-card.map-dark .leaflet-tile-pane { filter: sepia(.35) hue-rotate(105deg) saturate(.55) brightness(.92); }
+/* the canvas wears the style's own ground colour (map-style.js PAL), so the moment
+   before the first tile — and the edges of a fast pan — never flash grey */
+.map-card[data-style="night"] .map-canvas, .map-card[data-style="night"] #trip-map { background: #161a2f; }
+.map-card[data-style="light"] .map-canvas, .map-card[data-style="light"] #trip-map { background: #f3f2ee; }
+.map-card[data-style="satellite"] .map-canvas, .map-card[data-style="satellite"] #trip-map { background: #1a1e22; }
+.item-mini-map.leaflet-container[data-style="night"] { background: #161a2f; }
+.item-mini-map.leaflet-container[data-style="light"] { background: #f3f2ee; }
+/* the MapLibre canvas under Leaflet: no pointer of its own (the pins and Leaflet
+   take every touch), and none of MapLibre's own chrome */
+.leaflet-gl-layer { pointer-events: none; }
+.leaflet-gl-layer .maplibregl-ctrl, .leaflet-gl-layer .maplibregl-ctrl-attrib { display: none; }
+
+/* The preview (2026-12, "crowded even when minimal"): the card is a picture of the
+   day — the route, its numbered dots and the day chips. Everything else waits on the
+   full map: the control stack is down to the one way out, the bottom pills and the
+   destination chip are gone, the chips lose their weekday line. A tap on the map
+   opens it (trip-map.js syncInteract). */
+.map-card.map-tap-open #trip-map { cursor: pointer; }
+.map-card:not(.map-full) .map-ctl > :not(#map-btn-full) { display: none; }
+.map-card:not(.map-full) .map-canvas .map-ctl { top: auto; bottom: 10px; left: auto; right: 10px; }
+.map-card:not(.map-full) .map-days { top: 8px; inset-inline: 8px; padding: 3px; }
+.map-card:not(.map-full) .map-day { min-height: 28px; padding: 2px 11px; font-size: .78rem; }
+.map-card:not(.map-full) .map-day .md-sub { display: none; }
+.map-card:not(.map-full) .map-day-all .md-dots { display: none; }
 
 /* the day strip: one glass rail across the top, a segmented control inside it */
 .map-days {
@@ -388,84 +408,48 @@
   border-radius: 999px; background: var(--day, var(--amber)); color: var(--on-accent); font-size: .7rem; font-weight: 800;
 }
 .map-tip .mt-time { color: var(--mint); font-variant-numeric: tabular-nums; direction: ltr; }
-/* the walking-order line: a soft glow trace under a marching-dash top line */
-/* the route (trip-map.js drawRoute): casing, the day's colour, and a soft light
-   running along it in walking order */
-.route-casing { filter: blur(.6px); }
-.route-flow { animation: route-flow 2.4s linear infinite, route-fade 1.2s ease .9s backwards; }
-@keyframes route-flow { to { stroke-dashoffset: -30; } }
+/* the route (trip-map.js drawRoute): one clean line in the day's colour on a soft edge */
+.route-casing { filter: blur(.5px); }
 
-/* photo bubbles (trip-map.js photoIcon): the stop's photo in a ring of white and
-   the day's colour, the number as a badge, a pointer under it, the name on a chip
-   that comes out on the selected (or hovered) stop. They pop in in walking order. */
-.map-ph-wrap { background: none; border: 0; }
-.map-ph {
-  position: relative; display: block; width: 48px; height: 56px; cursor: pointer;
-  transform-origin: 50% 100%;
-  animation: map-ph-pop .55s cubic-bezier(.2, .9, .3, 1.35) backwards;
-  transition: transform .22s cubic-bezier(.2, .9, .3, 1.3);
-}
-.map-ph-wrap.still .map-ph { animation: none; }
-.mph-img {
-  position: absolute; left: 0; top: 0; width: 48px; height: 48px; border-radius: 50%; overflow: hidden;
-  display: grid; place-items: center; font-size: 1.35rem;
-  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--pin) 55%, #fff), var(--pin) 70%);
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 2.5px var(--pin), 0 6px 16px rgba(0, 0, 0, .45);
-}
-.mph-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.mph-img.has-photo .mph-emoji { visibility: hidden; }
-/* the pointer: a small rotated square tucked under the bubble */
-.map-ph::after {
-  content: ''; position: absolute; left: 50%; top: 41px; width: 12px; height: 12px; margin-left: -6px;
-  background: #fff; transform: rotate(45deg); border-radius: 0 0 3px 0;
-  box-shadow: 2px 2px 0 1px var(--pin); z-index: -1;
-}
-.mph-num {
-  position: absolute; top: -5px; right: -6px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 999px;
-  display: grid; place-items: center; background: var(--pin); color: #1c1003; border: 2px solid #fff;
-  font-weight: 800; font-size: .7rem; font-variant-numeric: tabular-nums; line-height: 1;
+/* stop dots (trip-map.js dotIcon): the day's colour, the number in white, a white
+   ring that holds on every ground. They pop in in walking order. On the full page the
+   selected (or hovered) one grows and its hour and name come out beside it. */
+.map-dot-wrap { background: none; border: 0; }
+.map-dot {
+  position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--pin); border: 2px solid #fff; color: #17100a; cursor: pointer;
   box-shadow: 0 2px 6px rgba(0, 0, 0, .35);
+  font-family: var(--font-body); font-weight: 800; font-size: .7rem; font-variant-numeric: tabular-nums; line-height: 1;
+  animation: map-dot-pop .4s cubic-bezier(.2, .9, .3, 1.3) backwards;
+  transition: transform .2s cubic-bezier(.2, .9, .3, 1.3), box-shadow .2s ease;
 }
-.mph-ring {
-  position: absolute; left: -6px; top: -6px; width: 60px; height: 60px; border-radius: 50%;
-  border: 2.5px solid var(--pin); opacity: 0; pointer-events: none;
+.map-dot b { font-weight: 800; }
+.map-dot-small .map-dot { width: 12px; height: 12px; border-width: 1.5px; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+.mdot-label {
+  position: absolute; top: 50%; right: calc(100% + 6px); transform: translate(4px, -50%);
+  display: flex; gap: 6px; align-items: center; max-width: 200px; padding: 4px 9px; border-radius: 999px;
+  background: rgb(var(--ink-rgb) / .9); color: var(--paper); border: 1px solid rgb(var(--paper-rgb) / .12);
+  font-size: .74rem; font-weight: 700; white-space: nowrap; direction: rtl; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .35); opacity: 0; pointer-events: none; transition: opacity .16s ease, transform .2s ease;
 }
-.mph-label {
-  position: absolute; top: 60px; left: 50%; transform: translate(-50%, -4px) scale(.92); transform-origin: 50% 0;
-  display: flex; gap: 6px; align-items: center; max-width: 190px; padding: 5px 10px; border-radius: 999px;
-  background: rgb(var(--ink-rgb) / .92); color: var(--paper); border: 1px solid color-mix(in srgb, var(--pin) 55%, transparent);
-  font-family: var(--font-body); font-size: .76rem; font-weight: 700; white-space: nowrap; direction: rtl;
-  overflow: hidden; text-overflow: ellipsis; box-shadow: 0 6px 18px rgba(0, 0, 0, .4);
-  opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .22s ease;
-}
-.mph-label b { color: var(--pin); font-variant-numeric: tabular-nums; }
-.map-ph-wrap:hover .map-ph, .map-ph-wrap:focus-visible .map-ph { transform: translateY(-3px) scale(1.06); }
-.map-ph-wrap:hover .mph-label, .map-ph-wrap:focus-visible .mph-label,
-.map-ph-wrap.is-active .mph-label, .map-ph-wrap.is-hover .mph-label { opacity: 1; transform: translate(-50%, 0) scale(1); }
-.map-ph-wrap.is-active .map-ph { transform: translateY(-6px) scale(1.22); animation: map-ph-bounce .5s cubic-bezier(.2, .9, .3, 1.4); }
-.map-ph-wrap.is-active .mph-ring { animation: map-ph-ring 1.8s ease-out infinite; }
-.map-ph-wrap.is-hover .map-ph { transform: translateY(-3px) scale(1.08); }
-.map-ph-wrap:focus-visible { outline: none; }
-.map-ph-wrap:focus-visible .mph-img { outline: 2px solid var(--mint); outline-offset: 3px; }
-.map-ph-small .map-ph { width: 36px; height: 44px; }
-.map-ph-small .mph-img { width: 36px; height: 36px; border-width: 2px; font-size: 1rem; box-shadow: 0 0 0 2px var(--pin), 0 4px 10px rgba(0, 0, 0, .4); }
-.map-ph-small .map-ph::after { top: 30px; width: 9px; height: 9px; margin-left: -4.5px; }
-.map-ph-small .mph-num { min-width: 17px; height: 17px; font-size: .62rem; top: -4px; right: -5px; }
-.map-ph-small .mph-ring { width: 48px; height: 48px; }
-.map-ph-small .mph-label { top: 46px; }
-@keyframes map-ph-pop { from { opacity: 0; transform: translateY(-14px) scale(.4); } }
-@keyframes map-ph-bounce { 0% { transform: scale(1); } 55% { transform: translateY(-9px) scale(1.28); } 100% { transform: translateY(-6px) scale(1.22); } }
-@keyframes map-ph-ring { 0% { transform: scale(.8); opacity: .9; } 80%, 100% { transform: scale(1.5); opacity: 0; } }
+.mdot-label i { font-style: normal; color: var(--pin); font-variant-numeric: tabular-nums; }
+.map-dot-wrap:focus-visible { outline: none; }
+.map-dot-wrap:focus-visible .map-dot { outline: 2px solid var(--mint); outline-offset: 2px; }
+.map-dot-wrap.is-active .map-dot { transform: scale(1.3); box-shadow: 0 0 0 4px color-mix(in srgb, var(--pin) 35%, transparent), 0 3px 10px rgba(0, 0, 0, .4); }
+.map-dot-wrap.is-hover .map-dot, .map-dot-wrap:hover .map-dot { transform: scale(1.15); }
+.map-card.map-full .map-dot-wrap.is-active .mdot-label,
+.map-card.map-full .map-dot-wrap.is-hover .mdot-label,
+.map-card.map-full .map-dot-wrap:hover .mdot-label { opacity: 1; transform: translate(0, -50%); }
+@keyframes map-dot-pop { from { opacity: 0; transform: scale(.3); } }
 
 /* the overnight point (trip-map.js drawLodging): where the day ends — the night's
    hotel as a little house in night blue, not a photo bubble, so it never reads as one
-   more stop; its name stays out on a single day, and a dashed walk joins it to the
-   day's last stop. An idea (not booked yet) is drawn dashed. */
+   more stop; its name stays out on a single day, and a faint solid walk joins it to
+   the day's last stop. An idea (not booked yet) is drawn dashed. */
 .map-lodge-wrap { background: none; border: 0; }
 .map-lodge {
   position: relative; display: block; width: 38px; height: 44px; cursor: pointer;
-  transform-origin: 50% 100%; animation: map-ph-pop .55s cubic-bezier(.2, .9, .3, 1.35) .35s backwards;
+  transform-origin: 50% 100%; animation: map-dot-pop .45s cubic-bezier(.2, .9, .3, 1.3) .35s backwards;
   transition: transform .2s ease;
 }
 .ml-body {
@@ -720,7 +704,7 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
 .map-fly-pill svg { stroke: var(--on-accent); }
 .map-fly-pill:hover { background: linear-gradient(135deg, var(--amber), var(--amber-deep)); }
 .map-open-pill:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-.map-card:not(.map-live) .map-pills, .map-card.map-full .map-pills { display: none; }
+.map-pills { display: none !important; } /* the preview's old way out — a tap on the map and the corner button do it now */
 /* the pill takes the bottom centre — the destination chip moves out of its way */
 .map-card.map-live:not(.map-full) .map-caption { display: none; }
 .map-btn-fly { color: var(--amber); border-color: rgb(var(--accent-rgb) / .45); }
@@ -809,7 +793,6 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
 
 /* the stop sheet's map (TripMap.mini): the same tiles and pin, no controls */
 .item-mini-map.leaflet-container { filter: none; background: var(--ink-2); overflow: hidden; }
-.item-mini-map.map-photo-off .leaflet-tile-pane { filter: saturate(.86) contrast(1.04); }
 .item-mini-map .map-pin { cursor: default; }
 /* both maps' attribution: folded to a small "i" (TripMap's compactAttribution);
    a tap opens the line itself, and another folds it back */

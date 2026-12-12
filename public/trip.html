@@ -313,10 +313,10 @@
         <div class="weather-sub" id="weather-sub" hidden></div>
         <div class="weather-row" id="weather-row"></div>
       </div>
-      <!-- the trip map (trip-map.js): tiles edge to edge, and everything else floating
-           on them in glass — the day strip on top, the control stack on the left, the
-           destination chip bottom-right — then the day's stops as a strip of cards under
-           the canvas. The overlays stay hidden (CSS, .map-live) until Leaflet is up:
+      <!-- the trip map (trip-map.js): a quiet vector basemap edge to edge (map-style.js).
+           Compact, the card is a preview — day chips on top, one full-screen button,
+           tap anywhere to open; full screen adds the control stack on the left and the
+           day's stops as a strip of cards under the canvas. The overlays stay hidden (CSS, .map-live) until Leaflet is up:
            trip.js swaps a Google embed iframe into #trip-map when Leaflet is unavailable
            (stale SW cache) or when nothing in the trip has coordinates yet. -->
       <div class="map-card glass" aria-label="מפת הטיול">

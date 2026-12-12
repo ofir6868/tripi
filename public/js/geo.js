@@ -216,8 +216,54 @@ const GEO = {
         kind: p.osm_value || p.osm_key || '',
         lat: f.geometry?.coordinates?.[1],
         lon: f.geometry?.coordinates?.[0],
+        cc: (p.countrycode || '').toLowerCase() || null, // locateInBrowser's country check
       };
     }).filter((r) => r.name);
+  },
+
+  // Nominatim — OSM's own geocoder, keyless. The second opinion for what Photon can't
+  // place: it knows addresses and alternate names Photon's index drops. Its usage
+  // policy allows one request a second and asks for caching, so calls are spaced
+  // here (one queue for the whole page) and each query is answered once a visit.
+  // {cc} narrows to one country; {near} only orders the results (no hard box —
+  // the caller checks distance itself).
+  _nomQueue: Promise.resolve(),
+  _nomCache: new Map(),
+  nominatim(q, { cc, near } = {}) {
+    if (!q || q.length < 2) return Promise.resolve([]);
+    const key = `${q}|${cc || ''}`;
+    if (this._nomCache.has(key)) return this._nomCache.get(key);
+    let url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&accept-language=en&q='
+      + encodeURIComponent(q);
+    if (cc) url += '&countrycodes=' + encodeURIComponent(cc);
+    if (near && Number.isFinite(near.lat) && Number.isFinite(near.lon)) {
+      const d = 1.5; // ~150km box to prefer, not to require (bounded=0)
+      url += `&viewbox=${near.lon - d},${near.lat + d},${near.lon + d},${near.lat - d}`;
+    }
+    const run = this._nomQueue.then(async () => {
+      const wait = new Promise((r) => setTimeout(r, 1100));
+      try {
+        const res = await fetch(url);
+        if (!res.ok) { console.warn('geo: Nominatim answered', res.status); return []; }
+        const rows = await res.json();
+        return (Array.isArray(rows) ? rows : []).map((r) => ({
+          name: r.name || (r.display_name || '').split(',')[0],
+          detail: r.display_name || '',
+          kind: r.type || '',
+          lat: Number(r.lat),
+          lon: Number(r.lon),
+          cc: (r.address?.country_code || '').toLowerCase() || null,
+        })).filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lon));
+      } catch (e) {
+        console.warn('geo: Nominatim lookup failed', e && e.message);
+        return [];
+      } finally {
+        await wait;
+      }
+    });
+    this._nomQueue = run.catch(() => {});
+    this._nomCache.set(key, run);
+    return run;
   },
 
   poiIcon(kind) {
