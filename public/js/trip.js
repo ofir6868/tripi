@@ -403,6 +403,7 @@
       TripPhotos.invalidate();
       renderItinerary();
       updateAmbient();
+      noteEdit();
       return item;
     }
 
@@ -416,6 +417,7 @@
       TripPhotos.invalidate();
       renderItinerary();
       updateAmbient();
+      noteEdit();
       return item;
     }
 
@@ -427,6 +429,7 @@
       TripModals.clearItemPersonalCost(state, item.id);
       renderItinerary();
       updateAmbient();
+      noteEdit();
     }
 
     // arrange-mode commit: the DOM order of each visible day, exactly as the drag
@@ -560,10 +563,72 @@
     // what somebody used: sending the route to friends.
     // The route goes to friends as a view link: no account on either side. Offered where
     // the builder actually is — the page lands on day 1, under the draft card.
+    // The text goes out with a question, so the group answers instead of reacting with a
+    // thumb; utm_content says which placement sent it, so arrivals are counted per button.
+    const SHARED_KEY = 'tm_shared_' + trip.share_code;
+    const markShared = () => { try { localStorage.setItem(SHARED_KEY, '1'); } catch { /* asked again later */ } };
+    const shareTag = (surface) => `utm_source=trip_share&utm_content=${encodeURIComponent(surface || 'trip')}`;
+    const openWa = (text) => window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
     function sendRoute(surface) {
-      TRIPMAKER.trackNow?.('trip_share', { via: 'whatsapp', kind: 'view', surface, code: trip.share_code, is_draft: !!trip.is_draft, role: 'editor', guest: TRIPMAKER.isGuest() });
-      const text = `${trip.emoji || '🧭'} ${trip.title} · ${trip.days} ימים\nהמסלול המלא, יום אחרי יום:\n${location.origin}/trip/${trip.share_code}?utm_source=trip_share`;
-      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+      TRIPMAKER.trackNow?.('trip_share', { via: 'whatsapp', kind: 'view', surface, code: trip.share_code, is_draft: !!trip.is_draft, role: canEdit ? 'editor' : 'viewer', guest: TRIPMAKER.isGuest() });
+      markShared();
+      const line = canEdit ? 'הכנתי לנו מסלול, יום אחרי יום. מה דעתכם? 👇' : 'שווה הצצה: המסלול המלא, יום אחרי יום 👇';
+      openWa(`${trip.emoji || '🧭'} ${trip.title} · ${trip.days} ימים\n${line}\n${location.origin}/trip/${trip.share_code}?${shareTag(surface)}`);
+    }
+    // co-planning: the invite link lets friends vote on stops and edit (they sign up on the way in)
+    function sendInvite(surface) {
+      if (!trip.invite_token) { sendRoute(surface); return; }
+      TRIPMAKER.trackNow?.('trip_share', { via: 'whatsapp', kind: 'invite', surface, code: trip.share_code, is_draft: !!trip.is_draft, role: 'editor', guest: TRIPMAKER.isGuest() });
+      markShared();
+      openWa(`${trip.emoji || '🧭'} בואו לתכנן איתי את "${trip.title}"!\nנכנסים לקישור, נרשמים בשנייה, ואז מצביעים על התחנות ועורכים יחד:\n${location.origin}/trip/${trip.share_code}?join=${trip.invite_token}`);
+    }
+    // One sheet for every "send it to the group" moment: the route landing, the second
+    // edit. Big green button first (a view link, nobody has to sign up), the invite to
+    // vote and edit under it for editors. Returns false when something else is on screen.
+    function shareSheet(surface, lead) {
+      if (document.querySelector('.share-ask')) return false;
+      if (document.body.classList.contains('page-open') || document.querySelector('.modal-backdrop.open, .ai-overlay')) return false;
+      const invite = canEdit && !!trip.invite_token;
+      const el = document.createElement('div');
+      el.className = 'share-ask';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-label', 'שליחת המסלול');
+      el.innerHTML = `
+        <button type="button" class="sa-x" aria-label="סגירה">✕</button>
+        <div class="sa-head">
+          <img class="sa-tzafi" src="/img/tzafi/cheer-v2.svg" alt="" width="56" height="56" decoding="async">
+          <p class="sa-text">${lead}</p>
+        </div>
+        <button type="button" class="btn sa-send">
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg>
+          שלחו לחבורה בוואטסאפ</button>
+        ${invite ? '<button type="button" class="sa-invite">או להזמין אותם להצביע ולערוך איתכם ›</button>' : ''}`;
+      document.body.appendChild(el);
+      document.body.classList.add('share-ask-up');
+      requestAnimationFrame(() => el.classList.add('in'));
+      TRIPMAKER.track?.('share_prompt_shown', { code: trip.share_code, days: trip.days, surface, invite });
+      const close = () => { el.classList.remove('in'); document.body.classList.remove('share-ask-up'); setTimeout(() => el.remove(), 300); };
+      el.querySelector('.sa-x').onclick = () => { TRIPMAKER.track?.('share_prompt_dismiss', { code: trip.share_code, surface }); close(); };
+      el.querySelector('.sa-send').onclick = () => { sendRoute(surface); close(); };
+      el.querySelector('.sa-invite')?.addEventListener('click', () => { sendInvite(surface + '_invite'); close(); });
+      return true;
+    }
+    // The second change by hand is when a route becomes theirs, and the moment a group
+    // has something to say about it. Asked once per trip, never after it was sent.
+    let manualEdits = 0;
+    function noteEdit() {
+      if (!canEdit || !tripItems.length || ++manualEdits !== 2) return;
+      const KEY = 'tm_share_asked_edit_' + trip.share_code;
+      try { if (localStorage.getItem(KEY) || localStorage.getItem(SHARED_KEY)) return; } catch { return; }
+      let tries = 0;
+      const tryShow = () => {
+        if (shareSheet('edit_nudge', '<b>המסלול מקבל צורה ✨</b> רוצים לשמוע מה החבורה חושבת? שלחו להם, הם רואים הכל בלי להירשם.')) {
+          try { localStorage.setItem(KEY, '1'); } catch { /* once per load then */ }
+          return;
+        }
+        if (++tries < 30) setTimeout(tryShow, 2000); // an edit usually ends inside a modal
+      };
+      setTimeout(tryShow, 1500);
     }
     const KEEP_KEY = 'tm_keep_off_' + trip.share_code;
     let keepSeen = false;
@@ -1208,10 +1273,7 @@
           el.textContent = msg;
           setTimeout(() => { el.textContent = ''; }, 2500);
         };
-        wrap.querySelector('#invite-wa').onclick = () => {
-          const text = `${trip.emoji || '🧭'} בואו לתכנן איתי את "${trip.title}"!\nנכנסים לקישור, נרשמים בשנייה — ועורכים את הטיול יחד:\n${inviteLink()}`;
-          window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
-        };
+        wrap.querySelector('#invite-wa').onclick = () => sendInvite('invite_panel');
         wrap.querySelector('#invite-copy').onclick = async () => {
           await TRIPMAKER.copy(inviteLink());
           flash('קישור ההזמנה הועתק! ✓');
@@ -1778,26 +1840,9 @@
       const KEY = 'tm_share_asked_' + trip.share_code;
       try { if (localStorage.getItem(KEY)) return; } catch { return; }
       setTimeout(() => {
-        if (document.body.classList.contains('page-open') || document.querySelector('.modal-backdrop.open, .ai-overlay')) return;
+        if (!shareSheet('landing_prompt', '<b>המסלול מוכן 🎉</b> מי נוסע איתכם? שלחו להם אותו, הם רואים הכל בלי להירשם.')) return;
         try { localStorage.setItem(KEY, '1'); } catch { /* asked again next build */ }
-        const el = document.createElement('div');
-        el.className = 'share-ask';
-        el.setAttribute('role', 'dialog');
-        el.setAttribute('aria-label', 'שליחת המסלול');
-        el.innerHTML = `
-          <button type="button" class="sa-x" aria-label="סגירה">✕</button>
-          <p class="sa-text"><b>המסלול מוכן 🎉</b> מי נוסע איתכם? שלחו להם אותו, הם רואים הכל בלי להירשם.</p>
-          <button type="button" class="btn sa-send">
-            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg>
-            לשלוח בוואטסאפ</button>`;
-        document.body.appendChild(el);
-        document.body.classList.add('share-ask-up');
-        requestAnimationFrame(() => el.classList.add('in'));
-        TRIPMAKER.track?.('share_prompt_shown', { code: trip.share_code, days: trip.days });
-        const close = () => { el.classList.remove('in'); document.body.classList.remove('share-ask-up'); setTimeout(() => el.remove(), 300); };
-        el.querySelector('.sa-x').onclick = () => { TRIPMAKER.track?.('share_prompt_dismiss', { code: trip.share_code }); close(); };
-        el.querySelector('.sa-send').onclick = () => { sendRoute('landing_prompt'); close(); };
-      }, 9000);
+      }, 5000);
     })();
 
     // a /trip/CODE#budget link (or a reload mid-budget) lands straight on the budget page
@@ -1885,7 +1930,7 @@
       document.getElementById('copy-link-label').textContent = 'העתקת קישור הזמנה';
       document.getElementById('view-link-row').style.display = '';
       document.getElementById('copy-view-link').onclick = async () => {
-        TRIPMAKER.track?.('trip_share', { via: 'copy', kind: 'view', code: trip.share_code, role: 'editor' });
+        TRIPMAKER.track?.('trip_share', { via: 'copy', kind: 'view', surface: 'share_panel', code: trip.share_code, role: 'editor' });
         await TRIPMAKER.copy(tripLink());
         flash('קישור הצפייה הועתק! ✓');
       };
@@ -1893,17 +1938,12 @@
     // every share leaves a record now: which surface, and whether it handed out
     // an invite (co-planner) or a view link. Without this, a dead share loop and
     // an unshared product look identical in the data.
-    const trackShare = (via) => TRIPMAKER.track?.('trip_share', {
-      via, kind: shareInvite ? 'invite' : 'view',
+    const trackShare = (via, surface) => TRIPMAKER.track?.('trip_share', {
+      via, kind: shareInvite ? 'invite' : 'view', surface: surface || 'share_panel',
       code: trip.share_code, is_draft: !!trip.is_draft, role: canEdit ? 'editor' : 'viewer',
     });
-    document.getElementById('wa-share').onclick = () => {
-      trackShare('whatsapp');
-      const text = shareInvite
-        ? `${trip.emoji || '🧭'} בואו לתכנן איתי את "${trip.title}"!\nנכנסים לקישור, נרשמים בשנייה — ועורכים את הטיול יחד:\n${inviteLink()}`
-        : `${trip.emoji || '🧭'} ${trip.title}\n${trip.destination} · ${trip.days} ימים\nקוד טיול: ${trip.share_code}\n${tripLink()}`;
-      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
-    };
+    const waShare = (surface) => (shareInvite ? sendInvite(surface) : sendRoute(surface));
+    document.getElementById('wa-share').onclick = () => waShare('share_panel');
     document.getElementById('copy-link').onclick = async () => {
       trackShare('copy');
       await TRIPMAKER.copy(shareInvite ? inviteLink() : tripLink());
@@ -2016,7 +2056,7 @@
             <hr class="divider">
             <button class="btn btn-amber" id="cele-wa" style="width:100%;justify-content:center">
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg>
-              ${shareInvite ? 'הזמנה לתכנון בוואטסאפ' : 'שיתוף בוואטסאפ'}</button>
+              ${shareInvite ? 'הזמנה לתכנון בוואטסאפ' : 'שלחו לחבורה בוואטסאפ'}</button>
             <button class="btn btn-ghost" id="cele-copy" style="width:100%;justify-content:center;margin-top:8px">
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               ${shareInvite ? 'העתקת קישור הזמנה' : 'העתקת קישור'}</button>
@@ -2033,8 +2073,9 @@
         f.textContent = msg;
         setTimeout(() => { f.textContent = ''; }, 2200);
       };
-      wrap.querySelector('#cele-wa').onclick = () => document.getElementById('wa-share').onclick();
+      wrap.querySelector('#cele-wa').onclick = () => waShare('celebration');
       wrap.querySelector('#cele-copy').onclick = async () => {
+        trackShare('copy', 'celebration');
         await TRIPMAKER.copy(shareInvite ? inviteLink() : tripLink());
         celeFlash(shareInvite ? 'קישור ההזמנה הועתק! ✓' : 'הקישור הועתק! ✓');
       };

@@ -2372,5 +2372,9 @@ const I18N_EN = {
   "🧳 הטיולים האלה שמורים בדפדפן הזה בלבד. חשבון חינם שומר אותם לכל מכשיר — ולא מאבד כלום.": "🧳 These trips are saved in this browser only. A free account saves them for every device — and you lose nothing.",
   "🧳 הטיולים שלי": "🧳 My trips",
   "🧳 צ'ק-אאוט · {0}": "🧳 Check-out · {0}",
+  "שלחו לחבורה בוואטסאפ": "Send to the group on WhatsApp",
+  "או להזמין אותם להצביע ולערוך איתכם ›": "Or invite them to vote and edit with you ›",
+  "המסלול מקבל צורה ✨": "The itinerary is taking shape ✨",
+  "רוצים לשמוע מה החבורה חושבת? שלחו להם, הם רואים הכל בלי להירשם.": "Want to hear what the group thinks? Send it, they see everything without signing up.",
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = I18N_EN;
