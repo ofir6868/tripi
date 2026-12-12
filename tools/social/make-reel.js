@@ -169,15 +169,15 @@ async function quickTap(pg, sel) {
   const at = await pg.evaluate((sel) => {
     const e = document.querySelector(sel);
     if (!e) return null;
-    const r0 = e.getBoundingClientRect();
-    if (r0.top < 0 || r0.bottom > innerHeight) e.scrollIntoView({ block: 'center' });
     const r = e.getBoundingClientRect();
+    // off screen: pressed where it is, with no scroll and no dot, so the picture doesn't jump
+    if (r.top < 0 || r.bottom > innerHeight) return { off: true };
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     const d = document.getElementById('rl-dot'); if (d) { d.style.left = x + 'px'; d.style.top = y + 'px'; d.classList.add('on'); }
     return { x, y };
   }, sel);
   if (!at) throw new Error('nothing to tap: ' + sel);
-  await pg.waitForTimeout(420);
+  if (!at.off) await pg.waitForTimeout(420);
   await pg.evaluate((sel) => { const e = document.querySelector(sel); if (e) e.click(); const d = document.getElementById('rl-dot'); if (d) d.classList.remove('on'); }, sel);
 }
 
