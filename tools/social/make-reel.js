@@ -399,7 +399,22 @@ async function film(browser, id, spec, outDir) {
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list,
       '-vf', `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0x0e1026,fps=30,format=yuv420p`,
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-an', out]);
-    const len = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out]).toString().trim());
+    let len = probeLen(out);
+    // a piece in the middle (the planner, the build) can hang on one picture while the live
+    // page is busy: every hang over a second is cut down to half a second, so nothing stalls
+    if (k > 0 && k < pieces.length - 1) {
+      const fz = freezes(out);
+      const drop = fz.map(([a, b]) => [a + 0.5, b]).filter(([a, b]) => b - a > 0.2);
+      const gone = drop.reduce((n, [a, b]) => n + b - a, 0);
+      if (drop.length && len - gone >= 0.9) {
+        const trimmed = path.join(work, `seg${k}t.mp4`);
+        const not = drop.map(([a, b]) => `between(t,${a.toFixed(3)},${b.toFixed(3)})`).join('+');
+        execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', out, '-vf', `select='not(${not})',setpts=N/30/TB,fps=30,format=yuv420p`,
+          '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-an', trimmed]);
+        console.log(`  piece ${k + 1}: ${gone.toFixed(1)}s of a still page left out`);
+        return { out: trimmed, len: probeLen(trimmed) };
+      }
+    }
     return { out, len };
   });
 
@@ -429,6 +444,18 @@ async function film(browser, id, spec, outDir) {
   if (secs < 3 || secs > 90) throw new Error(`${id}: ${secs.toFixed(1)} s is outside 3 to 90 s`);
   return { mp4, cover, secs };
   }
+}
+
+const probeLen = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim());
+
+// the spans where a video holds one picture for a second or more, [start, end] in seconds
+function freezes(f) {
+  const r = require('child_process').spawnSync('ffmpeg', ['-hide_banner', '-i', f, '-vf', 'freezedetect=n=0.003:d=1', '-map', '0:v', '-f', 'null', '-'], { encoding: 'utf8' });
+  const txt = (r.stderr || '') + (r.stdout || '');
+  const st = [...txt.matchAll(/freeze_start: ([\d.]+)/g)].map((m) => +m[1]);
+  const en = [...txt.matchAll(/freeze_end: ([\d.]+)/g)].map((m) => +m[1]);
+  const len = probeLen(f);
+  return st.map((a, i) => [a, en[i] != null ? en[i] : len]);
 }
 
 // Every trip this fresh browser made is a test trip of this run: delete them all, then
