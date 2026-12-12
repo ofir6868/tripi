@@ -43,6 +43,7 @@ const APP = {
   greeceDay: { url: 'trip:קיקלדים', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
   greeceMap: { url: 'trip:קיקלדים', storage: { tm_tt_panels: { map: true } }, steps: [{ wait: 2500 }, { scrollTo: '.map-card', offset: 84 }, { wait: 2500 }] },
   thaiDay: { url: 'trip:קופנגן', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
+  tokyoDay: { url: 'trip:טוקיו בין ניאון', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
   plan: { url: '/plan' },
   romeTop: { url: 'trip:רומא בארבעה ימים' },
   romeDay: { url: 'trip:רומא בארבעה ימים', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
@@ -255,7 +256,8 @@ const POSTS = {
     slides: [
       { ...A[0], art: tall('argentina', 1) },
       onPhoto(A[1], tall('peru', 1)),
-      onPhoto(A[2], tall('philippines', 1)),
+      // the Koh Phangan gallery trip has a junk stop on day 1 (seen Dec 12), so Tokyo's day view
+      { ...onPhoto(A[2], tall('japan', 0)), shot: APP.tokyoDay },
       { ...A[3], art: FP[2].art },
     ],
     caption: POSTS['after-army'].caption,
