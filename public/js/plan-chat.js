@@ -343,9 +343,9 @@ const PlanChat = (() => {
     say(...lead, ...(again ? [] : [Q[phase].text()]));
     later(() => { if (id === askId) mountWidget(Q[phase].build); });
   }
-  function next(lead = []) {
+  function next(lead = [], { reask = false } = {}) {
     const phase = ORDER.find((p) => p === 'review' || !done[p]);
-    ask(phase, { lead, again: phase === current && phase !== 'review' && lead.length > 0 });
+    ask(phase, { lead, again: !reask && phase === current && phase !== 'review' && lead.length > 0 });
   }
   function edit(k) {
     if (k === 'when') { done.when = false; done.days = false; datesOpen = false; } else done[k] = false;
@@ -697,13 +697,16 @@ const PlanChat = (() => {
     input.value = '';
     offerDone();
     userSays(esc(text));
-    base = [base, text].filter(Boolean).join('\n').slice(-480);
     PlanWizard.touch();
     await queue;
     const stop = thinking();
     const ai = await readRemote(text);
     stop();
     const got = await absorb(text, { ai, onRemote: () => later(() => typeOut('רגע, בודק…', { quiet: true })) });
+    // a question to צפי ("מה הכי שווה לאכול שם?") is answered here, not a wish for the
+    // trip: it stays out of the notes the build reads and out of the summary's "ביקשתם"
+    const question = !got.length && ((ai && ai.reply) || (!ai && /[?？]\s*$/.test(text)));
+    if (!question) base = [base, text].filter(Boolean).join('\n').slice(-480);
     writeNotes();
     busy = false;
     const snap = PlanWizard.snapshot();
@@ -713,7 +716,9 @@ const PlanChat = (() => {
     else if (!snap.destinations.length) lead.push('לא הצלחתי להבין לאן נוסעים 🤔 כתבו לי שם של עיר או מדינה, או בחרו מהרשימה.');
     else if (!(ai && ai.reply)) lead.push('רשמתי, ואתחשב בזה כשאבנה את הטיול 👍');
     TRIPMAKER.track?.('plan_chat_text', { caught: got.length, has_dest: snap.destinations.length > 0, ai: !!ai, replied: !!(ai && ai.reply) });
-    next(lead);
+    // after an answer to a side question the open question comes back in words, so the
+    // widget under the reply doesn't read as a leftover
+    next(lead, { reask: question });
   });
 
   // ---------------------------------------------------------------- opening
