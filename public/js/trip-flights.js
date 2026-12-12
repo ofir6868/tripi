@@ -101,8 +101,18 @@ const TripFlights = (() => {
     return named ? { ...named, named: true } : hit;
   }
 
+  // how many fly: the budget's count when they set one, the people on the trip when more
+  // than the organizer joined, and otherwise what they told צפי when planning ("זוג",
+  // "לבד") — a couple's trip opened by one of them is still two seats, not one
   function travellers(state) {
-    const n = +(state.budget && state.budget.travelers) || (state.participants || []).length || 2;
+    const set = +(state.budget && state.budget.travelers);
+    const joined = (state.participants || []).length;
+    let n = set || (joined > 1 ? joined : 0);
+    if (!n) {
+      const ps = (state.trip && state.trip.plan_state) || {};
+      const said = [...(ps.facts || []), ...(ps.intake || []).filter((m) => m.role === 'user').map((m) => m.text)].join(' ');
+      n = /(^|[^א-ת])(לבד|סולו)([^א-ת]|$)/.test(said) ? 1 : 2;
+    }
     return Math.min(Math.max(n, 1), 9);
   }
 
@@ -448,7 +458,7 @@ const TripFlights = (() => {
     }).join('');
     const canSave = S.ctx.canEdit && S.item && typeof S.ctx.saveItem === 'function';
     return `<div class="tf-detail">
-      <p class="tf-when">${esc(longDate(j.departDate || S.q.date))}${j.fare ? ` · ${esc(j.fare)}` : ''}</p>
+      <p class="tf-when">${esc(longDate(j.departDate || S.q.date))}${j.fare && /[a-z]/.test(j.fare) ? ` · <span dir="ltr">${esc(j.fare)}</span>` : ''}</p>
       <ol class="tf-segs">${segs}</ol>
       <div class="tf-acts">
         <a class="btn btn-amber" href="${esc(bookUrl(j))}" target="_blank" rel="noopener" data-book>בדיקה והזמנה</a>

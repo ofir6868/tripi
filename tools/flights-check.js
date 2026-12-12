@@ -39,6 +39,9 @@ const kept = fs_.dropTestInventory([
 console.log = log;
 eq('only the real flight is left', kept.map((j) => j.flightNumbers), [['IZ 417']]);
 eq('the provider id never leaves the server', 'seller' in kept[0], false);
+const demo = mk('ND', '371', '10:40', '11:59', 79);
+demo.segments[0].carrier.marketingName = 'Nuitée Air';
+eq("the provider's demo airline is not a flight", fs_.normJourney(demo), null);
 
 console.log(failed ? `${failed} wrong` : 'flights: legs read, test fares dropped, flight numbers whole');
 process.exit(failed ? 1 : 0);
