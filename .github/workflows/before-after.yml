@@ -1,0 +1,62 @@
+# Before/after pictures of the redesign: the last build before it (c17cc0b, Dec 11
+# 16:52 UTC) and the current main, both run here with no database, plus the live
+# itinerary pages. Pictures land on this branch under before-after-out/. Posts nothing.
+name: before-after
+on:
+  push:
+    branches: ['claude/project-thread-52vfu9']
+    paths: ['tools/before-after/**', '.github/workflows/before-after.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Playwright chromium and fonts
+        run: |
+          set -eu
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq fonts-noto-core fonts-noto-color-emoji >/dev/null
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.49.1 >/dev/null
+          npx playwright install --with-deps chromium
+      - name: two builds
+        run: |
+          set -eu
+          git worktree add -q "$RUNNER_TEMP/before" c17cc0b
+          git worktree add -q "$RUNNER_TEMP/after" origin/main
+          for s in before after; do (cd "$RUNNER_TEMP/$s" && npm ci --silent --no-audit --no-fund); done
+          (cd "$RUNNER_TEMP/before" && PORT=4101 nohup node server.js > /tmp/b.log 2>&1 &)
+          (cd "$RUNNER_TEMP/after" && PORT=4102 nohup node server.js > /tmp/a.log 2>&1 &)
+          (cd "$RUNNER_TEMP/before" && nohup node tools/preview/server.js 4201 > /tmp/bp.log 2>&1 &)
+          (cd "$RUNNER_TEMP/after" && nohup node tools/preview/server.js 4202 > /tmp/ap.log 2>&1 &)
+          for p in 4101 4102 4201 4202; do for i in $(seq 30); do curl -sf -o /dev/null "http://localhost:$p/" && break; sleep 1; done; done
+      - name: shoot and compose
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+          BEFORE_APP: http://localhost:4101
+          AFTER_APP: http://localhost:4102
+          BEFORE_PREVIEW: http://localhost:4201
+          AFTER_PREVIEW: http://localhost:4202
+          FONTS: http://localhost:4102/fonts
+        run: |
+          set -eu
+          rm -rf before-after-out && mkdir -p before-after-out
+          node tools/before-after/shoot.js before-after-out/raw
+          if [ -f tools/before-after/compose.js ]; then node tools/before-after/compose.js before-after-out; fi
+          tail -3 /tmp/b.log /tmp/a.log || true
+      - name: keep on this branch
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          git add -f before-after-out
+          git commit -qm "before-after: pictures" || exit 0
+          git pull -q --rebase origin "$GITHUB_REF_NAME"
+          git push -q origin "HEAD:$GITHUB_REF_NAME"
