@@ -164,9 +164,34 @@ const PlanMagic = (() => {
         const card = Math.min(400, w * 0.28);
         return { top: 110, bottom: 70, right: panel + 40, left: card + 50 };
       }
+      // a phone: the window the page leaves open between the title and the preview card
+      // (the card's top margin is that window, plan-magic.css) — the globe and its route
+      // live inside it and nothing of the page sits on top of them
+      const win = phoneWindow();
+      if (win) return { top: win.top, bottom: Math.max(0, h - win.bottom), left: 16, right: 16 };
       return { top: 90, bottom: Math.round(h * 0.6), left: 24, right: 24 };
     }
-    const baseZoom = () => (wide() ? 1.45 : 1.05);
+    function phoneWindow() {
+      const card = document.querySelector('.mg-preview');
+      if (!card) return null;
+      const gap = parseFloat(getComputedStyle(card).marginTop) || 0;
+      const bottom = card.getBoundingClientRect().top + window.scrollY - 6;
+      const top = bottom - gap + 10;
+      if (bottom - top < 120) return null;
+      // the vignette darkens the page below the window, never the globe inside it
+      el?.parentElement?.style.setProperty('--mg-win', `${Math.round(bottom)}px`);
+      return { top: Math.round(top), bottom: Math.round(bottom) };
+    }
+    // a wide screen has room to spare; on a phone the whole globe fits its window, so the
+    // route is never cut by the title or the card (the globe is drawn at the Mercator
+    // scale of its centre's latitude, hence the cos)
+    function baseZoom() {
+      if (wide()) return 1.45;
+      const p = padding();
+      const free = Math.min(window.innerWidth - p.left - p.right, window.innerHeight - p.top - p.bottom);
+      const lat = map ? map.getCenter().lat : HOME.lat - 4;
+      return Math.max(0, Math.log2((free * 0.94 * Math.PI * Math.cos(lat * Math.PI / 180)) / 512));
+    }
 
     async function init(container) {
       el = container;
@@ -211,6 +236,19 @@ const PlanMagic = (() => {
       // black hole behind the wizard — give it a while, then fall back
       setTimeout(() => { if (!ready) { console.warn('plan-magic: globe did not load in time'); flat(); } }, 15000);
       window.addEventListener('resize', () => { if (map) { map.setPadding(padding()); apply(true); } });
+      // a phone's window moves when something lands above it (the saved-draft banner)
+      if (!wide() && 'ResizeObserver' in window) {
+        let lastTop = padding().top;
+        const shell = document.querySelector('.wizard-shell');
+        if (shell) new ResizeObserver(() => {
+          if (!map || wide()) return;
+          const p = padding();
+          if (Math.abs(p.top - lastTop) < 8) return;
+          lastTop = p.top;
+          map.setPadding(p);
+          apply(true);
+        }).observe(shell);
+      }
       raf = requestAnimationFrame(frame);
     }
 
@@ -362,7 +400,7 @@ const PlanMagic = (() => {
       const free = Math.max(160, Math.min(window.innerWidth - pad.left - pad.right, window.innerHeight - pad.top - pad.bottom));
       const chord = 2 * Math.sin(Math.max(spread, 2 * r)) * 1.12; // a little more, for breathing room and the labels
       const zoom = Math.log2((free * 2 * Math.PI * Math.cos(clat * r)) / (512 * chord));
-      return { center: [clon, clat], zoom: Math.max(wide() ? 1.3 : 0.9, Math.min(zoom, 6)) };
+      return { center: [clon, clat], zoom: Math.max(wide() ? 1.3 : baseZoom(), Math.min(zoom, 6)) };
     }
 
     // real relief under a tilted camera is the most expensive frame here — on a desktop
