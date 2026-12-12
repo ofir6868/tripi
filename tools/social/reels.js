@@ -35,12 +35,14 @@ function aiReel({ hook: h, sentence, days, who = 'זוג', built, share, caption
           { idle: 20000 }, { wait: 1500 }, { cut: false },
           // (the page shows its old date picker for a moment before the chat takes over: the film
           // starts only once צפי has said what he caught and asked his first question)
+          // quick taps: his chips animate in, and Playwright's wait for a still element ran past
+          // the widget's own life (Dec 12 Greece/January: the dot hung over a chip for 4s).
           // each chip only where his question asks it (a sentence with a month has no "when"),
           // then the skip to his summary card, whatever is still open
-          { tapIf: '.pc-w .pc-chips-top .pc-chip' }, { wait: 2000 },
-          { tapIf: `.pc-w .pc-chip[data-v="${who}"]` }, { wait: 2000 },
-          { tapIf: '.pc-w .pc-chip[data-v="באמצע"]' }, { wait: 2000 },
-          { tapIf: '.pc-w .pc-skip' }, { waitFor: { sel: '#ai-full', timeout: 25000 } }, { wait: 800 },
+          { tapIf: '.pc-w .pc-chips-top .pc-chip', quick: true }, { wait: 2000 },
+          { tapIf: `.pc-w .pc-chip[data-v="${who}"]`, quick: true }, { wait: 2000 },
+          { tapIf: '.pc-w .pc-chip[data-v="באמצע"]', quick: true }, { wait: 2000 },
+          { tapIf: '.pc-w .pc-skip', quick: true }, { waitFor: { sel: '#ai-full', timeout: 25000 } }, { wait: 800 },
           { tap: '#ai-full', quick: true }, { mark: 'go' }] },
       // the boarding pass the planner prints while the trip is made: a few real seconds of it,
       // then the same cut runs on into the build
