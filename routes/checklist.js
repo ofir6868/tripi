@@ -45,18 +45,6 @@ const HE_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי
 // the destination pages too).
 const { AIRALO_SLUGS } = require('../public/js/affiliate.js');
 const INSURANCE_URL = 'https://www.passportcard.co.il/';
-// One fixed tip the model never writes: a delayed or cancelled flight can be worth money.
-// It sits with the generated list (source 'ai', so "רענון" rebuilds it and a traveller
-// can delete it like any other line), not among the three headline items.
-const FLIGHT_COMP_URL = 'https://www.airhelp.com/en-int/';
-const FLIGHT_COMP_ITEM = {
-  key: 'flight-comp',
-  section: '✈️ טיסות',
-  title: 'טיסה שהתעכבה או בוטלה? לבדוק פיצוי',
-  note: 'טיסה מאירופה, או בחברה אירופית, שנחתה באיחור של 3 שעות ומעלה או בוטלה מזכה לפי החוק האירופי עד 600 יורו לנוסע. AirHelp בודקים בחינם ולוקחים עמלה רק אם יש פיצוי.',
-  tags: ['online'],
-};
-
 const tripDests = (trip) => (Array.isArray(trip.destinations) ? trip.destinations.filter((d) => d && d.name) : []);
 const destText = (trip) => {
   const dests = tripDests(trip);
@@ -396,17 +384,6 @@ async function generateList(trip, ph, { force = false } = {}) {
         [trip.id, c.section, c.title, c.note, c.scope, JSON.stringify(c.tags), c.priority, c.due_days, c.search, c.sort]
       );
     }
-    const { rows: hasComp } = await client.query(
-      `SELECT 1 FROM trip_checklist_items WHERE trip_id = $1 AND key = $2`, [trip.id, FLIGHT_COMP_ITEM.key]
-    );
-    if (!hasComp.length) {
-      const f = FLIGHT_COMP_ITEM;
-      await client.query(
-        `INSERT INTO trip_checklist_items (trip_id, key, section, title, note, scope, tags, priority, due_days, link, source, sort_order)
-         VALUES ($1, $2, $3, $4, $5, 'personal', $6, 0, NULL, $7, 'ai', 900)`,
-        [trip.id, f.key, f.section, f.title, f.note, JSON.stringify(f.tags), FLIGHT_COMP_URL]
-      );
-    }
     await client.query(
       `UPDATE trip_checklists SET status = 'ready', generated_at = now(), context = $2 WHERE trip_id = $1`,
       [trip.id, destText(trip).slice(0, 200)]
@@ -427,6 +404,9 @@ async function generateList(trip, ph, { force = false } = {}) {
 // =====================================================================
 
 async function snapshot(trip, userId) {
+  // 'flight-comp' was a fixed AirHelp line in every list for a few hours on Dec 12 2026;
+  // flight rights now show on the flight itself (public/js/flight-rights.js), so the
+  // rows written then stay hidden instead of being deleted.
   const [meta, items] = await Promise.all([
     pool.query('SELECT status, top_status, generated_at, requested_at FROM trip_checklists WHERE trip_id = $1', [trip.id]),
     pool.query(
@@ -440,6 +420,7 @@ async function snapshot(trip, userId) {
        LEFT JOIN users d ON d.id = i.done_by
        LEFT JOIN trip_checklist_ticks t ON t.item_id = i.id AND t.user_id = $2
        WHERE i.trip_id = $1 AND (i.owner_id IS NULL OR i.owner_id = $2)
+         AND i.key IS DISTINCT FROM 'flight-comp'
        ORDER BY i.sort_order, i.id`,
       [trip.id, userId]
     ),
