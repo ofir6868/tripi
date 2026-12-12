@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # One-off research run 2 (art providers): HF Space API + FLUX.2 klein on this runner's CPU.
 set -u
+PART="${2:-all}"
 OUT="${1:-probe-out}"; mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 node -e "const d=require('./tools/site-art/draw.js');const fs=require('fs');fs.writeFileSync('$OUT/p-build.txt',d.TZAFI_POSES.build);fs.writeFileSync('$OUT/p-jan.txt',d.MONTHS.january)"
 REF=$PWD/tools/site-art/tzafi-ref.png
@@ -14,6 +15,7 @@ for sp in black-forest-labs/FLUX.2-klein-4B black-forest-labs/FLUX.2-klein-9B bl
 from gradio_client import Client
 c=Client('$sp'); c.view_api(print_info=True)" 2>&1 | head -80
 done
+[ "$PART" = space ] && exit 0
 echo "== sd.cpp on CPU =="
 D=$RUNNER_TEMP/sdcpp; mkdir -p $D && cd $D
 t0=$(date +%s)
