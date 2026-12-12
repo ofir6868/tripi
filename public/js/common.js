@@ -926,3 +926,12 @@ async function checkSystemAnnouncement() {
     toggle(b);
   }, true);
 })();
+
+// "Follow us on Instagram" (footer of every page, the share card on a trip): a click
+// is an event of its own, with where it was tapped, so the funnel shows which spot
+// sends people to the account. Delegated, because the footers are static HTML and
+// the share card is painted before trip.js wires anything.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest && e.target.closest('a[data-ig]');
+  if (a) TRIPMAKER.trackNow('instagram_click', { placement: a.dataset.ig, path: location.pathname });
+});

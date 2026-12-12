@@ -2298,7 +2298,10 @@ body.cal-full-open { overflow: hidden; }
   font-weight: 300; font-size: .98rem; line-height: 1.7;
 }
 .trip-endcap .te-cta { min-width: 240px; justify-content: center; }
-.te-note { display: block; margin-top: 14px; color: var(--paper-dim); font-size: .8rem; opacity: .75; }@media (max-width: 640px) {
+.te-note { display: block; margin-top: 14px; color: var(--paper-dim); font-size: .8rem; opacity: .75; }
+.te-alt { display: inline-block; margin-top: 12px; padding: 6px 4px; color: var(--paper-dim); font-size: .88rem; text-decoration: underline; text-underline-offset: 3px; }
+.te-alt:hover, .te-alt:focus-visible { color: var(--paper, #fff); }
+@media (max-width: 640px) {
   .trip-endcap { padding: 26px 18px 22px; margin-top: 22px; }
   .te-title { font-size: 1.3rem; }
   .te-sub { font-size: .92rem; margin-bottom: 16px; }
@@ -4203,6 +4206,12 @@ body.budget-open { overflow: hidden; }
 .ch-card:hover { background: var(--glass-strong); border-color: rgb(var(--accent-rgb) / .4); }
 .ch-card:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) { .ch-orb { animation: none; } }
+/* the assistant is Tzafi: his face as the avatar, and Tzafi waving on an empty thread */
+.chat-msg.ai .chat-avatar.tz, .chat-avatar.tz {
+  background: url(/img/tzafi/face-v2.svg) center / contain no-repeat; border: 0; box-shadow: none; border-radius: 0;
+}
+.ch-tzafi { width: 84px; height: 84px; margin-bottom: 2px; filter: drop-shadow(0 10px 16px rgb(0 0 0 / .3)); animation: tzafi-bob 3.2s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .ch-tzafi { animation: none; } }
 
 /* a pulsing orb for the places that wait (the import sheet, the connectors) */
 .chat-orb { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / .6); animation: orb-pulse 1.4s ease-out infinite; vertical-align: middle; }

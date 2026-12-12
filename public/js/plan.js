@@ -546,10 +546,12 @@
       // the far side of the wall. Compare against trip_create_attempt: the gap
       // between the two is exactly what the account requirement costs.
       // followed immediately by location.href — must not sit in a batch
+      const fromShared = takeSharedOrigin();
       TRIPMAKER.trackNow?.('trip_created', {
         path, destinations: destinations.length,
-        days: payload.days || null, dates_picked: !!tripStart,
+        days: payload.days || null, dates_picked: !!tripStart, from_shared: fromShared,
       });
+      if (fromShared) TRIPMAKER.trackNow?.('viewer_started_plan', { from: fromShared, path, days: payload.days || null });
       clearDraft();
       if (show) await show.land(trip).catch(() => {});
       // the AI path lands in the conversation; the manual path asked for the opposite —
@@ -632,6 +634,25 @@
       draftBanner.hidden = true;
     };
   })();
+
+  // ---- arrived from someone else's shared trip ----
+  // The trip page's "plan my own" links say which trip sent this person (?from=CODE).
+  // Kept for a day, so a planner who looks around first still counts: when their own
+  // trip is created below, viewer_started_plan closes the share loop link by link.
+  const FROM_SHARED_KEY = 'tm_from_shared';
+  (function rememberSharedOrigin() {
+    const params = new URLSearchParams(location.search);
+    const from = params.get('from');
+    if (params.get('utm_source') !== 'shared_trip' || !/^[0-9A-Za-z_-]{3,24}$/.test(from || '')) return;
+    try { localStorage.setItem(FROM_SHARED_KEY, JSON.stringify({ code: from, ts: Date.now() })); } catch { /* counted by visit_source only */ }
+  })();
+  function takeSharedOrigin() {
+    try {
+      const v = JSON.parse(localStorage.getItem(FROM_SHARED_KEY) || 'null');
+      localStorage.removeItem(FROM_SHARED_KEY);
+      return v && Date.now() - v.ts < 864e5 ? v.code : null;
+    } catch { return null; }
+  }
 
   // ---- AI request from the homepage ----
   // sessionStorage keeps a potentially long free-text request out of the URL. The

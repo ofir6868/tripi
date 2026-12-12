@@ -794,7 +794,7 @@
       // for it, a viewer's says it is free. A trip with no stops at all still reads as
       // one line to a viewer, not as N empty days.
       if (!tripItems.length && !editMode) {
-        container.innerHTML = '<div class="empty-day glass" style="margin-top:20px;border-radius:var(--radius)"><img class="tzafi sm" src="/img/tzafi/tzafi-v1.webp" alt="" width="96" height="96" loading="lazy" decoding="async">המסלול עדיין ריק. בעל הטיול עוד לא הוסיף תחנות.</div>';
+        container.innerHTML = '<div class="empty-day glass" style="margin-top:20px;border-radius:var(--radius)"><img class="tzafi sm" src="/img/tzafi/empty-v2.svg" alt="" width="96" height="96" loading="lazy" decoding="async">המסלול עדיין ריק. בעל הטיול עוד לא הוסיף תחנות.</div>';
         return;
       }
       const byDay = new Map();
@@ -1386,16 +1386,51 @@
     // until now that left the end-cap off: a friend who was sent a guest's fresh route
     // read it to the end and met nothing. That friend is the likeliest next planner this
     // product has, so a draft's end-cap offers the one thing they can do: build their own.
+    // every road from a shared trip to a plan of one's own names the trip it came from,
+    // so /plan can tell "a friend's link made this person a planner" (viewer_started_plan)
+    const planHref = `/plan?utm_source=shared_trip&from=${encodeURIComponent(trip.share_code)}`;
+    // one record per visit of someone looking at a trip that isn't theirs — the other
+    // end of trip_share. Without it a share that is sent and a share that is opened
+    // look the same, and the loop can't be measured link by link.
+    let viewSent = false;
+    function trackSharedView() {
+      if (viewSent || privileged) return;
+      viewSent = true;
+      const q = new URLSearchParams(location.search);
+      TRIPMAKER.track?.('shared_trip_viewed', {
+        code: trip.share_code, is_draft: !!trip.is_draft, is_public: !!trip.is_public,
+        days: trip.days, source: q.get('utm_source') || (document.referrer ? 'referrer' : 'direct'),
+        account: TRIPMAKER.account(), guest: TRIPMAKER.isGuest(),
+      });
+    }
     function paintEndcap() {
-      if (privileged) return;
+      // the header's "טיול חדש" reads these at the moment of the tap (below)
+      if (privileged) { delete document.body.dataset.sharedPlan; return; }
+      document.body.dataset.sharedPlan = planHref;
+      document.body.dataset.sharedCode = trip.share_code;
+      trackSharedView();
       // "back to all the trips" leads a friend with no account to nothing of theirs: for
-      // them the first line of the page says what this is and where their own starts
+      // them the first line of the page says what this is and where their own starts.
+      // A guest (who built a route once, no account) is in the same spot — it isn't theirs.
       const crumb = document.querySelector('.trip-hero .crumb, a.crumb');
-      if (crumb && !TRIPMAKER.user && !crumb.dataset.shared) {
+      if (crumb && !TRIPMAKER.account() && !crumb.dataset.shared) {
         crumb.dataset.shared = '1';
         crumb.textContent = '🧭 מסלול שנבנה ב-Tripmaker · לתכנן טיול משלי ›';
-        crumb.href = '/plan?utm_source=shared_trip';
+        crumb.href = planHref;
         crumb.onclick = () => TRIPMAKER.trackNow?.('shared_trip_cta', { code: trip.share_code, kind: 'top' });
+      }
+      // the header's "טיול חדש" is the third way out to a plan; it says where it came from too
+      // (delegated: the header is re-rendered after a user refresh, so a rewritten href
+      // would be lost — the address is swapped at the moment of the tap instead)
+      if (!document.body.dataset.sharedNav) {
+        document.body.dataset.sharedNav = '1';
+        document.addEventListener('click', (ev) => {
+          const a = ev.target.closest?.('.site-header a[href="/plan"]');
+          const to = document.body.dataset.sharedPlan;
+          if (!a || !to) return;
+          a.href = to;
+          TRIPMAKER.trackNow?.('shared_trip_cta', { code: document.body.dataset.sharedCode, kind: 'header' });
+        }, true);
       }
       let endcap = document.querySelector('.trip-endcap');
       if (!endcap) {
@@ -1409,7 +1444,7 @@
           <h3 class="te-title">רוצים מסלול כזה לטיול שלכם?</h3>
           <p class="te-sub">בוחרים יעד וכמה ימים, וה-AI בונה לכם מסלול יום אחרי יום —
             עם מפה, שעות ומקומות אמיתיים. אחר כך משנים מה שרוצים ושולחים לחברים.</p>
-          <a class="btn btn-amber btn-lg te-cta" href="/plan?utm_source=shared_trip">לתכנן טיול משלי</a>
+          <a class="btn btn-amber btn-lg te-cta" href="${planHref}">לתכנן טיול משלי</a>
           <span class="te-note">חינם · בלי הרשמה · בערך חצי דקה</span>`;
         endcap.querySelector('.te-cta').onclick = () => TRIPMAKER.trackNow?.('shared_trip_cta', { code: trip.share_code, kind: 'plan' });
         return;
@@ -1423,7 +1458,11 @@
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
           העתקת הטיול אליי
         </button>
-        <span class="te-note">חינם · נשמר ב"הטיולים שלי" · אפשר לשתף הלאה</span>`;
+        <span class="te-note">חינם · נשמר ב"הטיולים שלי" · אפשר לשתף הלאה</span>
+        <a class="te-alt" href="${planHref}">או לבנות מסלול משלי ליעד אחר, בלי הרשמה ›</a>`;
+      // copying needs an account; building a route doesn't. A friend who doesn't want
+      // to sign up (or is going somewhere else) used to have nowhere to go from here.
+      endcap.querySelector('.te-alt').onclick = () => TRIPMAKER.trackNow?.('shared_trip_cta', { code: trip.share_code, kind: 'plan_alt' });
       const teCta = endcap.querySelector('.te-cta');
       teCta.onclick = () => {
         // no account yet? register first — that signup is the whole point of this card
@@ -1834,7 +1873,10 @@
     // last step uses. A viewer has no invite to give, so they share what they see.
     const feedback = document.getElementById('copy-feedback');
     const flash = (msg) => { feedback.textContent = msg; setTimeout(() => { feedback.textContent = ''; }, 2200); };
-    const tripLink = () => `${location.origin}/trip/${trip.share_code}`;
+    // the view link carries where it came from: WhatsApp's in-app browser sends no
+    // referrer, so an untagged link lands as "direct" and the share loop can't be
+    // told apart from people typing the address (the invite link is tagged by ?join=)
+    const tripLink = () => `${location.origin}/trip/${trip.share_code}?utm_source=trip_share`;
     // the server backfills a token for every participant, but a share that quietly
     // links to `undefined` is worse than one that only offers the view link
     const shareInvite = canEdit && !!trip.invite_token;
@@ -1964,7 +2006,7 @@
       wrap.className = 'modal-backdrop';
       wrap.innerHTML = `
         <div class="modal glass celebrate">
-          <div class="big-emoji">🎉</div>
+          <img class="tzafi" src="/img/tzafi/cheer-v2.svg" alt="" width="120" height="120" decoding="async">
           <h2>הטיול מוכן לדרך!</h2>
           <p class="modal-sub">זה קוד הטיול שלכם — משתפים אותו עם מי שרוצים, ושולחים לחברים קישור הזמנה לתכנון משותף</p>
           <div class="ticket glass" style="max-width:340px;margin:0 auto">
@@ -1979,6 +2021,7 @@
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               ${shareInvite ? 'העתקת קישור הזמנה' : 'העתקת קישור'}</button>
             <div class="copy-feedback" id="cele-feedback"></div>
+            <a class="ig-follow ig-ticket" href="https://www.instagram.com/tripmaker.il/" target="_blank" rel="noopener" data-ig="celebration"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg> רעיונות לטיול הבא? עקבו אחרינו באינסטגרם</a>
           </div>
           <button class="btn btn-ghost" id="cele-close" style="margin-top:16px">לטיול ›</button>
         </div>`;

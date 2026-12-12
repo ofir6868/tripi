@@ -943,12 +943,18 @@ button.dest-chip.dc-add .ic { width: 15px; height: 15px; }
 .empty-state { text-align: center; padding: 70px 20px; color: var(--paper-dim); font-weight: 300; }
 .empty-state .big { font-size: 3rem; margin-bottom: 14px; }
 /* צפי, the compass mascot, on the screens that have nothing else to show: empty, lost,
-   failed, waiting (public/img/tzafi/tzafi-v1.webp, 18 kB, transparent: his master drawing
-   with the backdrop cut out). A new drawing or pose gets a new name: the folder is served
-   immutable. */
+   failed, waiting. One pose per moment, drawn in code (tools/site-art/tzafi.js → *-v2.svg,
+   7–10 kB each): lost on a 404, empty with a suitcase, oops on an error, map while a trip
+   is built, think while the AI works, hello to open, face as the chat's avatar.
+   tzafi-v1.webp (his 3D master drawing) stays for the social art. A changed drawing
+   gets a new name: the folder is served immutable. */
 .tzafi { display: block; width: 140px; height: 140px; margin: 0 auto 12px; object-fit: contain;
   filter: drop-shadow(0 12px 22px rgb(0 0 0 / .35)); animation: tzafi-bob 3.2s ease-in-out infinite alternate; }
 .tzafi.sm { width: 96px; height: 96px; }
+/* the vector poses (tools/site-art/tzafi.js) carry their own shading: a softer shadow */
+.tzafi[src$=".svg"] { filter: drop-shadow(0 10px 16px rgb(0 0 0 / .3)); }
+/* Tzafi waving at the end of a heading, at the heading's own size */
+.h-tzafi { display: inline-block; width: 1.25em; height: 1.25em; vertical-align: -.22em; margin-inline-start: .2em; }
 @keyframes tzafi-bob { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-8px) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .tzafi { animation: none; } }
 .draft-banner .btn { padding: 7px 14px; font-size: .85rem; }
@@ -1083,6 +1089,7 @@ button.dest-chip.dc-add .ic { width: 15px; height: 15px; }
 
 .modal.celebrate { text-align: center; }
 .modal.celebrate .big-emoji { font-size: 3.4rem; animation: pop .5s cubic-bezier(.2, .9, .3, 1.3); }
+.modal.celebrate .tzafi { width: 120px; height: 120px; margin-bottom: 6px; }
 .modal-people .modal-sub { margin: 0; font-size: .9rem; line-height: 1.45; }
 /* the label wraps rather than spilling out of the pill on very narrow phones */
 .pm-actions .btn { justify-content: center; padding-inline: 12px; white-space: normal; text-align: center; }
@@ -1535,6 +1542,16 @@ button.dest-chip.dc-add .ic { width: 15px; height: 15px; }
   text-decoration-thickness: 1px; text-underline-offset: 3px; font-weight: 500; unicode-bidi: isolate;
 }
 .seo-footer-links .legal-links { display: block; margin-top: 8px; font-size: .88rem; }
+/* "follow us on Instagram": a quiet pill in every footer, and one line on the share card */
+.ig-follow {
+  display: flex; width: fit-content; align-items: center; gap: 7px; margin: 0 auto 16px; padding: 8px 16px;
+  border-radius: 999px; border: 1px solid rgb(var(--accent-rgb) / .35); background: rgb(var(--accent-rgb) / .08);
+  color: var(--paper); text-decoration: none; font-size: .9rem; font-weight: 500;
+  transition: background .15s ease, border-color .15s ease;
+}
+.ig-follow:hover { background: rgb(var(--accent-rgb) / .16); border-color: rgb(var(--accent-rgb) / .6); }
+.ig-follow.ig-ticket { margin: 12px auto 0; padding: 6px 12px; font-size: .82rem; font-weight: 400; color: var(--paper-dim); border-color: var(--glass-border); background: transparent; }
+.ig-follow.ig-ticket:hover { color: var(--paper); }
 /* Leaflet's default attribution link colour fails AA on its grey strip */
 .leaflet-container .leaflet-control-attribution a { color: #005a80; }
 /* keyboard focus is always visible on controls (inputs draw their own focus ring) */
