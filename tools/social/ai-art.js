@@ -67,7 +67,7 @@ async function draw(spec, { dir }) {
     const msg = body.toString('utf8').slice(0, 400);
     // keep the service's own words in the log: a daily-allowance stop and a short busy spell look alike
     console.error(`Workers AI ${res.status}: ${msg}`);
-    if (/daily|neuron|quota/i.test(msg)) throw new Error('נגמרה המכסה היומית החינמית של Cloudflare. היא מתחדשת ב-02:00 בלילה.');
+    if (/daily|neuron|quota/i.test(msg)) throw new Error('נגמרה המכסה היומית החינמית של Cloudflare. היא אמורה להתחדש ב-02:00 בלילה, ולפעמים מתעכבת כמה שעות.');
     if (res.status === 429 || /limit/i.test(msg)) throw new Error('Cloudflare עמוס כרגע (הגבלת קצב). כדאי לנסות שוב בעוד כמה דקות.');
     throw new Error(`Workers AI ${res.status}: ${msg}`);
   }
