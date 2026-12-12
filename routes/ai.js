@@ -312,6 +312,87 @@ router.post('/api/ai/resolve-trip-prompt', promptResolveLimit.middleware, async 
   }
 });
 
+// ---------- the conversation with צפי on /plan: one message, understood ----------
+// public/js/plan-chat.js reads the obvious on the device (a known place, "5 ימים") so
+// the answer is instant; this reads the rest — the phrasings no pattern list catches
+// ("סופ"ש ארוך עם ההורים", "משהו לא יקר אבל טעים") — and answers a question the
+// traveller asked on the way, in צפי's voice. Every field is a closed list or a number,
+// so what comes back can only fill the wizard's own controls; nothing here builds.
+const planChatLimit = rateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  error: 'יותר מדי הודעות — נסו שוב בעוד כמה דקות',
+});
+const READ_WHO = ['לבד', 'זוג', 'חברים', 'משפחה עם ילדים', 'קבוצה גדולה'];
+const READ_BUDGET = ['חסכוני', 'באמצע', 'מפנק'];
+const READ_PACE = ['רגוע ונינוח', 'מאוזן', 'אינטנסיבי'];
+const READ_INTERESTS = ['אוכל ומסעדות', 'טבע והליכות', 'היסטוריה ותרבות', 'אמנות ומוזיאונים', 'חופים וים',
+  'חיי לילה', 'קניות', 'מתאים לילדים', 'נקודות צילום', 'אקסטרים וספורט', 'בתי קפה', 'מוזיקה והופעות'];
+const READ_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר',
+  'נובמבר', 'דצמבר', 'קיץ', 'חורף', 'אביב', 'סתיו'];
+router.post('/api/ai/plan-chat-read', planChatLimit.middleware, async (req, res) => {
+  try {
+    if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'AI לא זמין כרגע' });
+    const message = String(req.body?.message || '').trim().slice(0, 500);
+    if (message.length < 2) return res.status(400).json({ error: 'empty' });
+    const k = req.body?.known && typeof req.body.known === 'object' ? req.body.known : {};
+    const known = [
+      Array.isArray(k.destinations) && k.destinations.length ? `יעדים: ${k.destinations.slice(0, 6).map((x) => String(x).slice(0, 60)).join(', ')}` : '',
+      Number.isInteger(k.days) ? `ימים: ${k.days}` : '',
+      READ_WHO.includes(k.who) ? `נוסעים: ${k.who}` : '',
+      READ_BUDGET.includes(k.budget) ? `תקציב: ${k.budget}` : '',
+    ].filter(Boolean).join(' · ');
+    const nullable = (t, extra = {}) => ({ type: [t, 'null'], ...extra });
+    const r = await aiJson({
+      system:
+        'אתה צפי, מתכנן הטיולים של TripMaker, באמצע שיחה קצרה שאוספת את פרטי הטיול לפני שאתה בונה אותו. ' +
+        'קרא הודעה אחת של המטייל והחזר רק מה שנאמר בה במפורש או משתמע ממנה בבירור; שדה שלא נאמר — null או רשימה ריקה. ' +
+        'יעדים: רק ביטוי גאוגרפי שמופיע בהודעה, ברמת הפירוט שנכתבה, בשם תצוגה עברי, עם המדינה. ' +
+        'ימים: אורך הטיול בימים (לילות + 1; סופ"ש = 3, סופ"ש ארוך = 4, שבוע = 7, שבועיים = 14). ' +
+        'month: חודש או עונה שנאמרו ("לא בקיץ" = null). who: מי נוסע, רק מהרשימה (כמה זוגות או חבורה גדולה = קבוצה גדולה; עם הילדים = משפחה עם ילדים; כשאין התאמה ברורה, למשל "עם ההורים" — null, המילים נשמרות ממילא). ' +
+        'reply: אם ההודעה שואלת שאלה או מבקשת עצה — תשובה קצרה וחמה של צפי, משפט או שניים, בגוף ראשון זכר, בלי מחירים, שעות או עובדות שאינך בטוח בהן; ' +
+        'אחרת null. לא לשאול שאלות בחזרה ולא לחזור על מה שנקלט.',
+      user: (known ? `ידוע עד עכשיו: ${known}\n` : '') + `הודעת המטייל: ${message}`,
+      schemaName: 'plan_chat_read',
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['destinations', 'days', 'month', 'who', 'budget', 'pace', 'interests', 'reply'],
+        properties: {
+          destinations: {
+            type: 'array', maxItems: 6,
+            items: { type: 'object', additionalProperties: false, required: ['name', 'country'], properties: { name: { type: 'string' }, country: nullable('string') } },
+          },
+          days: nullable('integer'),
+          month: nullable('string', { enum: [...READ_MONTHS, null] }),
+          who: nullable('string', { enum: [...READ_WHO, null] }),
+          budget: nullable('string', { enum: [...READ_BUDGET, null] }),
+          pace: nullable('string', { enum: [...READ_PACE, null] }),
+          interests: { type: 'array', maxItems: 8, items: { type: 'string', enum: READ_INTERESTS } },
+          reply: nullable('string'),
+        },
+      },
+      maxTokens: 400,
+      timeoutMs: 9000,
+      required: true,
+    });
+    const days = Number.isInteger(r?.days) && r.days >= 1 && r.days <= 60 ? r.days : null;
+    res.json({
+      destinations: cleanDestinations(r?.destinations).slice(0, 6).map((d) => ({ name: d.name, country: d.country || null })),
+      days,
+      month: READ_MONTHS.includes(r?.month) ? r.month : null,
+      who: READ_WHO.includes(r?.who) ? r.who : null,
+      budget: READ_BUDGET.includes(r?.budget) ? r.budget : null,
+      pace: READ_PACE.includes(r?.pace) ? r.pace : null,
+      interests: [...new Set((Array.isArray(r?.interests) ? r.interests : []).filter((x) => READ_INTERESTS.includes(x)))],
+      reply: typeof r?.reply === 'string' && r.reply.trim() ? r.reply.trim().slice(0, 300) : null,
+    });
+  } catch (err) {
+    console.error('plan chat read failed', err);
+    res.status(502).json({ error: 'לא הצלחתי לקרוא את ההודעה כרגע' });
+  }
+});
+
 // nearest-neighbor ordering by coordinates, starting from the first destination —
 // keeps multi-city trips geographically sequential (Tokyo → Kyoto → Osaka, not zigzag)
 function orderByProximity(dests) {

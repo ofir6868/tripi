@@ -241,13 +241,24 @@ async function openingMessage(client, trip, userId) {
     state.stage = 'choose';
     state.build = 'once';
     state.opened = true;
+    // The trip was planned in a conversation with צפי on /plan: that conversation is the
+    // start of this one, word for word, and צפי picks up from it instead of greeting the
+    // traveller a second time. One thread from the first question to the last edit.
+    const intake = state.intake || [];
+    delete state.intake;
+    const rows = [];
+    for (const m of intake) {
+      rows.push(await addMessage(client, trip.id, m.role === 'user' ? userId : null, m.role, m.text, m.role === 'ai' ? { intake: true } : {}));
+    }
     // the chip is the way back in when the build could not run (quota, a dropped network):
     // one tap asks for the same build again
     // the first sentence is the one the chat paints before this lands (trip-plan.js openingHello)
-    const row = await addMessage(client, trip.id, null, 'ai',
-      `היי, זה צפי! מתכננים יחד את הטיול ל${where} — ${trip.days} ימים. ${AUTOBUILD_TEXT}`, { suggestions: [SUGGEST_ONCE] });
+    const text = intake.length
+      ? `סגור, יש לי את כל מה שצריך. ${AUTOBUILD_TEXT}`
+      : `היי, זה צפי! מתכננים יחד את הטיול ל${where} — ${trip.days} ימים. ${AUTOBUILD_TEXT}`;
+    rows.push(await addMessage(client, trip.id, null, 'ai', text, { suggestions: [SUGGEST_ONCE] }));
     await saveState(client, trip.id, state);
-    return row;
+    return rows;
   }
   const broadSingle = trip.dests.length === 1 && (!trip.dests[0].country || trip.dests[0].country === trip.dests[0].name);
   let questions = [];
@@ -783,7 +794,7 @@ router.get('/api/trips/code/:code/plan', authRequired, async (req, res) => {
     if (!messages.length) {
       client = await pool.connect();
       await client.query('BEGIN');
-      messages = [await openingMessage(client, trip, req.user.id)];
+      messages = [await openingMessage(client, trip, req.user.id)].flat();
       await client.query('COMMIT');
     }
     // a chat reopened at the flights stage — a reload, another co-planner's phone — must
@@ -1323,3 +1334,4 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
 
 module.exports = router;
 module.exports.turnPrompt = turnPrompt;
+module.exports.openingMessage = openingMessage; // tools / checks
