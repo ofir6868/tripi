@@ -51,7 +51,7 @@ function aiReel({ hook: h, sentence, days, built, share, caption }) {
       { say: built, hi: 'מוכן', ms: 4300, do: [{ glide: { to: '.day-block', offset: 150, ms: 1100 } }, { wait: 300 }, { glide: { by: 560, ms: 2600 } }] },
       // the app's own "who is travelling with you?" sheet: pointed at, never pressed
       { say: share, hi: 'לחבורה', ms: 2700,
-        do: [{ waitFor: { sel: '.share-ask.in .sa-send', timeout: 14000 } }, { wait: 300 }, { point: '.share-ask .sa-send' }, { wait: 2000 }] },
+        do: [{ addClass: 'rl-share' }, { waitFor: { sel: '.share-ask.in .sa-send', timeout: 14000 } }, { wait: 700 }, { point: '.share-ask .sa-send' }, { wait: 1300 }] },
       END,
     ],
     caption: caption.join('\n'),
