@@ -39,7 +39,8 @@ html,body{width:432px;height:768px;overflow:hidden;background:var(--ink);font-fa
 .ripple{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid #fff;opacity:0}
 .hint{margin-top:18px;text-align:center;color:#aab0e8;font-size:15px}
 /* day cards */
-.days{position:absolute;left:14px;right:14px;top:96px}
+.dclip{position:absolute;left:14px;right:14px;top:98px;bottom:10px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent,#000 14px,#000 calc(100% - 20px),transparent)}
+.days{position:absolute;left:0;right:0;top:8px}
 .day{display:flex;align-items:center;gap:10px;height:56px;margin-bottom:9px;border-radius:16px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);padding:0 10px;opacity:0}
 .day .n{flex:none;width:44px;height:36px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;color:#1a1033;line-height:1}
 .day .n small{font-size:9px;font-weight:700}
@@ -58,7 +59,9 @@ html,body{width:432px;height:768px;overflow:hidden;background:var(--ink);font-fa
 .route{fill:none;stroke:var(--o);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(255,159,67,.8))}
 .pin{position:absolute;width:0;height:0}
 .pin .d{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:var(--o);border:3px solid #fff;box-shadow:0 0 0 6px rgba(255,159,67,.3);transform:scale(0)}
-.pin .l{position:absolute;top:-38px;left:50%;transform:translateX(-50%) translateY(6px);white-space:nowrap;background:rgba(14,16,38,.9);border-radius:10px;padding:3px 9px;font-size:13px;font-weight:800;opacity:0}
+.mt{position:absolute;top:44px;left:0;right:0;text-align:center;font-weight:900;font-size:21px;z-index:2}
+.mt small{display:block;font-size:13px;font-weight:600;color:var(--t)}
+.pin .l{position:absolute;top:-40px;left:50%;transform:translateX(-50%) translateY(6px);white-space:nowrap;background:rgba(14,16,38,.92);border:1px solid rgba(255,159,67,.5);border-radius:10px;padding:3px 10px;font-size:15px;font-weight:800;opacity:0}
 .plane{position:absolute;left:0;top:0;font-size:24px;opacity:0}
 /* share */
 .bubble{position:absolute;left:44px;right:44px;top:300px;border-radius:22px 22px 22px 6px;background:#1f8f5f;padding:14px 16px;box-shadow:0 20px 50px rgba(0,0,0,.5);opacity:0}
@@ -68,15 +71,15 @@ html,body{width:432px;height:768px;overflow:hidden;background:var(--ink);font-fa
 .av{position:absolute;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;border:3px solid #fff;opacity:0}
 .re{position:absolute;font-size:30px;opacity:0}
 /* hook props */
-.tab{position:absolute;max-width:128px;overflow:hidden;height:38px;border-radius:12px 12px 4px 4px;background:#f4f5ff;color:#262a52;font-size:15px;font-weight:700;padding:0 12px;display:flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:0}
+.tab{position:absolute;max-width:128px;overflow:hidden;height:44px;border-radius:12px 12px 4px 4px;background:#f4f5ff;color:#262a52;font-size:16px;font-weight:700;padding:0 12px;display:flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:0}
 .tab i{font-style:normal;width:14px;height:14px;border-radius:50%;background:#c8cbea;flex:none}
 .pc{position:absolute;width:150px;height:190px;border-radius:16px;background-size:cover;background-position:center;border:5px solid #fff;box-shadow:0 18px 40px rgba(0,0,0,.5);opacity:0;overflow:hidden}
 .pc b{position:absolute;bottom:0;left:0;right:0;padding:6px;text-align:center;background:rgba(14,16,38,.85);font-size:17px;font-weight:900}
 .cal{position:absolute;left:116px;top:330px;width:200px;height:200px;border-radius:24px;background:#fff;color:#1a1033;box-shadow:0 24px 60px rgba(0,0,0,.5);overflow:hidden;opacity:0}
 .cal .h{height:58px;background:var(--p);color:#fff;font-weight:900;font-size:30px;display:flex;align-items:center;justify-content:center}
 .cal .q{font-size:96px;font-weight:900;text-align:center;line-height:140px;color:var(--o)}
-.msg{position:absolute;max-width:250px;border-radius:18px;padding:8px 13px;font-size:16px;font-weight:600;box-shadow:0 10px 24px rgba(0,0,0,.35);opacity:0}
-.msg small{display:block;font-size:11px;font-weight:800;margin-bottom:2px}
+.msg{position:absolute;max-width:290px;border-radius:20px;padding:10px 15px;font-size:20px;font-weight:600;box-shadow:0 10px 24px rgba(0,0,0,.35);opacity:0}
+.msg small{display:block;font-size:13px;font-weight:800;margin-bottom:2px}
 .msg.l{left:22px;background:#2a2e5c;border-bottom-left-radius:5px}
 .msg.r{right:22px;background:#1f8f5f;border-bottom-right-radius:5px}
 .cnt{position:absolute;top:96px;left:50%;transform:translateX(-50%);background:var(--p);color:#fff;font-weight:900;font-size:18px;padding:4px 14px;border-radius:999px;opacity:0}
@@ -105,7 +108,7 @@ html,body{width:432px;height:768px;overflow:hidden;background:var(--ink);font-fa
 @keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
 @keyframes word-fly{0%{opacity:1;transform:none;filter:none}100%{opacity:0;transform:translateY(-70px) scale(1.4) rotate(var(--r));filter:blur(4px)}}
 @keyframes card-in{0%{opacity:0;transform:translateX(-120px) rotate(-8deg) scale(.8)}65%{opacity:1;transform:translateX(8px) rotate(1deg) scale(1.02)}100%{opacity:1;transform:none}}
-@keyframes scroll-days{to{transform:translateY(-150px)}}
+@keyframes scroll-days{to{transform:translateY(-62px)}}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes pin{0%{transform:scale(0)}70%{transform:scale(1.35)}100%{transform:scale(1)}}
 @keyframes lbl{to{opacity:1;transform:translateX(-50%)}}
@@ -179,7 +182,7 @@ if (AD.hookKind === 'tabs') {
     const tb = el('div', 'tab', `<i></i>${esc(t)}`, hookLayer);
     const col = i % 3, row = Math.floor(i / 3);
     tb.style.left = (18 + col * 132 + (row % 2) * 24) + 'px';
-    tb.style.top = (330 + row * 46) + 'px';
+    tb.style.top = (320 + row * 58) + 'px';
     tb.style.setProperty('--r', ((i * 37) % 13 - 6) + 'deg');
     anim(tb, [['tab-in', 0.5, 0.15 + i * 0.09, 'cubic-bezier(.2,.9,.3,1.2)']]);
   });
@@ -201,7 +204,7 @@ if (AD.hookKind === 'tabs') {
 } else if (AD.hookKind === 'chat') {
   AD.msgs.forEach((m, i) => {
     const b = el('div', 'msg ' + (i % 2 ? 'r' : 'l'), `<small style="color:${['#ff9f43', '#5cdec8', '#c9a7ff', '#ff9db1'][i % 4]}">${esc(m[0])}</small>${esc(m[1])}`, hookLayer);
-    b.style.top = (300 + i * 50) + 'px';
+    b.style.top = (300 + i * 66) + 'px';
     anim(b, [['in-up', 0.3, 0.15 + i * 0.22, 'cubic-bezier(.2,.9,.3,1.2)']]);
   });
   const c = el('div', 'cnt', esc(AD.unread), hookLayer);
@@ -213,7 +216,7 @@ const phone = el('div', null); phone.id = 'phone';
 anim(phone, [['phone-up', 0.7, T.type, 'cubic-bezier(.2,.9,.3,1)'], ['phone-away', 0.4, T.share, 'ease-in']]);
 el('div', 'notch', null, phone);
 kinetic(AD.capType, AD.capTypeHi, T.type + 0.15).id = 'cap-type';
-anim(document.getElementById('cap-type'), [['fade-out', 0.25, T.magic - 0.1, 'linear']]);
+anim(document.getElementById('cap-type'), [['fade-out', 0.2, T.magic, 'linear']]);
 
 const s1 = el('div', 'scr', null, phone);
 anim(s1, [['fade-out', 0.3, T.magic + 0.35, 'linear']]);
@@ -239,12 +242,13 @@ el('div', 'hint', 'ה-AI כותב את כל הטיול, יום אחרי יום',
 sparks(216, 410, T.press + 0.15, 16);
 
 // ================================================================ 3. the magic: the days
-kinetic(AD.capMagic, AD.capMagicHi, T.magic + 0.1).id = 'cap-magic';
-anim(document.getElementById('cap-magic'), [['fade-out', 0.25, T.map - 0.1, 'linear']]);
+kinetic(AD.capMagic, AD.capMagicHi, T.magic + 0.3).id = 'cap-magic';
+anim(document.getElementById('cap-magic'), [['fade-out', 0.2, T.map, 'linear']]);
 const s2 = el('div', 'scr', null, phone);
 anim(s2, [['fade-in', 0.3, T.magic + 0.4, 'linear'], ['fade-out', 0.3, T.map, 'linear']]);
 el('div', 'ttl', `${esc(AD.title)}<small>${esc(AD.titleSub)}</small>`, s2);
-const daysBox = el('div', 'days', null, s2);
+const daysClip = el('div', 'dclip', null, s2);
+const daysBox = el('div', 'days', null, daysClip);
 const COLORS = ['#ff964a', '#5cdec8', '#c9a7ff', '#7fb8ff', '#ff9db1', '#ffd166', '#9be39b'];
 AD.days.forEach((d, i) => {
   const c = el('div', 'day', `<div class="n" style="background:${COLORS[i % COLORS.length]}"><small>יום</small><b>${i + 1}</b></div><div class="e">${d[0]}</div><div class="tx"><b>${esc(d[1])}</b><span>${esc(d[2])}</span></div>`, daysBox);
@@ -258,9 +262,9 @@ anim(tz, [['pop', 0.5, T.map - 1.0, 'cubic-bezier(.2,.9,.3,1.4)'], ['fade-out', 
 sparks(60, 640, T.map - 0.9, 12);
 
 // ================================================================ 4. the map
-kinetic(AD.capMap, AD.capMapHi, T.map + 0.1).id = 'cap-map';
-anim(document.getElementById('cap-map'), [['fade-out', 0.25, T.share - 0.1, 'linear']]);
-const map = el('div', 'map', '<div class="grid"></div>', phone);
+kinetic(AD.capMap, AD.capMapHi, T.map + 0.3).id = 'cap-map';
+anim(document.getElementById('cap-map'), [['fade-out', 0.2, T.share, 'linear']]);
+const map = el('div', 'map', `<div class="grid"></div><div class="mt">${esc(AD.title)}<small>${AD.pins.length} עצירות</small></div>`, phone);
 anim(map, [['fade-in', 0.35, T.map + 0.05, 'linear']]);
 const W = 320, H = 520;
 const svgNS = 'http://www.w3.org/2000/svg';
@@ -290,7 +294,7 @@ P.forEach((p, i) => {
 });
 
 // ================================================================ 5. send it to the group
-kinetic(AD.capShare, AD.capShareHi, T.share + 0.1).id = 'cap-share';
+kinetic(AD.capShare, AD.capShareHi, T.share + 0.3).id = 'cap-share';
 anim(document.getElementById('cap-share'), [['fade-out', 0.25, T.end - 0.1, 'linear']]);
 const bub = el('div', 'bubble', `<b>${esc(AD.shareTitle)}</b><span>${esc(AD.shareLine)}</span><div class="lk">tripmaker.co.il/trip/…</div>`);
 anim(bub, [['bubble-in', 0.55, T.share + 0.25, 'cubic-bezier(.2,.9,.3,1.2)'], ['fade-out', 0.25, T.end - 0.15, 'linear']]);
