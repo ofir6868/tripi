@@ -163,7 +163,7 @@ function sparks(x, y, at, n = 14, parent = stage) {
     anim(s, [['spark', 0.8, at + (i % 4) * 0.03, 'cubic-bezier(.1,.7,.3,1)']]);
   }
 }
-const photo = (id, w = 900) => `https://images.unsplash.com/${id}?auto=format&fit=crop&q=70&w=${w}`;
+const photo = (id, w = 900) => (/^https:/.test(id) ? id : `https://images.unsplash.com/${id}?auto=format&fit=crop&q=70&w=${w}`);
 
 // ---- backdrop: the place, slowly moving, under a dark veil
 const bg = el('div', 'bg'); bg.style.backgroundImage = `url(${photo(AD.photo, 1100)})`;
