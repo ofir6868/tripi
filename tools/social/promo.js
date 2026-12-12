@@ -28,7 +28,10 @@ const { shoot } = require('./app-shots.js');
 const ROOT = path.resolve(__dirname, '..', '..');
 const FONT_DIR = 'file://' + path.join(ROOT, 'public', 'fonts') + '/';
 const ICON = fs.readFileSync(path.join(ROOT, 'public', 'icon.svg'), 'utf8').replace(/<\?xml[^>]*>/, '');
-const TZAFI = (pose) => 'file://' + path.join(ROOT, 'public', 'img', 'tzafi', `${pose}-v2.svg`);
+// the drawn poses (tools/site-art/draw.js + cutout.py), the same files the site shows
+const TZAFI_FILES = { hello: 'hello-7b75352f', cheer: 'cheer-403c1dbf', think: 'think-2f4f147c', map: 'map-7d7a6145',
+  empty: 'empty-0942e913', lost: 'lost-bd5a52a8', oops: 'oops-57401d89', face: 'face-c01502dd' };
+const TZAFI = (pose) => 'file://' + path.join(ROOT, 'public', 'img', 'tzafi', `${TZAFI_FILES[pose]}.webp`);
 const SITE = 'tripmaker.co.il';
 const W = 540, DPR = 2;
 const SIZES = { feed: 675, story: 960 };

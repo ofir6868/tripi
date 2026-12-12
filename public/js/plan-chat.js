@@ -25,7 +25,7 @@ const PlanChat = (() => {
   const EN = () => window.TM_LANG === 'en' || html.lang === 'en';
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const FACE = '/img/tzafi/face-v2.svg';
+  const FACE = '/img/tzafi/face-c01502dd.webp';
   const SEND_SVG = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7 2.5 2.5 7z"/><path d="m21 3-11 10"/></svg>';
   const EDIT_SVG = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 

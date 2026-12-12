@@ -4208,7 +4208,7 @@ body.budget-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .ch-orb { animation: none; } }
 /* the assistant is Tzafi: his face as the avatar, and Tzafi waving on an empty thread */
 .chat-msg.ai .chat-avatar.tz, .chat-avatar.tz {
-  background: url(/img/tzafi/face-v2.svg) center / contain no-repeat; border: 0; box-shadow: none; border-radius: 0;
+  background: url(/img/tzafi/face-c01502dd.webp) center / contain no-repeat; border: 0; box-shadow: none; border-radius: 0;
 }
 .ch-tzafi { width: 84px; height: 84px; margin-bottom: 2px; filter: drop-shadow(0 10px 16px rgb(0 0 0 / .3)); animation: tzafi-bob 3.2s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .ch-tzafi { animation: none; } }

@@ -45,6 +45,17 @@ const HE_MONTHS = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי
 // the destination pages too).
 const { AIRALO_SLUGS } = require('../public/js/affiliate.js');
 const INSURANCE_URL = 'https://www.passportcard.co.il/';
+// One fixed tip the model never writes: a delayed or cancelled flight can be worth money.
+// It sits with the generated list (source 'ai', so "רענון" rebuilds it and a traveller
+// can delete it like any other line), not among the three headline items.
+const FLIGHT_COMP_URL = 'https://www.airhelp.com/en-int/';
+const FLIGHT_COMP_ITEM = {
+  key: 'flight-comp',
+  section: '✈️ טיסות',
+  title: 'טיסה שהתעכבה או בוטלה? לבדוק פיצוי',
+  note: 'טיסה מאירופה, או בחברה אירופית, שנחתה באיחור של 3 שעות ומעלה או בוטלה מזכה לפי החוק האירופי עד 600 יורו לנוסע. AirHelp בודקים בחינם ולוקחים עמלה רק אם יש פיצוי.',
+  tags: ['online'],
+};
 
 const tripDests = (trip) => (Array.isArray(trip.destinations) ? trip.destinations.filter((d) => d && d.name) : []);
 const destText = (trip) => {
@@ -383,6 +394,17 @@ async function generateList(trip, ph, { force = false } = {}) {
         `INSERT INTO trip_checklist_items (trip_id, section, title, note, scope, tags, priority, due_days, search, source, sort_order)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'ai', $10)`,
         [trip.id, c.section, c.title, c.note, c.scope, JSON.stringify(c.tags), c.priority, c.due_days, c.search, c.sort]
+      );
+    }
+    const { rows: hasComp } = await client.query(
+      `SELECT 1 FROM trip_checklist_items WHERE trip_id = $1 AND key = $2`, [trip.id, FLIGHT_COMP_ITEM.key]
+    );
+    if (!hasComp.length) {
+      const f = FLIGHT_COMP_ITEM;
+      await client.query(
+        `INSERT INTO trip_checklist_items (trip_id, key, section, title, note, scope, tags, priority, due_days, link, source, sort_order)
+         VALUES ($1, $2, $3, $4, $5, 'personal', $6, 0, NULL, $7, 'ai', 900)`,
+        [trip.id, f.key, f.section, f.title, f.note, JSON.stringify(f.tags), FLIGHT_COMP_URL]
       );
     }
     await client.query(

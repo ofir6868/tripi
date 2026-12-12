@@ -943,10 +943,11 @@ button.dest-chip.dc-add .ic { width: 15px; height: 15px; }
 .empty-state { text-align: center; padding: 70px 20px; color: var(--paper-dim); font-weight: 300; }
 .empty-state .big { font-size: 3rem; margin-bottom: 14px; }
 /* צפי, the compass mascot, on the screens that have nothing else to show: empty, lost,
-   failed, waiting. One pose per moment, drawn in code (tools/site-art/tzafi.js → *-v2.svg,
-   7–10 kB each): lost on a 404, empty with a suitcase, oops on an error, map while a trip
+   failed, waiting. One pose per moment, drawn from his 3D master drawing by the free drawing
+   chain (tools/site-art/draw.js, set tzafi) and cut out of its backdrop by
+   tools/site-art/cutout.py (transparent webp, ~15 kB each): lost on a 404, empty with a suitcase, oops on an error, map while a trip
    is built, think while the AI works, hello to open, face as the chat's avatar.
-   tzafi-v1.webp (his 3D master drawing) stays for the social art. A changed drawing
+   The older vector poses (*-v2.svg) stay only for old links. A changed drawing
    gets a new name: the folder is served immutable. */
 .tzafi { display: block; width: 140px; height: 140px; margin: 0 auto 12px; object-fit: contain;
   filter: drop-shadow(0 12px 22px rgb(0 0 0 / .35)); animation: tzafi-bob 3.2s ease-in-out infinite alternate; }

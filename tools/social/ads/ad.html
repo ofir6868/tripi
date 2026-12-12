@@ -256,7 +256,7 @@ AD.days.forEach((d, i) => {
 });
 anim(daysBox, [['scroll-days', 1.1, T.magic + 0.55 + 6 * 0.2 - 0.2, 'cubic-bezier(.4,0,.2,1)']]);
 // צפי cheers when the week is written
-const tz = el('img', 'tz'); tz.src = '/img/tzafi/cheer-v2.svg';
+const tz = el('img', 'tz'); tz.src = '/img/tzafi/cheer-403c1dbf.webp';
 Object.assign(tz.style, { left: '6px', top: '590px' });
 anim(tz, [['pop', 0.5, T.map - 1.0, 'cubic-bezier(.2,.9,.3,1.4)'], ['fade-out', 0.3, T.share, 'linear']]);
 sparks(60, 640, T.map - 0.9, 12);
@@ -309,7 +309,7 @@ AV.forEach(([e, c, x, y], i) => {
 });
 
 // ================================================================ 6. the end
-const end = el('div', null, `<img src="/img/tzafi/hello-v2.svg" alt=""><div class="t">כותבים משפט,<br><i>מקבלים טיול</i></div><div class="s">בחינם · בעברית · בלי הרשמה</div><div class="u">tripmaker.co.il</div>`);
+const end = el('div', null, `<img src="/img/tzafi/hello-7b75352f.webp" alt=""><div class="t">כותבים משפט,<br><i>מקבלים טיול</i></div><div class="s">בחינם · בעברית · בלי הרשמה</div><div class="u">tripmaker.co.il</div>`);
 end.id = 'end';
 anim(end, [['fade-in', 0.35, T.end, 'linear']]);
 anim(end.querySelector('img'), [['pop', 0.5, T.end + 0.15, 'cubic-bezier(.2,.9,.3,1.4)']]);
