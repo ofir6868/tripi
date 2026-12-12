@@ -44,9 +44,9 @@ module.exports = {
     beats: [
       hook('17 טאבים פתוחים על יפן?', '17 טאבים', 1900, [{ glide: { by: 140, ms: 1700 } }]),
       { say: 'סוגרים את כולם. 15 ימים, יום אחרי יום', hi: 'יום אחרי יום', ms: 4600,
-        do: [{ glide: { to: '#days-container', offset: 90, ms: 1000 } }, { glide: { by: 900, ms: 3000 } }] },
+        do: [{ glide: { to: '#days-container', offset: 150, ms: 900 } }, { tap: '.cal-seg button[data-v="day"]' }, { glide: { by: 520, ms: 2200 } }] },
       { say: 'וכל התחנות על מפה אחת', hi: 'מפה אחת', ms: 3600,
-        do: [{ glide: { to: '#trip-title', offset: 200, ms: 600 } }, { press: '#map-open-btn' }, { wait: 1500 }] },
+        do: [{ glide: { to: '.tt-panel[data-panel="map"]', offset: 190, ms: 700 } }, { tap: '.tt-panel[data-panel="map"] .tt-head' }, { wait: 1200 }] },
       end('יפן, מוכן לקחת', 'מוכן לקחת', 'בחינם, בעברית, בלי הרשמה'),
     ],
     caption: [
@@ -67,9 +67,9 @@ module.exports = {
     beats: [
       hook('מי שסוגר יוון בדצמבר, בוחר איים. השאר לוקחים מה שנשאר', 'בוחר איים', 2300, [{ glide: { by: 140, ms: 2000 } }]),
       { say: 'האיים, יום אחרי יום', hi: 'יום אחרי יום', ms: 4200,
-        do: [{ glide: { to: '#days-container', offset: 90, ms: 1000 } }, { glide: { by: 760, ms: 2800 } }] },
+        do: [{ glide: { to: '#days-container', offset: 150, ms: 900 } }, { tap: '.cal-seg button[data-v="day"]' }, { glide: { by: 480, ms: 2000 } }] },
       { say: 'כל התחנות על מפה אחת', hi: 'מפה אחת', ms: 3400,
-        do: [{ glide: { to: '#trip-title', offset: 200, ms: 600 } }, { press: '#map-open-btn' }, { wait: 1500 }] },
+        do: [{ glide: { to: '.tt-panel[data-panel="map"]', offset: 190, ms: 700 } }, { tap: '.tt-panel[data-panel="map"] .tt-head' }, { wait: 1200 }] },
       { say: 'שולחים לחבורה קוד אחד, וכולם בפנים', hi: 'כולם בפנים', ms: 2300 },
       end('הקיקלדים, מוכן לקחת', 'מוכן לקחת', 'בחינם, בעברית, בלי הרשמה'),
     ],

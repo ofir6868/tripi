@@ -43,7 +43,7 @@ function pageInit() {
   const css = `
   .toast,#install-banner,.install-banner,.push-card,[data-push-card],.cookie-banner,#ask-ai-pill{display:none!important}
   #rl-layer{position:fixed;inset:0;z-index:2147483646;pointer-events:none;font-family:Rubik,Assistant,system-ui,sans-serif;direction:rtl}
-  #rl-say{position:absolute;top:58px;left:18px;right:18px;text-align:center;opacity:0;transform:translateY(-10px);transition:opacity .28s,transform .28s}
+  #rl-say{position:absolute;top:84px;left:18px;right:18px;text-align:center;opacity:0;transform:translateY(-10px);transition:opacity .28s,transform .28s}
   #rl-say.on{opacity:1;transform:none}
   #rl-say b{display:inline-block;background:rgba(14,16,38,.86);color:#fff;font-weight:800;font-size:27px;line-height:1.25;padding:10px 16px;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.35)}
   #rl-say i{font-style:normal;color:#ff9f43}
@@ -104,6 +104,9 @@ async function show(pg, beat) {
 // smooth scroll by `by` px or to an element (`to`, `offset` px under the top), over `ms`
 async function glide(pg, { by, to, offset = 0, ms = 1600 }) {
   await pg.evaluate(async ({ by, to, offset, ms }) => {
+    // the site sets html{scroll-behavior:smooth}, which turns every scrollTo below into its
+    // own animation and leaves the page far behind the beat
+    document.documentElement.style.scrollBehavior = 'auto';
     const from = window.scrollY;
     let target = from + (by || 0);
     if (to) {
