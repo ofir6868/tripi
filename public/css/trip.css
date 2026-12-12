@@ -572,7 +572,10 @@
   overflow: visible !important; contain: none !important; clip-path: none !important;
 }
 .map-full-host:not(:root) { z-index: 300; }
-.map-card.map-full {
+/* the second selector outranks ".tt-wrap .tt-body > .glass" (background: none), the
+   rule that lets a card melt into its phone panel — without it the open map had no
+   fill and the calendar showed through under the stop strip */
+.map-card.map-full, .tt-wrap .tt-body > .map-card.map-full {
   position: fixed; inset: 0; z-index: 300; margin: 0;
   border-radius: 0; border: 0; background: var(--ink);
   -webkit-backdrop-filter: none; backdrop-filter: none;
