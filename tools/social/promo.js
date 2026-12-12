@@ -306,7 +306,7 @@ const TZAFI_CHAT = [
     ${phone(sh.chatHello)}
     <img class="tz" src="${TZAFI('hello')}" alt="" style="width:236px;left:22px;bottom:34px">
     <div class="say" style="left:44px;top:236px">היי, אני צפי 👋<br><span style="font-weight:500;font-size:14px">נבנה יחד את הטיול שלכם</span></div>
-    <div class="swipe">החליקו ←</div>`),
+    <div class="swipe">החליקו <span style="letter-spacing:2px">‹ ›</span></div>`),
   (sh) => chatPage(`${chatTop('כותבים לו <em>כמו לחבר</em>', 'משפט אחד, וצפי קולט לבד לאן, כמה ימים ועם מי')}
     ${phone(sh.chatTyped)}
     <div class="side">

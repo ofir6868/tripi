@@ -108,7 +108,7 @@ body { font-family: Assistant, sans-serif; color: var(--paper); direction: rtl; 
 .lead { font-size: 21px; line-height: 1.38; color: rgba(246,245,251,.9); margin-top: 12px; font-weight: 500; }
 .small { font-size: 15px; color: var(--dim); }
 .swipe { margin-top: 20px; display: inline-flex; align-items: center; gap: 10px; font-family: Rubik; font-weight: 600; font-size: 15px; color: var(--paper); }
-.swipe span { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--grad); color: #1d0c02; font-size: 18px; font-weight: 800; box-shadow: 0 6px 18px rgba(255,104,64,.45); }
+.swipe span { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--grad); color: #1d0c02; font-size: 17px; font-weight: 800; letter-spacing: 1px; box-shadow: 0 6px 18px rgba(255,104,64,.45); }
 .card { background: rgba(21,24,43,.72); border: 1px solid rgba(246,245,251,.1); border-radius: 22px; backdrop-filter: blur(14px);
   box-shadow: 0 1px 0 rgba(246,245,251,.06) inset, 0 18px 40px -16px rgba(0,0,0,.7); }
 .pill { display: inline-block; padding: 5px 13px; border-radius: 999px; background: var(--grad); color: #1d0c02; font-family: Rubik; font-weight: 800; font-size: 14px; }
@@ -205,6 +205,7 @@ body { font-family: Assistant, sans-serif; color: var(--paper); direction: rtl; 
   backdrop-filter: blur(12px); font-family: Rubik; font-weight: 700; font-size: 18.5px; }
 .hlist i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-style: normal; background: var(--grad); color: #1d0c02; font-weight: 900; font-size: 14px; }
 .hswipe { margin-top: 14px; font-family: Rubik; font-weight: 700; font-size: 15px; color: rgba(246,245,251,.9); }
+.hswipe .sw { margin-inline-start: 6px; letter-spacing: 2px; opacity: .85; }
 .hurl { display: inline-block; margin-top: 18px; direction: ltr; font-family: Rubik; font-weight: 900; font-size: 28px; padding: 12px 28px; border-radius: 18px; background: var(--grad);
   color: #1d0c02; box-shadow: 0 12px 34px rgba(255,104,64,.5), 0 0 0 3px rgba(11,13,26,.9); }
 /* a slide with the real app in a phone (app-shots.js): words on top, the phone below */
@@ -246,7 +247,7 @@ const T = {
         <div class="mega">${esc(title)}</div>
         ${accent ? `<div class="h2 accent" style="margin-top:8px">${esc(accent)}</div>` : ''}
         ${lead ? `<p class="lead">${esc(lead)}</p>` : ''}
-        <div class="swipe"><span>←</span>${esc(swipe)}</div>
+        <div class="swipe"><span>‹ ›</span>${esc(swipe)}</div>
       </div><div class="grain"></div>`;
   },
   day({ photo, blur, where, label, title, text, stops, step, steps }, i, n) {
@@ -312,7 +313,7 @@ const T = {
         <div class="mega" style="font-size:64px">${title.split('\n').map(esc).join('<br>')}</div>
         <div class="mega accent" style="font-size:64px;margin-top:0">${esc(accent)}</div>
         <p class="lead">${esc(lead)}</p>
-        <div class="swipe"><span>←</span>איך זה עובד</div>
+        <div class="swipe"><span>‹ ›</span>איך זה עובד</div>
       </div><div class="grain"></div>`;
   },
   chips({ blur, step, title, lead, chips }, i, n) {
@@ -374,7 +375,7 @@ Object.assign(T, {
         <div class="htitle" style="font-size:${size}px">${hiTitle(title, hi)}</div>
         ${sub ? `<div class="hsub">${esc(sub)}</div>` : ''}
         ${list ? `<div class="hlist">${list.map((x, k) => `<div><i>${k + 1}</i>${esc(x)}</div>`).join('')}</div>` : ''}
-        ${swipe ? `<div class="hswipe">${esc(typeof swipe === 'string' ? swipe : 'החליקו למסלול')} ←</div>` : ''}
+        ${swipe ? `<div class="hswipe">${esc(typeof swipe === 'string' ? swipe : 'החליקו למסלול')} <span class="sw">‹ ›</span></div>` : ''}
       </div><div class="grain"></div>`;
   },
   phone({ art, shot, kicker, title, hi, sub, side = 'left', shift, shiftY = '62%' }, i, n) {
