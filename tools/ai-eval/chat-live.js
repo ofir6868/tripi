@@ -64,7 +64,8 @@ function flagsFor(turn, r) {
   const failed = tools.filter((t) => t.status === 'failed');
   if (failed.length) f.push(`tool failed: ${failed.map((t) => t.tool).join(',')}`);
   if (NOT_AVAILABLE.test(msg.text || '')) f.push('says unavailable');
-  const changes = (p.changes || []).length;
+  // a build that starts counts as the change carried (the route answers build: 'once')
+  const changes = (p.changes || []).length + (p.build ? 1 : 0);
   const wants = turn.change === true || (turn.change !== false && ASKED_CHANGE.test(turn.say.trim()));
   if (wants && !changes) f.push('asked a change, none carried');
   if (turn.change === false && changes) f.push(`changed unasked (${changes})`);
@@ -84,7 +85,7 @@ function summarizeMsg(m) {
     skipped: p.skipped || null,
     cards: (p.cards || []).map((c) => c.title || c.name).filter(Boolean),
     suggestions: p.suggestions || [],
-    extra: Object.keys(p).filter((k) => !['tools', 'changes', 'decision', 'skipped', 'cards', 'suggestions', 'ops', 'actions', 'undo', 'undoActions', 'applied'].includes(k)),
+    extra: Object.keys(p).filter((k) => p[k] != null && p[k] !== false && !['tools', 'changes', 'decision', 'skipped', 'cards', 'suggestions', 'ops', 'actions', 'undo', 'undoActions', 'applied'].includes(k)),
   };
 }
 

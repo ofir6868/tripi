@@ -2275,12 +2275,16 @@ router.post('/api/trips/code/:code/ai-edit', authOptional, async (req, res) => {
   // acquired inside the try: when the database is unreachable this rejects, and an
   // await outside the try would leave the request hanging until the platform gave up
   // on it with a non-JSON 5xx the client can only call "unexpected"
+  // The connection is taken only for the writes: held through the model's call it
+  // starves the small serverless pool for everyone on the instance (routes/plan.js has
+  // the story). The trip read below is what tells "the database is down" apart.
   let client = null;
+  let dbReached = false;
   try {
-    client = await pool.connect();
     if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'עריכת AI לא זמינה כרגע' });
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
+    dbReached = true;
     const b = req.body || {};
     const prompt = String(b.prompt || '').trim();
     if (!prompt) return res.status(400).json({ error: 'כתבו מה לשנות במסלול' });
@@ -2327,6 +2331,7 @@ router.post('/api/trips/code/:code/ai-edit', authOptional, async (req, res) => {
     // stop it added anyway is left out rather than written as a stop
     result.ops = actions.lodgingToHotels(result.ops || [], [], { trip, items }).ops;
 
+    client = await pool.connect();
     await client.query('BEGIN');
     const { added, updated, removed, undoOps } = await applyEditOps(client, trip, items, result.ops, { area, from, to });
     // the description only follows the itinerary: an edit that changed nothing can't
@@ -2360,7 +2365,8 @@ router.post('/api/trips/code/:code/ai-edit', authOptional, async (req, res) => {
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
     console.error(err);
-    res.status(client ? 500 : 503).json({ error: client ? 'שגיאת שרת' : 'מסד הנתונים לא זמין כרגע — נסו שוב בעוד רגע' });
+    const reached = client || dbReached;
+    res.status(reached ? 500 : 503).json({ error: reached ? 'שגיאת שרת' : 'מסד הנתונים לא זמין כרגע — נסו שוב בעוד רגע' });
   } finally {
     if (client) client.release();
   }

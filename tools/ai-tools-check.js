@@ -203,6 +203,30 @@ const checkAsync = async (name, fn) => {
   });
 
   // ---- the import route exists and refuses without a key ----
+  // ---- the travel tools (flights, hotels, currency) ----
+  const travel = require('../lib/ai-travel-tools');
+  await checkAsync('travel: airport codes resolve from IATA, metro codes and Hebrew names', async () => {
+    assert.strictEqual(await travel._test.airportCode('tlv'), 'TLV');
+    assert.strictEqual(await travel._test.airportCode('TYO'), 'TYO');
+    assert.strictEqual(await travel._test.airportCode('בנגקוק'), 'BKK');
+    assert.strictEqual(await travel._test.airportCode('נתב"ג (TLV)'), 'TLV');
+  });
+  check('travel: nights between two dates', () => {
+    assert.strictEqual(travel._test.nightsBetween('2027-03-29', '2027-04-02'), 4);
+  });
+  check('travel: the flight, hotel and currency tools are offered to every turn', () => {
+    const names = aiTools.toolsFor({ services: [] }).map((t) => t.function.name);
+    for (const n of ['search_flights', 'hotel_prices', 'convert_currency']) assert(names.includes(n), n);
+  });
+  await checkAsync('travel: a flight search with no key answers with the search links, never throws', async () => {
+    const saved = process.env.LITEAPI_KEY;
+    delete process.env.LITEAPI_KEY;
+    const out = JSON.parse(await aiTools.execute('search_flights', JSON.stringify({ from: 'TLV', to: 'BKK', date: '2099-03-01' }), { userId: 1, services: [] }));
+    if (saved) process.env.LITEAPI_KEY = saved;
+    assert(out.error, 'error expected');
+    assert(out.search_links && out.search_links.google, 'links expected');
+  });
+
   await checkAsync('import: mounted, and a 503 without an API key', async () => {
     const express = require('express');
     const saved = process.env.OPENAI_API_KEY;

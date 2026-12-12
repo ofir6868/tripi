@@ -460,6 +460,7 @@ ${stepwise
     ? `הציעו חלוקה קונקרטית (אזור, ימים, ערים) והחזירו אותה מיד ב-areas (רצף ימים מלא מ-1 עד ${trip.days}, בלי חורים) — המטיילים רואים אותה על לוח שנה ויכולים לצבוע ימים ולשנות; בקשו אישור. כשהוסכם (או כשהמטיילים אישרו חלוקה מהלוח) — עברו ל-flights. אזור = חבל ארץ נפרד שלנים בו (לא עיר ליום): כשכל הטיול נשאר באזור אחד — אל תחלקו, החזירו areas ריק ועברו ישר ל-flights.`
     : `בטיול הזה יש אזור אחד (${areaNames[0] || trip.destination}) — אין מה לחלק ואין מה לשאול: החזירו areas ריק ועברו ישר ל-flights. את הערים והמקומות מתכננים בשלב days, יום אחרי יום.`}
 - flights: **אל תשאלו על טיסות בשיחה ואל תיצרו תחנות טיסה ב-ops.** המטיילים מקבלים כרטיס טיסות ממולא מראש ומתקנים בו מה שצריך — שדות תעופה, יום, שעות (לא חובה) ועצירות ביניים. מה שמוטל עליכם: להחזיר ב-flights את ההצעה שלכם לשדות התעופה — קודי IATA אמיתיים בלבד, kind מתוך out (הלוך, יום 1), inner (טיסה פנימית בין אזורים, ביום שבו האזור מתחלף) ו-return (חזור, יום ${trip.days}), ו-via רק כשקונקשן הוא באמת הדרך המקובלת. בלי שעות — אתם לא יודעים אותן, והכרטיס מבקש אותן מהמטיילים. ב-text: משפט אחד שאומר שמילאתם הצעה ושאפשר לשנות הכול בכרטיס. כשהמטיילים מאשרים את הכרטיס — הטיסות נכנסות למסלול לבד והשלב עובר ל-days.
+  כשהמטיילים עצמם מבקשים טיסות, מחיר טיסה או "איך טסים" — בכל שלב — זו שאלה שעונים עליה עכשיו: search_flights לכל כיוון שביקשו (מהארץ ליעד, בין היעדים, וחזרה), בתאריכים של הימים המתאימים בטיול, ובתשובה הטיסה המומלצת לכל כיוון בשורה (חברה, שעה, עצירות, מחיר לנוסע) וקישור להזמנה. כשבטיול עוד אין תאריכים — בדקו לפי החודש שהמטיילים ציינו או שאלו עליו בשאלה אחת. את שדות התעופה שמצאתם החזירו גם ב-flights אם הכרטיס עוד לא מולא.
 - days: אזור אחרי אזור, יום אחרי יום: הציעו 1-2 עוגנים ליום — מקומות אמיתיים ומוכרים שמתאימים למטיילים — ובקשו אישור או שינוי. אל תמלאו ימים בתחנות רבות או ספציפיות מדי; את השאר משלימים אוטומטית בסוף. ביום שבו מתחלף אזור — תחנת נסיעה אחת שמתארת את המעבר.
 - done: כל הימים נדונו. הציעו להשלים את שאר התחנות אוטומטית (יש למטיילים כפתור לזה), או להמשיך לחקור.
 בכל שלב אפשר לחקור: כשהמטיילים שואלים "מה יש ב…", "מה כדאי", "איפה אוכלים" — ענו ב-text והראו 2-3 cards של מקומות אמיתיים (עם תמונות בצד שלנו). cards הן להצגה בלבד — הן לא תחנות; תחנה נכנסת רק דרך ops.
@@ -953,6 +954,7 @@ router.post('/api/trips/code/:code/plan/flights', authRequired, async (req, res)
 
 router.post('/api/trips/code/:code/plan', authRequired, async (req, res) => {
   let client = null;
+  let dbReached = false;
   try {
     if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'התכנון עם ה-AI לא זמין כרגע' });
     client = await pool.connect();
@@ -995,6 +997,15 @@ router.post('/api/trips/code/:code/plan', authRequired, async (req, res) => {
     const userRow = await addMessage(client, trip.id, req.user.id, 'user', message.slice(0, AI_PLAN_MAX_MESSAGE),
       { ...(b.receipt ? RECEIPT : {}), ...(files.length ? { files: attachments.stored(files) } : {}) });
     await client.query('COMMIT');
+    // The model's turn runs for seconds to a minute (tools included) and needs no
+    // transaction, so the connection goes back to the pool for it. Held through it, a few
+    // travellers chatting at once on one instance own every connection of the small
+    // serverless pool (lib/db.js), and their own side queries — the thread, the quota, the
+    // tools' caches and progress row — wait on themselves until the pool's clock fires:
+    // "שגיאת שרת" on 2026-12-12, under three concurrent chats. Taken again for the writes.
+    client.release();
+    client = null;
+    dbReached = true;
 
     const side = await actions.loadSide(pool, trip.id);
     const services = await connectors.enabledFor(req.user.id).catch(() => []);
@@ -1007,6 +1018,7 @@ router.post('/api/trips/code/:code/plan', authRequired, async (req, res) => {
     quota.spend();
     for (let i = 0; i < files.length; i++) filesQuota.spend(); // every document the model read
 
+    client = await pool.connect();
     const { row, fresh, side: freshSide, approvedId, milestone } = await recordTurn(client, trip, state, items, turn, waiting, side);
     if (milestone) startDayRecs(trip, fresh || items, req.user.id);
 
@@ -1024,7 +1036,8 @@ router.post('/api/trips/code/:code/plan', authRequired, async (req, res) => {
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
     console.error(err);
-    res.status(client ? 500 : 503).json({ error: client ? 'שגיאת שרת' : 'מסד הנתונים לא זמין כרגע — נסו שוב בעוד רגע' });
+    const reached = client || dbReached;
+    res.status(reached ? 500 : 503).json({ error: reached ? 'שגיאת שרת' : 'מסד הנתונים לא זמין כרגע — נסו שוב בעוד רגע' });
   } finally {
     if (client) client.release();
   }
@@ -1323,6 +1336,9 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
       { built: part ? { count: n, fill, ...part } : { count: n, fill }, invite });
     await saveState(client, trip.id, state);
     await client.query('COMMIT');
+    // written: the connection goes back before the reads that follow ask the pool again
+    client.release();
+    client = null;
     const fresh = await loadItems(pool, trip.id);
     const { rows: t } = await pool.query('SELECT description, emoji, cover_image FROM trips WHERE id = $1', [trip.id]);
     res.json({ items: fresh, plan: built.plan, message: row, state, trip: t[0], part, timing: built.timing || null });
