@@ -548,7 +548,6 @@
       // (debounced, and a no-op when the itinerary is the same one as last time).
       TripDayRecs.sync();
       paintNextWeek();
-      paintKeep();
     }
 
     // A guest's trip lives in one browser. In the first week of the route opening before
@@ -665,37 +664,9 @@
       };
       setTimeout(tryShow, 1500);
     }
-    const KEEP_KEY = 'tm_keep_off_' + trip.share_code;
-    let keepSeen = false;
-    function paintKeep() {
-      document.getElementById('keep-card')?.remove();
-      let off = false;
-      try { off = sessionStorage.getItem(KEEP_KEY) === '1'; } catch { /* shown again next load */ }
-      if (off || !canEdit || !trip.is_draft || !TRIPMAKER.isGuest() || !tripItems.length) return;
-      const card = document.createElement('div');
-      card.id = 'keep-card';
-      card.className = 'keep-card';
-      // One line, not a card. The first version was a 210-pixel card with two wide buttons;
-      // it was shown eight times in four days, closed twice and never used — it stood in
-      // the middle of a route somebody had just started reading. The offer stays, quietly.
-      card.innerHTML = `
-        <span class="keep-sub">📌 המסלול שמור רק בדפדפן הזה.</span>
-        <button type="button" class="keep-link" id="keep-send">📤 לשלוח לחברים</button>
-        <button type="button" class="keep-link" id="keep-signup">להירשם ולשמור</button>
-        <button type="button" class="keep-x" aria-label="סגירה">✕</button>`;
-      // after the first day in the list; above the calendar when the days are a grid
-      const blocks = container.querySelectorAll('.day-block');
-      if (blocks.length > 1) blocks[1].parentNode.insertBefore(card, blocks[1]);
-      else container.parentNode.insertBefore(card, container.nextSibling);
-      if (!keepSeen) { keepSeen = true; TRIPMAKER.track?.('keep_card_shown', { code: trip.share_code, days: trip.days }); }
-      const close = () => { try { sessionStorage.setItem(KEEP_KEY, '1'); } catch { /* this load only */ } card.remove(); };
-      card.querySelector('.keep-x').onclick = () => { TRIPMAKER.track?.('keep_card_dismiss', { code: trip.share_code }); close(); };
-      card.querySelector('#keep-send').onclick = () => sendRoute('keep_line');
-      card.querySelector('#keep-signup').onclick = () => {
-        TRIPMAKER.track?.('keep_signup', { code: trip.share_code });
-        openAuthModal(() => { close(); TripPages.toast('הטיול שמור בחשבון שלכם ✓'); }, 'register', 'keep_trip');
-      };
-    }
+    // The one-line "saved only in this browser" strip that sat after day 1 is gone: the
+    // draft card at the top already offers the same two actions (save / send), and its
+    // line now carries the warning for a guest. One invite instead of two on one screen.
 
     // A long trip is built a week at a time (routes/plan.js BUILD_WHOLE_MAX): the route
     // opens with its first week written and the rest of the month empty. Without a word
@@ -1514,7 +1485,7 @@
       const crumb = document.querySelector('.trip-hero .crumb, a.crumb');
       if (crumb && !TRIPMAKER.account() && !crumb.dataset.shared) {
         crumb.dataset.shared = '1';
-        crumb.textContent = '🧭 מסלול שנבנה ב-Tripmaker · לתכנן טיול משלי ›';
+        crumb.textContent = '🧭 מסלול שנבנה בטריפ מייקר · לתכנן טיול משלי ›';
         crumb.href = planHref;
         crumb.onclick = () => TRIPMAKER.trackNow?.('shared_trip_cta', { code: trip.share_code, kind: 'top' });
       }
@@ -1995,9 +1966,11 @@
     function syncDraftShare() {
       const canSend = !!trip.is_draft && canEdit && tripItems.length > 0;
       document.getElementById('draft-share-btn').style.display = canSend ? '' : 'none';
-      document.getElementById('draft-card-sub').textContent = canSend
-        ? 'המסלול מוכן לשליחה. בשמירה הוא מקבל גם קישורי הזמנה לתכנון משותף'
-        : 'עורכים בחופשיות — בשמירה הטיול מקבל קוד שיתוף וקישורי הזמנה לחברים';
+      document.getElementById('draft-card-sub').textContent = canSend && TRIPMAKER.isGuest()
+        ? '📌 כרגע המסלול שמור רק בדפדפן הזה. בשמירה הוא נשמר אצלכם ומקבל קישורי הזמנה לחברים'
+        : canSend
+          ? 'המסלול מוכן לשליחה. בשמירה הוא מקבל גם קישורי הזמנה לתכנון משותף'
+          : 'עורכים בחופשיות — בשמירה הטיול מקבל קוד שיתוף וקישורי הזמנה לחברים';
     }
     function applyDraftState() {
       const isDraft = !!trip.is_draft;
