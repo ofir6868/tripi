@@ -157,6 +157,10 @@ async function act(pg, a) {
   if (a.open) await open(pg, a.open);
   if (a.glide) await glide(pg, a.glide);
   if (a.tap) { await tap(pg, a.tap); await settle(pg, 700); }
+  if (a.tapIf) { // a tap only where the page has it (a short trip has no day switch)
+    if (await pg.locator(a.tapIf).first().isVisible().catch(() => false)) { await tap(pg, a.tapIf); await settle(pg, 700); }
+    else console.log('  (skipped, not on this page: ' + a.tapIf + ')');
+  }
   if (a.press) { // a button the phone layout keeps in a menu: pressed by script, no dot
     const ok = await pg.evaluate((sel) => { const e = document.querySelector(sel); if (e) e.click(); return !!e; }, a.press);
     if (!ok) throw new Error('not on the page: ' + a.press);
@@ -206,7 +210,7 @@ async function film(browser, id, spec, outDir) {
     await show(pg, beat);
     for (const a of beat.do || []) await act(pg, a);
     // re-show after a navigation (the new page has an empty layer)
-    if ((beat.do || []).some((a) => a.open || a.tap || a.press)) await show(pg, beat);
+    if ((beat.do || []).some((a) => a.open || a.tap || a.tapIf || a.press)) await show(pg, beat);
     const left = (beat.ms || 2500) - (Date.now() - bStart);
     if (left > 0) await pg.waitForTimeout(left);
     // a change on screen so the last moment of the beat is a frame of its own
@@ -258,7 +262,12 @@ if (require.main === module) {
     const { chromium } = require('playwright');
     const browser = await chromium.launch();
     try {
-      for (const id of ids) { console.log(`filming ${id}`); await film(browser, id, REELS[id], outDir); }
+      const failed = [];
+      for (const id of ids) {
+        console.log(`filming ${id}`);
+        try { await film(browser, id, REELS[id], outDir); } catch (e) { failed.push(id); console.error(`make-reel ${id}: ` + (e.stack || e)); }
+      }
+      if (failed.length) { process.exitCode = 1; console.error('make-reel: failed: ' + failed.join(', ')); }
     } finally { await browser.close(); }
   })().catch((e) => { console.error('make-reel: ' + (e.stack || e)); process.exit(1); });
 }

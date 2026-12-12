@@ -45,11 +45,13 @@ jobs:
           set -f; set -- $IN_REELS; set +f
           node tools/social/make-reel.js --out social-out/reels "$@"
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: tripmaker-reels
           path: social-out
           retention-days: 30
       - name: put the reels on the social branch
+        if: always()
         env:
           IN_REELS: ${{ inputs.reels }}
           TOKEN: ${{ github.token }}
@@ -59,6 +61,8 @@ jobs:
           git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
           git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
           if git fetch -q --depth 1 origin social 2>/dev/null; then git checkout -q FETCH_HEAD -b social; else git checkout -q --orphan social; fi
+          [ -d "$GITHUB_WORKSPACE/social-out/reels" ] || { echo "no reels"; exit 0; }
+          find "$GITHUB_WORKSPACE/social-out/reels" -maxdepth 1 -name '.frames-*' -exec rm -rf {} +
           mkdir -p reels && cp -r "$GITHUB_WORKSPACE/social-out/reels/." reels/
           printf '{ "git": { "deploymentEnabled": false } }\n' > vercel.json
           git add -A
