@@ -154,6 +154,11 @@ async function act(pg, a) {
   if (a.open) await open(pg, a.open);
   if (a.glide) await glide(pg, a.glide);
   if (a.tap) { await tap(pg, a.tap); await settle(pg, 700); }
+  if (a.press) { // a button the phone layout keeps in a menu: pressed by script, no dot
+    const ok = await pg.evaluate((sel) => { const e = document.querySelector(sel); if (e) e.click(); return !!e; }, a.press);
+    if (!ok) throw new Error('not on the page: ' + a.press);
+    await settle(pg, 700);
+  }
   if (a.type) { // typed slowly into a field, never submitted
     const f = pg.locator(a.type.into).first();
     await f.scrollIntoViewIfNeeded({ timeout: 10000 });
@@ -198,7 +203,7 @@ async function film(browser, id, spec, outDir) {
     await show(pg, beat);
     for (const a of beat.do || []) await act(pg, a);
     // re-show after a navigation (the new page has an empty layer)
-    if ((beat.do || []).some((a) => a.open || a.tap)) await show(pg, beat);
+    if ((beat.do || []).some((a) => a.open || a.tap || a.press)) await show(pg, beat);
     const left = (beat.ms || 2500) - (Date.now() - bStart);
     if (left > 0) await pg.waitForTimeout(left);
     // a change on screen so the last moment of the beat is a frame of its own
