@@ -54,6 +54,11 @@ function pageInit() {
   .toast,#install-banner,.install-banner,.push-card,[data-push-card],.cookie-banner,#ask-ai-pill{display:none!important}
   /* the home hero's own headline sits right under the reel's line: the search box speaks for it */
   .hx-title,.hero-sub,.hx-badge{visibility:hidden!important}
+  /* the home search's destination dropdown flashed open over the typing (Dec 12 Japan reel): the sentence goes to the AI, the dropdown never helps a reel */
+  #search-results{display:none!important}
+  /* the trip's "send it to the group" sheet rises on its own while the payoff still scrolls the days: held below the screen until the share beat (op addClass rl-share), then it slides in as it would */
+  body:not(.rl-share) .share-ask .sa-sheet{transform:translateY(110%)!important}
+  body:not(.rl-share) .share-ask .sa-bg{opacity:0!important}
   #rl-layer{position:fixed;inset:0;z-index:2147483646;pointer-events:none;font-family:Rubik,Assistant,system-ui,sans-serif;direction:rtl}
   #rl-say{position:absolute;top:84px;left:18px;right:18px;text-align:center;opacity:0;transform:translateY(-10px);transition:opacity .28s,transform .28s}
   #rl-say.on{opacity:1;transform:none}
@@ -270,6 +275,7 @@ async function act(pg, a, vars = {}) {
     console.log(`  waited ${((Date.now() - t0) / 1000).toFixed(1)}s for ${w.url || w.sel || w.gone}`);
   }
   if (a.mark) vars[a.mark] = Date.now(); // a clock to time the live work by
+  if (a.addClass) await pg.evaluate((c) => document.body.classList.add(c), a.addClass);
   if (a.point) await point(pg, a.point);
   if (a.key) await pg.keyboard.press(a.key);
   if (a.wait) await pg.waitForTimeout(a.wait);
