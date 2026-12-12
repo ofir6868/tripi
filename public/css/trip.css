@@ -5245,7 +5245,7 @@ body:has(#budget-page:not([hidden]) .mx-fab:not([hidden])) .tm-toast { bottom: 8
 }
 .share-ask .sa-sheet {
   position: relative; width: 100%; max-width: 480px; max-height: calc(100dvh - 24px); overflow-y: auto;
-  padding: 58px 22px calc(18px + env(safe-area-inset-bottom)); margin-top: 48px;
+  padding: 26px 22px calc(18px + env(safe-area-inset-bottom));
   border-radius: 28px 28px 0 0; text-align: center; color: var(--paper);
   background: linear-gradient(180deg, rgb(var(--ink-3-rgb)) 0%, rgb(var(--ink-2-rgb)) 55%);
   border: 1px solid var(--line-strong); border-bottom: 0;
@@ -5260,7 +5260,7 @@ body:has(#budget-page:not([hidden]) .mx-fab:not([hidden])) .tm-toast { bottom: 8
   border-radius: 99px; background: rgb(var(--paper-rgb) / .22);
 }
 .share-ask .sa-tzafi {
-  position: absolute; top: -48px; left: 50%; width: 96px; height: 96px; margin-left: -48px;
+  display: block; width: 88px; height: 88px; margin: 0 auto 6px;
   filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .55));
 }
 .share-ask .sa-x {
