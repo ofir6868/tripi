@@ -27,6 +27,14 @@ const alone = (pose) => `The cute compass character from image 0 (${TZAFI}), exa
   + `Full body, centered, the whole character and its props inside the frame with margin around them, on a perfectly flat solid magenta (#FF00FF) chroma key background, no floor, no shadow, no gradient, nothing else in the image. ${LOOK}`;
 
 const TZAFI_POSES = {
+  // greetings (plan page title, the chat in /plan, trip recommendations); the chat avatar is its face cropped
+  hello: alone('standing and waving hello with one gloved hand raised high, the other hand on its hip, big warm friendly smile, eyes looking at the viewer'),
+  // a trip is ready / shared (public/js/trip.js)
+  cheer: alone('jumping happily in the air with both gloved arms raised up in celebration, eyes squeezed into happy arcs, wide open joyful smile, a few small confetti pieces around it'),
+  // the AI is working out a trip (public/js/trip-plan.js)
+  think: alone('standing and thinking, one gloved hand on its chin, eyes looking up and to the side, a small curious smile, a tiny glowing light bulb floating above its needle'),
+  // the AI is building the route (public/js/trip-plan.js, estimate ready)
+  map: alone('standing and holding a light blue unfolded paper map open in front of it with both hands, a dotted orange route and two red pins drawn on the map, looking at the viewer with an excited smile'),
   // the build screen (public/js/trip-plan.js showOverlay): it is drawing your route
   build: alone('sitting cross-legged and happily drawing a dotted route with a big orange pencil on a light blue unfolded paper map spread on its lap, focused and cheerful'),
   // no trips yet (public/js/my.js): an open suitcase, ready to be packed
