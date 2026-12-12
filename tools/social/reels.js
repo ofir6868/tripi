@@ -46,7 +46,7 @@ module.exports = {
       { say: 'סוגרים את כולם. 15 ימים, יום אחרי יום', hi: 'יום אחרי יום', ms: 4600,
         do: [{ glide: { to: '#days-container', offset: 90, ms: 1000 } }, { glide: { by: 900, ms: 3000 } }] },
       { say: 'וכל התחנות על מפה אחת', hi: 'מפה אחת', ms: 3600,
-        do: [{ glide: { to: '#trip-title', offset: 200, ms: 600 } }, { tap: '#map-open-btn' }, { wait: 1500 }] },
+        do: [{ glide: { to: '#trip-title', offset: 200, ms: 600 } }, { press: '#map-open-btn' }, { wait: 1500 }] },
       end('יפן, מוכן לקחת', 'מוכן לקחת', 'בחינם, בעברית, בלי הרשמה'),
     ],
     caption: [
@@ -69,7 +69,7 @@ module.exports = {
       { say: 'האיים, יום אחרי יום', hi: 'יום אחרי יום', ms: 4200,
         do: [{ glide: { to: '#days-container', offset: 90, ms: 1000 } }, { glide: { by: 760, ms: 2800 } }] },
       { say: 'כל התחנות על מפה אחת', hi: 'מפה אחת', ms: 3400,
-        do: [{ glide: { to: '#trip-title', offset: 200, ms: 600 } }, { tap: '#map-open-btn' }, { wait: 1500 }] },
+        do: [{ glide: { to: '#trip-title', offset: 200, ms: 600 } }, { press: '#map-open-btn' }, { wait: 1500 }] },
       { say: 'שולחים לחבורה קוד אחד, וכולם בפנים', hi: 'כולם בפנים', ms: 2300 },
       end('הקיקלדים, מוכן לקחת', 'מוכן לקחת', 'בחינם, בעברית, בלי הרשמה'),
     ],
