@@ -236,10 +236,12 @@ const POSTS = {
   const onPhoto = (s, art) => ({ ...s, art, shift: false });
   POSTS['whatsapp-group-p'] = {
     slides: [
-      { ...W[0], art: FP[1].art },
+      // Dec 12, his eye: the drawn phone (FP[1]) and צפי's hand in the selfie (M[3]) looked
+      // wrong, so the first and last slides are photos too.
+      onPhoto(W[0], tall('mykonos', 0)),
       onPhoto(W[1], tall('santorini', 0)),
       onPhoto(W[2], tall('santorini', 1)),
-      { ...W[3], art: M[3].art },
+      onPhoto(W[3], tall('corfu', 1)),
     ],
     caption: POSTS['whatsapp-group'].caption,
   };
