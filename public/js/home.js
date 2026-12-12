@@ -624,14 +624,19 @@
       });
       // once the band is on screen the flag has nothing left to offer — it fades out
       // rather than sitting beside a card that says the same thing, louder
+      // and while the hero is on screen it waits too: a first-time visitor is asked to
+      // plan a trip there, not to share a site they haven't tried yet
       const band = document.getElementById('share-app');
-      if (band) {
-        new IntersectionObserver((entries) => {
-          const seen = entries[0].isIntersecting;
-          flag.classList.toggle('band-visible', seen);
-          if (seen && !rail.hidden) setOpen(false);
-        }, { threshold: 0.2 }).observe(band);
-      }
+      const hero = document.querySelector('section.hero');
+      let bandSeen = false, heroSeen = !!hero;
+      const paintFlag = () => {
+        const away = bandSeen || heroSeen;
+        flag.classList.toggle('band-visible', away);
+        if (away && !rail.hidden) setOpen(false);
+      };
+      if (band) new IntersectionObserver((e) => { bandSeen = e[0].isIntersecting; paintFlag(); }, { threshold: 0.2 }).observe(band);
+      if (hero) new IntersectionObserver((e) => { heroSeen = e[0].isIntersecting; paintFlag(); }, { threshold: 0.35 }).observe(hero);
+      paintFlag();
       flag.hidden = false;
     }
 
