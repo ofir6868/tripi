@@ -2461,5 +2461,10 @@ const I18N_EN = {
   "כתבו לצפי מה תרצו…": "Tell Tzafi what you'd like…",
   "שאלו את צפי, או בקשו שינוי בטיול…": "Ask Tzafi, or request a change to the trip…",
   "שאלו את צפי על {0}…": "Ask Tzafi about {0}…",
+  "⚡ לדלג ישר לסיכום": "⚡ Skip straight to the summary",
+  "לדלג ישר לסיכום": "Skip straight to the summary",
+  "סגור, את השאר אני משלים לבד 👌": "Done — I'll fill in the rest myself 👌",
+  "צפי יחליט": "Tzafi will decide",
+  "לתצוגת הטיול שנבנה": "To the trip being built",
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = I18N_EN;

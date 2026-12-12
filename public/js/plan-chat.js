@@ -72,6 +72,7 @@ const PlanChat = (() => {
   const pref = { who: '', pace: '', budget: '' };
   let base = ''; // the traveller's own words, for the planner
   let datesOpen = false;
+  let whenWord = ''; // a month or season they named, before any dates
   const done = { dest: false, when: false, days: false, who: false, style: false, budget: false };
   const ORDER = ['dest', 'when', 'days', 'who', 'style', 'budget', 'review'];
   const STEP_OF = { dest: 1, when: 2, days: 2, who: 3, style: 3, budget: 3, review: 3 };
@@ -110,6 +111,7 @@ const PlanChat = (() => {
   }
   function whenLine(snap) {
     if (snap.start && snap.end) return `${fmtDay(snap.start)} – ${fmtDay(snap.end)} · ${daysLabel(snap.days)}`;
+    if (whenWord && !EN()) return `${daysLabel(snap.days)} · ${whenWord}`;
     return `${daysLabel(snap.days)} · עוד בלי תאריכים`;
   }
   function styleLine(snap) {
@@ -133,6 +135,11 @@ const PlanChat = (() => {
     <nav class="pc-steps" aria-label="מה כבר סגרנו">
       ${STEPS.map(([k, l]) => `<button type="button" class="pc-step" data-k="${k}" disabled><i aria-hidden="true"></i><span>${l}</span></button>`).join('')}
     </nav>
+    <button type="button" class="pc-live" hidden aria-label="לתצוגת הטיול שנבנה">
+      <span class="pc-live-img" aria-hidden="true"></span>
+      <span class="pc-live-txt"><b></b><small></small></span>
+      <span class="pc-live-vibes" aria-hidden="true"></span>
+    </button>
     <div class="pc-log" role="log" aria-live="polite" aria-relevant="additions"></div>
     <form class="pc-compose" autocomplete="off">
       <input type="text" maxlength="300" enterkeyhint="send" placeholder="כתבו לצפי… למשל: שבוע ביוון עם הילדים" aria-label="הודעה לצפי">
@@ -213,6 +220,7 @@ const PlanChat = (() => {
   let current = null;
   let widget = null;
   let askId = 0;
+  let mountedOnce = false;
   function dropWidget() {
     park();
     if (widget) widget.remove();
@@ -228,7 +236,18 @@ const PlanChat = (() => {
     g.append(w);
     widget = w;
     build(w);
-    requestAnimationFrame(() => reveal(w, w.previousElementSibling));
+    // in a hurry: once we know where, every later question can be skipped in one tap
+    if (done.dest && current !== 'review' && current !== 'dest') {
+      w.insertAdjacentHTML('beforeend', '<button type="button" class="pc-skip">⚡ לדלג ישר לסיכום</button>');
+      w.querySelector('.pc-skip').onclick = skipToReview;
+    }
+    requestAnimationFrame(() => {
+      // the first question shows on load: leave the page where it is if it's already in sight
+      const first = !mountedOnce;
+      mountedOnce = true;
+      if (first && w.getBoundingClientRect().top < innerHeight * 0.7) return;
+      reveal(w, w.previousElementSibling);
+    });
     return w;
   }
 
@@ -353,6 +372,15 @@ const PlanChat = (() => {
       next();
     }
   }
+  function skipToReview() {
+    if (!done.when) { datesOpen = true; PlanWizard.clearDates(); }
+    Object.keys(done).forEach((k) => { done[k] = true; });
+    writeNotes();
+    PlanWizard.touch();
+    dropWidget();
+    userSays('לדלג ישר לסיכום');
+    ask('review', { lead: ['סגור, את השאר אני משלים לבד 👌'] });
+  }
   function answerDays() {
     if (current !== 'days') return;
     done.days = true;
@@ -407,7 +435,7 @@ const PlanChat = (() => {
         ${rows.map(([k, e, l, v]) => `<div class="pc-sum-row">
           <span class="pc-sum-e" aria-hidden="true">${e}</span>
           <span class="pc-sum-l">${l}</span>
-          <span class="pc-sum-v">${v || '<span class="pc-dim">—</span>'}</span>
+          <span class="pc-sum-v">${v || '<span class="pc-dim">צפי יחליט</span>'}</span>
           <button type="button" class="pc-sum-edit" data-k="${k}" aria-label="לשנות" title="לשנות">${EDIT_SVG}</button>
         </div>`).join('')}
         ${base ? `<div class="pc-sum-row pc-sum-note"><span class="pc-sum-e" aria-hidden="true">📝</span><span class="pc-sum-l">ביקשתם</span><span class="pc-sum-v">${esc(base.length > 160 ? base.slice(0, 157) + '…' : base)}</span></div>` : ''}
@@ -418,6 +446,41 @@ const PlanChat = (() => {
     w.append(C.status, C.ai, C.manual);
     w.querySelectorAll('.pc-sum-edit').forEach((b) => { b.onclick = () => edit(b.dataset.k); });
   }
+
+  // ---------------------------------------------------------------- the trip, live (phones)
+  // On a phone the preview card sits above the conversation, out of sight once you
+  // scroll down to chat. A slim strip pinned at the top of the chat keeps the trip
+  // that's being built in view; a tap goes back up to the full card.
+  const live = chat.querySelector('.pc-live');
+  const liveImg = live.querySelector('.pc-live-img');
+  const ICON_OF = Object.fromEntries((PlanWizard.interests || []).map((x) => { const i = x.indexOf(' '); return [x.slice(i + 1), x.slice(0, i)]; }));
+  let liveSig = '';
+  function renderLive() {
+    const snap = PlanWizard.snapshot();
+    live.hidden = !snap.destinations.length;
+    if (live.hidden) return;
+    const who = pref.who ? ` · ${emo(WHO, pref.who)}` : '';
+    const sig = JSON.stringify([snap.destinations.map((d) => d.name), snap.days, snap.start, snap.end, snap.interests, pref, whenWord]);
+    if (sig === liveSig) return;
+    const first = !liveSig;
+    liveSig = sig;
+    live.querySelector('b').innerHTML = destLine(snap);
+    live.querySelector('small').textContent = whenLine(snap) + who;
+    live.querySelector('.pc-live-vibes').textContent = snap.interests.map((k) => ICON_OF[k] || '').join('');
+    if (!first) { live.classList.remove('is-bump'); void live.offsetWidth; live.classList.add('is-bump'); }
+  }
+  function liveCover() {
+    const imgs = document.querySelectorAll('.mg-cover-imgs img');
+    const src = imgs.length ? imgs[imgs.length - 1].currentSrc || imgs[imgs.length - 1].src : '';
+    liveImg.style.backgroundImage = src ? `url("${src.replace(/"/g, '%22')}")` : '';
+  }
+  const coverBox = document.querySelector('.mg-cover-imgs');
+  if (coverBox && typeof MutationObserver !== 'undefined') new MutationObserver(liveCover).observe(coverBox, { childList: true });
+  live.addEventListener('click', () => {
+    const card = document.querySelector('.mg-preview') || document.querySelector('.wizard-shell');
+    card?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+  });
+  document.addEventListener('plan:state', () => requestAnimationFrame(renderLive));
 
   // plan.js's own signals: step 2 means the destinations passed its checks
   let absorbing = false; // a typed message answers for itself
@@ -546,6 +609,7 @@ const PlanChat = (() => {
     if (places.length) got.push(places.map((d) => place(d.name)).join(' · '));
     const p = parse(text);
     if (p.days) { PlanWizard.setDays(p.days); done.days = true; got.push(daysLabel(p.days)); }
+    if (p.month) whenWord = p.month;
     if (p.month && !done.when) { done.when = true; datesOpen = true; got.push(p.month); }
     if (p.who) { pref.who = p.who; done.who = true; got.push(p.who); }
     if (p.budget) {
@@ -598,6 +662,7 @@ const PlanChat = (() => {
   function deriveFromSnapshot() {
     const snap = PlanWizard.snapshot();
     readNotes(snap.notes);
+    whenWord = parse(base).month || '';
     if (snap.destinations.length && snap.step >= 2) done.dest = true;
     if (snap.start && snap.end) { done.when = true; done.days = true; }
     if (snap.step >= 3) {

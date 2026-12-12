@@ -157,6 +157,36 @@ html.pc-on .interest-chip.pc-hide { display: none !important; }
 html[dir="ltr"] .pc-send .ic { transform: none; }
 .pc-send:hover { transform: translateY(-1px); }
 
+/* the trip being built, pinned to the top of the chat — phones only (desktop has the card beside it) */
+.pc-live { display: none; }
+@media (max-width: 999px) {
+  .pc-live:not([hidden]) {
+    display: flex; align-items: center; gap: 10px; width: calc(100% - 20px); margin: 8px 10px 0; padding: 7px 10px 7px 12px;
+    position: sticky; top: 74px; z-index: 6; text-align: start; color: var(--paper); font: inherit; cursor: pointer;
+    background: linear-gradient(160deg, rgb(var(--ink-2-rgb) / .94), rgb(var(--ink-0-rgb) / .96));
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border: 1px solid rgb(var(--accent-rgb) / .35); border-radius: 16px;
+    box-shadow: 0 14px 30px -16px rgba(0, 0, 0, .85);
+  }
+}
+.pc-live-img {
+  flex: none; width: 44px; height: 44px; border-radius: 11px; background: rgb(var(--ink-3-rgb)) center / cover no-repeat;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+.pc-live-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.pc-live-txt b { font-size: .98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-live-txt small { color: var(--paper-dim); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-live-vibes { flex: none; max-width: 30%; overflow: hidden; white-space: nowrap; font-size: 1rem; letter-spacing: 1px; }
+.pc-live.is-bump { animation: pc-bump .55s ease; }
+@keyframes pc-bump { 0% { transform: scale(1); } 35% { transform: scale(1.025); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / .35), 0 14px 30px -16px rgba(0, 0, 0, .85); } 100% { transform: scale(1); } }
+
+/* in a hurry: skip the rest */
+.pc-skip {
+  display: block; margin: 12px auto 0; padding: 6px 12px; border: 0; background: none; font: inherit; font-size: .88rem;
+  color: var(--paper-dim); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.pc-skip:hover { color: var(--paper); }
+
 /* ---------------------------------------------------------------- sizes */
 
 @media (min-width: 1000px) {
@@ -177,5 +207,5 @@ html[dir="ltr"] .pc-send .ic { transform: none; }
   .pc-chip { padding: 9px 13px; font-size: .92rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pc-av, .pc-b, .pc-w, .pc-typing i, .pc-step i { animation: none !important; }
+  .pc-av, .pc-b, .pc-w, .pc-typing i, .pc-step i, .pc-live { animation: none !important; }
 }
