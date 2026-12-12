@@ -276,3 +276,103 @@
 .month-nav a { flex: 1; text-align: center; padding: 11px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--glass); color: var(--paper); font-weight: 600; font-size: .92rem; text-decoration: none; }
 .month-nav a:hover { border-color: var(--amber); color: var(--amber); }
 .month-nav a:nth-child(2) { color: var(--paper-dim); font-weight: 500; }
+
+/* ---------- a traveler's published trip (/itineraries/<id>) ----------
+   Reads like the trip itself, not an article: the title card rises over the photo,
+   the trip in three numbers, one action, then each day as a card with its stops on a
+   timeline. Orange only on what you press; times and counts in teal. */
+.itin-hero { height: 46vh; max-height: 440px; }
+.seo-hero.itin-hero + .itin-page { padding-top: 0; margin-top: -96px; position: relative; z-index: 1; }
+.itin-nohero { padding-top: 110px; }
+.itin-page .seo-crumbs { margin-bottom: 10px; }
+.itin-head {
+  background: rgb(var(--ink-0-rgb) / .82); border: 1px solid var(--line-strong);
+  border-radius: var(--radius); padding: 20px 18px 16px;
+  -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 24px 50px -28px rgba(0, 0, 0, .9);
+}
+.itin-kicker {
+  display: block; font-size: .8rem; font-weight: 600; letter-spacing: .02em;
+  color: var(--mint); margin-bottom: 6px;
+}
+.itin-head h1 {
+  font-size: clamp(1.75rem, 7.4vw, 2.6rem); line-height: 1.08; font-weight: 800;
+  letter-spacing: -.02em; margin: 0 0 14px;
+}
+.itin-emoji { font-size: .82em; }
+.itin-stats {
+  list-style: none; margin: 0 0 14px; padding: 0;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden;
+}
+.itin-stats li {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 10px 4px; background: rgb(var(--paper-rgb) / .03);
+}
+.itin-stats li + li { border-inline-start: 1px solid var(--line); }
+.itin-stats b {
+  font-family: var(--font-display); font-size: 1.45rem; font-weight: 700; line-height: 1.1;
+  color: var(--paper); font-variant-numeric: tabular-nums;
+}
+.itin-stats span { font-size: .78rem; color: var(--paper-dim); }
+.itin-lead { font-size: 1.02rem !important; line-height: 1.65; margin: 0 0 16px; }
+.itin-actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.itin-actions .btn { width: 100%; justify-content: center; text-align: center; }
+.itin-note { font-size: .8rem; color: var(--paper-dim); margin: 10px 0 0; text-align: center; }
+
+.itin-daynav {
+  display: flex; gap: 8px; overflow-x: auto; margin: 18px -18px 0; padding: 4px 18px 6px;
+  scrollbar-width: none; scroll-padding-inline: 18px;
+}
+.itin-daynav::-webkit-scrollbar { display: none; }
+.itin-daynav a {
+  flex: none; min-height: 36px; display: inline-flex; align-items: center;
+  padding: 0 14px; border-radius: 999px; font-size: .86rem; font-weight: 600;
+  color: var(--paper); text-decoration: none;
+  background: rgb(var(--ink-0-rgb) / .58); border: 1px solid var(--line-strong);
+}
+.itin-daynav a:hover, .itin-daynav a:focus-visible { border-color: rgb(var(--mint-rgb) / .6); color: var(--mint); }
+
+.itin-sec { margin-top: 26px; }
+.itin-days { list-style: none; padding: 0; margin: 14px 0 10px; display: grid; gap: 12px; }
+.itin-day {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px 16px 10px; scroll-margin-top: 92px;
+}
+.itin-day-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.itin-day-num {
+  flex: none; width: 40px; height: 40px; border-radius: 12px;
+  display: grid; place-items: center;
+  font-family: var(--font-display); font-weight: 700; font-size: 1.15rem;
+  color: var(--mint); background: rgb(var(--mint-rgb) / .1); border: 1px solid rgb(var(--mint-rgb) / .28);
+}
+.itin-day-title { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.itin-day-title strong { font-family: var(--font-display); font-size: 1.06rem; font-weight: 700; }
+.itin-day-title span {
+  font-size: .86rem; color: var(--paper-dim);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.itin-day-count { flex: none; font-size: .76rem; color: var(--paper-dim); }
+
+.itin-stops { list-style: none; margin: 0; padding: 0; position: relative; }
+.itin-stops li {
+  position: relative; display: grid; grid-template-columns: 58px 1fr; gap: 10px; align-items: baseline;
+  padding: 9px 0 9px; border-top: 1px solid rgb(var(--paper-rgb) / .06);
+}
+.itin-stops li:first-child { border-top: 0; }
+.itin-time {
+  justify-self: start; font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums;
+  color: var(--mint); padding: 2px 7px; border-radius: 7px; background: rgb(var(--mint-rgb) / .08);
+}
+.itin-time-none { width: 8px; height: 8px; padding: 0; border-radius: 50%; margin-inline-start: 8px; background: rgb(var(--mint-rgb) / .5); align-self: center; }
+.itin-stop { font-size: 1rem; line-height: 1.45; color: var(--paper); }
+.itin-open { margin-top: 12px; }
+
+@media (min-width: 760px) {
+  .itin-head { padding: 28px 30px 22px; }
+  .itin-actions { grid-template-columns: auto auto; justify-content: start; }
+  .itin-actions .btn { width: auto; padding-inline: 26px; }
+  .itin-note { text-align: start; }
+  .itin-daynav { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; }
+  .itin-days { grid-template-columns: 1fr 1fr; align-items: start; }
+}
