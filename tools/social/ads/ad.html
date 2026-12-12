@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=432,height=768">
+<title>TripMaker ad</title>
+<!-- A motion ad, not a recording (Dec 12 2026, his words: "רילסים יותר פרסומיים...
+     פחות ריאלזם"). One timeline of CSS animations; make-ad.js pauses every animation
+     and seeks them frame by frame, so the video is exact at 30 fps whatever the machine.
+     Served by make-ad.js on the site's own origin, so the fonts and צפי come from it. -->
+<style>
+@font-face{font-family:Rubik;font-weight:300 900;src:url('/fonts/rubik-var-hebrew.woff2') format('woff2');unicode-range:U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Rubik;font-weight:300 900;src:url('/fonts/rubik-var-latin.woff2') format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+:root{--o:#ff9f43;--p:#ff6b6b;--t:#5cdec8;--v:#c9a7ff;--ink:#0e1026;--card:rgba(255,255,255,.08)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:432px;height:768px;overflow:hidden;background:var(--ink);font-family:Rubik,system-ui,sans-serif;color:#fff}
+.abs{position:absolute}
+#stage{position:absolute;inset:0;overflow:hidden}
+.bg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:saturate(1.15)}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,16,38,.55),rgba(14,16,38,.35) 40%,rgba(14,16,38,.92))}
+.glow{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55}
+.cap{position:absolute;top:58px;left:20px;right:20px;text-align:center;font-weight:900;font-size:33px;line-height:1.15;text-shadow:0 6px 24px rgba(0,0,0,.5)}
+.cap i{font-style:normal;color:var(--o)}
+.w{display:inline-block}
+.hook{position:absolute;top:150px;left:22px;right:22px;text-align:center;font-weight:900;font-size:46px;line-height:1.1;text-shadow:0 8px 30px rgba(0,0,0,.6)}
+.hook i{font-style:normal;color:var(--o)}
+/* the phone */
+#phone{position:absolute;left:56px;top:176px;width:320px;height:520px;border-radius:44px;background:linear-gradient(160deg,#20234a,#12142e);
+  border:3px solid rgba(255,255,255,.18);box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 8px rgba(255,255,255,.04),0 0 60px rgba(255,159,67,.18);overflow:hidden}
+#phone .notch{position:absolute;top:10px;left:50%;width:96px;height:24px;margin-left:-48px;border-radius:14px;background:#05060f}
+.scr{position:absolute;inset:0;padding:48px 16px 16px}
+.logo{display:flex;align-items:center;gap:7px;justify-content:center;font-weight:800;font-size:17px;letter-spacing:.5px;direction:ltr}
+.logo b{color:var(--o)}
+.logo .dot{width:16px;height:16px;border-radius:50%;background:conic-gradient(var(--o),var(--p),var(--t),var(--o))}
+.inp{margin-top:22px;min-height:96px;border-radius:20px;background:rgba(255,255,255,.08);border:2px solid rgba(255,159,67,.55);padding:14px 14px;font-size:21px;font-weight:600;line-height:1.35}
+.inp .ch{opacity:0}
+.caret{display:inline-block;width:2px;height:22px;background:var(--o);vertical-align:-3px;margin-right:1px}
+.btn{margin-top:16px;height:56px;border-radius:18px;background:linear-gradient(90deg,var(--o),var(--p));color:#1a1033;font-weight:900;font-size:22px;display:flex;align-items:center;justify-content:center;gap:8px;position:relative;overflow:visible}
+.ripple{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:3px solid #fff;opacity:0}
+.hint{margin-top:18px;text-align:center;color:#aab0e8;font-size:15px}
+/* day cards */
+.days{position:absolute;left:14px;right:14px;top:96px}
+.day{display:flex;align-items:center;gap:10px;height:56px;margin-bottom:9px;border-radius:16px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);padding:0 10px;opacity:0}
+.day .n{flex:none;width:44px;height:36px;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;color:#1a1033;line-height:1}
+.day .n small{font-size:9px;font-weight:700}
+.day .n b{font-size:16px}
+.day .e{flex:none;font-size:24px}
+.day .tx{min-width:0}
+.day .tx b{display:block;font-size:15px;font-weight:800}
+.day .tx span{display:block;font-size:12.5px;color:#c9cdf5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl{position:absolute;top:50px;left:16px;right:16px;text-align:center;font-weight:900;font-size:21px}
+.ttl small{display:block;font-weight:600;font-size:13px;color:var(--t)}
+/* map */
+.map{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,#1b3a5a,#0d1a30 70%);opacity:0}
+.map .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:28px 28px}
+.map svg{position:absolute;inset:0}
+.land{fill:none;stroke:#2f6b55;stroke-width:70;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
+.route{fill:none;stroke:var(--o);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(255,159,67,.8))}
+.pin{position:absolute;width:0;height:0}
+.pin .d{position:absolute;left:-11px;top:-11px;width:22px;height:22px;border-radius:50%;background:var(--o);border:3px solid #fff;box-shadow:0 0 0 6px rgba(255,159,67,.3);transform:scale(0)}
+.pin .l{position:absolute;top:-38px;left:50%;transform:translateX(-50%) translateY(6px);white-space:nowrap;background:rgba(14,16,38,.9);border-radius:10px;padding:3px 9px;font-size:13px;font-weight:800;opacity:0}
+.plane{position:absolute;left:0;top:0;font-size:24px;opacity:0}
+/* share */
+.bubble{position:absolute;left:44px;right:44px;top:300px;border-radius:22px 22px 22px 6px;background:#1f8f5f;padding:14px 16px;box-shadow:0 20px 50px rgba(0,0,0,.5);opacity:0}
+.bubble b{display:block;font-size:20px;font-weight:900}
+.bubble span{display:block;font-size:15px;color:#d8ffe9;margin-top:4px}
+.bubble .lk{margin-top:10px;border-radius:12px;background:rgba(0,0,0,.18);padding:8px 10px;font-size:14px;direction:ltr;text-align:left;color:#b8ffd9}
+.av{position:absolute;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:30px;border:3px solid #fff;opacity:0}
+.re{position:absolute;font-size:30px;opacity:0}
+/* hook props */
+.tab{position:absolute;max-width:128px;overflow:hidden;height:38px;border-radius:12px 12px 4px 4px;background:#f4f5ff;color:#262a52;font-size:15px;font-weight:700;padding:0 12px;display:flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 8px 20px rgba(0,0,0,.35);opacity:0}
+.tab i{font-style:normal;width:14px;height:14px;border-radius:50%;background:#c8cbea;flex:none}
+.pc{position:absolute;width:150px;height:190px;border-radius:16px;background-size:cover;background-position:center;border:5px solid #fff;box-shadow:0 18px 40px rgba(0,0,0,.5);opacity:0;overflow:hidden}
+.pc b{position:absolute;bottom:0;left:0;right:0;padding:6px;text-align:center;background:rgba(14,16,38,.85);font-size:17px;font-weight:900}
+.cal{position:absolute;left:116px;top:330px;width:200px;height:200px;border-radius:24px;background:#fff;color:#1a1033;box-shadow:0 24px 60px rgba(0,0,0,.5);overflow:hidden;opacity:0}
+.cal .h{height:58px;background:var(--p);color:#fff;font-weight:900;font-size:30px;display:flex;align-items:center;justify-content:center}
+.cal .q{font-size:96px;font-weight:900;text-align:center;line-height:140px;color:var(--o)}
+.msg{position:absolute;max-width:250px;border-radius:18px;padding:8px 13px;font-size:16px;font-weight:600;box-shadow:0 10px 24px rgba(0,0,0,.35);opacity:0}
+.msg small{display:block;font-size:11px;font-weight:800;margin-bottom:2px}
+.msg.l{left:22px;background:#2a2e5c;border-bottom-left-radius:5px}
+.msg.r{right:22px;background:#1f8f5f;border-bottom-right-radius:5px}
+.cnt{position:absolute;top:96px;left:50%;transform:translateX(-50%);background:var(--p);color:#fff;font-weight:900;font-size:18px;padding:4px 14px;border-radius:999px;opacity:0}
+/* end */
+#end{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 25%,#2a2e6e,#0b0d22 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:0 30px;opacity:0}
+#end img{width:150px;height:150px}
+#end .t{font-size:44px;font-weight:900;line-height:1.12}
+#end .t i{font-style:normal;color:var(--o)}
+#end .s{font-size:20px;color:#d7dbff;font-weight:600}
+#end .u{margin-top:6px;background:linear-gradient(90deg,var(--o),var(--p));color:#1a1033;font-weight:900;font-size:28px;padding:12px 26px;border-radius:18px;direction:ltr}
+.spark{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff,0 0 20px var(--o);opacity:0}
+.tz{position:absolute;width:104px;height:104px;opacity:0}
+
+/* keyframes */
+@keyframes in-up{from{opacity:0;transform:translateY(30px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
+@keyframes out{to{opacity:0;transform:scale(.85);filter:blur(6px)}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes fade-out{from{opacity:1}to{opacity:0}}
+@keyframes kb{from{transform:scale(1.08)}to{transform:scale(1.22) translateY(-14px)}}
+@keyframes phone-up{0%{transform:translateY(620px) rotate(-6deg)}70%{transform:translateY(-14px) rotate(1deg)}100%{transform:none}}
+@keyframes phone-away{to{transform:translateY(40px) scale(.86);opacity:0}}
+@keyframes show{to{opacity:1}}
+@keyframes press{0%,100%{transform:none}40%{transform:scale(.92)}}
+@keyframes ripple{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:scale(6)}}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes word-fly{0%{opacity:1;transform:none;filter:none}100%{opacity:0;transform:translateY(-70px) scale(1.4) rotate(var(--r));filter:blur(4px)}}
+@keyframes card-in{0%{opacity:0;transform:translateX(-120px) rotate(-8deg) scale(.8)}65%{opacity:1;transform:translateX(8px) rotate(1deg) scale(1.02)}100%{opacity:1;transform:none}}
+@keyframes scroll-days{to{transform:translateY(-150px)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pin{0%{transform:scale(0)}70%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes lbl{to{opacity:1;transform:translateX(-50%)}}
+@keyframes fly{from{offset-distance:0%}to{offset-distance:100%}}
+@keyframes spark{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1)}}
+@keyframes tab-in{0%{opacity:0;transform:translateY(-260px) rotate(var(--r))}70%{opacity:1;transform:translateY(10px) rotate(var(--r))}100%{opacity:1;transform:rotate(var(--r))}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes deal{0%{opacity:0;transform:translateY(400px) rotate(0)}100%{opacity:1;transform:rotate(var(--r))}}
+@keyframes pick{to{transform:translate(var(--px),var(--py)) rotate(0) scale(1.25);z-index:5}}
+@keyframes away{to{opacity:0;transform:translateY(300px) rotate(var(--r))}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes bubble-in{0%{opacity:0;transform:translateY(120px) scale(.5)}60%{opacity:1;transform:translateY(-10px) scale(1.05)}100%{opacity:1;transform:none}}
+@keyframes rise{0%{opacity:0;transform:translateY(10px) scale(.5)}30%{opacity:1;transform:translateY(-10px) scale(1.2)}100%{opacity:0;transform:translateY(-90px) scale(1)}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+// ---------------------------------------------------------------- the timeline
+// Every element gets its animations up front with explicit delays (seconds on the one
+// clock that make-ad.js moves). Nothing here depends on real time.
+const AD = window.AD;
+const stage = document.getElementById('stage');
+const T = AD.t; // scene starts, seconds
+// the same four lines in every ad, so the three read as one series
+Object.assign(AD, Object.assign({ capType: 'כותבים משפט אחד', capTypeHi: 'משפט אחד', capMagic: 'וה-AI בונה את כל הטיול', capMagicHi: 'ה-AI',
+  capMap: 'כל המסלול על מפה אחת', capMapHi: 'מפה', capShare: 'שולחים לחבורה בקליק', capShareHi: 'לחבורה' }, AD));
+const el = (tag, cls, html, parent = stage) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; parent.appendChild(e); return e; };
+// exits keep only their end state ("forwards"): an exit that also filled backwards would
+// paint its first frame over the entrance before it
+const EXITS = new Set(['out', 'fade-out', 'phone-away', 'away', 'pick', 'word-fly', 'scroll-days']);
+const anim = (e, list) => { e.style.animation = list.map(([name, dur, delay, ease = 'cubic-bezier(.2,.8,.2,1)', extra]) => `${name} ${dur}s ${ease} ${delay}s ${extra || (EXITS.has(name) ? 'forwards' : 'both')}`).join(','); return e; };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// a line that pops in word by word, `hi` words in orange
+function kinetic(text, hi, at, cls = 'cap', parent = stage, step = 0.07) {
+  const his = new Set((hi || '').split(/\s+/).map((w) => w.replace(/[.,?!:]+$/, '')));
+  const box = el('div', cls, null, parent);
+  String(text).split(/\s+/).forEach((w, i) => {
+    const s = el('span', 'w', his.has(w.replace(/[.,?!:]+$/, '')) ? `<i>${esc(w)}</i>` : esc(w), box);
+    if (at != null) anim(s, [['pop', 0.42, at + i * step, 'cubic-bezier(.2,.9,.3,1.3)']]);
+    box.appendChild(document.createTextNode(' '));
+  });
+  return box;
+}
+function sparks(x, y, at, n = 14, parent = stage) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, d = 60 + (i % 3) * 30;
+    const s = el('div', 'spark', null, parent);
+    s.style.left = x + 'px'; s.style.top = y + 'px';
+    s.style.setProperty('--dx', Math.cos(a) * d + 'px'); s.style.setProperty('--dy', Math.sin(a) * d + 'px');
+    if (i % 2) s.style.background = '#ff9f43';
+    anim(s, [['spark', 0.8, at + (i % 4) * 0.03, 'cubic-bezier(.1,.7,.3,1)']]);
+  }
+}
+const photo = (id, w = 900) => `https://images.unsplash.com/${id}?auto=format&fit=crop&q=70&w=${w}`;
+
+// ---- backdrop: the place, slowly moving, under a dark veil
+const bg = el('div', 'bg'); bg.style.backgroundImage = `url(${photo(AD.photo, 1100)})`;
+anim(bg, [['kb', T.end + 2, 0, 'linear']]);
+el('div', 'shade');
+const g1 = el('div', 'glow'); Object.assign(g1.style, { width: '300px', height: '300px', left: '-80px', top: '380px', background: '#ff6b6b' });
+const g2 = el('div', 'glow'); Object.assign(g2.style, { width: '280px', height: '280px', right: '-90px', top: '120px', background: '#5cdec8', opacity: .35 });
+
+// ================================================================ 1. the hook
+const hookLayer = el('div', 'abs'); hookLayer.style.inset = '0';
+anim(hookLayer, [['out', 0.35, T.type - 0.35, 'ease-in']]);
+const hook = kinetic(AD.hook, AD.hookHi, null, 'hook', hookLayer); // on screen from the first frame
+anim(hook, [['shake', 0.35, 1.2, 'ease-in-out']]);
+if (AD.hookKind === 'tabs') {
+  AD.tabs.forEach((t, i) => {
+    const tb = el('div', 'tab', `<i></i>${esc(t)}`, hookLayer);
+    const col = i % 3, row = Math.floor(i / 3);
+    tb.style.left = (18 + col * 132 + (row % 2) * 24) + 'px';
+    tb.style.top = (330 + row * 46) + 'px';
+    tb.style.setProperty('--r', ((i * 37) % 13 - 6) + 'deg');
+    anim(tb, [['tab-in', 0.5, 0.15 + i * 0.09, 'cubic-bezier(.2,.9,.3,1.2)']]);
+  });
+  const c = el('div', 'cnt', esc(AD.tabCount), hookLayer);
+  anim(c, [['pop', 0.35, 0.25 + AD.tabs.length * 0.09, 'cubic-bezier(.2,.9,.3,1.4)']]);
+} else if (AD.hookKind === 'calendar') {
+  const cal = el('div', 'cal', `<div class="h">${esc(AD.month)}</div><div class="q">?</div>`, hookLayer);
+  anim(cal, [['pop', 0.5, 0.1, 'cubic-bezier(.2,.9,.3,1.3)'], ['away', 0.4, 1.25, 'ease-in']]);
+  cal.style.setProperty('--r', '-8deg');
+  AD.cards.forEach((p, i) => {
+    const pc = el('div', 'pc', `<b>${esc(p.name)}</b>`, hookLayer);
+    pc.style.backgroundImage = `url(${photo(p.photo, 400)})`;
+    pc.style.left = (36 + i * 92) + 'px'; pc.style.top = (360 + (i % 2) * 30) + 'px';
+    pc.style.setProperty('--r', (i - 1) * 9 + 'deg');
+    const anims = [['deal', 0.45, 1.25 + i * 0.12, 'cubic-bezier(.2,.9,.3,1.1)']];
+    if (i === AD.pick) { pc.style.zIndex = 4; pc.style.setProperty('--px', (141 - (36 + i * 92)) + 'px'); pc.style.setProperty('--py', '-20px'); anims.push(['pick', 0.35, 1.95, 'cubic-bezier(.2,.9,.3,1.2)']); }
+    anim(pc, anims);
+  });
+} else if (AD.hookKind === 'chat') {
+  AD.msgs.forEach((m, i) => {
+    const b = el('div', 'msg ' + (i % 2 ? 'r' : 'l'), `<small style="color:${['#ff9f43', '#5cdec8', '#c9a7ff', '#ff9db1'][i % 4]}">${esc(m[0])}</small>${esc(m[1])}`, hookLayer);
+    b.style.top = (300 + i * 50) + 'px';
+    anim(b, [['in-up', 0.3, 0.15 + i * 0.22, 'cubic-bezier(.2,.9,.3,1.2)']]);
+  });
+  const c = el('div', 'cnt', esc(AD.unread), hookLayer);
+  anim(c, [['pop', 0.35, 0.9]]);
+}
+
+// ================================================================ 2. the phone: one sentence
+const phone = el('div', null); phone.id = 'phone';
+anim(phone, [['phone-up', 0.7, T.type, 'cubic-bezier(.2,.9,.3,1)'], ['phone-away', 0.4, T.share, 'ease-in']]);
+el('div', 'notch', null, phone);
+kinetic(AD.capType, AD.capTypeHi, T.type + 0.15).id = 'cap-type';
+anim(document.getElementById('cap-type'), [['fade-out', 0.25, T.magic - 0.1, 'linear']]);
+
+const s1 = el('div', 'scr', null, phone);
+anim(s1, [['fade-out', 0.3, T.magic + 0.35, 'linear']]);
+el('div', 'logo', '<span class="dot"></span>TRIP<b>MAKER</b>', s1);
+const inp = el('div', 'inp', null, s1);
+const chars = [...AD.sentence];
+const tStart = T.type + 0.75, per = Math.min(0.06, (T.press - 0.35 - tStart) / chars.length);
+// the sentence word by word, each word its letters (so the words can fly off as one)
+let k = 0;
+const words = AD.sentence.split(' ');
+words.forEach((w, wi) => {
+  const ws = el('span', 'w', null, inp);
+  ws.style.setProperty('--r', ((wi * 29) % 21 - 10) + 'deg');
+  [...w].forEach((ch) => { const c = el('span', 'ch', esc(ch), ws); anim(c, [['show', 0.01, tStart + (k++) * per, 'linear']]); });
+  anim(ws, [['word-fly', 0.55, T.magic + wi * 0.05, 'cubic-bezier(.5,0,.7,.4)']]);
+  if (wi < words.length - 1) { const sp = el('span', 'ch', ' ', inp); anim(sp, [['show', 0.01, tStart + (k++) * per, 'linear']]); }
+});
+const caret = el('span', 'caret', null, inp); anim(caret, [['blink', 0.8, 0, 'linear', 'infinite']]);
+const btn = el('div', 'btn', 'בנו לי טיול ✨', s1);
+anim(btn, [['press', 0.35, T.press, 'ease-in-out']]);
+const rp = el('div', 'ripple', null, btn); anim(rp, [['ripple', 0.6, T.press + 0.1, 'ease-out']]);
+el('div', 'hint', 'ה-AI כותב את כל הטיול, יום אחרי יום', s1);
+sparks(216, 410, T.press + 0.15, 16);
+
+// ================================================================ 3. the magic: the days
+kinetic(AD.capMagic, AD.capMagicHi, T.magic + 0.1).id = 'cap-magic';
+anim(document.getElementById('cap-magic'), [['fade-out', 0.25, T.map - 0.1, 'linear']]);
+const s2 = el('div', 'scr', null, phone);
+anim(s2, [['fade-in', 0.3, T.magic + 0.4, 'linear'], ['fade-out', 0.3, T.map, 'linear']]);
+el('div', 'ttl', `${esc(AD.title)}<small>${esc(AD.titleSub)}</small>`, s2);
+const daysBox = el('div', 'days', null, s2);
+const COLORS = ['#ff964a', '#5cdec8', '#c9a7ff', '#7fb8ff', '#ff9db1', '#ffd166', '#9be39b'];
+AD.days.forEach((d, i) => {
+  const c = el('div', 'day', `<div class="n" style="background:${COLORS[i % COLORS.length]}"><small>יום</small><b>${i + 1}</b></div><div class="e">${d[0]}</div><div class="tx"><b>${esc(d[1])}</b><span>${esc(d[2])}</span></div>`, daysBox);
+  anim(c, [['card-in', 0.5, T.magic + 0.55 + i * 0.2, 'cubic-bezier(.2,.9,.3,1.1)']]);
+});
+anim(daysBox, [['scroll-days', 1.1, T.magic + 0.55 + 6 * 0.2 - 0.2, 'cubic-bezier(.4,0,.2,1)']]);
+// צפי cheers when the week is written
+const tz = el('img', 'tz'); tz.src = '/img/tzafi/cheer-v2.svg';
+Object.assign(tz.style, { left: '6px', top: '590px' });
+anim(tz, [['pop', 0.5, T.map - 1.0, 'cubic-bezier(.2,.9,.3,1.4)'], ['fade-out', 0.3, T.share, 'linear']]);
+sparks(60, 640, T.map - 0.9, 12);
+
+// ================================================================ 4. the map
+kinetic(AD.capMap, AD.capMapHi, T.map + 0.1).id = 'cap-map';
+anim(document.getElementById('cap-map'), [['fade-out', 0.25, T.share - 0.1, 'linear']]);
+const map = el('div', 'map', '<div class="grid"></div>', phone);
+anim(map, [['fade-in', 0.35, T.map + 0.05, 'linear']]);
+const W = 320, H = 520;
+const svgNS = 'http://www.w3.org/2000/svg';
+const svg = document.createElementNS(svgNS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
+map.appendChild(svg);
+(AD.land || []).forEach((d) => { const p = document.createElementNS(svgNS, 'path'); p.setAttribute('d', d); p.setAttribute('class', 'land'); svg.appendChild(p); });
+// a smooth road through the pins
+const P = AD.pins;
+let d = `M${P[0].x},${P[0].y}`;
+for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; const mx = (a.x + b.x) / 2 + (b.y - a.y) * 0.18, my = (a.y + b.y) / 2 - (b.x - a.x) * 0.18; d += ` Q${mx},${my} ${b.x},${b.y}`; }
+const route = document.createElementNS(svgNS, 'path'); route.setAttribute('d', d); route.setAttribute('class', 'route'); svg.appendChild(route);
+const len = route.getTotalLength();
+route.style.strokeDasharray = len; route.style.strokeDashoffset = len;
+const drawAt = T.map + 0.4, drawDur = T.share - T.map - 0.9;
+anim(route, [['draw', drawDur, drawAt, 'cubic-bezier(.45,0,.55,1)']]);
+const plane = el('div', 'plane', '✈️', map);
+plane.style.offsetPath = `path('${d}')`; plane.style.offsetRotate = 'auto 45deg'; // the emoji's nose points up and right
+anim(plane, [['fly', drawDur, drawAt, 'cubic-bezier(.45,0,.55,1)'], ['fade-in', 0.15, drawAt, 'linear']]);
+// each pin pops as the line reaches it
+const totalSegs = P.length - 1;
+P.forEach((p, i) => {
+  const pin = el('div', 'pin', '<div class="d"></div><div class="l">' + esc(p.name) + '</div>', map);
+  pin.style.left = p.x + 'px'; pin.style.top = p.y + 'px';
+  const at = drawAt + drawDur * (i / totalSegs);
+  anim(pin.querySelector('.d'), [['pin', 0.4, at, 'cubic-bezier(.2,.9,.3,1.5)']]);
+  anim(pin.querySelector('.l'), [['lbl', 0.3, at + 0.1]]);
+});
+
+// ================================================================ 5. send it to the group
+kinetic(AD.capShare, AD.capShareHi, T.share + 0.1).id = 'cap-share';
+anim(document.getElementById('cap-share'), [['fade-out', 0.25, T.end - 0.1, 'linear']]);
+const bub = el('div', 'bubble', `<b>${esc(AD.shareTitle)}</b><span>${esc(AD.shareLine)}</span><div class="lk">tripmaker.co.il/trip/…</div>`);
+anim(bub, [['bubble-in', 0.55, T.share + 0.25, 'cubic-bezier(.2,.9,.3,1.2)'], ['fade-out', 0.25, T.end - 0.15, 'linear']]);
+const AV = [['🧑‍🦱', '#ff9f43', 40, 200], ['👩', '#5cdec8', 330, 210], ['🧔', '#c9a7ff', 60, 520], ['👱‍♀️', '#ff9db1', 312, 530]];
+AV.forEach(([e, c, x, y], i) => {
+  const a = el('div', 'av', e); Object.assign(a.style, { left: x + 'px', top: y + 'px', background: c });
+  anim(a, [['pop', 0.4, T.share + 0.6 + i * 0.12, 'cubic-bezier(.2,.9,.3,1.4)'], ['fade-out', 0.25, T.end - 0.15, 'linear']]);
+  ['❤️', '👍', '🔥', '😍'].slice(0, 2).forEach((r, j) => {
+    const re = el('div', 're', r); Object.assign(re.style, { left: (x + 16) + 'px', top: (y - 10) + 'px' });
+    anim(re, [['rise', 1.1, T.share + 0.9 + i * 0.12 + j * 0.35, 'ease-out']]);
+  });
+});
+
+// ================================================================ 6. the end
+const end = el('div', null, `<img src="/img/tzafi/hello-v2.svg" alt=""><div class="t">כותבים משפט,<br><i>מקבלים טיול</i></div><div class="s">בחינם · בעברית · בלי הרשמה</div><div class="u">tripmaker.co.il</div>`);
+end.id = 'end';
+anim(end, [['fade-in', 0.35, T.end, 'linear']]);
+anim(end.querySelector('img'), [['pop', 0.5, T.end + 0.15, 'cubic-bezier(.2,.9,.3,1.4)']]);
+anim(end.querySelector('.t'), [['in-up', 0.45, T.end + 0.3, 'cubic-bezier(.2,.9,.3,1.2)']]);
+anim(end.querySelector('.s'), [['in-up', 0.4, T.end + 0.5]]);
+anim(end.querySelector('.u'), [['pop', 0.45, T.end + 0.65, 'cubic-bezier(.2,.9,.3,1.4)']]);
+
+window.AD_LENGTH = T.end + 2.1;
+window.AD_READY = true;
+</script>
+</body>
+</html>

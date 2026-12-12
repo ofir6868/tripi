@@ -38,7 +38,7 @@ function aiReel({ hook: h, sentence, days, built, share, caption }) {
         // the build screen comes up on the new trip, goes when the days are written, and
         // the page reloads onto them (trip-plan.js landOnRoute)
         do: [{ waitFor: { sel: '.ai-overlay', timeout: 40000 } }, { waitFor: { gone: '.ai-overlay', reload: true, timeout: 210000 } },
-          { waitFor: { gone: '#trip-loader', timeout: 30000 } }, { waitFor: { sel: '.day-block', timeout: 30000, as: 'built', since: 'go' } }] },
+          { waitFor: { gone: '#trip-loader', timeout: 60000 } }, { waitFor: { sel: '.day-block', timeout: 90000, as: 'built', since: 'go' } }] },
       // the payoff: the first days, stop after stop
       { say: built, hi: 'מוכן', ms: 4300, do: [{ glide: { to: '.day-block', offset: 150, ms: 1100 } }, { wait: 300 }, { glide: { by: 560, ms: 2600 } }] },
       // the app's own "who is travelling with you?" sheet: pointed at, never pressed
@@ -71,14 +71,14 @@ module.exports = {
   }),
   'ai-january': aiReel({
     hook: hook('עוד לא החלטתם לאן טסים בינואר?', 'בינואר', 1900),
-    sentence: '10 ימים בתאילנד בינואר, חופים ואוכל רחוב',
-    days: 10,
-    built: '10 ימים בתאילנד, מוכן תוך {built} שניות',
+    sentence: 'שבוע בתאילנד בינואר, חופים ואוכל רחוב',
+    days: 7,
+    built: 'שבוע בתאילנד, מוכן תוך {built} שניות',
     share: 'שולחים לחבורה, והם רואים הכל בלי להירשם',
     caption: [
       'עוד לא החלטתם לאן טסים בינואר? 👇',
       '',
-      'כותבים משפט אחד, למשל "10 ימים בתאילנד בינואר, חופים ואוכל רחוב", וה-AI בונה את כל הטיול, יום אחרי יום.',
+      'כותבים משפט אחד, למשל "שבוע בתאילנד בינואר, חופים ואוכל רחוב", וה-AI בונה את כל הטיול, יום אחרי יום.',
       '',
       `רוצים רעיונות לינואר? יש רשימה מוכנה באתר, ולכל יעד מסלול: ${SITE}`,
       '',
