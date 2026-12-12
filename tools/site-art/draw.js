@@ -76,15 +76,23 @@ async function main() {
   const pick = names.length ? names : Object.keys(set.prompts);
   const dir = path.join(out, setName);
   fs.mkdirSync(dir, { recursive: true });
+  let failed = 0;
   for (const name of pick) {
     if (!set.prompts[name]) throw new Error(`no ${setName} prompt "${name}"`);
     for (const seed of seeds) {
-      const { file, cached } = await draw({ prompt: set.prompts[name], width: set.width, height: set.height, seed, refs: [REF] }, { dir: path.join(out, 'cache') });
-      const named = path.join(dir, `${name}-s${seed}${path.extname(file)}`);
-      fs.copyFileSync(file, named);
-      console.log(`${setName}/${name} seed ${seed}: ${path.basename(named)}${cached ? ' (kept)' : ''}`);
+      // one picture that no provider can draw doesn't stop the others
+      try {
+        const { file, cached, provider } = await draw({ prompt: set.prompts[name], width: set.width, height: set.height, seed, refs: [REF] }, { dir: path.join(out, 'cache') });
+        const named = path.join(dir, `${name}-s${seed}${path.extname(file)}`);
+        fs.copyFileSync(file, named);
+        console.log(`${setName}/${name} seed ${seed}: ${path.basename(named)} by ${provider}${cached ? ' (kept)' : ''}`);
+      } catch (e) {
+        failed++;
+        console.error(`${setName}/${name} seed ${seed}: ${e.message}`);
+      }
     }
   }
+  if (failed) throw new Error(`${failed} picture(s) not drawn`);
 }
 
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });

@@ -75,8 +75,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b"
           git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
           git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
-          if git fetch -q --depth 1 origin claude/holiday-art 2>/dev/null; then git checkout -q FETCH_HEAD -b out; else git checkout -q --orphan out; fi
-          cp -r "$GITHUB_WORKSPACE/holiday-art/." .
-          git add -A
-          git -c user.name="tripmaker-art[bot]" -c user.email="tripmaker-art@users.noreply.github.com" commit -qm "holiday art" || { echo "nothing new"; exit 0; }
-          git push -q origin HEAD:claude/holiday-art
+          # several runs may finish together: start again from the branch's newest commit
+          for try in 1 2 3 4 5; do
+            git checkout -q --detach 2>/dev/null || true; git branch -D out 2>/dev/null || true
+            if git fetch -q --depth 1 origin claude/holiday-art 2>/dev/null; then git checkout -q -f FETCH_HEAD -B out; else git checkout -q --orphan out; fi
+            cp -r "$GITHUB_WORKSPACE/holiday-art/." .
+            git add -A
+            git -c user.name="tripmaker-art[bot]" -c user.email="tripmaker-art@users.noreply.github.com" commit -qm "holiday art" || { echo "nothing new"; exit 0; }
+            git push -q origin HEAD:claude/holiday-art && exit 0
+            sleep $((try * 7))
+          done
+          exit 1
