@@ -322,7 +322,11 @@
 
 .itin-daynav {
   display: flex; gap: 8px; overflow-x: auto; margin: 18px -18px 0; padding: 4px 18px 6px;
-  scrollbar-width: none; scroll-padding-inline: 18px;
+  /* The accessibility button is pinned to the bottom-right corner (42px at right:12px,
+     public/js/wcag22.js) and the chips land right under it on a phone's first screen,
+     so the row starts clear of it. */
+  padding-inline-start: 64px;
+  scrollbar-width: none; scroll-padding-inline: 64px 18px;
 }
 .itin-daynav::-webkit-scrollbar { display: none; }
 .itin-daynav a {
