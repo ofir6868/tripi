@@ -1,7 +1,8 @@
 """The second provider of the drawing chain (tools/social/ai-art.js): Black Forest Labs'
 own public Hugging Face Spaces for their FLUX models, called anonymously through the
-Gradio API. Free GPU time (ZeroGPU) with a small daily quota per caller; no account,
-no key. Spaces are tried in order; one that is out of quota or down is skipped.
+Gradio API. Free GPU time (ZeroGPU) with a small daily quota per caller (a few
+pictures a day anonymously); no account, no key. Spaces are tried in order; one that is
+out of quota or down is skipped.
 
 Called by ai-art.js with: ART_PROMPT_FILE ART_OUT ART_W ART_H ART_SEED ART_MODEL
 ART_REFS (one reference path per line). ART_SPACES (comma list) overrides the order.
@@ -15,10 +16,15 @@ try:
     from gradio_client import Client, handle_file
     from PIL import Image, ImageOps
 except ImportError:
-    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'gradio_client', 'pillow'],
-                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    from gradio_client import Client, handle_file
-    from PIL import Image, ImageOps
+    if os.environ.get('ART_SPACE_INSTALLED'):
+        raise
+    # first use on this machine: install into a private folder, then start again
+    # (a folder made after start-up isn't on this interpreter's path)
+    lib = os.path.join(os.path.expanduser('~'), '.cache', 'tripmaker-art-space')
+    subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--target', lib, 'gradio_client', 'pillow'],
+                   check=True, stdout=subprocess.DEVNULL)
+    env = dict(os.environ, ART_SPACE_INSTALLED='1', PYTHONPATH=lib + os.pathsep + os.environ.get('PYTHONPATH', ''))
+    os.execve(sys.executable, [sys.executable] + sys.argv, env)
 
 # name -> (api_name, longest side it draws, steps, mode)
 SPACES = {
@@ -26,7 +32,10 @@ SPACES = {
     'black-forest-labs/FLUX.2-klein-4B': ('/infer', 1024, 4, 'Distilled (4 steps)'),
     'black-forest-labs/flux-3-image-klein': ('/generate', 2048, 16, 'Distilled (16 steps)'),
 }
-DEFAULT = ['black-forest-labs/FLUX.2-klein-9B', 'black-forest-labs/FLUX.2-klein-4B']
+# FLUX.3 [klein] first: in the Dec 12 2026 comparison it drew the sharpest צפי and the
+# richest scenes, and it draws at full size (up to 2048 px), so nothing is upscaled.
+DEFAULT = ['black-forest-labs/flux-3-image-klein', 'black-forest-labs/FLUX.2-klein-9B',
+           'black-forest-labs/FLUX.2-klein-4B']
 QUOTA = ('quota', 'exceeded', 'zerogpu', 'gpu task aborted', 'no gpu', 'sleeping', 'paused',
          'runtime error', 'build error', 'queue is full', 'too many requests', '429', '503')
 
@@ -46,7 +55,8 @@ def main():
         api, longest, steps, mode = SPACES[name]
         gw, gh = size_for(w, h, longest)
         try:
-            client = Client(name, verbose=False)
+            # HF_TOKEN (optional, a free account's read token) raises the daily GPU quota
+            client = Client(name, verbose=False, hf_token=os.environ.get('HF_TOKEN') or None)
             res = client.predict(
                 prompt=prompt,
                 input_images=[{'image': handle_file(r), 'caption': None} for r in refs],

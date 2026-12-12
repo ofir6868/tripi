@@ -3,7 +3,7 @@
 // to compare them side by side and keep the chain in order of quality.
 // Runs in GitHub Actions: holiday-art.yml with set = compare.
 //   node tools/site-art/art-compare.js --out <dir> [provider ...]
-// "space:<Space name>" tests one Hugging Face Space alone.
+// "space:<Space name>" tests one Hugging Face Space alone; "chain" runs the real order.
 const fs = require('fs');
 const path = require('path');
 const { draw, resetDown } = require('../social/ai-art');
@@ -32,10 +32,11 @@ async function main() {
     for (const [name, spec] of Object.entries(TESTS)) {
       const t0 = Date.now();
       try {
-        const r = await draw(spec, { dir: path.join(out, 'cache', tag), providers: [provider] });
+        // "chain" = the real order, as every workflow uses it
+        const r = await draw(spec, { dir: path.join(out, 'cache', tag), providers: provider === 'chain' ? undefined : [provider] });
         const file = path.join(out, `${name}-${tag}${path.extname(r.file)}`);
         fs.copyFileSync(r.file, file);
-        rows.push(`${tag}\t${name}\tok\t${Math.round((Date.now() - t0) / 1000)}s`);
+        rows.push(`${tag}\t${name}\tok (${r.provider})\t${Math.round((Date.now() - t0) / 1000)}s`);
       } catch (e) {
         rows.push(`${tag}\t${name}\tFAILED\t${e.message.slice(0, 200)}`);
       }
