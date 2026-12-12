@@ -31,8 +31,10 @@ function aiReel({ hook: h, sentence, days, who = 'זוג', built, share, caption
       // and asks only what is missing, one widget at a time. The wait for the AI is cut out
       // (a breath of it stays), the taps on his chips are real time, never sped up.
       { say: 'צפי שואל רק מה שחסר, עונים בלחיצה', hi: 'בלחיצה', ms: 1200,
-        do: [{ cut: true }, { keep: 0.9 }, { waitFor: { url: '/plan', sel: '.pc-w', timeout: 45000 } }, { idle: 30000 }, { wait: 3000 }, { cut: false },
-          // (the AI's own reading of the sentence can land late and re-ask: the 3s let his question settle)
+        do: [{ cut: true }, { keep: 0.9 }, { waitFor: { url: '/plan', sel: '.pc-log >> text=קלטתי', timeout: 45000 } }, { waitFor: { sel: '.pc-w', timeout: 20000 } },
+          { idle: 20000 }, { wait: 1500 }, { cut: false },
+          // (the page shows its old date picker for a moment before the chat takes over: the film
+          // starts only once צפי has said what he caught and asked his first question)
           // each chip only where his question asks it (a sentence with a month has no "when"),
           // then the skip to his summary card, whatever is still open
           { tapIf: '.pc-w .pc-chips-top .pc-chip' }, { wait: 2000 },
