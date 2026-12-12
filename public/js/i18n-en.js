@@ -2363,6 +2363,7 @@ const I18N_EN = {
   "🛒 רשימת קניות": "🛒 Shopping list",
   "🥾 טבע והליכות": "🥾 Nature & hiking",
   "🧗 אקסטרים וספורט": "🧗 Extreme & sports",
+  "או לבנות מסלול משלי ליעד אחר, בלי הרשמה ›": "Or build my own itinerary somewhere else, no sign-up ›",
   "🧭 מסלול שנבנה ב-Tripmaker · לתכנן טיול משלי ›": "🧭 Itinerary built with TripMaker · Plan my own trip ›",
   "🧭 תכירו את TRIP MAKER — מתכנן טיולים בעברית: אומרים לאן ולכמה זמן, וה-AI בונה מסלול יום-אחר-יום. אחר כך שולחים קוד אחד וכל החבורה מתכננת ביחד.nחינם, ולוקח דקה:n{0}": "🧭 Meet TRIP MAKER — an AI trip planner: say where and for how long, and the AI builds a day-by-day itinerary. Then send one code and the whole group plans together.nFree, and takes a minute:n{0}",
   "🧭 תכנון": "🧭 Planning",
