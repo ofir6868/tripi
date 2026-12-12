@@ -59,6 +59,9 @@ function pageInit() {
   /* the trip's "send it to the group" sheet rises on its own while the payoff still scrolls the days: held below the screen until the share beat (op addClass rl-share), then it slides in as it would */
   body:not(.rl-share) .share-ask .sa-sheet{transform:translateY(110%)!important}
   body:not(.rl-share) .share-ask .sa-bg{opacity:0!important}
+/* the chat with צפי (/plan) scrolls to its newest message, which put the site footer under
+   it: 40% of the frame empty (Dec 12). Without it the chat fills the screen */
+.site-footer{display:none!important}
   #rl-layer{position:fixed;inset:0;z-index:2147483646;pointer-events:none;font-family:Rubik,Assistant,system-ui,sans-serif;direction:rtl}
   #rl-say{position:absolute;top:84px;left:18px;right:18px;text-align:center;opacity:0;transform:translateY(-10px);transition:opacity .28s,transform .28s}
   #rl-say.on{opacity:1;transform:none}

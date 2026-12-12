@@ -19,7 +19,7 @@ const hook = (say, hi, ms) => ({ say, hi, big: true, ms });
 const END = { card: { title: 'כותבים משפט, מקבלים טיול', hi: 'מקבלים טיול', sub: 'בחינם, בעברית, בלי הרשמה', url: SITE }, ms: 2000 };
 
 // the live flow, the same in every reel: only the words and the sentence change
-function aiReel({ hook: h, sentence, days, built, share, caption }) {
+function aiReel({ hook: h, sentence, days, who = 'זוג', built, share, caption }) {
   return {
     start: '/',
     cleanup: true, // a guest test trip of its own browser: deleted at the end, whatever happened
@@ -35,6 +35,7 @@ function aiReel({ hook: h, sentence, days, built, share, caption }) {
           // each chip only where his question asks it (a sentence with a month has no "when"),
           // then the skip to his summary card, whatever is still open
           { tapIf: '.pc-w .pc-chips-top .pc-chip' }, { wait: 2000 },
+          { tapIf: `.pc-w .pc-chip[data-v="${who}"]` }, { wait: 2000 },
           { tapIf: '.pc-w .pc-chip[data-v="באמצע"]' }, { wait: 2000 },
           { tapIf: '.pc-w .pc-skip' }, { waitFor: { sel: '#ai-full', timeout: 25000 } }, { wait: 800 },
           { tap: '#ai-full', quick: true }, { mark: 'go' }] },
@@ -103,6 +104,7 @@ module.exports = {
   'ai-greece-group': aiReel({
     hook: hook('סוגרים יוון עם החבר׳ה?', 'עם החבר׳ה', 1900),
     sentence: 'שבוע באיים ביוון עם החבר׳ה: סנטוריני, נקסוס ופארוס',
+    who: 'חברים',
     days: 7,
     built: 'שבוע באיים, מוכן תוך {built} שניות',
     share: 'שולחים לחבורה, וכולם רואים את אותו מסלול',
