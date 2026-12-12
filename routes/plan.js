@@ -254,7 +254,7 @@ async function openingMessage(client, trip, userId) {
     // one tap asks for the same build again
     // the first sentence is the one the chat paints before this lands (trip-plan.js openingHello)
     const text = intake.length
-      ? `סגור, יש לי את כל מה שצריך. ${AUTOBUILD_TEXT}`
+      ? AUTOBUILD_TEXT
       : `היי, זה צפי! מתכננים יחד את הטיול ל${where} — ${trip.days} ימים. ${AUTOBUILD_TEXT}`;
     rows.push(await addMessage(client, trip.id, null, 'ai', text, { suggestions: [SUGGEST_ONCE] }));
     await saveState(client, trip.id, state);

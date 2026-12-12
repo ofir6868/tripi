@@ -789,7 +789,9 @@ const TripPlan = (() => {
       // a proposal is still waiting for a word
       const waiting = msgs.some((m) => m.role === 'ai' && m.payload && m.payload.decision === 'pending');
       const moreWeeks = !!(last?.payload?.built && last.payload.built.more);
-      const fill = !busy && loaded && !waiting && (state.stage === 'days' || state.stage === 'done') && (!(last?.payload?.built) || moreWeeks);
+      const fill = !busy && loaded && !waiting && (state.stage === 'days' || state.stage === 'done') && (!(last?.payload?.built) || moreWeeks)
+        // a finished route with every day full has nothing to fill: the chip only confused
+        && (moreWeeks || state.stage !== 'done' || !ctx.items || typeof TripDayRecs === 'undefined' || TripDayRecs.hasFreeDays(ctx.items(), ctx.trip.days));
       // choose is the one stage that offers a fork rather than a shortcut — שלב אחרי שלב
       // או בבת אחת — so its suggestions are not suggestions: they ARE the question the
       // message just asked, and they get painted as the choice, wide and loud, instead

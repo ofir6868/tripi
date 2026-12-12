@@ -2,7 +2,7 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v144'; // one save/share invite on a new trip (keep-line merged into the draft card), home 'מדריכי יעדים'
+const VERSION = 'v145'; // chat: no doubled ready line, fill chip only with empty days; one save/share invite on a new trip (keep-line merged into the draft card), home 'מדריכי יעדים'
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first
