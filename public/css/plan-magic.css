@@ -576,3 +576,27 @@ html.magic-on .site-footer { position: relative; }
   .mg-preview { margin-top: 18px; }
   .mg-progress { margin-top: 22px; }
 }
+
+/* ---------------------------------------------------------------- phones: the globe is the hero
+   (Dec 12) Pulling the form up put the preview card and the flight path right on top of
+   the globe, and the route the page is about was hidden behind them. Now the page leaves
+   a window under the title — the card's top margin — and the globe is framed to fit
+   inside it whole (padding() in plan-magic.js reads this margin). To keep the form near
+   the fold the card is a compact postcard: a small photo, the title, one line, the days. */
+@media (max-width: 999px) {
+  .mg-preview { margin-top: clamp(190px, 34vh, 330px); margin-top: clamp(190px, 34svh, 330px); }
+  .mg-vignette {
+    background:
+      linear-gradient(to bottom, rgb(var(--ink-0-rgb) / .5) 0, transparent 110px,
+        transparent var(--mg-win, 46%), rgb(var(--ink-0-rgb) / .82) calc(var(--mg-win, 46%) + 140px), rgb(var(--ink-0-rgb) / .96) calc(var(--mg-win, 46%) + 300px));
+  }
+  .mg-card { grid-template-columns: 78px minmax(0, 1fr); border-radius: 18px; }
+  .mg-cover { min-height: 78px; }
+  .mg-flags { bottom: 6px; left: 6px; right: 6px; gap: 3px; }
+  .mg-flags img { width: 18px; }
+  .mg-head { padding: 11px 13px 0; }
+  .mg-title { font-size: 1.1rem; }
+  .mg-meta { font-size: .78rem; margin-top: 2px; }
+  .mg-body { padding: 6px 13px 11px; }
+  .mg-sec-vibe:has(.mg-vibe-empty), .mg-sec-days:has(.mg-days.is-ghost) { display: none; }
+}
