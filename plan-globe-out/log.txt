@@ -1,0 +1,12 @@
+   plan-globe-out/raw/before/phone.png {"h1":[84,133],"card":[151,277],"prog":[299,369],"input":[475,530],"win":""} 
+   plan-globe-out/raw/before/phone-dest.png {"h1":[84,133],"card":[151,277],"prog":[299,369],"input":[525,580],"win":""} 
+   plan-globe-out/raw/before/w500.png {"h1":[84,136],"card":[154,280],"prog":[302,372],"input":[478,533],"win":""} 
+   plan-globe-out/raw/before/se.png {"h1":[0,0],"card":[102,228],"prog":[250,320],"input":[426,481],"win":""} 
+   plan-globe-out/raw/before/desk.png {"h1":[112,172],"card":[110,602],"prog":[237,307],"input":[428,483],"win":""} 
+   plan-globe-out/raw/before/desk-dest.png {"h1":[112,172],"card":[104,596],"prog":[237,307],"input":[478,533],"win":""} 
+   plan-globe-out/raw/after/phone.png {"h1":[84,133],"card":[450,530],"prog":[552,622],"input":[728,783],"win":"444px"} 
+   plan-globe-out/raw/after/phone-dest.png {"h1":[84,133],"card":[450,535],"prog":[557,627],"input":[783,838],"win":"444px"} 
+   plan-globe-out/raw/after/w500.png {"h1":[84,136],"card":[442,522],"prog":[544,614],"input":[720,775],"win":"436px"} 
+   plan-globe-out/raw/after/se.png {"h1":[0,0],"card":[311,391],"prog":[413,483],"input":[589,644],"win":"305px"} 
+   plan-globe-out/raw/after/desk.png {"h1":[112,172],"card":[108,600],"prog":[237,307],"input":[428,483],"win":""} 
+   plan-globe-out/raw/after/desk-dest.png {"h1":[112,172],"card":[105,597],"prog":[237,307],"input":[478,533],"win":""} 
