@@ -385,7 +385,7 @@ const TripMoments = (() => {
       sub: 'הטלפון מצלצל לפני, והמסמכים שתבחרו נפתחים בלחיצה — גם בלי קליטה',
       cls: 'moment-card',
       html: `
-        <form class="mo-form" id="mo-form">
+        <form class="mo-form" id="mo-form" novalidate>
           <label class="mo-field"><span>סוג</span>
             <select name="kind">${KIND_KEYS.map((k) => `<option value="${k}"${k === kind ? ' selected' : ''}>${KINDS[k].emoji} ${KINDS[k].label}</option>`).join('')}</select></label>
           <label class="mo-field"><span>מה</span><input name="title" type="text" maxlength="120" required placeholder="אוטובוס מקיוטו לטוקיו" value="${esc(m.title || '')}"></label>
@@ -435,6 +435,7 @@ const TripMoments = (() => {
           const paint = () => {
             val.textContent = pickLabel(inp.type, inp.value) || val.dataset.empty;
             tile.classList.toggle('has-value', !!inp.value);
+            if (inp.value) tile.classList.remove('is-error');
           };
           inp.addEventListener('input', paint);
           inp.addEventListener('change', paint);
@@ -442,7 +443,8 @@ const TripMoments = (() => {
           tile.addEventListener('click', (e) => { if (e.target === inp && inp.showPicker) { try { inp.showPicker(); } catch (_) {} } });
         });
         body.querySelector('.mo-cancel').onclick = () => TripPages.closeSheet();
-        body.querySelector('.mo-docadd').onclick = () => body.querySelector('#mo-docfile').click();
+        // the label already opens its own file input; open it by hand only where that did not happen
+        body.querySelector('.mo-docadd').onclick = (e) => { if (e.target.id !== 'mo-docfile') { e.preventDefault(); body.querySelector('#mo-docfile').click(); } };
         const addDoc = async (f) => {
           if (!f) return;
           const ok = await TripDocs.stash(ctx, f);
@@ -458,6 +460,14 @@ const TripMoments = (() => {
         form.onsubmit = async (e) => {
           e.preventDefault();
           const f = form.elements;
+          // our own check: the native bubble would point at an invisible picker
+          if (!f.title.value.trim()) { f.title.focus(); TripPages.toast('מה התזכורת? למשל: טיסה לרומא'); return; }
+          const empty = ['date', 'time'].filter((n) => !f[n].value);
+          if (empty.length) {
+            empty.forEach((n) => f[n].closest('.mo-pick').classList.add('is-error'));
+            TripPages.toast(empty.length === 2 ? 'חסרים תאריך ושעה' : empty[0] === 'date' ? 'חסר תאריך' : 'חסרה שעה');
+            return;
+          }
           const zoneVal = f.tz.value === '__other' ? f.tz_other.value.trim() : f.tz.value;
           const docs = [...form.querySelectorAll('input[name=doc]:checked')].map((cb) => {
             const prev = (m.docs || []).find((x) => x.name === cb.value);
