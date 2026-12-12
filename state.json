@@ -1,0 +1,1368 @@
+{
+ "urls": {
+  "https://tripmaker.co.il/": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-07T19:47:33Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/plan": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-05T02:03:52Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/terms": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-07T21:47:36Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/privacy": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-07T06:51:22Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/accessibility": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-05T03:18:52Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T16:43:52Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/friends": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T01:43:49Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/big-trip": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-30T05:08:41Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/city-break": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T19:43:28Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/ai-trip-planner": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-25T09:27:44Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/rome": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-24T20:20:20Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/milan": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-14T00:25:57Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/barcelona": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-25T06:57:46Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/lisbon": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T15:16:34Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/paris": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-14T15:53:56Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/london": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T19:13:52Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/amsterdam": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-30T20:44:54Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/berlin": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-13T08:56:50Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/prague": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-10T20:33:47Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/budapest": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T18:28:29Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/vienna": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-30T18:42:24Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/athens": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-09-08",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T11:12:09Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/santorini": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-03T22:41:13Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/crete": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-25T01:57:45Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/rhodes": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-11T20:31:06Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/cyprus": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T17:13:03Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/tenerife": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-10-15T01:41:10Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/montenegro": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-23T04:26:27Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/albania": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-07T18:26:37Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/dubai": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-09T02:23:51Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/georgia": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T14:13:52Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/thailand": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-09-08",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T22:37:48Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/vietnam": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-05T00:48:54Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/india": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-09-08",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T04:13:58Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/nepal": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-19T23:58:51Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/sri-lanka": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T11:43:58Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/japan": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-01T09:13:51Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/peru": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-07T09:43:55Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/argentina": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-12-10T19:18:44Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/colombia": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-12T00:15:49Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/mexico": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-10-12T22:42:52Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/new-york": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-06T22:22:47Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/iceland": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-24T20:57:52Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/bansko": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-20T02:28:51Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/bali": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-30T17:59:47Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/madrid": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-30T17:38:17Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/florence": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-30T18:20:59Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/venice": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-30T17:27:31Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/bucharest": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-30T17:06:03Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/warsaw": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-30T16:55:16Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/porto": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-30T19:22:30Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/croatia": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "PASS",
+   "coverage": "Submitted and indexed",
+   "lastCrawl": "2026-11-30T19:05:06Z",
+   "robots": "ALLOWED",
+   "fetch": "SUCCESSFUL",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/bolivia": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "NEUTRAL",
+   "coverage": "Discovered - currently not indexed",
+   "lastCrawl": "",
+   "robots": "ROBOTS_TXT_STATE_UNSPECIFIED",
+   "fetch": "PAGE_FETCH_STATE_UNSPECIFIED",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/chile": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "NEUTRAL",
+   "coverage": "Discovered - currently not indexed",
+   "lastCrawl": "",
+   "robots": "ROBOTS_TXT_STATE_UNSPECIFIED",
+   "fetch": "PAGE_FETCH_STATE_UNSPECIFIED",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/ecuador": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "NEUTRAL",
+   "coverage": "Discovered - currently not indexed",
+   "lastCrawl": "",
+   "robots": "ROBOTS_TXT_STATE_UNSPECIFIED",
+   "fetch": "PAGE_FETCH_STATE_UNSPECIFIED",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/costa-rica": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "NEUTRAL",
+   "coverage": "Discovered - currently not indexed",
+   "lastCrawl": "",
+   "robots": "ROBOTS_TXT_STATE_UNSPECIFIED",
+   "fetch": "PAGE_FETCH_STATE_UNSPECIFIED",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/guatemala": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "NEUTRAL",
+   "coverage": "Discovered - currently not indexed",
+   "lastCrawl": "",
+   "robots": "ROBOTS_TXT_STATE_UNSPECIFIED",
+   "fetch": "PAGE_FETCH_STATE_UNSPECIFIED",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/laos": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "NEUTRAL",
+   "coverage": "URL is unknown to Google",
+   "lastCrawl": "",
+   "robots": "ROBOTS_TXT_STATE_UNSPECIFIED",
+   "fetch": "PAGE_FETCH_STATE_UNSPECIFIED",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/cambodia": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "NEUTRAL",
+   "coverage": "Discovered - currently not indexed",
+   "lastCrawl": "",
+   "robots": "ROBOTS_TXT_STATE_UNSPECIFIED",
+   "fetch": "PAGE_FETCH_STATE_UNSPECIFIED",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/destinations/philippines": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "2026-12-11",
+   "changed": false,
+   "checkedAt": "2026-12-11T18:44:16.498Z",
+   "verdict": "NEUTRAL",
+   "coverage": "Discovered - currently not indexed",
+   "lastCrawl": "",
+   "robots": "ROBOTS_TXT_STATE_UNSPECIFIED",
+   "fetch": "PAGE_FETCH_STATE_UNSPECIFIED",
+   "googleCanonical": ""
+  },
+  "https://tripmaker.co.il/routes/south-america": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false
+  },
+  "https://tripmaker.co.il/routes/southeast-asia": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false
+  },
+  "https://tripmaker.co.il/routes/central-america": {
+   "firstSeen": "2026-12-11T18:16:51.867Z",
+   "lastmod": "",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/1": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-06",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/90": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-15",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/41": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-08",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/160": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-09-09",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/133": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-26",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/131": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-25",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/118": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-21",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/89": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-15",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/5": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-06",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/4": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-06",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/135": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-26",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/66": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/57": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/8": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-06",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/7": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-06",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/6": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-06",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/3": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-06",
+   "changed": false
+  },
+  "https://tripmaker.co.il/itineraries/2": {
+   "firstSeen": "2026-12-11T18:53:30.230Z",
+   "lastmod": "2026-08-06",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/rome": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/milan": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/barcelona": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/lisbon": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/paris": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/london": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/amsterdam": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/berlin": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/prague": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/budapest": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/vienna": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/athens": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-09-08",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/santorini": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/crete": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/rhodes": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/cyprus": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/tenerife": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/montenegro": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/albania": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/dubai": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/georgia": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/thailand": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-09-08",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/vietnam": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/india": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-09-08",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/nepal": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/sri-lanka": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/japan": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/peru": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/argentina": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/colombia": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/mexico": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/new-york": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/iceland": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/bansko": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/bali": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/madrid": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/florence": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/venice": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/bucharest": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/warsaw": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/porto": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/croatia": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/bolivia": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/chile": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/ecuador": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/costa-rica": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/guatemala": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/laos": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/cambodia": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/philippines": {
+   "firstSeen": "2026-12-11T19:17:47.581Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/about": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/about": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "",
+   "changed": false
+  },
+  "https://tripmaker.co.il/split": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "",
+   "changed": false
+  },
+  "https://tripmaker.co.il/destinations/batumi": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/destinations/corfu": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/destinations/mykonos": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/destinations/amalfi-coast": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/destinations/sicily": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/destinations/switzerland": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/destinations/black-forest": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/destinations/dolomites": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/destinations/krakow": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/destinations/malta": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/destinations/zanzibar": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/destinations/munich": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/batumi": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/corfu": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/mykonos": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/amalfi-coast": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/sicily": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/switzerland": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/black-forest": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/dolomites": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/krakow": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/malta": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/zanzibar": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/en/destinations/munich": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/holidays": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/holidays/pesach": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/holidays/long-weekends": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/holidays/summer": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/holidays/tishrei": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/holidays/hanukkah": {
+   "firstSeen": "2026-12-11T19:51:34.290Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly/january": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly/february": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly/march": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly/april": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly/may": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly/june": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly/july": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly/august": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly/september": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly/october": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly/november": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  },
+  "https://tripmaker.co.il/where-to-fly/december": {
+   "firstSeen": "2026-12-12T00:22:39.049Z",
+   "lastmod": "2026-12-11",
+   "changed": false
+  }
+ },
+ "google": {
+  "verified": true,
+  "property": "https://tripmaker.co.il/",
+  "permission": "siteOwner",
+  "sitemap": {
+   "submitted": "2026-12-12T12:17:51.534Z",
+   "downloaded": "2026-12-12T11:33:26.957Z",
+   "pending": true,
+   "errors": 0,
+   "warnings": 0,
+   "contents": [
+    {
+     "type": "web",
+     "submitted": 180,
+     "indexed": 0
+    }
+   ],
+   "checkedAt": "2026-12-12T12:17:50.334Z"
+  },
+  "search": {
+   "last": {
+    "startDate": "2026-12-02",
+    "endDate": "2026-12-08",
+    "clicks": 0,
+    "impressions": 0
+   },
+   "prev": {
+    "startDate": "2026-11-25",
+    "endDate": "2026-12-01",
+    "clicks": 0,
+    "impressions": 0
+   },
+   "checkedAt": "2026-12-11T18:44:16.498Z"
+  }
+ },
+ "lastRun": {
+  "mode": "push",
+  "at": "2026-12-12T12:17:50.334Z",
+  "url": "https://github.com/ofir6868/tripi/actions/runs/48972992533",
+  "indexnow": {
+   "sent": 0,
+   "status": null
+  }
+ }
+}
