@@ -409,9 +409,11 @@ const TripCalendar = (() => {
       </div>
       ${hotelLines.length ? `<div class="day-hotels">${hotelLines.map((l) =>
         `<span class="day-hotel ${l.cls}">${l.html}</span>`).join('')}</div>` : ''}
-      <div class="cal-day-list">
+      <div class="cal-day-list tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(d) : '#ff964a'}">
         ${items.map((it) => stopCardHtml(ctx, it, {
-          cls: 'cal-devt', attrs: `data-item="${it.id}"`, votes: ctx.votes?.tally(it) || '',
+          cls: 'cal-devt',
+          attrs: `data-item="${it.id}"${it.category === 'נסיעה' && TripModals.travelIcon ? ` data-ticon="${TripModals.travelIcon(it)}"` : ''}`,
+          votes: ctx.votes?.tally(it) || '',
         })).join('')}
         ${ctx.canEdit ? TripDayRecs.blockHtml(d) : (items.length ? '' : '<div class="empty-day" style="border-radius:var(--radius-sm)">יום פנוי — זמן לאלתורים 🌴</div>')}
       </div>
