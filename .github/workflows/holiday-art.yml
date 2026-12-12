@@ -53,6 +53,7 @@ jobs:
           case "$IN_SET" in
             holidays|'') node tools/holidays/draw-art.js --out holiday-art --seeds "$IN_SEEDS" "$@" ;;
             probe) bash tools/site-art/probe/probe.sh holiday-art/probe "${1:-all}" 2>&1 | tee "holiday-art/probe-log-${1:-all}.txt" ;;
+            compare) node tools/site-art/art-compare.js --out holiday-art "$@" ;;
             tzafi|months) node tools/site-art/draw.js --out holiday-art --set "$IN_SET" --seeds "$IN_SEEDS" "$@" ;;
             *) echo "set: holidays, tzafi or months"; exit 1 ;;
           esac

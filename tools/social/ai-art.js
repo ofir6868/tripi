@@ -163,4 +163,7 @@ async function draw(spec, { dir, providers } = {}) {
   throw new Error('אף שירות ציור לא הצליח לצייר עכשיו (Cloudflare, Hugging Face והמחשב של GitHub). כדאי לנסות שוב מאוחר יותר.');
 }
 
-module.exports = { draw, MODELS, PROVIDERS };
+// forget which providers refused in this run (art-compare.js tests each one afresh)
+const resetDown = () => down.clear();
+
+module.exports = { draw, MODELS, PROVIDERS, resetDown };
