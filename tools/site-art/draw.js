@@ -47,7 +47,7 @@ const WHAT = {
   february: 'skiing happily down a snowy mountain slope in a pine forest, wearing tiny ski goggles pushed up on its head, a little wooden ski village with snowy roofs in the valley below, blue sky',
   march: 'standing on the wooden deck of a small traditional junk boat in Ha Long Bay, Vietnam, dozens of green limestone islands rising from calm emerald water, soft morning mist',
   april: 'riding a small bicycle along a path between colorful rows of red, yellow and pink tulip fields in the Netherlands, a traditional windmill behind, spring sky with white clouds',
-  may: 'standing next to a yellow vintage tram on a steep cobblestone street in Lisbon, purple jacaranda trees in bloom, pastel houses with tiled facades, warm late afternoon light',
+  may: 'standing next to a yellow vintage tram (its roof destination board blank, no lettering) on a steep cobblestone street in Lisbon, purple jacaranda trees in bloom, pastel houses with tiled facades, warm late afternoon light',
   june: 'sitting on the old stone city walls of Dubrovnik, Croatia, looking at terracotta rooftops and the bright blue Adriatic sea, sunny early summer day',
   july: 'hiking on a green alpine meadow full of wildflowers in the Swiss Alps, a turquoise lake and snowy peaks behind, a small wooden chalet, clear summer sky',
   august: 'standing on black volcanic rocks in front of a huge waterfall in Iceland with a rainbow in the mist, wearing a tiny yellow raincoat, green moss everywhere',
@@ -76,15 +76,23 @@ async function main() {
   const pick = names.length ? names : Object.keys(set.prompts);
   const dir = path.join(out, setName);
   fs.mkdirSync(dir, { recursive: true });
+  let failed = 0;
   for (const name of pick) {
     if (!set.prompts[name]) throw new Error(`no ${setName} prompt "${name}"`);
     for (const seed of seeds) {
-      const { file, cached } = await draw({ prompt: set.prompts[name], width: set.width, height: set.height, seed, refs: [REF] }, { dir: path.join(out, 'cache') });
-      const named = path.join(dir, `${name}-s${seed}${path.extname(file)}`);
-      fs.copyFileSync(file, named);
-      console.log(`${setName}/${name} seed ${seed}: ${path.basename(named)}${cached ? ' (kept)' : ''}`);
+      // one picture that no provider can draw doesn't stop the others
+      try {
+        const { file, cached, provider } = await draw({ prompt: set.prompts[name], width: set.width, height: set.height, seed, refs: [REF] }, { dir: path.join(out, 'cache') });
+        const named = path.join(dir, `${name}-s${seed}${path.extname(file)}`);
+        fs.copyFileSync(file, named);
+        console.log(`${setName}/${name} seed ${seed}: ${path.basename(named)} by ${provider}${cached ? ' (kept)' : ''}`);
+      } catch (e) {
+        failed++;
+        console.error(`${setName}/${name} seed ${seed}: ${e.message}`);
+      }
     }
   }
+  if (failed) throw new Error(`${failed} picture(s) not drawn`);
 }
 
 if (require.main === module) main().catch((e) => { console.error(e.message); process.exit(1); });
