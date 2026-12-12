@@ -955,7 +955,7 @@
 
       container.querySelectorAll('.item-card.tappable').forEach((card) => {
         const open = (e) => {
-          if (e.target.closest('.item-del') || e.target.closest('.stop-votes') || e.target.closest('a')) return;
+          if (e.target.closest('.item-del') || e.target.closest('.stop-votes') || e.target.closest('.flight-rights') || e.target.closest('a')) return;
           TripCalendar.openStop(calCtx, +card.dataset.itemId);
         };
         card.addEventListener('click', open);
@@ -993,6 +993,8 @@
       }
       applyListCollapse();
       TripTravel.apply(container, travelCtx());
+      // what a delay on each flight is worth, once its day has come (flight-rights.js)
+      if (window.FlightRights) FlightRights.apply(container, { trip: state.trip, items: tripItems });
       // long-press a card → jiggle & live drag; each day's timeline is a preview
       // surface, the day header still takes a plain drop (→ end of that day)
       TripArrange.attach(container, {

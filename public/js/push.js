@@ -79,8 +79,12 @@ async function offerPushOptIn(anchor) {
   if (!Array.isArray(seen)) seen = [];
   if (!seen.includes(key)) {
     localStorage.setItem('tm_trips_seen', JSON.stringify([...seen, key].slice(-30)));
+    try { sessionStorage.setItem('tm_trip_first_' + key, '1'); } catch { /* private mode */ }
     return;
   }
+  // a reload in the same visit (the build lands on #plan, then the page reloads) is
+  // still the first open: ask only on a later visit.
+  try { if (sessionStorage.getItem('tm_trip_first_' + key)) return; } catch { /* private mode */ }
   if (await TRIPMAKER_PUSH.state() !== 'off') return;
 
   const card = document.createElement('div');

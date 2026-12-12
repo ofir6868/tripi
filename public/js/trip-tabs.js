@@ -228,10 +228,16 @@ const TripTabs = (() => {
     // the draft's save card first — on a draft it is the one thing to do here
     const draft = document.getElementById('draft-card');
     if (draft && !draft.closest('.tt-rail')) rail.appendChild(draft);
+    // the to-do list leads only when the trip is close; on a fresh or far-off trip the
+    // first screen belongs to the route itself, and the list waits folded above it
+    const start = ctx.state.trip.start_date ? new Date(String(ctx.state.trip.start_date).slice(0, 10) + 'T12:00:00') : null;
+    const soon = !!start && (start - Date.now()) < 60 * 864e5;
     const cl = document.getElementById('checklist-widget');
-    if (cl) wrapExisting(cl, { id: 'checklist', ic: IC.check, title: 'לפני הטיול', sum: typeof TripChecklist !== 'undefined' ? esc(TripChecklist.moreDesc()) : '', open: true }, rail.appendChild(document.createElement('i')));
+    if (cl) wrapExisting(cl, { id: 'checklist', ic: IC.check, title: 'לפני הטיול', sum: typeof TripChecklist !== 'undefined' ? esc(TripChecklist.moreDesc()) : '', open: soon }, rail.appendChild(document.createElement('i')));
     const wx = document.getElementById('weather-card');
-    if (wx) wrapExisting(wx, { id: 'weather', ic: IC.sun, title: 'מזג אוויר', sum: '', open: false }, rail.appendChild(document.createElement('i')));
+    // a visitor can't set the dates, so an undated trip's "set dates for a forecast" is a dead end for them
+    if (wx && !ctx.privileged && !ctx.state.trip.start_date) wx.style.display = 'none';
+    else if (wx) wrapExisting(wx, { id: 'weather', ic: IC.sun, title: 'מזג אוויר', sum: '', open: false }, rail.appendChild(document.createElement('i')));
     const map = document.querySelector('.map-card');
     if (map) wrapExisting(map, { id: 'map', ic: IC.map, title: 'מפה', sum: 'כל התחנות, יום אחרי יום', open: false }, rail.appendChild(document.createElement('i')));
     rail.querySelectorAll(':scope > i').forEach((i) => i.remove());
