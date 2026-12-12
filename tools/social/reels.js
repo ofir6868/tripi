@@ -27,12 +27,15 @@ function aiReel({ hook: h, sentence, days, built, share, caption }) {
       h,
       { say: 'כותבים במשפט אחד מה בא לכם', hi: 'משפט אחד', ms: 700,
         do: [{ type: { into: '#search-input', text: sentence, delay: 55 } }, { wait: 450 }, { tap: '#hx-go' }] },
-      // the AI reads the sentence and opens the planner on the right place. The wait for it
-      // is cut out (a breath of it stays), the taps on the planner are real time
-      { say: 'ה-AI מבין לאן, ובוחרים כמה ימים', hi: 'ה-AI', ms: 1200,
-        do: [{ cut: true }, { keep: 0.9 }, { waitFor: { url: '/plan', sel: '#panel-2', timeout: 45000 } }, { idle: 30000 }, { wait: 300 }, { cut: false },
-          { wait: 500 }, { tapIf: `.days-preset[data-days="${days}"]`, quick: true }, { wait: 300 },
-          { tap: '#to-step-3', quick: true }, { wait: 350 }, { tap: '#ai-full', quick: true }, { mark: 'go' }] },
+      // the sentence lands in the chat with צפי (/plan, plan-chat.js): he takes what it says
+      // and asks only what is missing, one widget at a time. The wait for the AI is cut out
+      // (a breath of it stays), the taps on his chips are real time, never sped up.
+      { say: 'צפי שואל רק מה שחסר, עונים בלחיצה', hi: 'בלחיצה', ms: 1200,
+        do: [{ cut: true }, { keep: 0.9 }, { waitFor: { url: '/plan', sel: '.pc-w', timeout: 45000 } }, { idle: 30000 }, { wait: 600 }, { cut: false },
+          { tapIf: '.pc-w .pc-chips-top .pc-chip' }, { waitFor: { sel: '.pc-w', timeout: 12000 } }, { wait: 900 },
+          { tapIf: '.pc-w .pc-chip[data-v="באמצע"]' }, { waitFor: { sel: '.pc-w', timeout: 12000 } }, { wait: 900 },
+          { tapIf: '.pc-w .pc-skip' }, { waitFor: { sel: '#ai-full', timeout: 20000 } }, { wait: 800 },
+          { tap: '#ai-full', quick: true }, { mark: 'go' }] },
       // the boarding pass the planner prints while the trip is made: a few real seconds of it,
       // then the same cut runs on into the build
       { say: 'והטיול ממריא', hi: 'ממריא', ms: 600,
