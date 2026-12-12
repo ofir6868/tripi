@@ -64,6 +64,9 @@ const TripPlan = (() => {
     ? `${names.slice(0, -1).join(', ')} ו${names[names.length - 1]}`
     : names[0] || '');
   function openingHello(trip) {
+    // a trip planned in the conversation on /plan opens on that conversation, not on a
+    // second hello (routes/plan.js openingMessage)
+    if ((trip.plan_state?.intake || []).length) return '';
     const names = (Array.isArray(trip.destinations) ? trip.destinations : []).filter((d) => d && d.name).map((d) => d.name);
     const where = listNames(names) || trip.destination || '';
     return where ? `היי, זה צפי! מתכננים יחד את הטיול ל${where} — ${trip.days} ימים.` : '';

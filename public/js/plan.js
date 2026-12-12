@@ -460,7 +460,11 @@
       aiBtn.disabled = true;
       aiBtn.textContent = 'פותחים את התכנון…';
       await saveDraftTrip(buildTripPayload([]), {
-        plan_state: { interests: [...selectedInterests], notes: document.getElementById('ai-notes').value.trim(), mode: 'manual', autobuild: true },
+        plan_state: {
+          interests: [...selectedInterests], notes: document.getElementById('ai-notes').value.trim(), mode: 'manual', autobuild: true,
+          // the conversation with צפי, carried into the trip's chat (js/plan-chat.js)
+          intake: typeof PlanChat !== 'undefined' && PlanChat && PlanChat.transcript ? PlanChat.transcript() : undefined,
+        },
         path: 'ai',
       });
       // still here = the save failed and rendered a retry into #ai-status

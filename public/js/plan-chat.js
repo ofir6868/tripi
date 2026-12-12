@@ -183,8 +183,21 @@ const PlanChat = (() => {
     log.append(row);
     return row.querySelector('.pc-msgs');
   }
+  // what was said, in order, for the trip's own chat: the build hands it over and the
+  // conversation carries on there (routes/plan.js openingMessage) instead of starting again
+  const transcript = [];
+  const plain = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
+  function record(role, h) {
+    const text = plain(h);
+    if (!text) return;
+    const last = transcript[transcript.length - 1];
+    // Tzafi's consecutive lines are one message there, as they are one group here
+    if (last && last.role === role && role === 'ai' && last.text.length + text.length < 380) last.text += '\n' + text;
+    else transcript.push({ role, text: text.slice(0, 400) });
+    if (transcript.length > 24) transcript.shift();
+  }
   let started = false;
-  async function typeOut(text) {
+  async function typeOut(text, { quiet = false } = {}) {
     const g = tzafiGroup();
     const p = document.createElement('p');
     p.className = 'pc-b';
@@ -199,6 +212,7 @@ const PlanChat = (() => {
       p.removeAttribute('aria-hidden');
     } else g.append(p);
     p.innerHTML = text;
+    if (!quiet) record('ai', text);
     reveal(p);
     return p;
   }
@@ -211,6 +225,7 @@ const PlanChat = (() => {
     const row = document.createElement('div');
     row.className = 'pc-row pc-me';
     row.innerHTML = `<p class="pc-b">${htmlStr}</p>`;
+    record('user', htmlStr);
     log.append(row);
     reveal(row);
   }
@@ -591,23 +606,65 @@ const PlanChat = (() => {
     } catch { return []; }
   }
 
-  // what one message (or the homepage sentence) gave us; returns the pieces caught
-  async function absorb(text, { remote = true, onRemote = null } = {}) {
-    absorbing = true;
-    try { return await absorbInner(text, remote, onRemote); } finally { absorbing = false; }
+  // The model reads the message too (routes/ai.js plan-chat-read): what no pattern
+  // catches, and an answer when the traveller asked something. The patterns above stay
+  // as the floor — no network, a slow answer, a refusal — so the chat never stalls.
+  async function readRemote(text) {
+    const snap = PlanWizard.snapshot();
+    const body = { message: text, known: {
+      destinations: snap.destinations.map((d) => d.name),
+      days: done.days ? snap.days : null, who: pref.who || null, budget: pref.budget || null,
+    } };
+    try {
+      return await Promise.race([
+        TRIPMAKER.api('/api/ai/plan-chat-read', { method: 'POST', body: JSON.stringify(body) }),
+        sleep(9500).then(() => null),
+      ]);
+    } catch { return null; }
   }
-  async function absorbInner(text, remote, onRemote) {
+  // three dots under Tzafi while the model reads; gone the moment it answers
+  function thinking() {
+    if (REDUCED) return () => {};
+    const p = document.createElement('p');
+    p.className = 'pc-b pc-typing';
+    p.setAttribute('aria-hidden', 'true');
+    p.innerHTML = '<i></i><i></i><i></i>';
+    tzafiGroup().append(p);
+    reveal(p);
+    return () => p.remove();
+  }
+  // the model's reading, where it has one, over the patterns' — it sees "לא בקיץ" and
+  // "בתקציב גבוה" for what they are
+  function merged(local, ai) {
+    if (!ai) return local;
+    const out = { ...local };
+    ['days', 'month', 'who', 'budget', 'pace'].forEach((k) => { out[k] = ai[k] || (k === 'days' ? local.days : null) || null; });
+    out.interests = Array.isArray(ai.interests) ? ai.interests.slice() : local.interests;
+    if (out.who === 'משפחה עם ילדים' && !out.interests.includes('מתאים לילדים')) out.interests.push('מתאים לילדים');
+    return out;
+  }
+
+  // what one message (or the homepage sentence) gave us; returns the pieces caught
+  async function absorb(text, { remote = true, onRemote = null, ai = null } = {}) {
+    absorbing = true;
+    try { return await absorbInner(text, remote, onRemote, ai); } finally { absorbing = false; }
+  }
+  async function absorbInner(text, remote, onRemote, ai) {
     const got = [];
     const snap0 = PlanWizard.snapshot();
     let places = findPlaces(text).filter((d) => !snap0.destinations.some((x) => x.name === d.name));
-    if (!places.length && !snap0.destinations.length && remote) {
+    if (!places.length && ai && Array.isArray(ai.destinations) && ai.destinations.length) {
+      places = ai.destinations.filter((d) => d && d.name && !snap0.destinations.some((x) => x.name === d.name)).slice(0, 6)
+        .map((d) => ({ name: String(d.name).slice(0, 80), country: d.country ? String(d.country).slice(0, 60) : null, lat: null, lon: null, cc: typeof COUNTRIES !== 'undefined' ? COUNTRIES.ccByName(d.country || d.name) : null }));
+    }
+    if (!places.length && !snap0.destinations.length && remote && !ai) {
       const shown = onRemote ? onRemote() : null;
       places = await resolveRemote(text);
       if (shown) await shown;
     }
     places.forEach((d) => PlanWizard.add({ ...d }));
     if (places.length) got.push(places.map((d) => place(d.name)).join(' · '));
-    const p = parse(text);
+    const p = merged(parse(text), ai);
     if (p.days) { PlanWizard.setDays(p.days); done.days = true; got.push(daysLabel(p.days)); }
     if (p.month) whenWord = p.month;
     if (p.month && !done.when) { done.when = true; datesOpen = true; got.push(p.month); }
@@ -642,15 +699,20 @@ const PlanChat = (() => {
     userSays(esc(text));
     base = [base, text].filter(Boolean).join('\n').slice(-480);
     PlanWizard.touch();
-    const got = await absorb(text, { onRemote: () => later(() => typeOut('רגע, בודק…')) });
+    await queue;
+    const stop = thinking();
+    const ai = await readRemote(text);
+    stop();
+    const got = await absorb(text, { ai, onRemote: () => later(() => typeOut('רגע, בודק…', { quiet: true })) });
     writeNotes();
     busy = false;
     const snap = PlanWizard.snapshot();
     const lead = [];
+    if (ai && ai.reply) lead.push(esc(ai.reply));
     if (got.length) lead.push(`קלטתי: ${got.map(esc).join(' · ')} 👍`);
     else if (!snap.destinations.length) lead.push('לא הצלחתי להבין לאן נוסעים 🤔 כתבו לי שם של עיר או מדינה, או בחרו מהרשימה.');
-    else lead.push('רשמתי, ואתחשב בזה כשאבנה את הטיול 👍');
-    TRIPMAKER.track?.('plan_chat_text', { caught: got.length, has_dest: snap.destinations.length > 0 });
+    else if (!(ai && ai.reply)) lead.push('רשמתי, ואתחשב בזה כשאבנה את הטיול 👍');
+    TRIPMAKER.track?.('plan_chat_text', { caught: got.length, has_dest: snap.destinations.length > 0, ai: !!ai, replied: !!(ai && ai.reply) });
     next(lead);
   });
 
@@ -710,7 +772,11 @@ const PlanChat = (() => {
     if (base && snap.destinations.length) {
       userSays(esc(base));
       const before = snap.destinations.length;
-      const got = await absorb(base, { remote: false });
+      const stop = thinking();
+      const ai = await readRemote(base);
+      stop();
+      // the homepage already resolved the places; the model only adds the rest
+      const got = await absorb(base, { remote: false, ai: ai && { ...ai, destinations: [] } });
       const extra = PlanWizard.snapshot().destinations.length > before ? 1 : 0;
       const all = [destLine(PlanWizard.snapshot()), ...got.slice(extra).map(esc)];
       writeNotes();
@@ -731,5 +797,5 @@ const PlanChat = (() => {
 
   dressCopy();
   open();
-  return { ask, edit, get phase() { return current; } };
+  return { ask, edit, get phase() { return current; }, transcript: () => transcript.map((m) => ({ ...m })) };
 })();
