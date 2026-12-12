@@ -3,8 +3,9 @@
 //
 // One story in all of them (Dec 12 2026, his words: "זה צריך להראות את הקסם של יצירת
 // הטיול על ידי ai תשקיע באנימציות וקוהרנטיות"): a pain an Israeli traveller knows →
-// one sentence typed on the home page → the live AI builds the trip (the real wait,
-// sped up on screen and marked so) → the finished trip, day by day → "send it to the
+// one sentence typed on the home page → the live AI builds the trip (the real wait cut
+// out with a soft dissolve, never sped up: his words Dec 12, "תוריד את החלק המואץ תעשה את
+// זה יותר smooth וקוהרנטי בלי קפיצות"; the line after says how long it took) → the finished trip, day by day → "send it to the
 // group" → the same end card. Same look, same order, same last line, so three reels
 // read as one series.
 //
@@ -26,19 +27,26 @@ function aiReel({ hook: h, sentence, days, built, share, caption }) {
       h,
       { say: 'כותבים במשפט אחד מה בא לכם', hi: 'משפט אחד', ms: 700,
         do: [{ type: { into: '#search-input', text: sentence, delay: 55 } }, { wait: 450 }, { tap: '#hx-go' }] },
-      // the AI reads the sentence and opens the planner on the right place
-      { say: 'ה-AI מבין לאן, ובוחרים כמה ימים', hi: 'ה-AI', ff: 'מואץ', ms: 1200, fit: 4200,
-        do: [{ waitFor: { url: '/plan', sel: '#panel-2', timeout: 45000 } }, { wait: 1100 },
-          { tapIf: `.days-preset[data-days="${days}"]` }, { wait: 500 }, { tap: '#to-step-3' }, { wait: 700 }, { tap: '#ai-full' }, { mark: 'go' }] },
-      // the boarding pass the planner prints while the trip is made
-      { say: 'והטיול ממריא', hi: 'ממריא', ms: 800, fit: 3200,
-        do: [{ waitFor: { url: '/trip/', timeout: 60000 } }] },
-      // the real build: about half a minute to two, shown in a few seconds
-      { say: 'ה-AI כותב את הימים, אחד אחד', hi: 'ה-AI', ff: 'מואץ', ms: 800, fit: 3800,
+      // the AI reads the sentence and opens the planner on the right place. The wait for it
+      // is cut out (a breath of it stays), the taps on the planner are real time
+      { say: 'ה-AI מבין לאן, ובוחרים כמה ימים', hi: 'ה-AI', ms: 1200,
+        do: [{ cut: true }, { keep: 0.9 }, { waitFor: { url: '/plan', sel: '#panel-2', timeout: 45000 } }, { wait: 500 }, { cut: false },
+          { wait: 500 }, { tapIf: `.days-preset[data-days="${days}"]`, quick: true }, { wait: 300 },
+          { tap: '#to-step-3', quick: true }, { wait: 350 }, { tap: '#ai-full', quick: true }, { mark: 'go' }] },
+      // the boarding pass the planner prints while the trip is made: a few real seconds of it,
+      // then the same cut runs on into the build
+      { say: 'והטיול ממריא', hi: 'ממריא', ms: 600,
+        do: [{ cut: true }, { keep: 2.4 }, { waitFor: { url: '/trip/', timeout: 60000 } }] },
+      // the real build (half a minute to two): its own screen shows for a few seconds, the
+      // rest is cut, and the film dissolves into the written days. The line after says how
+      // long it really took.
+      { say: 'ה-AI כותב את הימים, אחד אחד', hi: 'ה-AI', ms: 300,
         // the build screen comes up on the new trip, goes when the days are written, and
         // the page reloads onto them (trip-plan.js landOnRoute)
-        do: [{ waitFor: { sel: '.ai-overlay', timeout: 40000 } }, { waitFor: { gone: '.ai-overlay', reload: true, timeout: 210000 } },
-          { waitFor: { gone: '#trip-loader', timeout: 60000 } }, { waitFor: { sel: '.day-block', timeout: 90000, as: 'built', since: 'go' } }] },
+        do: [{ waitFor: { sel: '.ai-overlay', timeout: 40000 } }, { wait: 400 }, { keep: 2.8, say: true },
+          { waitFor: { gone: '.ai-overlay', reload: true, timeout: 210000 } },
+          { waitFor: { gone: '#trip-loader', timeout: 60000 } }, { waitFor: { sel: '.day-block', timeout: 90000, as: 'built', since: 'go' } },
+          { wait: 900 }, { cut: false }] },
       // the payoff: the first days, stop after stop
       { say: built, hi: 'מוכן', ms: 4300, do: [{ glide: { to: '.day-block', offset: 150, ms: 1100 } }, { wait: 300 }, { glide: { by: 560, ms: 2600 } }] },
       // the app's own "who is travelling with you?" sheet: pointed at, never pressed

@@ -24,8 +24,12 @@
 //
 // The magic is the real thing (Dec 12 2026, his words: "זה צריך להראות את הקסם של
 // יצירת הטיול על ידי ai"): a reel can type one sentence on the home page and let the
-// live AI build the trip while the camera rolls. The wait is real and is sped up on
-// screen (`fit`, with a ⏩ mark — never hidden); the trip that gets made is a guest test
+// live AI build the trip while the camera rolls. The wait is real; it is cut out, never
+// sped up (Dec 12 2026, his words: "תוריד את החלק המואץ תעשה את זה יותר smooth וקוהרנטי
+// בלי קפיצות"): a beat can open a `cut` around the live wait, show a few real seconds of
+// it (`keep`), and the film dissolves softly from there into what came after. Every page
+// change happens inside a cut, so no white flash or loader reaches the reel, and the
+// line on screen says how long the real build took. The trip that gets made is a guest test
 // trip in a fresh browser, and `cleanup` deletes every trip of that browser at the end,
 // whatever happened (his words Dec 11: "תרגיש חופשי ליצור טיולי בדיקה ולמחוק אותם אחכ").
 // Otherwise the slides' rules (app-shots.js): no sign-in, a trip's 6-digit join code
@@ -202,9 +206,11 @@ async function point(pg, sel) {
 async function act(pg, a, vars = {}) {
   if (a.open) await open(pg, a.open);
   if (a.glide) await glide(pg, a.glide);
-  if (a.tap) { await tap(pg, a.tap); await settle(pg, 700, 3000); }
+  // `quick`: a tap on a page that never goes quiet (the planner's globe) waits less after
+  const after = a.quick ? [350, 400] : [700, 3000];
+  if (a.tap) { await tap(pg, a.tap); await settle(pg, ...after); }
   if (a.tapIf) { // a tap only where the page has it (a short trip has no day switch)
-    if (await pg.locator(a.tapIf).first().isVisible().catch(() => false)) { await tap(pg, a.tapIf); await settle(pg, 700, 3000); }
+    if (await pg.locator(a.tapIf).first().isVisible().catch(() => false)) { await tap(pg, a.tapIf); await settle(pg, ...after); }
     else console.log('  (skipped, not on this page: ' + a.tapIf + ')');
   }
   if (a.press) { // a button the phone layout keeps in a menu: pressed by script, no dot
@@ -263,6 +269,7 @@ async function film(browser, id, spec, outDir) {
   const vars = {};
   let filming = true;
   let beatNow = 0;
+  const cuts = [];
   cdp.on('Page.screencastFrame', async ({ data, metadata, sessionId }) => {
     if (filming) {
       const f = path.join(work, `f${String(frames.length).padStart(5, '0')}.jpg`);
@@ -287,6 +294,18 @@ async function film(browser, id, spec, outDir) {
     beatNow = i;
     await show(pg, beat, vars, i === 0);
     for (const a of beat.do || []) {
+      // the live wait: `cut: true` opens a cut (its frames leave the reel), `keep: s` lets the
+      // next s seconds of it through (`say` pops this beat's line again as it starts),
+      // `cut: false` closes it. A cut can run on into the next beat.
+      if (a.cut === true) { cuts.push({ from: frames.length, to: null, wins: [] }); continue; }
+      if (a.cut === false) { const c = cuts[cuts.length - 1]; if (c && c.to == null) c.to = frames.length; continue; }
+      if (a.keep) {
+        const c = cuts[cuts.length - 1];
+        if (a.say) await pg.evaluate(() => { const s = document.getElementById('rl-say'); if (s) { s.dataset.say = ''; s.classList.remove('on'); } }).catch(() => {});
+        if (c && c.to == null) c.wins.push({ from: frames.length, keep: a.keep });
+        if (a.say) await show(pg, beat, vars, false);
+        continue;
+      }
       const url = pg.url();
       await act(pg, a, vars);
       // the layer of a new page is empty: the same line again, still
@@ -302,37 +321,71 @@ async function film(browser, id, spec, outDir) {
   filming = false;
   await cdp.send('Page.stopScreencast').catch(() => {});
   if (frames.length < 20) throw new Error(`only ${frames.length} frames were filmed`);
-  shot = { frames, vars };
+  for (const c of cuts) if (c.to == null) c.to = frames.length;
+  shot = { frames, vars, cuts };
   }
 
   function encode() {
-  const { frames } = shot;
+  const { frames, cuts } = shot;
   const cover = path.join(outDir, id, 'cover.jpg');
+  const XF = 0.4; // the soft dissolve where a cut was, in seconds
 
-  // concat list: each frame stays until the next one; the last one holds 0.4 s. A beat
-  // with `fit` (the live AI at work) is sped up to last that long on screen, no longer.
-  const durs = frames.map((fr, i) => (i + 1 < frames.length ? Math.max(0.001, frames[i + 1].t - fr.t) : 0.4));
-  spec.beats.forEach((b, bi) => {
-    if (!b.fit) return;
-    const idx = frames.map((fr, i) => (fr.beat === bi ? i : -1)).filter((i) => i >= 0);
-    const real = idx.reduce((n, i) => n + durs[i], 0);
-    const k = real > b.fit / 1000 ? (b.fit / 1000) / real : 1;
-    idx.forEach((i) => { durs[i] *= k; });
-    if (k < 1) console.log(`  beat ${bi + 1}: ${real.toFixed(1)}s of real time shown in ${(b.fit / 1000).toFixed(1)}s (x${(1 / k).toFixed(1)})`);
-  });
-  const lines = [];
-  for (let i = 0; i < frames.length; i++) lines.push(`file '${frames[i].f}'`, `duration ${durs[i].toFixed(4)}`);
-  lines.push(`file '${frames[frames.length - 1].f}'`);
-  const list = path.join(work, 'list.txt');
-  fs.writeFileSync(list, lines.join('\n') + '\n');
+  // which frames stay: all but those inside a cut, save the `keep` windows of that cut
+  const stay = frames.map(() => true);
+  for (const c of cuts) {
+    let real = 0;
+    for (let i = c.from; i < c.to && i < frames.length; i++) {
+      const w = c.wins.find((w) => i >= w.from && w.from < frames.length && frames[i].t - frames[w.from].t < w.keep);
+      if (!w) { stay[i] = false; if (i + 1 < frames.length) real += frames[i + 1].t - frames[i].t; }
+    }
+    console.log(`  cut: ${real.toFixed(1)}s of waiting left out, ${c.wins.length} piece(s) of it kept`);
+  }
+  // runs of frames that follow one another: each is a piece of real time
+  const runs = [];
+  for (let i = 0; i < frames.length; i++) {
+    if (!stay[i]) continue;
+    if (i > 0 && stay[i - 1] && runs.length) runs[runs.length - 1].push(i); else runs.push([i]);
+  }
+  const runLen = (r) => r.reduce((n, i, k) => n + (k + 1 < r.length ? frames[r[k + 1]].t - frames[i].t : 1 / 30), 0);
+  const pieces = runs.filter((r, k) => runLen(r) >= 0.6 || runs.length === 1 || (k === runs.length - 1 && runLen(r) > XF));
   fs.mkdirSync(path.join(outDir, id), { recursive: true });
+
+  // each piece at its real pace, 30 fps; a frame stays until the next one
+  const segs = pieces.map((r, k) => {
+    const lines = [];
+    r.forEach((i, n) => {
+      const next = n + 1 < r.length ? frames[r[n + 1]].t : null;
+      const d = next != null ? Math.max(0.001, next - frames[i].t)
+        : (k === pieces.length - 1 ? 0.4 : Math.min(0.5, i + 1 < frames.length ? Math.max(1 / 30, frames[i + 1].t - frames[i].t) : 1 / 30));
+      lines.push(`file '${frames[i].f}'`, `duration ${d.toFixed(4)}`);
+    });
+    lines.push(`file '${frames[r[r.length - 1]].f}'`);
+    const list = path.join(work, `list${k}.txt`);
+    fs.writeFileSync(list, lines.join('\n') + '\n');
+    const out = path.join(work, `seg${k}.mp4`);
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list,
+      '-vf', `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0x0e1026,fps=30,format=yuv420p`,
+      '-c:v', 'libx264', '-preset', 'medium', '-crf', '18', '-an', out]);
+    const len = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out]).toString().trim());
+    return { out, len };
+  });
+
+  // the pieces joined by a soft dissolve, so the reel never jumps
   const mp4 = path.join(outDir, id, 'reel.mp4');
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error',
-    '-f', 'concat', '-safe', '0', '-i', list,
+  const ins = segs.flatMap((s) => ['-i', s.out]);
+  const fl = segs.map((s, k) => `[${k}:v]settb=AVTB,fps=30,format=yuv420p[s${k}]`);
+  let last = 's0', off = 0;
+  for (let k = 1; k < segs.length; k++) {
+    off += segs[k - 1].len - XF;
+    fl.push(`[${last}][s${k}]xfade=transition=fade:duration=${XF}:offset=${off.toFixed(3)}[x${k}]`);
+    last = `x${k}`;
+  }
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...ins,
     '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
-    '-vf', `scale=${W}:${H}:force_original_aspect_ratio=decrease,pad=${W}:${H}:(ow-iw)/2:(oh-ih)/2:color=0x0e1026,fps=30,format=yuv420p`,
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-profile:v', 'high', '-level', '4.1',
+    '-filter_complex', fl.join(';'), '-map', `[${last}]`, '-map', `${segs.length}:a`,
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-profile:v', 'high', '-level', '4.1', '-pix_fmt', 'yuv420p',
     '-c:a', 'aac', '-b:a', '96k', '-shortest', '-movflags', '+faststart', mp4]);
+  console.log(`  ${segs.length} piece(s): ${segs.map((s) => s.len.toFixed(1)).join(' + ')} s, dissolves of ${XF}s`);
   // the cover is the hook: a frame from the middle of the first beat
   const firstMs = (spec.beats[0].ms || 2500) / 1000;
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(Math.max(0.1, firstMs / 2)), '-i', mp4, '-frames:v', '1', '-q:v', '2', cover]);
