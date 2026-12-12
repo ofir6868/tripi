@@ -2373,7 +2373,8 @@ const I18N_EN = {
   "🧳 הטיולים שלי": "🧳 My trips",
   "🧳 צ'ק-אאוט · {0}": "🧳 Check-out · {0}",
   "שלחו לחבורה בוואטסאפ": "Send to the group on WhatsApp",
-  "או להזמין אותם להצביע ולערוך איתכם ›": "Or invite them to vote and edit with you ›",
+  "להזמין אותם להצביע ולערוך איתכם": "Invite them to vote and edit with you",
+  "נרשמים בשנייה ומצביעים על כל תחנה": "They sign up in a second and vote on every stop",
   "המסלול מקבל צורה ✨": "The itinerary is taking shape ✨",
   "רוצים לשמוע מה החבורה חושבת? שלחו להם, הם רואים הכל בלי להירשם.": "Want to hear what the group thinks? Send it, they see everything without signing up.",
 };

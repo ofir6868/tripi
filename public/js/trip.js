@@ -570,11 +570,11 @@
     const shareTag = (surface) => `utm_source=trip_share&utm_content=${encodeURIComponent(surface || 'trip')}`;
     // api.whatsapp.com, not wa.me: wa.me's redirect turns every emoji into "\uFFFD" (seen Dec 12)
     const openWa = (text) => window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    const routeLine = () => canEdit ? 'הכנתי לנו מסלול, יום אחרי יום. מה דעתכם? 👇' : 'שווה הצצה: המסלול המלא, יום אחרי יום 👇';
     function sendRoute(surface) {
       TRIPMAKER.trackNow?.('trip_share', { via: 'whatsapp', kind: 'view', surface, code: trip.share_code, is_draft: !!trip.is_draft, role: canEdit ? 'editor' : 'viewer', guest: TRIPMAKER.isGuest() });
       markShared();
-      const line = canEdit ? 'הכנתי לנו מסלול, יום אחרי יום. מה דעתכם? 👇' : 'שווה הצצה: המסלול המלא, יום אחרי יום 👇';
-      openWa(`${trip.emoji || '🧭'} ${trip.title} · ${trip.days} ימים\n${line}\n${location.origin}/trip/${trip.share_code}?${shareTag(surface)}`);
+      openWa(`${trip.emoji || '🧭'} ${trip.title} · ${trip.days} ימים\n${routeLine()}\n${location.origin}/trip/${trip.share_code}?${shareTag(surface)}`);
     }
     // co-planning: the invite link lets friends vote on stops and edit (they sign up on the way in)
     function sendInvite(surface) {
@@ -584,32 +584,66 @@
       openWa(`${trip.emoji || '🧭'} בואו לתכנן איתי את "${trip.title}"!\nנכנסים לקישור, נרשמים בשנייה, ואז מצביעים על התחנות ועורכים יחד:\n${location.origin}/trip/${trip.share_code}?join=${trip.invite_token}`);
     }
     // One sheet for every "send it to the group" moment: the route landing, the second
-    // edit. Big green button first (a view link, nobody has to sign up), the invite to
-    // vote and edit under it for editors. Returns false when something else is on screen.
-    function shareSheet(surface, lead) {
+    // edit. The first version (Dec 12) was a small floating card with one line of small
+    // text over the route; it read like a toast, not like a question worth stopping for.
+    // Now it is a real sheet: the page dims, צפי stands on top, a heading people read at
+    // a glance, and the message itself as the group will get it, so "send" is not a leap.
+    // Big green button first (a view link, nobody has to sign up), the invite to vote and
+    // edit under it for editors, "not now" last. Returns false when something else is up.
+    const WA_ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.3.6 4.5 1.8 6.4L3 29l7.2-1.9c1.8 1 3.8 1.5 5.8 1.5 7 0 12.7-5.6 12.7-12.6C28.7 8.6 23 3 16 3zm0 23.1c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-4.3 1.1 1.1-4.2-.3-.4a10.4 10.4 0 0 1-1.6-5.5C5.2 9.8 10 5.1 16 5.1s10.8 4.7 10.8 10.5S21.9 26.1 16 26.1zm5.9-7.8c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.8.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.8 5 2.2.9 3 1 4.1.8.7-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.6-.4z"/></svg>';
+    function shareSheet(surface, title, sub) {
       if (document.querySelector('.share-ask')) return false;
       if (document.body.classList.contains('page-open') || document.querySelector('.modal-backdrop.open, .ai-overlay')) return false;
       const invite = canEdit && !!trip.invite_token;
+      const stops = tripItems.length;
+      const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const prevFocus = document.activeElement;
       const el = document.createElement('div');
       el.className = 'share-ask';
-      el.setAttribute('role', 'dialog');
-      el.setAttribute('aria-label', 'שליחת המסלול');
       el.innerHTML = `
-        <button type="button" class="sa-x" aria-label="סגירה">✕</button>
-        <div class="sa-head">
-          <img class="sa-tzafi" src="/img/tzafi/cheer-v2.svg" alt="" width="56" height="56" decoding="async">
-          <p class="sa-text">${lead}</p>
-        </div>
-        <button type="button" class="btn sa-send">
-          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8z"/></svg>
-          שלחו לחבורה בוואטסאפ</button>
-        ${invite ? '<button type="button" class="sa-invite">או להזמין אותם להצביע ולערוך איתכם ›</button>' : ''}`;
+        <div class="sa-bg"></div>
+        <div class="sa-sheet" role="dialog" aria-modal="true" aria-labelledby="sa-title">
+          <button type="button" class="sa-x" aria-label="סגירה">✕</button>
+          <img class="sa-tzafi" src="/img/tzafi/cheer-v2.svg" alt="" width="96" height="96" decoding="async">
+          <h2 class="sa-title" id="sa-title">${title}</h2>
+          <p class="sa-sub">${sub}</p>
+          <div class="sa-preview" aria-hidden="true">
+            <div class="sa-bubble">
+              <div class="sa-card">
+                <span class="sa-card-emoji">${esc(trip.emoji || '🧭')}</span>
+                <span class="sa-card-txt">
+                  <b>${esc(trip.title)}</b>
+                  <span>${trip.days} ימים${stops ? ` · ${stops} תחנות` : ''}</span>
+                  <i>tripmaker.co.il</i>
+                </span>
+              </div>
+              <span class="sa-msg">${esc(routeLine())}</span>
+              <span class="sa-time">✓✓</span>
+            </div>
+          </div>
+          <button type="button" class="sa-send">${WA_ICON}<span>שלחו לחבורה בוואטסאפ</span></button>
+          ${invite ? `<button type="button" class="sa-invite">
+            <span class="sa-invite-ic" aria-hidden="true">👥</span>
+            <span class="sa-invite-txt"><b>להזמין אותם להצביע ולערוך איתכם</b><span>נרשמים בשנייה ומצביעים על כל תחנה</span></span>
+            <span class="sa-invite-go" aria-hidden="true">‹</span></button>` : ''}
+          <button type="button" class="sa-later">לא עכשיו</button>
+        </div>`;
       document.body.appendChild(el);
       document.body.classList.add('share-ask-up');
-      requestAnimationFrame(() => el.classList.add('in'));
+      requestAnimationFrame(() => { el.classList.add('in'); el.querySelector('.sa-send').focus({ preventScroll: true }); });
       TRIPMAKER.track?.('share_prompt_shown', { code: trip.share_code, days: trip.days, surface, invite });
-      const close = () => { el.classList.remove('in'); document.body.classList.remove('share-ask-up'); setTimeout(() => el.remove(), 300); };
-      el.querySelector('.sa-x').onclick = () => { TRIPMAKER.track?.('share_prompt_dismiss', { code: trip.share_code, surface }); close(); };
+      const onKey = (e) => { if (e.key === 'Escape') dismiss(); };
+      const close = () => {
+        document.removeEventListener('keydown', onKey);
+        el.classList.remove('in'); document.body.classList.remove('share-ask-up');
+        setTimeout(() => el.remove(), 320);
+        try { prevFocus?.focus?.({ preventScroll: true }); } catch { /* focus stays where it is */ }
+      };
+      const dismiss = () => { TRIPMAKER.track?.('share_prompt_dismiss', { code: trip.share_code, surface }); close(); };
+      document.addEventListener('keydown', onKey);
+      el.querySelector('.sa-x').onclick = dismiss;
+      el.querySelector('.sa-later').onclick = dismiss;
+      el.querySelector('.sa-bg').onclick = dismiss;
       el.querySelector('.sa-send').onclick = () => { sendRoute(surface); close(); };
       el.querySelector('.sa-invite')?.addEventListener('click', () => { sendInvite(surface + '_invite'); close(); });
       return true;
@@ -623,7 +657,7 @@
       try { if (localStorage.getItem(KEY) || localStorage.getItem(SHARED_KEY)) return; } catch { return; }
       let tries = 0;
       const tryShow = () => {
-        if (shareSheet('edit_nudge', '<b>המסלול מקבל צורה ✨</b> רוצים לשמוע מה החבורה חושבת? שלחו להם, הם רואים הכל בלי להירשם.')) {
+        if (shareSheet('edit_nudge', 'המסלול מקבל צורה ✨', 'רוצים לשמוע מה החבורה חושבת? שלחו להם, הם רואים הכל בלי להירשם.')) {
           try { localStorage.setItem(KEY, '1'); } catch { /* once per load then */ }
           return;
         }
@@ -1841,7 +1875,7 @@
       const KEY = 'tm_share_asked_' + trip.share_code;
       try { if (localStorage.getItem(KEY)) return; } catch { return; }
       setTimeout(() => {
-        if (!shareSheet('landing_prompt', '<b>המסלול מוכן 🎉</b> מי נוסע איתכם? שלחו להם אותו, הם רואים הכל בלי להירשם.')) return;
+        if (!shareSheet('landing_prompt', 'המסלול מוכן 🎉', 'מי נוסע איתכם? שלחו להם אותו, הם רואים הכל בלי להירשם.')) return;
         try { localStorage.setItem(KEY, '1'); } catch { /* asked again next build */ }
       }, 5000);
     })();
