@@ -24,6 +24,11 @@
     { brand: 'Tiqets', host: 'tiqets.com', campaign_id: 89, p: 2074 },
     { brand: 'Localrent', host: 'localrent.com', campaign_id: 87, p: 2043 },
     { brand: 'Kiwitaxi', host: 'kiwitaxi.com', campaign_id: 1, p: 647 },
+    // AirHelp (flight delay compensation, joined Dec 12 2026). Custom deep links are not
+    // offered for it, so p is the id of its compensation search widget (8679); a tp.media
+    // link with it was checked on Dec 12 to land on airhelp.com with the Travelpayouts
+    // affiliate parameters and our marker.
+    { brand: 'AirHelp', host: 'airhelp.com', campaign_id: 120, p: 8679 },
   ];
 
   // Airalo sells by country page; the slug is the English name. Only the countries we
