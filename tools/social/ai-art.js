@@ -65,6 +65,7 @@ async function draw(spec, { dir }) {
   }
   if (!img) {
     const msg = body.toString('utf8').slice(0, 400);
+    console.error(`Workers AI ${res.status}: ${msg}`); // the service's own words, for the log
     if (/daily|neuron|quota|limit/i.test(msg) || res.status === 429) throw new Error('נגמרה המכסה היומית החינמית של Cloudflare. היא מתחדשת ב-02:00 בלילה.');
     throw new Error(`Workers AI ${res.status}: ${msg}`);
   }
