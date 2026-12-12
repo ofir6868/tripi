@@ -27,7 +27,7 @@ function aiReel({ hook: h, sentence, days, built, share, caption }) {
       { say: 'כותבים במשפט אחד מה בא לכם', hi: 'משפט אחד', ms: 700,
         do: [{ type: { into: '#search-input', text: sentence, delay: 55 } }, { wait: 450 }, { tap: '#hx-go' }] },
       // the AI reads the sentence and opens the planner on the right place
-      { say: 'ה-AI מבין לאן, ובוחרים כמה ימים', hi: 'ה-AI', ms: 1200, fit: 3400,
+      { say: 'ה-AI מבין לאן, ובוחרים כמה ימים', hi: 'ה-AI', ff: 'מואץ', ms: 1200, fit: 4200,
         do: [{ waitFor: { url: '/plan', sel: '#panel-2', timeout: 45000 } }, { wait: 1100 },
           { tapIf: `.days-preset[data-days="${days}"]` }, { wait: 500 }, { tap: '#to-step-3' }, { wait: 700 }, { tap: '#ai-full' }, { mark: 'go' }] },
       // the boarding pass the planner prints while the trip is made
@@ -37,12 +37,13 @@ function aiReel({ hook: h, sentence, days, built, share, caption }) {
       { say: 'ה-AI כותב את הימים, אחד אחד', hi: 'ה-AI', ff: 'מואץ', ms: 800, fit: 3800,
         // the build screen comes up on the new trip, goes when the days are written, and
         // the page reloads onto them (trip-plan.js landOnRoute)
-        do: [{ waitFor: { sel: '.ai-overlay', timeout: 40000 } }, { waitFor: { gone: '.ai-overlay', timeout: 210000 } },
-          { waitFor: { sel: '.day-block', timeout: 60000, as: 'built', since: 'go' } }, { wait: 600 }] },
-      { say: built, hi: 'מוכן', ms: 4000, do: [{ wait: 500 }, { glide: { by: 760, ms: 3100 } }] },
+        do: [{ waitFor: { sel: '.ai-overlay', timeout: 40000 } }, { waitFor: { gone: '.ai-overlay', reload: true, timeout: 210000 } },
+          { waitFor: { gone: '#trip-loader', timeout: 30000 } }, { waitFor: { sel: '.day-block', timeout: 30000, as: 'built', since: 'go' } }] },
+      // the payoff: the first days, stop after stop
+      { say: built, hi: 'מוכן', ms: 4300, do: [{ glide: { to: '.day-block', offset: 150, ms: 1100 } }, { wait: 300 }, { glide: { by: 560, ms: 2600 } }] },
       // the app's own "who is travelling with you?" sheet: pointed at, never pressed
       { say: share, hi: 'לחבורה', ms: 2700,
-        do: [{ waitFor: { sel: '.share-ask.in .sa-send', timeout: 14000 } }, { wait: 300 }, { point: '.share-ask .sa-send' }] },
+        do: [{ waitFor: { sel: '.share-ask.in .sa-send', timeout: 14000 } }, { wait: 300 }, { point: '.share-ask .sa-send' }, { wait: 2000 }] },
       END,
     ],
     caption: caption.join('\n'),
