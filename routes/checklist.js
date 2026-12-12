@@ -126,7 +126,9 @@ const TOP_SCHEMA = {
 // The model's way of saying "nothing here" in words: Dec 11 a Rome draft got a headline
 // item titled "אין כרגע הכנה ייעודית" with a Google search for that phrase. A pick like that
 // is no pick: it is dropped when written and hidden when read.
-const NOOP_TOP = /^\s*(אין\s|לא\s+נדרש|לא\s+צריך|ללא\s|nothing|none\b|n\/a)/i;
+// Dec 12 a Lisbon draft got the word "null" itself as a title (the model spelled out the
+// null the prompt asks for).
+const NOOP_TOP = /^\s*(אין\s|לא\s+נדרש|לא\s+צריך|ללא\s|nothing|none\b|n\/a|null\b|undefined\b|[-—–.]*\s*$)/i;
 const isNoopTop = (title) => !title || NOOP_TOP.test(title);
 
 const LIST_SCHEMA = {
