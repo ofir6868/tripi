@@ -65,7 +65,10 @@ async function draw(spec, { dir }) {
   }
   if (!img) {
     const msg = body.toString('utf8').slice(0, 400);
-    if (/daily|neuron|quota|limit/i.test(msg) || res.status === 429) throw new Error('נגמרה המכסה היומית החינמית של Cloudflare. היא מתחדשת ב-02:00 בלילה.');
+    // keep the service's own words in the log: a daily-allowance stop and a short busy spell look alike
+    console.error(`Workers AI ${res.status}: ${msg}`);
+    if (/daily|neuron|quota/i.test(msg)) throw new Error('נגמרה המכסה היומית החינמית של Cloudflare. היא מתחדשת ב-02:00 בלילה.');
+    if (res.status === 429 || /limit/i.test(msg)) throw new Error('Cloudflare עמוס כרגע (הגבלת קצב). כדאי לנסות שוב בעוד כמה דקות.');
     throw new Error(`Workers AI ${res.status}: ${msg}`);
   }
   const ext = img[0] === 0x89 ? 'png' : img[0] === 0xff ? 'jpg' : 'webp';
