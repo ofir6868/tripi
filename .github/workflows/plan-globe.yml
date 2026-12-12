@@ -37,7 +37,7 @@ jobs:
         run: |
           set -eu
           rm -rf plan-globe-out && mkdir -p plan-globe-out
-          AFTER="${AFTER_OVERRIDE:-$AFTER}" node tools/plan-globe/shoot.js plan-globe-out 2>&1 | tee plan-globe-out/log.txt
+          AFTER="https://tripmaker.co.il" BEFORE="https://tripmaker.co.il" node tools/plan-globe/shoot.js plan-globe-out 2>&1 | tee plan-globe-out/log.txt
           tail -5 /tmp/a.log || true
       - name: keep on this branch
         run: |
