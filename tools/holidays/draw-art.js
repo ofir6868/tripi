@@ -21,7 +21,7 @@ const ART = {
   // The page hero is a full-width band (about 4:1 on a desktop, nearly square on a phone,
   // with the floating header over its top), so the hanukkiah is drawn small and low in a
   // wide frame: centered, it fits the phone crop, and the sky above sits under the header.
-  'hanukkah-wide': 'A wide panoramic night view through a large window: a small brass Hanukkah hanukkiah with exactly nine candles stands in the center of the frame on the windowsill, in the lower half of the picture: eight candles in one straight horizontal row at the same height, plus one taller shamash candle raised above the row in the center, all nine lit with small flames (not a seven-branch menorah). The upper half of the picture is open deep blue evening sky with falling snowflakes above a snowy European old town, Prague rooftops and church spires covered in snow, warm glowing windows.',
+  'hanukkah-wide': 'A wide panoramic night view through a large window: a small brass Hanukkah hanukkiah stands in the center of the frame on the windowsill, in the lower half of the picture. It holds exactly nine lit candles: a taller shamash candle in the middle, raised above the others, with exactly four candles to its left and exactly four candles to its right, the eight side candles in one straight horizontal row at the same height (not a seven-branch menorah). The upper half of the picture is open deep blue evening sky with falling snowflakes above a snowy European old town, Prague rooftops and church spires covered in snow, warm glowing windows.',
 };
 // Sizes other than the usual 1344x768.
 const SIZE = { 'hanukkah-wide': [2048, 768] };
