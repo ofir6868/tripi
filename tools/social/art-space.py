@@ -8,6 +8,7 @@ Called by ai-art.js with: ART_PROMPT_FILE ART_OUT ART_W ART_H ART_SEED ART_MODEL
 ART_REFS (one reference path per line). ART_SPACES (comma list) overrides the order.
 Prints "engine: <space>" on success. Exit 75 = no Space can draw now.
 """
+import inspect
 import os
 import subprocess
 import sys
@@ -40,6 +41,18 @@ QUOTA = ('quota', 'exceeded', 'zerogpu', 'gpu task aborted', 'no gpu', 'sleeping
          'runtime error', 'build error', 'queue is full', 'too many requests', '429', '503')
 
 
+
+def connect(name):
+    """Open a Space. A free HF_TOKEN, when set, raises the GPU quota; gradio_client
+    calls the argument token in new versions and hf_token in old ones."""
+    tok = os.environ.get('HF_TOKEN') or None
+    params = inspect.signature(Client.__init__).parameters
+    if tok and 'token' in params:
+        return Client(name, verbose=False, token=tok)
+    if tok and 'hf_token' in params:
+        return Client(name, verbose=False, hf_token=tok)
+    return Client(name, verbose=False)
+
 def size_for(w, h, longest):
     s = min(1.0, longest / max(w, h))
     return max(256, round(w * s / 16) * 16), max(256, round(h * s / 16) * 16)
@@ -56,7 +69,7 @@ def main():
         gw, gh = size_for(w, h, longest)
         try:
             # HF_TOKEN (optional, a free account's read token) raises the daily GPU quota
-            client = Client(name, verbose=False, hf_token=os.environ.get('HF_TOKEN') or None)
+            client = connect(name)
             res = client.predict(
                 prompt=prompt,
                 input_images=[{'image': handle_file(r), 'caption': None} for r in refs],

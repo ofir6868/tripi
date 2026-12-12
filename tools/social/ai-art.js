@@ -131,10 +131,22 @@ async function draw(spec, { dir, providers } = {}) {
   if (hit) {
     let by = 'cloudflare';
     try { by = JSON.parse(fs.readFileSync(path.join(dir, `${key}.json`), 'utf8')).provider || by; } catch { /* older pictures: cloudflare */ }
-    const upgrade = process.env.ART_UPGRADE === '1' && by !== order[0] && !down.has(order[0]);
+    // A picture the CPU last resort drew is smaller and plainer, so each later run tries
+    // the better providers again and keeps the CPU one only if they still can't draw.
+    // ART_UPGRADE=1 does the same for anything the first provider didn't draw.
+    const better = order.slice(0, Math.max(0, order.indexOf(by))).filter((n) => n !== 'cpu' && !down.has(n));
+    const upgrade = better.length && (by === 'cpu' || (process.env.ART_UPGRADE === '1' && by !== order[0]));
     if (!upgrade) return { file: hit, cached: true, provider: by };
+    try {
+      return await drawWith(s, refBufs, key, dir, better);
+    } catch {
+      return { file: hit, cached: true, provider: by };
+    }
   }
+  return drawWith(s, refBufs, key, dir, order);
+}
 
+async function drawWith(s, refBufs, key, dir, order) {
   const tried = [];
   for (const name of order) {
     const run = PROVIDERS[name];

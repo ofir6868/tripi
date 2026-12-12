@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # The last provider of the drawing chain (tools/social/ai-art.js): FLUX.2 [klein] 4B, the
 # model Cloudflare runs, drawn on this machine's CPU by stable-diffusion.cpp. No account,
-# no key, no quota; a GitHub Actions runner draws a 1088x1360 slide in a few minutes.
-# Weights (~9 GB, all openly licensed and ungated on Hugging Face) and the program are
-# fetched once into $ART_CPU_DIR (default ~/.cache/tripmaker-art-cpu, which the
-# workflows keep with actions/cache).
+# no key, no quota, but slow: a 4-core GitHub runner took 30 minutes for one 768x768
+# picture (Dec 12 2026). So it draws small (about 0.3 megapixels) and scales the result up
+# to the size asked for; ai-art.js redraws such a picture with a better provider on a
+# later run. Weights (~9 GB, openly licensed and ungated on Hugging Face) and the program
+# are fetched into $ART_CPU_DIR (default ~/.cache/tripmaker-art-cpu) in about 20 seconds.
 #
 # Called by ai-art.js with: ART_PROMPT_FILE ART_OUT ART_W ART_H ART_SEED ART_REFS
 # (one reference path per line). Exit 75 = can't draw here (e.g. a download failed).
@@ -35,11 +36,22 @@ if [ ! -x "$DIR/bin/sd-cli" ]; then
 fi
 REFS=()
 while IFS= read -r r; do [ -n "$r" ] && REFS+=(-r "$r"); done <<< "${ART_REFS:-}"
-# the sizes must be multiples of 16
-W=$(( (ART_W + 8) / 16 * 16 )); H=$(( (ART_H + 8) / 16 * 16 ))
+# draw at most ~0.3 megapixels (multiples of 16), then scale up to the size asked for
+read -r W H < <(python3 -c "
+import math; w,h=$ART_W,$ART_H; k=min(1.0, math.sqrt(327680/(w*h)))
+print(max(256,round(w*k/16)*16), max(256,round(h*k/16)*16))")
+SMALL="$DIR/out-small.png"; rm -f "$SMALL"
 LD_LIBRARY_PATH="$DIR/bin:$(dirname "$(readlink -f "$DIR/bin/sd-cli")"):${LD_LIBRARY_PATH:-}" \
 "$DIR/bin/sd-cli" --diffusion-model "$DIR/klein-4b-Q8_0.gguf" --vae "$DIR/flux2-vae.safetensors" --llm "$DIR/qwen3-4b-Q8_0.gguf" \
   "${REFS[@]}" -p "$(cat "$ART_PROMPT_FILE")" --cfg-scale 1.0 --steps 4 --sampling-method euler \
-  -W "$W" -H "$H" -s "$ART_SEED" -t "$(nproc)" --diffusion-fa -o "$ART_OUT" >&2
-[ -s "$ART_OUT" ] || { echo "cpu: sd-cli wrote nothing" >&2; exit 1; }
-echo "engine: FLUX.2-klein-4B Q8 on CPU (stable-diffusion.cpp $SD_TAG)"
+  -W "$W" -H "$H" -s "$ART_SEED" -t "$(nproc)" --diffusion-fa -o "$SMALL" >&2
+[ -s "$SMALL" ] || { echo "cpu: sd-cli wrote nothing" >&2; exit 1; }
+PY="$HOME/.cache/tripmaker-art-space"   # art-space.py keeps pillow here too
+python3 -c "import PIL" 2>/dev/null || [ -d "$PY/PIL" ] || python3 -m pip install -q --target "$PY" pillow >&2
+PYTHONPATH="$PY:${PYTHONPATH:-}" python3 -I -c "
+import sys; sys.path.insert(0, '$PY')
+from PIL import Image, ImageFilter
+im = Image.open('$SMALL').convert('RGB').resize(($ART_W, $ART_H), Image.LANCZOS)
+im.filter(ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=2)).save('$ART_OUT')"
+[ -s "$ART_OUT" ] || { echo "cpu: scaling up failed" >&2; exit 1; }
+echo "engine: FLUX.2-klein-4B Q8 on CPU, drawn at ${W}x${H} (stable-diffusion.cpp $SD_TAG)"

@@ -1,5 +1,5 @@
 // Draws the hero picture of each Israeli-holiday page (lib/seo-holidays.js) with the free
-// FLUX.2 engine in tools/social/ai-art.js: the holiday's own look (a seder table, a lit
+// drawing chain in tools/social/ai-art.js (Cloudflare, then free fallbacks): the holiday's own look (a seder table, a lit
 // hanukkiah, a sukkah) set in a European place the page recommends. No text in the picture:
 // the page sets its Hebrew title in HTML on top.
 //
