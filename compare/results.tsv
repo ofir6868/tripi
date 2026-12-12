@@ -1,8 +1,4 @@
-cloudflare	build	FAILED	אף שירות ציור לא הצליח לצייר עכשיו (Cloudflare, Hugging Face והמחשב של GitHub). כדאי לנסות שוב מאוחר יותר.
-cloudflare	january	FAILED	אף שירות ציור לא הצליח לצייר עכשיו (Cloudflare, Hugging Face והמחשב של GitHub). כדאי לנסות שוב מאוחר יותר.
-space-black-forest-labs-FLUX-2-klein-9B	build	FAILED	אף שירות ציור לא הצליח לצייר עכשיו (Cloudflare, Hugging Face והמחשב של GitHub). כדאי לנסות שוב מאוחר יותר.
-space-black-forest-labs-FLUX-2-klein-9B	january	FAILED	אף שירות ציור לא הצליח לצייר עכשיו (Cloudflare, Hugging Face והמחשב של GitHub). כדאי לנסות שוב מאוחר יותר.
-space-black-forest-labs-FLUX-2-klein-4B	build	FAILED	אף שירות ציור לא הצליח לצייר עכשיו (Cloudflare, Hugging Face והמחשב של GitHub). כדאי לנסות שוב מאוחר יותר.
-space-black-forest-labs-FLUX-2-klein-4B	january	FAILED	אף שירות ציור לא הצליח לצייר עכשיו (Cloudflare, Hugging Face והמחשב של GitHub). כדאי לנסות שוב מאוחר יותר.
-space-black-forest-labs-flux-3-image-klein	build	ok	15s
-space-black-forest-labs-flux-3-image-klein	january	ok	17s
+chain	build	ok (space)	20s
+chain	january	ok (cpu)	780s
+cpu	build	ok (cpu)	748s
+cpu	january	ok (cpu)	740s
