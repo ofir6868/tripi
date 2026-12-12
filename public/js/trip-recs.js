@@ -149,7 +149,7 @@ const TripRecs = (() => {
       : `<div class="pc-foot"><button type="button" class="btn btn-amber pc-unlock-cta">${ICON.copy} העתקת הטיול אליי</button></div>`;
     return `
       <div class="chat-msg ai" id="recs-unlock">
-        <span class="chat-avatar" aria-hidden="true">🧳</span>
+        <span class="chat-avatar tz" aria-hidden="true"></span>
         <div class="chat-col">
           <div class="plan-card pc-unlock">
             <div class="pc-head">${esc(head)}</div>
@@ -163,12 +163,12 @@ const TripRecs = (() => {
 
   function msgHtml(m, i, latestApplied) {
     if (m.role === 'user') return `<div class="chat-msg user"><div class="chat-bubble">${esc(m.text)}</div>${TripPlan.sentFilesHtml(m.files)}</div>`;
-    if (m.quota) return TripPlan.quotaMsgHtml(m, TripPlan.referral(), '✨'); // the day's allowance is spent — the gentle card
+    if (m.quota) return TripPlan.quotaMsgHtml(m, TripPlan.referral()); // the day's allowance is spent — the gentle card
     const cards = m.cards || [];
     const p = m.payload || {};
     return `
       <div class="chat-msg ai" data-i="${i}">
-        <span class="chat-avatar" aria-hidden="true">✨</span>
+        <span class="chat-avatar tz" aria-hidden="true"></span>
         <div class="chat-col">
           ${ChatUI.workHtml(p.tools)}
           ${m.html ? `<div class="chat-bubble">${m.html}</div>` : m.text ? `<div class="chat-bubble chat-md">${ChatUI.md(m.text)}</div>` : ''}
@@ -188,7 +188,7 @@ const TripRecs = (() => {
   function heroHtml(mainDest, interests, locked) {
     return `
       <div class="chat-hero">
-        <div class="ch-orb" aria-hidden="true">✨</div>
+        <img class="ch-tzafi" src="/img/tzafi/hello-v2.svg" alt="" width="84" height="84" decoding="async">
         <h3 class="ch-title">היי! אני מכיר את ${esc(mainDest)} די טוב</h3>
         <p class="ch-sub">${interests.length ? `אני זוכר שאתם אחרי ${esc(interests.join(', '))} — אתאים לזה את ההמלצות. ` : ''}שאלו על מקומות, אוכל, טבע או ערב בחוץ, בקשו שינוי במסלול, או צרפו כרטיס — וכל המלצה שתאהבו נכנסת לטיול בלחיצה.</p>
         ${locked ? '' : `<div class="ch-grid">${QUICK(mainDest).slice(0, 4).map((q) => `<button type="button" class="ch-card chat-chip-q">${esc(q)}</button>`).join('')}</div>`}
@@ -314,7 +314,7 @@ const TripRecs = (() => {
       if (busy && !busySince) busySince = Date.now();
       if (!busy) busySince = 0;
       if (busy) thread.insertAdjacentHTML('beforeend', `
-        <div class="chat-msg ai chat-in chat-wait"><span class="chat-avatar" aria-hidden="true">✨</span>
+        <div class="chat-msg ai chat-in chat-wait"><span class="chat-avatar tz" aria-hidden="true"></span>
           <div class="chat-col">${ChatUI.workHtml(liveSteps, { live: true })}<div class="chat-bubble chat-typing" aria-label="חושב…"><i></i><i></i><i></i></div>
           ${TripPlan.waitNoteHtml(busySince)}</div></div>`);
       if (nextQ) thread.insertAdjacentHTML('beforeend', `

@@ -794,7 +794,7 @@
       // for it, a viewer's says it is free. A trip with no stops at all still reads as
       // one line to a viewer, not as N empty days.
       if (!tripItems.length && !editMode) {
-        container.innerHTML = '<div class="empty-day glass" style="margin-top:20px;border-radius:var(--radius)"><img class="tzafi sm" src="/img/tzafi/tzafi-v1.webp" alt="" width="96" height="96" loading="lazy" decoding="async">המסלול עדיין ריק. בעל הטיול עוד לא הוסיף תחנות.</div>';
+        container.innerHTML = '<div class="empty-day glass" style="margin-top:20px;border-radius:var(--radius)"><img class="tzafi sm" src="/img/tzafi/empty-v2.svg" alt="" width="96" height="96" loading="lazy" decoding="async">המסלול עדיין ריק. בעל הטיול עוד לא הוסיף תחנות.</div>';
         return;
       }
       const byDay = new Map();
@@ -2006,7 +2006,7 @@
       wrap.className = 'modal-backdrop';
       wrap.innerHTML = `
         <div class="modal glass celebrate">
-          <div class="big-emoji">🎉</div>
+          <img class="tzafi" src="/img/tzafi/cheer-v2.svg" alt="" width="120" height="120" decoding="async">
           <h2>הטיול מוכן לדרך!</h2>
           <p class="modal-sub">זה קוד הטיול שלכם — משתפים אותו עם מי שרוצים, ושולחים לחברים קישור הזמנה לתכנון משותף</p>
           <div class="ticket glass" style="max-width:340px;margin:0 auto">
@@ -2021,6 +2021,7 @@
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
               ${shareInvite ? 'העתקת קישור הזמנה' : 'העתקת קישור'}</button>
             <div class="copy-feedback" id="cele-feedback"></div>
+            <a class="ig-follow ig-ticket" href="https://www.instagram.com/tripmaker.il/" target="_blank" rel="noopener" data-ig="celebration"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg> רעיונות לטיול הבא? עקבו אחרינו באינסטגרם</a>
           </div>
           <button class="btn btn-ghost" id="cele-close" style="margin-top:16px">לטיול ›</button>
         </div>`;
