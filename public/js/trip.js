@@ -1414,7 +1414,7 @@
       askCta.type = 'button';
       askCta.className = 'ai-ask-cta';
       askCta.id = 'ai-ask-cta';
-      askCta.innerHTML = '<span class="aab-spark" aria-hidden="true">✨</span><span>לשאול את ה-AI</span>';
+      askCta.innerHTML = '<span class="aab-spark" aria-hidden="true">✨</span><span>לשאול את צפי</span>';
       askCta.onclick = () => openAgent(null, 'ask-pill');
       document.body.appendChild(askCta);
     }
@@ -1767,14 +1767,14 @@
     });
     TripPages.register('recs', {
       title: '✨ המלצות <span class="tp-beta">בטא</span>',
-      sub: 'דברו עם ה-AI על האזור והמקומות, וקבלו מידע, תמונות והמלצות לתחנות ומסלולים בטיול שלכם',
+      sub: 'שואלים את צפי על האזור והמקומות, ומקבלים מידע, תמונות והמלצות לתחנות ומסלולים בטיול שלכם',
       render: (slots) => TripRecs.render(slots, pageCtx),
     });
     // a draft plans in conversation; the same tab turns into המלצות the moment it's saved
     if (trip.is_draft && canEdit) {
       TripPages.register('plan', {
-        title: '🧭 תכנון <span class="tp-beta">בטא</span>',
-        sub: 'ה-AI בונה איתכם את הטיול — שואל מה שחשוב, מציע, ומכניס תחנות למסלול. במקביל אפשר לערוך הכול ידנית בדף הטיול',
+        title: '🧭 תכנון עם צפי <span class="tp-beta">בטא</span>',
+        sub: 'צפי בונה איתכם את הטיול בשיחה — שואל מה שחשוב, מציע, ומכניס תחנות למסלול. במקביל אפשר לערוך הכול ידנית בדף הטיול',
         render: (slots) => TripPlan.render(slots, pageCtx),
         // leaving the chat with the basics still open: the free days stop waiting for a
         // conversation the traveller is no longer having
@@ -2019,8 +2019,8 @@
       chatBtn.dataset.page = planning ? 'plan' : 'recs';
       chatBtn.querySelector('.ab-label').textContent = planning ? 'תכנון' : 'המלצות';
       chatBtn.title = planning
-        ? 'תכנון — ה-AI בונה איתכם את הטיול בשיחה'
-        : 'המלצות — שיחה עם ה-AI על האזור והמקומות';
+        ? 'תכנון — צפי בונה איתכם את הטיול בשיחה'
+        : 'המלצות — שיחה עם צפי על האזור והמקומות';
       if (!planning && TripPages.current() === 'plan') TripPages.replace('recs');
       TripPages.activate(TripPages.current()); // the tab lights up under its new page name
     }
