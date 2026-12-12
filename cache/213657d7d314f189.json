@@ -1,0 +1,12 @@
+{
+  "provider": "space",
+  "engine": "black-forest-labs/flux-3-image-klein (1344x768)",
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "A brass Hanukkah hanukkiah with exactly nine candles: eight candles standing in one straight horizontal row at the same height, plus one taller shamash candle raised above the row in the center, all nine candles lit with small flames, standing on a windowsill at night (not a seven-branch menorah); outside the window a snowy European old town, Prague rooftops and church spires covered in snow, falling snowflakes, warm glowing windows, deep blue evening sky. Photorealistic travel photograph, natural light, shallow depth of field, rich warm colors, wide landscape composition with calm empty space in the upper third, no people facing the camera, no text, no letters, no signs, no watermark.",
+  "width": 1344,
+  "height": 768,
+  "seed": 7,
+  "refs": [],
+  "drawn": "2026-12-12T14:06:47.346Z",
+  "seconds": 17
+}
