@@ -3,12 +3,13 @@
 // portrait size), the old screen on the right and the new on the left, as Hebrew reads.
 //   node compose.js <dir>   reads <dir>/raw/{before,after}/*.png, writes <dir>/pairs/*.png
 //                           and <dir>/instagram.jpg (1080x1350, the home page pair)
-// env FONTS: base URL of the site's /fonts (Rubik, Assistant)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const DIR = process.argv[2] || 'out';
-const FONTS = process.env.FONTS || 'http://localhost:4102/fonts';
+// fonts inline: a page made with setContent can't load a font from another origin (CORS)
+const FONT_DIR = path.join(__dirname, '..', '..', 'public', 'fonts');
+const font = (f) => 'data:font/woff2;base64,' + fs.readFileSync(path.join(FONT_DIR, f)).toString('base64');
 const BEFORE = 'לפני · 11 בדצמבר';
 const AFTER = 'אחרי · 12 בדצמבר';
 
@@ -32,9 +33,9 @@ const img = (side, name) => {
 };
 
 const css = `
-@font-face { font-family: Rubik; src: url(${FONTS}/rubik-var-hebrew.woff2) format('woff2'); font-weight: 300 900; unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
-@font-face { font-family: Rubik; src: url(${FONTS}/rubik-var-latin.woff2) format('woff2'); font-weight: 300 900; }
-@font-face { font-family: Assistant; src: url(${FONTS}/assistant-hebrew.woff2) format('woff2'); font-weight: 200 800; unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: Rubik; src: url(${font('rubik-var-hebrew.woff2')}) format('woff2'); font-weight: 300 900; unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
+@font-face { font-family: Rubik; src: url(${font('rubik-var-latin.woff2')}) format('woff2'); font-weight: 300 900; }
+@font-face { font-family: Assistant; src: url(${font('assistant-hebrew.woff2')}) format('woff2'); font-weight: 200 800; unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F; }
 * { box-sizing: border-box; margin: 0; }
 html, body { width: 1080px; height: 1350px; }
 body { direction: rtl; font-family: Assistant, sans-serif; color: #f6f5fb; overflow: hidden;
