@@ -1799,7 +1799,7 @@
     });
     TripPages.openFromHash();
     // the page as tabs and panels (trip-tabs.js) — without it, the classic toolbar and "עוד"
-    if (typeof TripTabs !== 'undefined') TripTabs.init({ state, privileged, canEdit });
+    if (typeof TripTabs !== 'undefined') TripTabs.init({ state, privileged, canEdit, saveItem });
     // on a trip day the screen is the first thing the traveller sees — once per visit to
     // the page, not again when the page swaps in a copy of the trip
     if (nearbyOn && !nearbyAutoTried) { nearbyAutoTried = true; TripNearby.autoOpen(); }

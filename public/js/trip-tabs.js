@@ -163,17 +163,22 @@ const TripTabs = (() => {
 
   // ---------- תחבורה ----------
   // An empty transport list still gives one way forward: the flights from Israel to the
-  // first destination on the trip's dates, on Google Flights (free, opens outside).
+  // first destination on the trip's dates — searched right here (trip-flights.js), with
+  // Google Flights as the way out when that sheet isn't on the page.
+  const flightsOn = () => typeof TripFlights !== 'undefined';
   function flightsLink() {
     const t = ctx.state.trip;
     const dests = Array.isArray(t.destinations) ? t.destinations.filter((d) => d && d.name) : [];
     const to = dests[0]?.name || t.destination;
     if (!to) return '';
+    if (flightsOn()) return `<div class="tt-actions"><button type="button" class="btn btn-amber tt-btn" data-flights>${IC.transport} חיפוש טיסות ל${esc(to)}</button></div>`;
     const from = t.start_date ? ` on ${String(t.start_date).slice(0, 10)}` : '';
     const q = encodeURIComponent(`flights from TLV to ${to}${from}`);
     return `<div class="tt-actions"><a class="btn btn-amber tt-btn" href="https://www.google.com/travel/flights?q=${q}&hl=iw&curr=ILS" target="_blank" rel="noopener">${IC.transport} חיפוש טיסות ל${esc(to)}</a></div>`;
   }
+  let transportSlots = null;
   function renderTransport(slots) {
+    transportSlots = slots;
     const s = ctx.state;
     const legs = s.items.filter((it) => it.category === 'נסיעה')
       .sort((a, b) => a.day_number - b.day_number || String(a.time_label || '').localeCompare(String(b.time_label || '')));
@@ -182,14 +187,14 @@ const TripTabs = (() => {
     const legsBody = legs.length ? [...byDay].map(([day, its]) => `
         <div class="tt-legday"><span class="tt-legdate">${esc(dayLabel(day))}</span>
           ${its.map((it) => `
-            <button type="button" class="tt-leg" data-item="${it.id}">
+            <button type="button" class="tt-leg${isFlight(it) ? ' tt-flight' : ''}" data-item="${it.id}">
               <span class="tt-leg-ic">${TripModals.travelIcon(it)}</span>
-              <span class="tt-leg-t"><b>${esc(it.title)}</b>${it.note ? `<small>${esc(it.note)}</small>` : ''}</span>
+              <span class="tt-leg-t"><b>${esc(it.title)}</b>${it.note ? `<small>${esc(it.note)}</small>` : ''}${isFlight(it) ? '<em class="tt-leg-cta">מחירי טיסות ←</em>' : ''}</span>
               <span class="tt-leg-m">${it.time_label ? `<b dir="ltr">${esc(it.time_label)}</b>` : ''}${+it.cost > 0 ? `<small>${money(+it.cost)}</small>` : ''}</span>
             </button>`).join('')}
         </div>`).join('')
       : `<p class="tt-note">אין עדיין טיסות, רכבות או נסיעות במסלול. אפשר לבקש מה-AI להוסיף אותן, או להוסיף תחנה מסוג נסיעה.</p>${flightsLink()}`;
-    const flights = legs.filter((it) => TripModals.travelIcon(it) === '✈️').length;
+    const flights = legs.filter(isFlight).length;
     const sum = legs.length
       ? [flights ? `${flights} ${flights === 1 ? 'טיסה' : 'טיסות'}` : '', legs.length - flights ? `${legs.length - flights} נסיעות` : ''].filter(Boolean).join(' · ')
       : 'עוד ריק';
@@ -202,8 +207,24 @@ const TripTabs = (() => {
       ${shown('moments-btn') ? panelHtml({ id: 'moments', ic: IC.bell, title: 'תזכורות', sum: esc(momentsSum), body: `<p class="tt-note">הטלפון מצלצל לפני כל טיסה, רכבת וצ׳ק-אין — והמסמך נפתח בלחיצה.</p><div class="tt-actions"><button type="button" class="btn btn-ghost tt-btn" data-click="moments-btn">${IC.bell} כל התזכורות</button></div>`, open: isOpen('moments', false) }) : ''}
     </div>`;
     wireBody(slots.body);
+    // a flight opens its prices; any other leg opens its stop, on the itinerary under this page
     slots.body.querySelectorAll('.tt-leg').forEach((b) => {
-      b.onclick = () => document.querySelector(`#days-container .item-card[data-item-id="${b.dataset.item}"]`)?.click();
+      const it = s.items.find((x) => String(x.id) === b.dataset.item);
+      b.onclick = () => {
+        if (it && isFlight(it) && flightsOn()) { openFlights(it); return; }
+        TripPages.close();
+        setTimeout(() => document.querySelector(`#days-container .item-card[data-item-id="${b.dataset.item}"]`)?.click(), 320);
+      };
+    });
+    slots.body.querySelector('[data-flights]')?.addEventListener('click', () => openFlights(null));
+  }
+
+  const isFlight = (it) => TripModals.travelIcon(it) === '✈️';
+  function openFlights(item) {
+    TripFlights.open({
+      ctx: { state: ctx.state, canEdit: ctx.canEdit, saveItem: ctx.saveItem },
+      item,
+      onSaved: () => { if (transportSlots && transportSlots.body.isConnected) renderTransport(transportSlots); refreshSums(); },
     });
   }
 
