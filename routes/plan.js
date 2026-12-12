@@ -44,6 +44,7 @@ const aiTools = require('../lib/ai-tools');
 const connectors = require('../lib/connectors');
 const dayRecs = require('./day-recs');
 const COUNTRIES = require('../public/js/countries.js');
+const { convertCosts, tripCurrency, COST_RULE, COST_CURRENCY_FIELD } = require('../lib/stop-cost');
 
 const router = express.Router();
 
@@ -311,7 +312,7 @@ async function openingMessage(client, trip, userId) {
 const OP_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['action', 'id', 'day_number', 'time_label', 'title', 'note', 'place_query', 'category', 'area', 'cost'],
+  required: ['action', 'id', 'day_number', 'time_label', 'title', 'note', 'place_query', 'category', 'area', 'cost', 'cost_currency'],
   properties: {
     action: { type: 'string', enum: ['add', 'update', 'delete'] },
     id: { type: ['integer', 'null'] },
@@ -323,6 +324,7 @@ const OP_SCHEMA = {
     category: { type: ['string', 'null'] },
     area: { type: ['string', 'null'] },
     cost: { type: ['integer', 'null'] },
+    cost_currency: COST_CURRENCY_FIELD,
   },
 };
 
@@ -476,7 +478,7 @@ suggestions: 0-3 תשובות קצרות (עד 5 מילים) שסביר שהמט
 areas: [] כשאין שינוי בחלוקה; אחרת החלוקה המלאה. day_from/day_to בין 1 ל-${trip.days}.
 flights: [] בכל שלב שאינו flights, וגם ב-flights ברגע שהכרטיס כבר מולא — ממלאים אותו פעם אחת, והתיקונים של המטיילים בכרטיס גוברים על כל הצעה שלכם.
 
-חוקי ops (כמו בעורך המסלולים): add חייב title קצר בעברית, note טיפ פרקטי קצר בעברית, time_label בפורמט HH:MM (או null כשלא ידוע), day_number בין 1 ל-${trip.days}; place_query באנגלית וכולל תמיד עיר ומדינה (למשל "Nishiki Market, Kyoto, Japan") ורק למקום אמיתי וספציפי — לתחנה כללית או לטיסה החזירו null; cost הערכה לאדם בש"ח (מספר שלם) או null; category מתוך: ${ai.STOP_CATEGORIES.join(', ')} (מלון או לינה — רק hotel_add, לעולם לא תחנה)${multiArea ? `; area מתוך: ${areaNames.join(', ')}` : `; area תמיד "${areaNames[0] || trip.destination}"`}. update/delete חייבים id של תחנה קיימת מהמסלול למטה, וב-update null בכל שדה שלא משתנה. אל תיגעו בתחנות שהמטיילים לא ביקשו לשנות. כל מקום ב-ops או ב-cards חייב להיות מקום שקיים באמת ושאתם בטוחים בשמו.
+חוקי ops (כמו בעורך המסלולים): add חייב title קצר בעברית, note טיפ פרקטי קצר בעברית, time_label בפורמט HH:MM (או null כשלא ידוע), day_number בין 1 ל-${trip.days}; place_query באנגלית וכולל תמיד עיר ומדינה (למשל "Nishiki Market, Kyoto, Japan") ורק למקום אמיתי וספציפי — לתחנה כללית או לטיסה החזירו null; ${COST_RULE}; category מתוך: ${ai.STOP_CATEGORIES.join(', ')} (מלון או לינה — רק hotel_add, לעולם לא תחנה)${multiArea ? `; area מתוך: ${areaNames.join(', ')}` : `; area תמיד "${areaNames[0] || trip.destination}"`}. update/delete חייבים id של תחנה קיימת מהמסלול למטה, וב-update null בכל שדה שלא משתנה. אל תיגעו בתחנות שהמטיילים לא ביקשו לשנות. כל מקום ב-ops או ב-cards חייב להיות מקום שקיים באמת ושאתם בטוחים בשמו.
 ${actions.PROMPT_RULES(trip.days)}
 ${clock.PROMPT_RULES}
 ${attachments.PROMPT_RULES}
@@ -1262,6 +1264,8 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     }
     // a fresh build replaces whatever was there; a fill only adds around it
     if (!fill && items.length) await client.query('DELETE FROM trip_items WHERE trip_id = $1', [trip.id]);
+    // the model priced each stop the way it is paid there; the trip counts in its own currency
+    await convertCosts(built.items, await tripCurrency(client, trip.id));
     const vals = [];
     const base0 = fill ? items.length : 0;
     const tuples = built.items.map((it, i) => {

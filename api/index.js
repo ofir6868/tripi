@@ -29,6 +29,8 @@ const NO_DB = new Set([
   '/where-to-fly', ...require('../lib/seo-months').ORDER.map((k) => `/where-to-fly/${k}`),
   ...[...Object.values(AUDIENCES), AI_PAGE].map((a) => `/${a.slug}`),
   '/api/analytics/config',
+  // flight prices come from LiteAPI and are cached in memory (lib/flight-search.js)
+  '/api/flights/search', '/api/flights/days',
 ]);
 (function walk(dir, prefix) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {

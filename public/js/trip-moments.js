@@ -26,7 +26,24 @@ const TripMoments = (() => {
     edit: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
     check: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
     lock: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    cal: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    clock: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    file: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/></svg>',
+    camera: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
   };
+
+  // A date or time as people read it, for the picker tiles: "יום ה׳, 24 בדצמ׳" / "07:30".
+  function pickLabel(type, v) {
+    if (!v) return '';
+    if (type === 'time') return v.slice(0, 5);
+    const d = new Date(`${v}T12:00:00`);
+    return isNaN(d) ? v : d.toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short' });
+  }
+  // The native picker stays the real control, laid invisibly over a designed tile —
+  // iOS draws an empty date/time input as a sliver, so we never show it bare.
+  function pickTile(name, type, value, icon, empty) {
+    return `<span class="mo-pick${value ? ' has-value' : ''}">${icon}<b class="mo-pick-val" data-empty="${empty}">${esc(pickLabel(type, value)) || empty}</b><input name="${name}" type="${type}" required value="${esc(value)}" aria-label="${empty}"></span>`;
+  }
 
   let ctx = null;      // { trip, state, canEdit } from trip.js; state.moments is the list
   let tz = null;       // the trip's own clock, from the server
@@ -368,13 +385,13 @@ const TripMoments = (() => {
       sub: 'הטלפון מצלצל לפני, והמסמכים שתבחרו נפתחים בלחיצה — גם בלי קליטה',
       cls: 'moment-card',
       html: `
-        <form class="mo-form" id="mo-form">
+        <form class="mo-form" id="mo-form" novalidate>
           <label class="mo-field"><span>סוג</span>
             <select name="kind">${KIND_KEYS.map((k) => `<option value="${k}"${k === kind ? ' selected' : ''}>${KINDS[k].emoji} ${KINDS[k].label}</option>`).join('')}</select></label>
           <label class="mo-field"><span>מה</span><input name="title" type="text" maxlength="120" required placeholder="אוטובוס מקיוטו לטוקיו" value="${esc(m.title || '')}"></label>
           <div class="mo-grid">
-            <label class="mo-field"><span>תאריך</span><input name="date" type="date" required value="${esc(date)}"></label>
-            <label class="mo-field"><span>שעה <small id="mo-hint">${esc(KINDS[kind].hint)}</small></span><input name="time" type="time" required value="${esc(time)}"></label>
+            <label class="mo-field"><span>תאריך</span>${pickTile('date', 'date', date, ICON.cal, 'בחרו תאריך')}</label>
+            <label class="mo-field"><span>שעה <small id="mo-hint">${esc(KINDS[kind].hint)}</small></span>${pickTile('time', 'time', time, ICON.clock, 'בחרו שעה')}</label>
           </div>
           <div class="mo-grid">
             <label class="mo-field"><span>אזור זמן</span>
@@ -399,8 +416,7 @@ const TripMoments = (() => {
             <div class="mo-doclist" id="mo-doclist">
               ${deviceDocs.map((x) => `<label class="mo-docpick"><input type="checkbox" name="doc" value="${esc(x.name)}"${chosen.has(x.name) ? ' checked' : ''}><span>${/^image\//.test(x.type || '') ? '🖼️' : /pdf/i.test(x.type || x.name) ? '📕' : '📄'} ${esc(x.name)}</span></label>`).join('')}
               ${[...chosen].filter((n) => !deviceDocs.some((x) => x.name === n)).map((n) => `<label class="mo-docpick is-missing"><input type="checkbox" name="doc" value="${esc(n)}" checked><span>📄 ${esc(n)} <small>לא במכשיר הזה</small></span></label>`).join('')}
-              <label class="mo-docpick mo-docadd"><input type="file" id="mo-docfile" accept="image/*,application/pdf,.pdf" hidden><span>${ICON.plus} הוספת קובץ מהמכשיר</span></label>
-              ${TripPages.canSnap ? `<button type="button" class="mo-docpick mo-docadd mo-docsnap"><span>📷 צילום</span></button>` : ''}
+              <div class="mo-docadds"><label class="mo-docadd"><input type="file" id="mo-docfile" accept="image/*,application/pdf,.pdf" hidden><span>${ICON.file} קובץ מהמכשיר</span></label>${TripPages.canSnap ? `<button type="button" class="mo-docadd mo-docsnap"><span>${ICON.camera} צילום מסמך</span></button>` : ''}</div>
             </div>
           </div>
           <div class="ds-actions"><button type="submit" class="btn btn-amber">${existing ? 'שמירה' : 'יצירת התזכורת'}</button><button type="button" class="btn btn-ghost mo-cancel">ביטול</button></div>
@@ -413,15 +429,29 @@ const TripMoments = (() => {
           if (!existing) form.elements.lead.value = String(KINDS[kindSel.value].lead);
         };
         form.elements.tz.onchange = () => { form.elements.tz_other.hidden = form.elements.tz.value !== '__other'; };
+        body.querySelectorAll('.mo-pick').forEach((tile) => {
+          const inp = tile.querySelector('input');
+          const val = tile.querySelector('.mo-pick-val');
+          const paint = () => {
+            val.textContent = pickLabel(inp.type, inp.value) || val.dataset.empty;
+            tile.classList.toggle('has-value', !!inp.value);
+            if (inp.value) tile.classList.remove('is-error');
+          };
+          inp.addEventListener('input', paint);
+          inp.addEventListener('change', paint);
+          // desktop browsers open the picker only from its own little icon; open it from the whole tile
+          tile.addEventListener('click', (e) => { if (e.target === inp && inp.showPicker) { try { inp.showPicker(); } catch (_) {} } });
+        });
         body.querySelector('.mo-cancel').onclick = () => TripPages.closeSheet();
-        body.querySelector('.mo-docadd').onclick = () => body.querySelector('#mo-docfile').click();
+        // the label already opens its own file input; open it by hand only where that did not happen
+        body.querySelector('.mo-docadd').onclick = (e) => { if (e.target.id !== 'mo-docfile') { e.preventDefault(); body.querySelector('#mo-docfile').click(); } };
         const addDoc = async (f) => {
           if (!f) return;
           const ok = await TripDocs.stash(ctx, f);
           const lab = document.createElement('label');
           lab.className = 'mo-docpick';
           lab.innerHTML = `<input type="checkbox" name="doc" value="${esc(f.name)}" checked><span>📎 ${esc(f.name)}</span>`;
-          body.querySelector('.mo-docadd').before(lab);
+          body.querySelector('.mo-docadds').before(lab);
           TripPages.toast(ok ? 'הקובץ נשמר במכשיר ✓' : 'הקובץ כבר במסמכים', 'ok');
         };
         body.querySelector('#mo-docfile').onchange = (e) => addDoc(e.target.files[0]);
@@ -430,6 +460,14 @@ const TripMoments = (() => {
         form.onsubmit = async (e) => {
           e.preventDefault();
           const f = form.elements;
+          // our own check: the native bubble would point at an invisible picker
+          if (!f.title.value.trim()) { f.title.focus(); TripPages.toast('מה התזכורת? למשל: טיסה לרומא'); return; }
+          const empty = ['date', 'time'].filter((n) => !f[n].value);
+          if (empty.length) {
+            empty.forEach((n) => f[n].closest('.mo-pick').classList.add('is-error'));
+            TripPages.toast(empty.length === 2 ? 'חסרים תאריך ושעה' : empty[0] === 'date' ? 'חסר תאריך' : 'חסרה שעה');
+            return;
+          }
           const zoneVal = f.tz.value === '__other' ? f.tz_other.value.trim() : f.tz.value;
           const docs = [...form.querySelectorAll('input[name=doc]:checked')].map((cb) => {
             const prev = (m.docs || []).find((x) => x.name === cb.value);
