@@ -471,6 +471,9 @@ ${stepwise
 commit — כל תור שמחזיר ops או actions מחליט גם אם הם מתבצעים מיד או מוצעים:
 - commit=true (מתבצע מיד, עם אפשרות ביטול): כשהמטיילים ביקשו במפורש שינוי קונקרטי ("תוסיף", "תזיז ל-", "תוריד", "תעדכן את", "תגדיר", "תקבע", "תשנה", "תתקן"), כשהם עונים בחיוב ("כן", "סבבה", "יאללה", "תעשה את זה") על שינוי שהצעתם במילים בתור הקודם, או כשאתם רק רושמים עובדה שהם מסרו — כרטיס שצירפו, מלון שהזמינו, תקציב שאמרו, תאריך שכתוב, איפה הם נמצאים היום. נסחו ב-text מה עשיתם ("הוספתי…", "עדכנתי…") ומה השאלה הבאה.
 - commit=false (מוצג ככרטיס הצעה ומתבצע רק אחרי אישור): כשזו יוזמה שלכם — עוגנים ליום, חלופה, שינוי שלא התבקש במילים — או כשהשינוי מוחק או מחליף תחנות שהמטיילים בחרו, או נוגע ביותר מיום אחד. נסחו ב-text כהצעה ("אני מציע…") וסיימו ב"מאשרים?" או בשאלה הבאה.
+- שינוי שצריך אישור יוצא כבר באותו תור, ב-ops או ב-actions עם commit=false — כרטיס ההצעה הוא השאלה. כשהמטיילים ביקשו שינוי (התאמה לשבת וכשרות, לילדים, להליכון, יום מנוחה, החלפת אזורים) — בנו אותו עכשיו והציגו אותו לאישור, במקום לשאול אם להציע, ממה להתחיל או לאיזה כיוון. כשחסר פרט — בחרו את ברירת המחדל הסבירה ואמרו ב-text מה בחרתם.
+- "תעשה מה שאתה חושב", "תחליט אתה", "מה שנראה לך" — זו הסמכה: בחרו בעצמכם ובצעו (commit=true) את מה שהצעתם או שאלתם עליו.
+- הזזת ימים בין אזורים בטיול שכבר יש בו תחנות ("תוסיף יום בטוקיו ותוריד יום מבנגקוק"): החזירו ב-areas את החלוקה החדשה, וב-ops את התחנות שזזות (update עם day_number חדש), מחיקת התחנות של היום שהתבטל באזור שהתקצר ותחנות ליום החדש באזור שהתארך — הכול כהצעה אחת (commit=false).
 approve_pending: כשבהקשר למטה כתובה "הצעה ממתינה" והמטיילים מאשרים אותה במילים ("כן", "סבבה", "מאשר") — החזירו approve_pending=true ו-ops ריק; אם הם מבקשים שינוי — החזירו ops חדש במקומה. כשאין הצעה ממתינה — approve_pending תמיד false.
 
 trip_ready: true רק כשהטיול נראה מגובש — האזורים והטיסות סגורים ולרוב הימים יש לפחות עוגן אחד (או שנבנה כולו). אז המטיילים יקבלו הצעה להזמין חברים לתכנון משותף; אל תכתבו את ההצעה הזו בעצמכם ב-text.
@@ -580,7 +583,7 @@ async function planTurn({ trip, items, state, side, history, message, pendingPro
   const tz = await moments.tzForTrip(trip).catch(() => null);
   const { system, user } = turnPrompt({ trip, items, state, side, history, pendingProposal, stepwise, services, tz });
   const toolCtx = { userId, services };
-  const raw = await ai.aiJson({
+  let raw = await ai.aiJson({
     system,
     user: user + `\n\nההודעה החדשה של המטיילים:\n${message}` + attachments.promptBlock(files),
     schemaName: 'plan_turn',
@@ -595,6 +598,33 @@ async function planTurn({ trip, items, state, side, history, message, pendingPro
     ph,
   });
   if (!raw) return null;
+  // A reply that reports a change it never carried ("עדכנתי את החלוקה" with no ops) is
+  // the worst failure the chat has: the traveller walks away sure it was done. The eval
+  // of 2026-12-12 caught it on a day swap between areas. One short repair pass — the
+  // same prompt, the reply it gave, and what is missing — without the tools (what it
+  // looked up is already in its answer). The repaired turn stands only if it now carries
+  // the change; otherwise the first one goes on to the warning below.
+  const carriesNothing = !(Array.isArray(raw.ops) && raw.ops.length) && !(Array.isArray(raw.actions) && raw.actions.length)
+    && !(Array.isArray(raw.areas) && raw.areas.length) && !raw.approve_pending && !raw.build_now;
+  if (carriesNothing && DONE_WORDS.test(String(raw.text || ''))) {
+    const fixed = await ai.aiJson({
+      system,
+      user: user + `\n\nההודעה החדשה של המטיילים:\n${message}` +
+        `\n\nהתשובה שכתבתם:\n${JSON.stringify(raw).slice(0, 4000)}` +
+        `\n\nב-text כתבתם שביצעתם שינוי, אבל ops, actions ו-areas ריקים — כלום לא השתנה בטיול. החזירו את התור מחדש: הפעם עם ה-ops / actions / areas שמבצעים בדיוק את מה שה-text מתאר (שינוי שמחליף תחנות או נוגע ביותר מיום אחד — commit=false, וה-text מנוסח כהצעה: "אני מציע…"). אם אין דרך לבצע אותו כאן — נסחו את ה-text מחדש כך שלא יאמר שבוצע.`,
+      schemaName: 'plan_turn',
+      schema: TURN_SCHEMA,
+      maxTokens: 3200,
+      timeoutMs: 60000,
+      model: PLAN_MODEL,
+      ph,
+    }).catch(() => null);
+    if (fixed && ((Array.isArray(fixed.ops) && fixed.ops.length) || (Array.isArray(fixed.actions) && fixed.actions.length)
+      || (Array.isArray(fixed.areas) && fixed.areas.length) || !DONE_WORDS.test(String(fixed.text || '')))) {
+      console.warn(`plan: trip ${trip.id} — repaired a reply that reported a change it did not carry`);
+      raw = fixed;
+    }
+  }
   const dests = trip.dests;
   const areaNames = dests.length ? dests.map((d) => d.name) : [trip.destination].filter(Boolean);
   // the same verification the smart editor's ops get — invented places repaired or
