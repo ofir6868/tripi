@@ -52,8 +52,11 @@ html,body{width:432px;height:768px;overflow:hidden;background:var(--ink);font-fa
 .ttl{position:absolute;top:50px;left:16px;right:16px;text-align:center;font-weight:900;font-size:21px}
 .ttl small{display:block;font-weight:600;font-size:13px;color:var(--t)}
 /* map */
-.map{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 40%,#1b3a5a,#0d1a30 70%);opacity:0}
-.map .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:28px 28px}
+.map{position:absolute;inset:0;background:#2b2d31;opacity:0;overflow:hidden}
+.map .tiles{position:absolute;inset:0}
+.map .tiles img{position:absolute;display:block;max-width:none}
+.map .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,30,.82) 0,rgba(10,12,30,.25) 120px,rgba(10,12,30,0) 200px,rgba(10,12,30,0) 440px,rgba(10,12,30,.45) 100%)}
+.map .attr{position:absolute;left:8px;bottom:6px;font-size:9px;color:rgba(255,255,255,.55);direction:ltr}
 .map svg{position:absolute;inset:0}
 .land{fill:none;stroke:#2f6b55;stroke-width:70;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
 .route{fill:none;stroke:var(--o);stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px rgba(255,159,67,.8))}
@@ -264,13 +267,44 @@ sparks(60, 640, T.map - 0.9, 12);
 // ================================================================ 4. the map
 kinetic(AD.capMap, AD.capMapHi, T.map + 0.3).id = 'cap-map';
 anim(document.getElementById('cap-map'), [['fade-out', 0.2, T.share, 'linear']]);
-const map = el('div', 'map', `<div class="grid"></div><div class="mt">${esc(AD.title)}<small>${AD.pins.length} עצירות</small></div>`, phone);
+const map = el('div', 'map', `<div class="tiles"></div><div class="shade"></div><div class="mt">${esc(AD.title)}<small>${AD.pins.length} עצירות</small></div>`, phone);
 anim(map, [['fade-in', 0.35, T.map + 0.05, 'linear']]);
 const W = 320, H = 520;
+// a real map under the route: the site's own dark map (Esri canvas), the pins at their true places
+if (AD.pins.every((p) => p.ll)) {
+  const world = (lat, lon, z) => {
+    const s = 256 * 2 ** z, r = lat * Math.PI / 180;
+    return [(lon + 180) / 360 * s, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * s];
+  };
+  const box = { x0: 50, x1: 270, y0: 150, y1: 455 }; // room for the title above and the labels over each pin
+  const p0 = AD.pins.map((p) => world(p.ll[0], p.ll[1], 0));
+  const span = (k) => Math.max(...p0.map((q) => q[k])) - Math.min(...p0.map((q) => q[k]));
+  let zf = Math.min(Math.log2((box.x1 - box.x0) / Math.max(span(0), 1e-9)), Math.log2((box.y1 - box.y0) / Math.max(span(1), 1e-9)));
+  zf = Math.min(zf, 10.5);
+  const pz = AD.pins.map((p) => world(p.ll[0], p.ll[1], zf));
+  const mid = (k) => (Math.max(...pz.map((q) => q[k])) + Math.min(...pz.map((q) => q[k]))) / 2;
+  const ox = (box.x0 + box.x1) / 2 - mid(0), oy = (box.y0 + box.y1) / 2 - mid(1);
+  AD.pins.forEach((p, i) => { p.x = Math.round(pz[i][0] + ox); p.y = Math.round(pz[i][1] + oy); });
+  // tiles one zoom sharper than the scale, so they stay crisp at 1080 wide
+  const zt = Math.min(16, Math.max(1, Math.round(zf + 1)));
+  const ts = 256 * 2 ** (zf - zt), n = 2 ** zt;
+  const tiles = map.querySelector('.tiles');
+  for (let j = Math.floor(-oy / ts); j * ts + oy < H; j++) {
+    if (j < 0 || j >= n) continue;
+    for (let i = Math.floor(-ox / ts); i * ts + ox < W; i++) {
+      const im = document.createElement('img');
+      im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/${zt}/${j}/${((i % n) + n) % n}`;
+      im.alt = '';
+      Object.assign(im.style, { left: (i * ts + ox) + 'px', top: (j * ts + oy) + 'px', width: (ts + 0.6) + 'px', height: (ts + 0.6) + 'px' });
+      tiles.appendChild(im);
+    }
+  }
+  el('div', 'attr', 'Map © Esri', map);
+}
 const svgNS = 'http://www.w3.org/2000/svg';
 const svg = document.createElementNS(svgNS, 'svg'); svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', W); svg.setAttribute('height', H);
 map.appendChild(svg);
-(AD.land || []).forEach((d) => { const p = document.createElementNS(svgNS, 'path'); p.setAttribute('d', d); p.setAttribute('class', 'land'); svg.appendChild(p); });
+(AD.pins.every((p) => p.ll) ? [] : AD.land || []).forEach((d) => { const p = document.createElementNS(svgNS, 'path'); p.setAttribute('d', d); p.setAttribute('class', 'land'); svg.appendChild(p); });
 // a smooth road through the pins
 const P = AD.pins;
 let d = `M${P[0].x},${P[0].y}`;
@@ -291,7 +325,37 @@ P.forEach((p, i) => {
   const at = drawAt + drawDur * (i / totalSegs);
   anim(pin.querySelector('.d'), [['pin', 0.4, at, 'cubic-bezier(.2,.9,.3,1.5)']]);
   anim(pin.querySelector('.l'), [['lbl', 0.3, at + 0.1]]);
+  pin._at = at;
 });
+// on a true-to-scale map near places sit on top of each other: give each label the first free spot
+// around its pin (above, below, beside, then further out on a thin line)
+{
+  const pins = [...map.querySelectorAll('.pin')];
+  const taken = P.map((p) => ({ x0: p.x - 12, x1: p.x + 12, y0: p.y - 12, y1: p.y + 12 }));
+  const hit = (r) => r.x0 < 4 || r.x1 > W - 4 || r.y0 < 96 || r.y1 > H - 8 || taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0);
+  pins.forEach((pin, i) => {
+    const l = pin.querySelector('.l'), p = P[i];
+    const w = l.offsetWidth + 8, h = l.offsetHeight + 4;
+    const spots = [[0, -40], [0, 18], [-(w / 2 + 16), -h / 2], [w / 2 + 16, -h / 2],
+      [0, -78], [0, 56], [-(w / 2 + 44), -h / 2 - 30], [w / 2 + 44, -h / 2 - 30], [-(w / 2 + 44), -h / 2 + 30], [w / 2 + 44, -h / 2 + 30]];
+    let pick = spots[0], rect = null;
+    for (const [dx, dy] of spots) {
+      const r = { x0: p.x + dx - w / 2, x1: p.x + dx + w / 2, y0: p.y + dy, y1: p.y + dy + h };
+      if (!hit(r)) { pick = [dx, dy]; rect = r; break; }
+    }
+    if (!rect) rect = { x0: p.x - w / 2, x1: p.x + w / 2, y0: p.y - 40, y1: p.y - 40 + h };
+    taken.push(rect);
+    l.style.left = pick[0] + 'px'; l.style.top = pick[1] + 'px';
+    if (Math.hypot(pick[0], pick[1] + 40) > 1 && Math.hypot(pick[0], pick[1]) > 30) { // far from the pin: a thin line to it
+      const cx = p.x + pick[0], cy = p.y + pick[1] + h / 2;
+      const ln = document.createElementNS(svgNS, 'line');
+      ln.setAttribute('x1', p.x); ln.setAttribute('y1', p.y); ln.setAttribute('x2', cx); ln.setAttribute('y2', cy);
+      ln.setAttribute('stroke', 'rgba(255,159,67,.75)'); ln.setAttribute('stroke-width', '1.5');
+      ln.style.opacity = 0; svg.appendChild(ln);
+      anim(ln, [['fade-in', 0.3, pin._at + 0.1, 'linear']]);
+    }
+  });
+}
 
 // ================================================================ 5. send it to the group
 kinetic(AD.capShare, AD.capShareHi, T.share + 0.3).id = 'cap-share';
