@@ -32,9 +32,11 @@ function aiReel({ hook: h, sentence, days, built, share, caption }) {
       // (a breath of it stays), the taps on his chips are real time, never sped up.
       { say: 'צפי שואל רק מה שחסר, עונים בלחיצה', hi: 'בלחיצה', ms: 1200,
         do: [{ cut: true }, { keep: 0.9 }, { waitFor: { url: '/plan', sel: '.pc-w', timeout: 45000 } }, { idle: 30000 }, { wait: 600 }, { cut: false },
-          { tapIf: '.pc-w .pc-chips-top .pc-chip' }, { waitFor: { sel: '.pc-w', timeout: 12000 } }, { wait: 900 },
-          { tapIf: '.pc-w .pc-chip[data-v="באמצע"]' }, { waitFor: { sel: '.pc-w', timeout: 12000 } }, { wait: 900 },
-          { tapIf: '.pc-w .pc-skip' }, { waitFor: { sel: '#ai-full', timeout: 20000 } }, { wait: 800 },
+          // each chip only where his question asks it (a sentence with a month has no "when"),
+          // then the skip to his summary card, whatever is still open
+          { tapIf: '.pc-w .pc-chips-top .pc-chip' }, { wait: 2000 },
+          { tapIf: '.pc-w .pc-chip[data-v="באמצע"]' }, { wait: 2000 },
+          { tapIf: '.pc-w .pc-skip' }, { waitFor: { sel: '#ai-full', timeout: 25000 } }, { wait: 800 },
           { tap: '#ai-full', quick: true }, { mark: 'go' }] },
       // the boarding pass the planner prints while the trip is made: a few real seconds of it,
       // then the same cut runs on into the build
