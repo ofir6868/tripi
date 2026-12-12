@@ -48,6 +48,8 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/6
 function pageInit() {
   const css = `
   .toast,#install-banner,.install-banner,.push-card,[data-push-card],.cookie-banner,#ask-ai-pill{display:none!important}
+  /* the home hero's own headline sits right under the reel's line: the search box speaks for it */
+  .hx-title,.hero-sub,.hx-badge{visibility:hidden!important}
   #rl-layer{position:fixed;inset:0;z-index:2147483646;pointer-events:none;font-family:Rubik,Assistant,system-ui,sans-serif;direction:rtl}
   #rl-say{position:absolute;top:84px;left:18px;right:18px;text-align:center;opacity:0;transform:translateY(-10px);transition:opacity .28s,transform .28s}
   #rl-say.on{opacity:1;transform:none}
@@ -126,6 +128,7 @@ async function show(pg, beat, vars, still = false) {
     // the same line again (a re-show after a navigation) keeps its words still
     if (say) { if (s.dataset.say !== say) { s.innerHTML = say; s.dataset.say = say; } s.classList.add('on'); } else { s.classList.remove('on'); s.dataset.say = ''; }
     if (f) { if (ff) { f.innerHTML = ff; f.classList.add('on'); } else f.classList.remove('on'); }
+    if (!still) document.getElementById('rl-dot')?.classList.remove('on'); // a pointer belongs to its own beat
   }, { say, card, big: !!beat.big, ff, still });
 }
 
@@ -212,9 +215,13 @@ async function act(pg, a, vars = {}) {
   }
   if (a.waitFor) { // the live app working: a page, an element, or an element gone
     const w = a.waitFor, t0 = Date.now(), timeout = w.timeout || 60000;
+    // `reload`: the page the app moves to by itself after this (listened for first, so a
+    // quick navigation is not missed)
+    const loaded = w.reload ? pg.waitForEvent('load', { timeout }) : null;
     if (w.url) await pg.waitForURL(new RegExp(w.url), { timeout, waitUntil: 'domcontentloaded' });
     if (w.sel) await pg.locator(w.sel).first().waitFor({ state: 'visible', timeout: Math.max(1000, timeout - (Date.now() - t0)) });
     if (w.gone) await pg.locator(w.gone).first().waitFor({ state: 'detached', timeout: Math.max(1000, timeout - (Date.now() - t0)) });
+    if (loaded) await loaded;
     if (w.as) vars[w.as] = Math.round((Date.now() - (vars[w.since] || t0)) / 1000);
     console.log(`  waited ${((Date.now() - t0) / 1000).toFixed(1)}s for ${w.url || w.sel || w.gone}`);
   }
