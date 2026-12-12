@@ -223,4 +223,43 @@ const POSTS = {
   };
 }
 
+// Week 1 without new drawings (Cloudflare's free allowance stayed closed on Dec 12):
+// the same posts on the free guide photos (lib/seo-guide-photos.js, Pexels license) and
+// on pictures of צפי already drawn. Same words, same live app screens. Each "-p" post
+// can be swapped for its drawn twin whenever the drawings come back.
+{
+  const PH = require('../../lib/seo-guide-photos.js');
+  const tall = (slug, k) => PH[slug][k].src.replace('w=1200&h=800', 'w=1088&h=1360');
+  const M = POSTS['meet-tzafi'].slides, FP = POSTS['first-post'].slides;
+  const W = POSTS['whatsapp-group'].slides, R = POSTS['rome-4-days'].slides, A = POSTS['after-army'].slides;
+  const onPhoto = (s, art) => ({ ...s, art, shift: false });
+  POSTS['whatsapp-group-p'] = {
+    slides: [
+      { ...W[0], art: FP[1].art },
+      onPhoto(W[1], tall('santorini', 0)),
+      onPhoto(W[2], tall('santorini', 1)),
+      { ...W[3], art: M[3].art },
+    ],
+    caption: POSTS['whatsapp-group'].caption,
+  };
+  POSTS['rome-4-days-p'] = {
+    slides: [
+      { ...R[0], art: M[0].art },
+      onPhoto(R[1], tall('rome', 0)),
+      onPhoto(R[2], tall('rome', 1)),
+      { ...R[4], art: M[4].art },
+    ],
+    caption: POSTS['rome-4-days'].caption,
+  };
+  POSTS['after-army-p'] = {
+    slides: [
+      { ...A[0], art: tall('argentina', 1) },
+      onPhoto(A[1], tall('peru', 1)),
+      onPhoto(A[2], tall('philippines', 1)),
+      { ...A[3], art: FP[2].art },
+    ],
+    caption: POSTS['after-army'].caption,
+  };
+}
+
 module.exports = { POSTS, MASCOT, TZAFI, scene };
