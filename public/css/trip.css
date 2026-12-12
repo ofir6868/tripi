@@ -564,6 +564,14 @@
    sidebar is sticky, which makes it a stacking context of its own — so it has to
    be lifted too (trip-map.js sets .has-map-full), or the header paints over the map. */
 .trip-side.has-map-full { z-index: 300; }
+/* every ancestor of the open full map (trip-map.js) — so position:fixed means the
+   viewport again, whatever panel the card sits in */
+.map-full-host {
+  transform: none !important; filter: none !important; animation: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  overflow: visible !important; contain: none !important; clip-path: none !important;
+}
+.map-full-host:not(:root) { z-index: 300; }
 .map-card.map-full {
   position: fixed; inset: 0; z-index: 300; margin: 0;
   border-radius: 0; border: 0; background: var(--ink);

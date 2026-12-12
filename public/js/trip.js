@@ -2287,6 +2287,7 @@
             it.lat = hit.lat; it.lon = hit.lon;
             if (canEdit) found.push({ id: it.id, lat: hit.lat, lon: hit.lon });
             if (tripMapReady) TripMap.refresh(); else paintMap(currentDest); // pins land one by one
+            if (typeof TripTabs !== 'undefined' && TripTabs.refresh) TripTabs.refresh(); // "40 of 128 on the map"
           }
         }
         const missed = tripItems.filter((it) => it.lat == null && it.place_query).length;

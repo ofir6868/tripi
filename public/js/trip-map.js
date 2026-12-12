@@ -606,6 +606,13 @@ const TripMap = (() => {
     const apply = (on) => {
       c.classList.toggle('map-full', on);
       c.closest('.trip-side')?.classList.toggle('has-map-full', on);
+      // on a phone the card lives inside a folding glass panel (trip-tabs.js), and a
+      // backdrop-filter, a transform left by its open animation or overflow:hidden on
+      // any ancestor turns position:fixed into "fixed inside that box" — the full map
+      // then opened inside the panel, off screen. Every ancestor drops them while open.
+      for (let el = c.parentElement; el && el !== document.body; el = el.parentElement) {
+        el.classList.toggle('map-full-host', on);
+      }
       document.documentElement.classList.toggle('map-full-open', on);
     };
     fullscreen = !!onOff;
