@@ -18,7 +18,13 @@ const ART = {
   summer: 'Summer holiday by an alpine lake in the Dolomites: a wooden pier, two children\'s inflatable rings and a picnic basket on the pier, turquoise clear water, green meadows and dramatic jagged mountain peaks under a bright blue summer sky.',
   tishrei: 'A small decorated sukkah on a seaside terrace in Crete at sunset: a roof of green palm branches, colorful paper chains and hanging pomegranates and lemons inside, a table with a lulav and an etrog in a silver box; behind it the calm Mediterranean sea and white Greek houses glowing in warm sunset light.',
   hanukkah: 'A brass Hanukkah hanukkiah with exactly nine candles: eight candles standing in one straight horizontal row at the same height, plus one taller shamash candle raised above the row in the center, all nine candles lit with small flames, standing on a windowsill at night (not a seven-branch menorah); outside the window a snowy European old town, Prague rooftops and church spires covered in snow, falling snowflakes, warm glowing windows, deep blue evening sky.',
+  // The page hero is a full-width band (about 4:1 on a desktop, nearly square on a phone,
+  // with the floating header over its top), so the hanukkiah is drawn small and low in a
+  // wide frame: centered, it fits the phone crop, and the sky above sits under the header.
+  'hanukkah-wide': 'A wide panoramic night view through a large window: a small brass Hanukkah hanukkiah with exactly nine candles stands in the center of the frame on the windowsill, in the lower half of the picture: eight candles in one straight horizontal row at the same height, plus one taller shamash candle raised above the row in the center, all nine lit with small flames (not a seven-branch menorah). The upper half of the picture is open deep blue evening sky with falling snowflakes above a snowy European old town, Prague rooftops and church spires covered in snow, warm glowing windows.',
 };
+// Sizes other than the usual 1344x768.
+const SIZE = { 'hanukkah-wide': [2048, 768] };
 
 async function main() {
   const args = process.argv.slice(2);
@@ -33,7 +39,8 @@ async function main() {
   for (const slug of slugs) {
     if (!ART[slug]) throw new Error(`no picture prompt for "${slug}"`);
     for (const seed of seeds) {
-      const { file, cached } = await draw({ prompt: `${ART[slug]} ${STYLE}`, width: 1344, height: 768, seed }, { dir: path.join(out, 'cache') });
+      const [width, height] = SIZE[slug] || [1344, 768];
+      const { file, cached } = await draw({ prompt: `${ART[slug]} ${STYLE}`, width, height, seed }, { dir: path.join(out, 'cache') });
       const named = path.join(out, `${slug}-s${seed}${path.extname(file)}`);
       require('fs').copyFileSync(file, named);
       console.log(`${slug} seed ${seed}: ${path.basename(named)}${cached ? ' (kept)' : ''}`);
