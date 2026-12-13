@@ -227,6 +227,32 @@ const checkAsync = async (name, fn) => {
     assert(out.search_links && out.search_links.google, 'links expected');
   });
 
+  // the whole hotel path on stubs, the town fallback included — a leftover variable in
+  // it failed every hotel_prices call in production on 2026-12-12 and nothing caught it
+  await checkAsync('travel: hotel prices near a town end to end (stubbed providers)', async () => {
+    const weather = require('../lib/weather');
+    const hotels = require('../lib/hotel-content');
+    const saved = { geocode: weather.geocode, searchNear: hotels.searchNear, minPrices: hotels.minPrices };
+    weather.geocode = async () => ({ name: 'Chania', country: 'Greece', lat: 35.51, lon: 24.02 });
+    hotels.searchNear = async () => [
+      { id: 'liteapi:1', name: 'Harbour Suites', stars: 4, rating: 9.1, distance: 350 },
+      { id: 'liteapi:2', name: 'Old Town Rooms', stars: 3, rating: 8.2, distance: 600 },
+    ];
+    hotels.minPrices = async () => ({ 'liteapi:1': { amount: 2400, currency: 'ILS' }, 'liteapi:2': { amount: 900, currency: 'ILS' } });
+    try {
+      const out = JSON.parse(await aiTools.execute('hotel_prices',
+        JSON.stringify({ near: 'Chania, Crete, Greece', checkin: '2099-06-15', checkout: '2099-06-18', max_per_night: 700 }), { userId: 1, services: [] }));
+      assert(!out.error, `no error expected, got ${out.error}`);
+      assert(out.hotels.length === 1 && out.hotels[0].name === 'Old Town Rooms', 'the 700 cap leaves out the 800-a-night hotel');
+      assert(out.hotels[0].per_night_ils === 300, 'per night = total / nights');
+      assert(out.cheapest_per_night_ils === 300 && out.near === 'Chania', 'cheapest and the town found');
+      assert(/booking\.com/.test(out.search_link), 'a booking link');
+    } finally {
+      Object.assign(weather, { geocode: saved.geocode });
+      Object.assign(hotels, { searchNear: saved.searchNear, minPrices: saved.minPrices });
+    }
+  });
+
   await checkAsync('import: mounted, and a 503 without an API key', async () => {
     const express = require('express');
     const saved = process.env.OPENAI_API_KEY;
