@@ -2547,5 +2547,18 @@ const I18N_EN = {
   "השמירה לא הצליחה": "Saving didn't work",
   "מחירי טיסות ←": "Flight prices →",
   "שנגחאי": "Shanghai",
+  "לפי סוג טיול": "By kind of trip",
+  "קוד אחד, וכל החבורה באותו מסלול": "One code, and the whole group is on the same itinerary",
+  "מי חייב למי, בכל מטבע": "Who owes whom, in any currency",
+  "כשר ובתי כנסת ליד המסלול": "Kosher food and synagogues near the route",
+  "הטיול איתכם גם בלי קליטה": "Your trip stays with you, even offline",
+  "טסים?": "to?",
+  "מדריך לכל יעד: כמה ימים, מתי לטוס ומה לא מפספסים. מכל מדריך המסלול נבנה בלחיצה.": "A guide for every destination: how many days, when to go and what not to miss. Every guide builds the itinerary in one tap.",
+  "טיול גדול אחרי צבא": "The big trip after the army",
+  "לאן לטוס החודש": "Where to fly this month",
+  "מסלולים של מטיילים": "Travelers' itineraries",
+  "שאלות נפוצות": "Frequently asked questions",
+  "מכירים מישהו שמתכנן טיול?": "Know someone planning a trip?",
+  "שלחו לו את טריפ מייקר: דקה אחת, ויש לו מסלול מלא וקוד שמכניס את כל החבורה לאותו עמוד.": "Send them TripMaker: one minute, and they have a full itinerary and a code that brings the whole group onto the same page.",
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = I18N_EN;
