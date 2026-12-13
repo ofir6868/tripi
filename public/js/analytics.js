@@ -41,6 +41,12 @@
       api_host: cfg.host,
       defaults: '2025-05-24',
       person_profiles: 'identified_only',
+      // one pageview per load: the explicit capture below is the one that counts (it
+      // carries visit_source). Left on, the SDK also fired its own at init and every
+      // page was counted twice. Pageleave is kept on by name, since its default
+      // follows capture_pageview.
+      capture_pageview: false,
+      capture_pageleave: true,
       session_recording: {
         maskAllInputs: true,
         maskTextSelector: '.ph-mask, .copyable',
@@ -85,9 +91,7 @@
       }
     } catch { /* no storage — visit_source still rides the session's events */ }
 
-    // init runs after the window load event (config fetch + async script), and in
-    // 'history_change' mode the SDK only fires pageviews on history API changes —
-    // which a multi-page site never makes. Capture the load's pageview explicitly.
+    // The load's pageview, sent here and not by the SDK so it carries visit_source.
     posthog.capture('$pageview');
 
     const identify = () => {

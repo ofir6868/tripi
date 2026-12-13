@@ -170,7 +170,12 @@ const PlanChat = (() => {
     const r = el.getBoundingClientRect();
     const t = (top && top.isConnected ? top : el).getBoundingClientRect().top;
     const bottomGap = form.getBoundingClientRect().height + 18;
-    const by = Math.min(r.bottom - (innerHeight - bottomGap), t - 86);
+    // on phones the trip strip is pinned under the header: the question has to stop
+    // below it, or Tzafi's "who's coming?" sits hidden behind the strip
+    const strip = chat.querySelector('.pc-live');
+    const stripH = strip && !strip.hidden ? strip.getBoundingClientRect().height : 0;
+    const clearTop = stripH ? 74 + stripH + 14 : 86;
+    const by = Math.min(r.bottom - (innerHeight - bottomGap), t - clearTop);
     if (by > 4) window.scrollBy({ top: by, behavior: REDUCED ? 'auto' : 'smooth' });
   }
 
