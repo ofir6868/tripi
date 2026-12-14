@@ -361,7 +361,18 @@ const TripCalendar = (() => {
     TripModals.mountNightCards(ctx, body);
     TripPhotos.apply(body, ctx.trip.share_code); // photos over the tiles, never blocking the render
 
-    body.querySelector('.cds-btn.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    // the active day centred in its strip — the STRIP scrolls, never the page. This was
+    // scrollIntoView({ block: 'nearest' }), which also scrolled the whole page down to the
+    // strip whenever it sat below the fold: an owner opening their trip (the save card and
+    // the checklist push the days down) landed 250–340px in, the globe and the title gone
+    // under the header, a second or two after the page drew (QA walk, 2026-12-15; R11).
+    const activeDay = body.querySelector('.cds-btn.active');
+    const strip = activeDay?.closest('.cal-day-strip');
+    if (activeDay && strip && strip.scrollWidth > strip.clientWidth) {
+      // by the difference of the two centres: works the same in RTL, where scrollLeft runs negative
+      const a = activeDay.getBoundingClientRect(); const st = strip.getBoundingClientRect();
+      strip.scrollBy({ left: (a.left + a.width / 2) - (st.left + st.width / 2), behavior: 'auto' });
+    }
     body.querySelectorAll('.cds-btn').forEach((b) => {
       b.onclick = () => { view.anchor = +b.dataset.day; render(lastContainer, ctx); };
     });
