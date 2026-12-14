@@ -15,6 +15,7 @@ check('an activity gets the picture of what it is', () => {
     'ארוחת ערב בטרסטוורה': 'dinner', 'ארוחת בוקר בבית קפה': 'breakfast', 'שוק לילה': 'streetfood',
     'בטן גב בחוף': 'beach', 'בר קוקטיילים על הגג': 'nightlife', 'שיטוט בסמטאות': 'walk',
     'פיקניק בפארק': 'park', 'שנורקלינג בשונית': 'snorkel', 'קיאקים במפרץ': 'kayak', 'מסלול הליכה ביער': 'hike',
+    'פיצה בסגנון רומאי': 'pizza', 'גלידה בטרסטוורה': 'gelato',
   };
   for (const [t, k] of Object.entries(cases)) assert.strictEqual(kindOf({ title: t }), k, t);
 });
