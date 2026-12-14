@@ -5867,9 +5867,12 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
    floating header and above the title (js/trip-hero-globe.js reserves it in the frame
    the title is drawn, and sets --g-top to the header's bottom). The title, flags and
    chips sit below the band, on the hero's own veil — never on top of the globe. */
-.trip-hero.has-route { --g-h: min(86vw, 340px); padding-top: calc(var(--g-top, 96px) + var(--g-h)); }
-@media (min-width: 641px) { .trip-hero.has-route { --g-h: 380px; } }
-.trip-hero.has-route > .hero-globe { inset: auto; top: var(--g-top, 96px); left: 0; right: 0; height: var(--g-h); }
+/* the hero is as tall as the band and the title, no more: its min-height would push the
+   title down (flex-end) and leave a dead stretch of photo under the globe. The default
+   top clears the floating header with the notch until the measured one is set. */
+.trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 78px); --g-h: min(86vw, 340px); min-height: 0; padding-top: calc(var(--g-top, var(--g-top0)) + var(--g-h)); }
+@media (min-width: 641px) { .trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 92px); --g-h: 380px; } }
+.trip-hero.has-route > .hero-globe { inset: auto; top: var(--g-top, var(--g-top0)); left: 0; right: 0; height: var(--g-h); }
 /* only its lower edge fades, into the hero under it; the globe itself stays bright */
 .hero-globe::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;

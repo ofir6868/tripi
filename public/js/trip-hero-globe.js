@@ -104,9 +104,14 @@
   // title is drawn, so the page doesn't move when the globe lands later.
   function reserve(hero) {
     if (!hero || hero.classList.contains('has-route')) return;
+    // the header floats (fixed), so its bottom is measured against the hero's place on
+    // the page, not on the screen — the page may already be scrolled. Without a header
+    // the band keeps the default in trip.css.
     const head = document.querySelector('.site-header');
-    const top = head ? Math.max(56, Math.round(head.getBoundingClientRect().bottom - hero.getBoundingClientRect().top) + 6) : 96;
-    hero.style.setProperty('--g-top', `${top}px`);
+    if (head) {
+      const below = head.getBoundingClientRect().bottom - (hero.getBoundingClientRect().top + window.scrollY);
+      if (below > 0) hero.style.setProperty('--g-top', `${Math.round(below) + 8}px`);
+    }
     hero.classList.add('has-route');
   }
   function abroad(pts) { return pts.some((p) => angle(HOME, p) >= 3.5 * R); }
@@ -188,8 +193,9 @@
     el.setAttribute('aria-hidden', 'true');
     // the box is pinned inline as well: MapLibre's stylesheet gives its container
     // position: relative, which left this layer 0px high on the page (nothing drawn)
+    // (only the position: an inline inset would beat the band's top and height in
+    // trip.css and pin the globe to the top of the hero, under the header)
     el.style.position = 'absolute';
-    el.style.inset = '0';
     clip.after(el);
     return el;
   }
