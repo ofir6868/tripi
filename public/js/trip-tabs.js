@@ -100,6 +100,8 @@ const TripTabs = (() => {
   function syncTabset(set) {
     const tabs = [...set.querySelectorAll(':scope > .tt-panel')].filter((p) => getComputedStyle(p).display !== 'none');
     set.style.setProperty('--tabs', Math.max(tabs.length, 1));
+    // each head gets its own column: the track spans row 1, so auto-placement would push the heads into new columns
+    tabs.forEach((p, k) => { const h = p.querySelector(':scope > .tt-head'); if (h) h.style.gridColumn = String(k + 1); });
     const i = tabs.findIndex((p) => p.classList.contains('is-open'));
     const was = set.dataset.i === undefined ? i : +set.dataset.i;
     set.dataset.sel = i < 0 ? '' : 'on';
