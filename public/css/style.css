@@ -1491,7 +1491,7 @@ button.dest-chip.dc-add .ic { width: 15px; height: 15px; }
   position: relative; overflow: hidden; min-height: 108px;
 }
 .dest-card:hover { transform: translateY(-2px); border-color: rgb(var(--accent-rgb) / .45); }
-.dest-card-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; background-size: cover; background-position: center; opacity: .55; transition: transform .35s ease, opacity .35s ease; }
+.dest-card-bg { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; background-size: cover; background-position: center; transition: transform .35s ease; }
 /* The ink ramp that makes the name readable belongs to the CARD, not to the photo.
    These photos are <img loading="lazy"> now — twenty of them below the fold, and a
    CSS background is fetched the moment its element is laid out, viewport or not, so
@@ -1499,9 +1499,14 @@ button.dest-chip.dc-add .ic { width: 15px; height: 15px; }
    pipe away from it. An <img> is also a replaced element: it has no ::after to hang
    the ramp on, so the ramp moved up one level. It is a sibling of the text (z-index
    1) at z-index 0, which keeps it above the photo and below the name. */
-.dest-card::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgb(var(--ink-rgb) / .12) 0%, rgb(var(--ink-rgb) / .78) 65%, rgb(var(--ink-rgb) / .94) 100%); }
+/* The photo shows at full strength (it was at .55 under a ramp to .94: on a phone every
+   card read as the same muddy slab — QA walk 2026-12-15, R3/R12). The ink sits only where
+   the name is: along the bottom, and a little more on the right, where Hebrew text starts. */
+.dest-card::after { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; background:
+  linear-gradient(to left, rgb(var(--ink-rgb) / .5) 0%, rgb(var(--ink-rgb) / 0) 62%),
+  linear-gradient(180deg, rgb(var(--ink-rgb) / 0) 30%, rgb(var(--ink-rgb) / .82) 100%); }
 .dest-card:not(:has(.dest-card-bg))::after { content: none; }
-.dest-card:hover .dest-card-bg { transform: scale(1.05); opacity: .7; }
+.dest-card:hover .dest-card-bg { transform: scale(1.05); }
 .dest-card-name, .dest-card-meta { position: relative; z-index: 1; text-shadow: 0 1px 10px rgba(0, 0, 0, .55); }
 .dest-card-name { font-family: var(--font-display); font-weight: var(--fw-display); font-size: 1.08rem; }
 .dest-card-meta { font-size: .85rem; color: var(--paper-dim); font-weight: 300; }

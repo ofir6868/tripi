@@ -98,7 +98,8 @@ function scenes(own) {
   const T = `/trip/${own.trip.share_code}`;
   return [
     S('home', '/', { frames: [300, 900, 2000], full: true }),
-    S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true }),
+    // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)
+    S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),
     S('plan-type-dest', '/plan', { steps: [typeInPlan('רומא')], full: false }),
     S('trip-owner', T, { owner: true, frames: [300, 900, 2000, 4000, 7000], full: true, scrollShots: true }),
     S('trip-owner-tabs', T, { owner: true, steps: [eachTab] }),
@@ -190,7 +191,7 @@ async function runScene(browser, sc, own) {
     for (const ms of sc.frames || []) { await sleep(Math.max(0, ms - (Date.now() - t0))); await shot(`t${ms}ms`); }
     // R11 self-scroll: nobody touched the page during the timed frames, so the page must not move
     const moved = res.shots.filter((x) => /^t\d+ms$/.test(x.tag) && x.probe && x.probe.scrollY > 40);
-    if (moved.length) res.findings.push({ rule: 'R11', kind: 'self-scroll', where: sc.name, detail: `the page scrolled itself to ${moved.map((x) => `${x.probe.scrollY}px at ${x.tag}`).join(', ')}` });
+    if (moved.length && !sc.glides) res.findings.push({ rule: 'R11', kind: 'self-scroll', where: sc.name, detail: `the page scrolled itself to ${moved.map((x) => `${x.probe.scrollY}px at ${x.tag}`).join(', ')}` });
     await nav;
     await page.waitForLoadState('networkidle', { timeout: 12_000 }).catch(() => {});
     await sleep(1200);
