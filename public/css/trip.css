@@ -5798,3 +5798,9 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 .tt-tabset > .tt-panel[data-panel="map"]:not(.is-open) > .tt-body {
   grid-row: 2; position: absolute; top: 0; inset-inline: 0; height: 0; padding: 0; border: 0;
 }
+
+/* the day view's "יום N" is the same small pill as the list's, not a bare orange box */
+.cal-day-head .day-badge {
+  font-family: var(--font-body); font-size: .85rem; font-weight: 800; line-height: 1.2;
+  padding: 6px 14px; border-radius: 999px; flex: none;
+}
