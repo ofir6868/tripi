@@ -2924,6 +2924,8 @@ router.get('/api/ai/model-eval', async (req, res) => {
   const effort = req.query.effort ? String(req.query.effort).slice(0, 10) : null;
   const serviceTier = req.query.tier ? String(req.query.tier).slice(0, 12) : null;
   const ids = req.query.cases ? String(req.query.cases).split(',') : null;
+  const split = req.query.split === '1';
+  const brief = req.query.brief === '1';
   const cases = EVAL_CASES.filter((c) => !ids || ids.includes(c.id));
   const out = await Promise.all(cases.map(async (c) => {
     const usage = {};
@@ -2931,15 +2933,44 @@ router.get('/api/ai/model-eval', async (req, res) => {
     let raw = [];
     const began = Date.now();
     try {
-      const items = await aiGenerateBlock({
-        dests: c.dests, area: c.area, from: c.from, to: c.to, interestList: c.interests || [], freeText: c.freeText,
-        answers: [], transferFrom: c.transferFrom || null, timing,
-        evalOpts: { model, effort, serviceTier, usage, onRaw: (r) => { raw = r; } },
-      });
+      // split=1: one call per day, all in parallel (the speed experiment) — wall time is
+      // the slowest day, and the dup check below shows what the days lose by not seeing
+      // each other
+      const spans = split ? Array.from({ length: c.to - c.from + 1 }, (_, i) => [c.from + i, c.from + i]) : [[c.from, c.to]];
+      const parts = await Promise.all(spans.map(async ([f, t], i) => {
+        const tm = {};
+        let r = [];
+        const its = await aiGenerateBlock({
+          dests: c.dests, area: c.area, from: f, to: t, interestList: c.interests || [], freeText: c.freeText,
+          answers: [], transferFrom: i === 0 ? (c.transferFrom || null) : null, timing: tm,
+          evalOpts: { model, effort, serviceTier, usage, onRaw: (x) => { r = x; } },
+        });
+        return { its, r, ms: tm.ai };
+      }));
+      const items = parts.flatMap((x) => x.its);
+      raw = parts.flatMap((x) => x.r);
+      timing.ai = Math.max(...parts.map((x) => x.ms || 0));
+      timing.firstDay = parts[0].ms;
       const qs = [...new Set(raw.map((it) => it.place_query).filter(Boolean))];
       const verdicts = qs.length ? await verifyPlaces(qs) : new Map();
       const tally = {};
       for (const q of qs) { const v = (verdicts.get(q) || {}).verdict || 'none'; tally[v] = (tally[v] || 0) + 1; }
+      if (brief) {
+        const heb = (x) => /[\u0590-\u05FF]/.test(x || '');
+        const perDay = {};
+        for (const it of raw) perDay[it.day_number] = (perDay[it.day_number] || 0) + 1;
+        const norm = (x) => String(x || '').toLowerCase().split(',')[0].trim();
+        const seen = new Map();
+        let dupQ = 0;
+        for (const it of raw) { const k = norm(it.place_query); if (!k) continue; if (seen.has(k)) dupQ++; else seen.set(k, 1); }
+        const first = raw.filter((it) => it.day_number === c.from).sort((a, b) => String(a.time_label).localeCompare(String(b.time_label)))[0];
+        return {
+          id: c.id, ok: true, aiMs: timing.ai, firstDayMs: timing.firstDay, totalMs: Date.now() - began, usage, places: tally,
+          perDay, nonHeb: raw.filter((it) => !heb(it.title) || !heb(it.note)).length, dupQ,
+          transferFirst: c.transferFrom ? !!(first && /נסיע|טיס|רכבת|אוטובוס|מעבר|הסע/.test(first.title + ' ' + (first.category || ''))) : null,
+          titles: raw.map((it) => `${it.day_number}|${it.title}|${norm(it.place_query)}`),
+        };
+      }
       return {
         id: c.id, ok: true, aiMs: timing.ai, totalMs: Date.now() - began, usage, places: tally,
         raw: raw.map((it) => ({ d: it.day_number, t: it.time_label, title: it.title, note: it.note, q: it.place_query, cat: it.category, cost: it.cost, cur: it.cost_currency })),
@@ -2949,7 +2980,7 @@ router.get('/api/ai/model-eval', async (req, res) => {
       return { id: c.id, ok: false, error: String(err && (err.message || err)).slice(0, 200), totalMs: Date.now() - began, usage };
     }
   }));
-  res.json({ model, effort, serviceTier, cases: out });
+  res.json({ model, effort, serviceTier, split, cases: out });
   } finally {
     evalRunning = false;
   }
