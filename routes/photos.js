@@ -133,7 +133,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     const loose = center ? every.filter((it) => !items.includes(it)) : [];
     pending += loose.length;
     const byName = Promise.all(loose.map(async (it) => {
-      const p = await namePhoto(it.title, areaOf(it)).catch(() => null);
+      const p = await namePhoto(it.title, areaOf(it), it.place_query).catch(() => null);
       pending--;
       if (p && p.url) found[it.id] = { url: p.url, large: p.large || p.url, credit: p.credit || null, link: p.link || null, w: p.w || null, source: p.source };
     }));
