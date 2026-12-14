@@ -2861,6 +2861,13 @@ body.page-open { overflow: hidden; }
 .ai-ask-cta:active { transform: translateX(-50%) scale(.97); }
 .ai-ask-cta[hidden] { display: none !important; }
 .ai-ask-cta .aab-spark { font-size: 1.05rem; line-height: 1; filter: drop-shadow(0 0 6px rgb(var(--accent-rgb) / .5)); }
+/* צפי's own face in place of the sparkle (Dec 14, Ofir): a small round avatar at the start of the pill */
+.ai-ask-cta .aab-face {
+  width: 30px; height: 30px; flex: none; border-radius: 50%; display: block; margin-inline-start: -8px;
+  background: radial-gradient(circle at 50% 35%, rgb(var(--accent-soft-rgb) / .35), rgb(var(--ink-2-rgb)) 72%);
+  box-shadow: 0 0 0 1.5px rgb(var(--accent-rgb) / .55);
+}
+.ai-ask-cta:has(.aab-face) { padding-block: 6px; }
 /* the bar, full width */
 .chat-form.plan-ask {
   position: relative; width: 100%; margin: 0; gap: 6px;
@@ -5660,47 +5667,65 @@ body.share-ask-up .ai-ask-cta { opacity: 0; pointer-events: none; }
   .tune-chip, .tune-opt { padding: 8px 12px; font-size: .88rem; }
 }
 
-/* "לפני הטיול", "מזג אוויר" and "מפה" are one row of tabs (Dec 14): each panel lends its
-   head to the row and its body to the box under it, which joins the open tab's corner.
-   The panels are display:contents, so the head and the body are laid out by the set. */
+/* "לפני הטיול", "מזג אוויר" and "מפה" (Dec 14, Ofir: simple, and moving like an iPhone):
+   one segmented control — a quiet track, a pill that slides to the chosen tab on a
+   spring — and under it one card whose height follows its content while the new content
+   slides in from the side it came from. A second tap on the chosen tab folds the card.
+   The panels are display:contents: each lends its head to the track, its body to the card. */
 .tt-tabset {
-  position: relative; display: grid; grid-template-columns: repeat(var(--tabs, 3), minmax(0, 1fr));
-  column-gap: 6px; align-items: stretch;
+  --tabs: 3; --i: 0; --dir: 1; --spring: cubic-bezier(.32, .72, 0, 1);
+  position: relative; display: grid; grid-template-columns: repeat(var(--tabs), minmax(0, 1fr));
+  column-gap: 0; row-gap: 10px;
 }
+.tt-tabset > .tt-track {
+  grid-row: 1; grid-column: 1 / -1; border-radius: 16px;
+  background: rgb(255 255 255 / .055); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .05);
+}
+.tt-tabset > .tt-pill {
+  grid-row: 1; grid-column: 1 / -1; justify-self: start; width: calc(100% / var(--tabs));
+  border: 4px solid transparent; background-clip: padding-box; border-radius: 16px;
+  background-color: rgb(255 255 255 / .12);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .08);
+  transform: translateX(calc(var(--i) * -100%));
+  transition: transform .38s var(--spring), opacity .2s ease;
+  pointer-events: none; z-index: 1;
+}
+html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 100%)); }
+.tt-tabset:not([data-sel]) > .tt-pill, .tt-tabset[data-sel=""] > .tt-pill { opacity: 0; }
 .tt-tabset > .tt-panel { display: contents; }
 .tt-tabset > .tt-panel:has(> .tt-body > [hidden]:only-child),
 .tt-tabset > .tt-panel:has(> .tt-body > [style*="display: none"]:only-child) { display: none; }
 .tt-tabset > .tt-panel > .tt-head {
-  grid-row: 1; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  padding: 10px 6px 9px; text-align: center; min-width: 0; position: relative;
-  border-radius: 18px; background: var(--glass); border: 1px solid var(--glass-border);
-  transition: background .25s ease, border-color .25s ease, border-radius .25s ease;
+  grid-row: 1; z-index: 2; min-width: 0; min-height: 52px; padding: 8px 6px;
+  flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: none; border: 0; border-radius: 16px; text-align: center;
+  color: var(--paper-dim); transition: color .25s ease;
 }
-.tt-tabset > .tt-panel > .tt-head .tt-ic { width: 32px; height: 32px; border-radius: 10px; }
-.tt-tabset > .tt-panel > .tt-head .tt-ic .ic { width: 18px; height: 18px; }
-.tt-tabset > .tt-panel > .tt-head .tt-titles { align-items: center; width: 100%; }
-.tt-tabset > .tt-panel > .tt-head .tt-titles b { font-size: .88rem; white-space: nowrap; }
-.tt-tabset > .tt-panel > .tt-head .tt-sum { font-size: .72rem; max-width: 100%; }
+.tt-tabset > .tt-panel > .tt-head:active { transform: scale(.97); transition: transform .12s ease; }
+.tt-tabset > .tt-panel > .tt-head .tt-ic { display: none; }
 .tt-tabset > .tt-panel > .tt-head .tt-chev { display: none; }
-/* the open tab: same surface as the box, no bottom edge, grown down into it */
-.tt-tabset > .tt-panel.is-open > .tt-head {
-  background: var(--glass-strong); border-color: rgb(var(--accent-rgb) / .35);
-  border-bottom-color: transparent; border-radius: 18px 18px 0 0;
-  margin-bottom: -1px; padding-bottom: 15px; z-index: 1;
+.tt-tabset > .tt-panel > .tt-head .tt-titles { align-items: center; width: 100%; gap: 1px; }
+.tt-tabset > .tt-panel > .tt-head .tt-titles b {
+  display: inline-flex; align-items: center; gap: 5px; font-size: .86rem; font-weight: 600; white-space: nowrap;
 }
-.tt-tabset > .tt-panel.is-open > .tt-head .tt-ic { background: rgb(var(--accent-rgb) / .22); }
+.tt-tabset > .tt-panel > .tt-head .tt-titles b .ic { width: 15px; height: 15px; opacity: .85; }
+.tt-tabset > .tt-panel > .tt-head .tt-sum {
+  font-size: .7rem; max-width: 100%; color: rgb(var(--paper-rgb) / .48); font-variant-numeric: tabular-nums;
+}
+.tt-tabset > .tt-panel.is-open > .tt-head { color: var(--paper); }
+.tt-tabset > .tt-panel.is-open > .tt-head .tt-titles b .ic { color: var(--amber); opacity: 1; }
+.tt-tabset > .tt-panel.is-open > .tt-head .tt-sum { color: rgb(var(--paper-rgb) / .62); }
 .tt-tabset > .tt-panel > .tt-body {
   grid-row: 2; grid-column: 1 / -1; padding: 14px;
-  background: var(--glass-strong); border: 1px solid rgb(var(--accent-rgb) / .35);
-  border-radius: 18px;
+  background: var(--glass); border: 1px solid var(--glass-border); border-radius: 20px;
 }
-.tt-tabset[data-sel="first"] > .tt-panel > .tt-body { border-start-start-radius: 0; }
-.tt-tabset[data-sel="last"] > .tt-panel > .tt-body { border-start-end-radius: 0; }
-.tt-tabset > .tt-panel.is-open > .tt-body { animation: tt-swap .32s ease both; }
-@keyframes tt-swap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .tt-tabset > .tt-panel.is-open > .tt-body { animation: none; } .tt-tabset > .tt-panel > .tt-head { transition: none; } }
-/* the folded map keeps its size off to the side (see the rule above): here it hides
-   under the row, the full width of the set */
+.tt-tabset > .tt-panel.is-open > .tt-body { animation: tt-slide .42s var(--spring) both; }
+@keyframes tt-slide { from { opacity: 0; transform: translateX(calc(var(--dir) * 18px)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tt-tabset > .tt-pill, .tt-tabset > .tt-panel > .tt-head { transition: none; }
+  .tt-tabset > .tt-panel.is-open > .tt-body { animation: none; }
+}
+/* the folded map keeps its size off to the side (see the rule above), out of the card */
 .tt-tabset > .tt-panel[data-panel="map"]:not(.is-open) > .tt-body {
   grid-row: 2; position: absolute; top: 0; inset-inline: 0; height: 0; padding: 0; border: 0;
 }

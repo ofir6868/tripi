@@ -95,11 +95,20 @@ const TripTabs = (() => {
     });
   }
   // the tab row: which tab is open, so the box under it joins that tab's corner
+  // the segmented control: how many tabs show, which one the pill sits under, and the
+  // side the new content comes in from (the way the pill travelled)
   function syncTabset(set) {
-    const tabs = [...set.querySelectorAll(':scope > .tt-panel')].filter((p) => p.querySelector('.tt-head').offsetParent !== null);
+    const tabs = [...set.querySelectorAll(':scope > .tt-panel')].filter((p) => getComputedStyle(p).display !== 'none');
     set.style.setProperty('--tabs', Math.max(tabs.length, 1));
     const i = tabs.findIndex((p) => p.classList.contains('is-open'));
-    set.dataset.sel = i < 0 ? '' : i === 0 ? 'first' : i === tabs.length - 1 ? 'last' : 'mid';
+    const was = set.dataset.i === undefined ? i : +set.dataset.i;
+    set.dataset.sel = i < 0 ? '' : 'on';
+    if (i >= 0) {
+      // RTL: a tab further along sits to the left, so its content slides in from the left
+      if (was >= 0 && was !== i) set.style.setProperty('--dir', i > was ? -1 : 1);
+      set.style.setProperty('--i', i);
+      set.dataset.i = i;
+    }
   }
   function glide(set, from) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -294,6 +303,7 @@ const TripTabs = (() => {
     if (!tabset) {
       tabset = document.createElement('div');
       tabset.className = 'tt-tabset';
+      tabset.innerHTML = '<span class="tt-track" aria-hidden="true"></span><span class="tt-pill" aria-hidden="true"></span>';
       rail.appendChild(tabset);
     }
     const slot = () => tabset.appendChild(document.createElement('i'));
@@ -306,6 +316,12 @@ const TripTabs = (() => {
     const map = document.querySelector('.map-card');
     if (map) wrapExisting(map, { id: 'map', ic: IC.map, title: 'מפה', sum: 'כל התחנות', open: false }, slot());
     rail.querySelectorAll('.tt-rail > i, .tt-tabset > i').forEach((i) => i.remove());
+    // a tab is a small icon beside its name, the count under it
+    tabset.querySelectorAll(':scope > .tt-panel > .tt-head').forEach((h) => {
+      const b = h.querySelector('.tt-titles b');
+      const svg = h.querySelector('.tt-ic .ic');
+      if (b && svg && !b.querySelector('.ic')) b.prepend(svg.cloneNode(true));
+    });
     // one tab open at most, whatever the memory of the old folds says
     let seen = false;
     tabset.querySelectorAll(':scope > .tt-panel').forEach((p) => {

@@ -1398,7 +1398,7 @@
       askCta.type = 'button';
       askCta.className = 'ai-ask-cta';
       askCta.id = 'ai-ask-cta';
-      askCta.innerHTML = '<span class="aab-spark" aria-hidden="true">✨</span><span>לשאול את צפי</span>';
+      askCta.innerHTML = '<img class="aab-face" src="/img/tzafi/face-c01502dd.webp" alt="" width="30" height="30" decoding="async"><span>לשאול את צפי</span>';
       askCta.onclick = () => openAgent(null, 'ask-pill');
       document.body.appendChild(askCta);
     }
