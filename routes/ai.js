@@ -1209,13 +1209,59 @@ function foreignCountryStops(entries, dests, areaName = null) {
 }
 
 // one OpenAI call for ONE area and a fixed day range — the shape that stays coherent
-async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], timing = null, ph, evalOpts = null }) {
-  const began = Date.now();
-  // every block gets the strong model: the 2026-08 places audit put weak-model blocks
-  // at 19-38% unfound places against 4-11% on the strong one — short trips were the
-  // worst offenders, not the safe case. The itinerary is the product; the weak model
-  // stays for the cheap structured calls around it.
-  const model = (evalOpts && evalOpts.model) || AI_MODEL_STRONG;
+// the outline: the whole block planned at once in a few words a day (which part of
+// town, which places, in visiting order), so the days can then be written in parallel
+// without repeating each other — the slow part of a block is writing ~1,400 tokens of
+// detail, and that part splits cleanly once the plan is fixed
+async function aiBlockOutline({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], ph, evalOpts = null }) {
+  const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
+  const userMsg = blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors, avoid }) +
+    `\nבשלב הזה רק מתכננים את השלד: לכל יום מ-${from} עד ${to} החזר focus (האזור או השכונה והנושא של היום, עד 8 מילים בעברית) ` +
+    `ו-places: 3-4 מקומות אמיתיים לפי סדר הביקור (שם באנגלית כפי שמחפשים בגוגל מפות). ` +
+    `כל מקום מופיע פעם אחת בלבד בכל הימים, ימים רצופים זזים בסדר גאוגרפי הגיוני בלי קפיצות הלוך ושוב` +
+    (transferFrom ? `, והמקום הראשון ביום ${from} הוא הנסיעה מ${transferFrom}` : '') + '.';
+  const parsed = await aiJson({
+    system: 'אתה מתכנן טיולים ישראלי מנוסה. מתכננים את כל הימים יחד כדי שלא יחזרו על עצמם ויזרמו גאוגרפית. ' +
+      'כל יום: בוקר, צהריים, אחר צהריים ולפעמים ערב. בלי מלון או "חזרה למלון" כתחנה.',
+    user: userMsg,
+    schemaName: 'outline',
+    maxTokens: 2000,
+    timeoutMs: 30000,
+    model: (evalOpts && evalOpts.model) || AI_MODEL_STRONG,
+    ph,
+    ...(evalOpts && { effort: evalOpts.effort || null, serviceTier: evalOpts.serviceTier || null, usage: evalOpts.usage }),
+    required: true,
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['days'],
+      properties: {
+        days: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['day_number', 'focus', 'places'],
+            properties: {
+              day_number: { type: 'integer' },
+              focus: { type: 'string' },
+              places: { type: 'array', items: { type: 'string' } },
+            },
+          },
+        },
+      },
+    },
+  });
+  const days = (parsed.days || []).filter((d) => d && d.day_number >= from && d.day_number <= to && Array.isArray(d.places));
+  // a day the outline skipped makes the whole outline untrustworthy — the caller then
+  // falls back to the one-call block
+  for (let d = from; d <= to; d++) if (!days.some((x) => x.day_number === d)) return null;
+  return days;
+}
+
+// the block brief: one text for the outline call and the day calls, so both plan
+// from exactly the same facts about the traveller
+function blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors = [], avoid = [] }) {
   let userMsg =
     `בנה מסלול טיול מפורט לימים ${from} עד ${to} (כולל) באזור "${area}" בלבד, מתוך טיול שכולל את: ${destDescFull(dests)}. ` +
     `כל התחנות חייבות להיות באזור "${area}" ובשדה area לכתוב בדיוק "${area}". ` +
@@ -1251,7 +1297,6 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
   // the planning chat settles one or two anchors a day with the traveller and then
   // asks for "the rest": those anchors are the day's spine — the block is built
   // around them, never over them, and only the complement comes back
-  const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
   if (anchors.length) {
     userMsg += `\nתחנות שהמטיילים כבר קבעו בימים האלה (הן נשארות בדיוק כמו שהן — אל תחזיר אותן ואל תציע כפילות שלהן): ` +
       anchors.map((it) => `יום ${it.day_number}${it.time_label ? ' ' + it.time_label : ''}: ${it.title}${it.category === 'נסיעה' ? ' (נסיעה)' : ''}`).join(' | ') +
@@ -1262,6 +1307,22 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
   // send the traveller back to a place an earlier week of the same area already visits
   if (avoid.length) {
     userMsg += `\nמקומות שכבר נמצאים במסלול בימים אחרים של הטיול (אל תחזור עליהם ואל תציע כפילות שלהם): ${avoid.join(' | ')}.`;
+  }
+
+  return userMsg;
+}
+
+async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], dayPlan = null, timing = null, ph, evalOpts = null }) {
+  const began = Date.now();
+  // every block gets the strong model: the 2026-08 places audit put weak-model blocks
+  // at 19-38% unfound places against 4-11% on the strong one — short trips were the
+  // worst offenders, not the safe case. The itinerary is the product; the weak model
+  // stays for the cheap structured calls around it.
+  const model = (evalOpts && evalOpts.model) || AI_MODEL_STRONG;
+  const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
+  let userMsg = blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors, avoid });
+  if (dayPlan) {
+    userMsg += `\nהתוכנית ליום הזה כבר נקבעה יחד עם שאר ימי הטיול (היצמד אליה — אלה המקומות, ואתה כותב להם שעה, כותרת, טיפ ומחיר; מותר להחליף מקום רק אם הוא לא קיים או סגור): ${dayPlan}`;
   }
 
   const parsed = await aiJson({
@@ -2924,7 +2985,8 @@ router.get('/api/ai/model-eval', async (req, res) => {
   const effort = req.query.effort ? String(req.query.effort).slice(0, 10) : null;
   const serviceTier = req.query.tier ? String(req.query.tier).slice(0, 12) : null;
   const ids = req.query.cases ? String(req.query.cases).split(',') : null;
-  const split = req.query.split === '1';
+  const splitMode = req.query.split === 'outline' ? 'outline' : req.query.split === '1' ? 'day' : null;
+  const split = !!splitMode;
   const brief = req.query.brief === '1';
   const cases = EVAL_CASES.filter((c) => !ids || ids.includes(c.id));
   const out = await Promise.all(cases.map(async (c) => {
@@ -2937,20 +2999,38 @@ router.get('/api/ai/model-eval', async (req, res) => {
       // the slowest day, and the dup check below shows what the days lose by not seeing
       // each other
       const spans = split ? Array.from({ length: c.to - c.from + 1 }, (_, i) => [c.from + i, c.from + i]) : [[c.from, c.to]];
+      // split=outline: the whole block planned in a few words a day first, then the
+      // days written in parallel from that plan
+      let outline = null;
+      let outlineMs = 0;
+      if (splitMode === 'outline') {
+        const o0 = Date.now();
+        outline = await aiBlockOutline({
+          dests: c.dests, area: c.area, from: c.from, to: c.to, interestList: c.interests || [], freeText: c.freeText,
+          answers: [], transferFrom: c.transferFrom || null, evalOpts: { model, effort, serviceTier, usage },
+        });
+        outlineMs = Date.now() - o0;
+        if (!outline) throw new Error('outline missed a day');
+      }
+      const planOf = (d) => outline && outline.find((x) => x.day_number === d);
       const parts = await Promise.all(spans.map(async ([f, t], i) => {
         const tm = {};
         let r = [];
+        const mine = planOf(f);
         const its = await aiGenerateBlock({
           dests: c.dests, area: c.area, from: f, to: t, interestList: c.interests || [], freeText: c.freeText,
           answers: [], transferFrom: i === 0 ? (c.transferFrom || null) : null, timing: tm,
+          dayPlan: mine ? `${mine.focus}: ${mine.places.join(' → ')}` : null,
+          avoid: outline ? outline.filter((x) => x.day_number !== f).flatMap((x) => x.places) : [],
           evalOpts: { model, effort, serviceTier, usage, onRaw: (x) => { r = x; } },
         });
         return { its, r, ms: tm.ai };
       }));
       const items = parts.flatMap((x) => x.its);
       raw = parts.flatMap((x) => x.r);
-      timing.ai = Math.max(...parts.map((x) => x.ms || 0));
-      timing.firstDay = parts[0].ms;
+      timing.ai = outlineMs + Math.max(...parts.map((x) => x.ms || 0));
+      timing.firstDay = outlineMs + parts[0].ms;
+      timing.outline = outlineMs;
       const qs = [...new Set(raw.map((it) => it.place_query).filter(Boolean))];
       const verdicts = qs.length ? await verifyPlaces(qs) : new Map();
       const tally = {};
@@ -2965,7 +3045,7 @@ router.get('/api/ai/model-eval', async (req, res) => {
         for (const it of raw) { const k = norm(it.place_query); if (!k) continue; if (seen.has(k)) dupQ++; else seen.set(k, 1); }
         const first = raw.filter((it) => it.day_number === c.from).sort((a, b) => String(a.time_label).localeCompare(String(b.time_label)))[0];
         return {
-          id: c.id, ok: true, aiMs: timing.ai, firstDayMs: timing.firstDay, totalMs: Date.now() - began, usage, places: tally,
+          id: c.id, ok: true, aiMs: timing.ai, firstDayMs: timing.firstDay, outlineMs: timing.outline, totalMs: Date.now() - began, usage, places: tally,
           perDay, nonHeb: raw.filter((it) => !heb(it.title) || !heb(it.note)).length, dupQ,
           transferFirst: c.transferFrom ? !!(first && /נסיע|טיס|רכבת|אוטובוס|מעבר|הסע/.test(first.title + ' ' + (first.category || ''))) : null,
           titles: raw.map((it) => `${it.day_number}|${it.title}|${norm(it.place_query)}`),
@@ -2980,7 +3060,7 @@ router.get('/api/ai/model-eval', async (req, res) => {
       return { id: c.id, ok: false, error: String(err && (err.message || err)).slice(0, 200), totalMs: Date.now() - began, usage };
     }
   }));
-  res.json({ model, effort, serviceTier, split, cases: out });
+  res.json({ model, effort, serviceTier, split: splitMode, cases: out });
   } finally {
     evalRunning = false;
   }
