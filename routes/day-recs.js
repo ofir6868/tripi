@@ -530,7 +530,8 @@ const PHOTO_FILL_MS = 2500;
 const photoFilled = new Set(); // trips with nothing left to fill, for this process
 
 // worth a lookup: a ready card with no photo that still knows which place it is
-const wantsPhoto = (c) => !!c && !(Array.isArray(c.photos) && c.photos.length) && !!(c.osm_id || c.google_place_id);
+const wantsPhoto = (c) => !!c && !(Array.isArray(c.photos) && c.photos.length)
+  && !!(c.osm_id || c.google_place_id || (c.lat != null && c.lon != null && c.place_query));
 
 async function fillCardPhotos(tripId) {
   if (photoFilled.has(tripId) || inflight.has(tripId)) return;
@@ -546,7 +547,7 @@ async function fillCardPhotos(tripId) {
   const work = Promise.all(targets.slice(0, PHOTO_FILL_MAX).map(async ({ day, card }) => {
     const p = await stopPhoto({
       osmType: card.osm_type, osmId: card.osm_id, googlePlaceId: card.google_place_id,
-      placeQuery: card.place_query, spend: false,
+      placeQuery: card.place_query, lat: card.lat, lon: card.lon, spend: false,
     }).catch(() => null);
     if (!p || !p.url) return;
     // the card is wide, so it takes the same width the cards are written with

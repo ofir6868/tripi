@@ -67,6 +67,7 @@ const CHECKS = [
   'tools/flight-rights-check.js',
   'tools/stop-cost-check.js',
   'tools/flights-check.js',
+  'tools/stop-photos-check.js',
 ];
 for (const script of CHECKS) {
   const r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DATABASE_URL: '' } });
