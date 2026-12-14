@@ -761,6 +761,14 @@ const PlanChat = (() => {
       next([`קלטתי: ${all.join(' · ')} 👍`]);
       return;
     }
+    // a sentence typed on another page (?dest=…) is the traveller's first message:
+    // sent as if typed here, so the model reads the place, the days and the rest
+    if (window.PLAN_SEED && !snap.destinations.length) {
+      const seed = window.PLAN_SEED; window.PLAN_SEED = '';
+      input.value = seed;
+      form.requestSubmit();
+      return;
+    }
     // a place that came with the link answers the question already on screen
     // (picked on the homepage: a choice already, so the build may go by itself as before)
     if (done.dest) { autoGo = true; if (painted) userSays(destLine(snap)); next([reactDest(snap)]); return; }

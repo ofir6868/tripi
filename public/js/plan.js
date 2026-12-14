@@ -186,7 +186,8 @@
       </button>`;
     }).join('');
     // free-text fallback appears only AFTER results loaded, so it can't be picked blindly
-    suggBox.innerHTML = localOptionsHtml(hits) + options + FREE_TEXT_ITEM(q);
+    // a sentence is a request for צפי, never a place: no "add as-is" for it
+    suggBox.innerHTML = localOptionsHtml(hits) + options + (window.PlanText?.isSentence(q) ? '' : FREE_TEXT_ITEM(q));
     suggBox.classList.add('open');
     bindOptions(hits, extra, q);
   }
@@ -720,6 +721,16 @@
     goStep(2);
   })();
 
+  // a sentence, not a place: 4+ words, or a number with words ("5 ימים", "בני 48"),
+  // or anything a place name never is (a full stop mid-text, a question)
+  window.PlanText = {
+    isSentence(t) {
+      const s = String(t || '').trim();
+      const words = s.split(/\s+/).filter(Boolean).length;
+      return words >= 4 || (words >= 2 && /\d/.test(s)) || /[.?!؟]\s+\S/.test(s) || s.length > 40;
+    },
+  };
+
   // ---- ?dest= from the homepage search ----
   // A pick off the destination index (?cc= present, and ?country= for a city) is
   // trusted as-is: the chip appears instantly and we land on step 2, while
@@ -728,12 +739,17 @@
   // and opens suggestions.
   (function applyDestParam() {
     const params = new URLSearchParams(location.search);
-    const q = (params.get('dest') || '').trim().slice(0, 60);
+    const raw = (params.get('dest') || '').trim();
+    const q = raw.slice(0, 60);
     const cc = (params.get('cc') || '').trim().toLowerCase().slice(0, 2);
     const country = (params.get('country') || '').trim().slice(0, 60);
     if (!q) return;
     history.replaceState(null, '', '/plan'); // one-shot: a reload shouldn't re-add it
     if (destinations.length) return;
+    // a whole sentence ("5 ימים בהונג קונג לזוג…") is a request, not a place name: it
+    // goes to צפי as the traveller's first message (js/plan-chat.js reads it), who pulls
+    // out the place, the days and the rest. Never a destination chip of its own.
+    if (!cc && window.PlanText?.isSentence(raw)) { window.PLAN_SEED = raw.slice(0, 480); return; }
     // ?start=YYYY-MM-DD&days=N — the holiday pages (lib/seo-holidays.js) open the wizard on
     // the holiday's own dates. A past or malformed date is dropped; the length still applies.
     const days = parseInt(params.get('days'), 10);

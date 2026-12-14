@@ -797,10 +797,19 @@ async function aiTripMeta({ dests, from, to, interestList, freeText, answers, ph
   });
   if (!meta) return null;
   const coverName = validateCoverChoice(meta.cover, dests);
+  let cover = (COVER_OPTIONS.find((c) => c.name === coverName) || COVER_OPTIONS[0]).url;
+  // a generic photo means the list has nothing of this place: its own Wikipedia lead
+  // photo does better than a desert road for Hong Kong (lib/stop-photos.js placeCover)
+  if (!COVER_TAGS[coverName] && dests && dests[0]) {
+    try {
+      const own = await require('../lib/stop-photos').placeCover([dests[0].name, dests[0].country]);
+      if (own && own.url) cover = own.url;
+    } catch { /* the generic one stays */ }
+  }
   return {
     description: String(meta.description || '').slice(0, 500) || null,
     emoji: TRIP_EMOJIS.includes(meta.emoji) ? meta.emoji : '🧭',
-    cover_image: (COVER_OPTIONS.find((c) => c.name === coverName) || COVER_OPTIONS[0]).url,
+    cover_image: cover,
   };
 }
 
