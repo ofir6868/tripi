@@ -165,6 +165,18 @@ async function shootScene(browser, scene, vpName, auth) {
     return route.abort('internetdisconnected');
   });
   await ctx.addInitScript(SEED_RANDOM);
+  // the day view centres its active day chip with scrollIntoView, which on a desktop also
+  // pulls the window down ~150px, at a moment that varies from load to load (and again when
+  // a full-page shot resizes the window). In the check the chip still centres in its strip,
+  // but the window stays where it was, so both versions are shot from the same place.
+  await ctx.addInitScript(() => {
+    const orig = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (...a) {
+      const x = window.scrollX, y = window.scrollY;
+      orig.apply(this, a);
+      if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
+    };
+  });
   if (scene.auth) {
     await ctx.addInitScript(([token, user]) => {
       // also runs in sandboxed frames, where localStorage throws
