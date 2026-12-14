@@ -5870,13 +5870,14 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 /* the hero is as tall as the band and the title, no more: its min-height would push the
    title down (flex-end) and leave a dead stretch of photo under the globe. The default
    top clears the floating header with the notch until the measured one is set. */
-.trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 78px); --g-h: min(86vw, 340px); min-height: 0; padding-top: calc(var(--g-top, var(--g-top0)) + var(--g-h)); }
+.trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 78px); --g-h: min(64vw, 255px); min-height: 0; padding-top: calc(var(--g-top, var(--g-top0)) + var(--g-h)); }
 @media (min-width: 641px) { .trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 92px); --g-h: 380px; } }
 .trip-hero.has-route > .hero-globe { inset: auto; top: var(--g-top, var(--g-top0)); left: 0; right: 0; height: var(--g-h); }
-/* only its lower edge fades, into the hero under it; the globe itself stays bright */
+/* its lower edge fades softly into the hero under it, so a sphere taller than the band
+   never ends on a hard line; the globe itself stays bright */
 .hero-globe::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0) 78%, rgb(var(--ink-rgb) / .5) 100%);
+  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0) 62%, rgb(var(--ink-rgb) / .92) 100%);
 }
 /* a soft atmosphere that follows the globe's own edge */
 .trip-hero > .hero-globe .maplibregl-canvas { filter: drop-shadow(0 0 14px rgb(120 190 255 / .42)); }

@@ -130,7 +130,14 @@
     const spread = Math.max(...pts.map((p) => angle(c, p)), 4 * R);
     const free = Math.max(110, Math.min(win.w - win.left - win.right, win.h - win.top - win.bottom));
     const chord = 2 * Math.sin(Math.min(spread, Math.PI / 2)) * 1.18;
-    const zoom = Math.log2((free * 2 * Math.PI * Math.cos(c.lat * R)) / (512 * chord));
+    let zoom = Math.log2((free * 2 * Math.PI * Math.cos(c.lat * R)) / (512 * chord));
+    // a sphere a little bigger than the band gets its bottom cut by a hard straight edge:
+    // up to well past that size, the whole sphere is shown instead (it still holds the
+    // route — a far trip is what makes the sphere this small). Close trips zoom in so
+    // far that the globe reads as a curved map, and that stays as it was.
+    const diam = (z) => (512 * 2 ** z) / (Math.PI * Math.cos(c.lat * R));
+    const whole = Math.log2((0.9 * win.h * Math.PI * Math.cos(c.lat * R)) / 512);
+    if (diam(zoom) < 1.8 * win.h && zoom > whole) zoom = whole;
     return { center: [c.lon, c.lat], zoom: Math.max(0, Math.min(zoom, 5.2)) };
   }
 
