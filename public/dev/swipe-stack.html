@@ -7,9 +7,11 @@
   <title>תצוגת ערימת המקומות · TRIP MAKER</title>
   <!-- A bench for the build-wait deck (build-swipe.js): the overlay as trip-plan.js opens
        it, on any trip's deck (?code=…), without spending a build. Not linked anywhere. -->
-  <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/trip.css">
-  <link rel="stylesheet" href="/css/ds.css">
+  <script>
+    // fresh copies every load: this page is for seeing a change right after a deploy
+    const bust = '?b=' + Date.now();
+    for (const f of ['style', 'trip', 'ds']) document.write(`<link rel="stylesheet" href="/css/${f}.css${bust}">`);
+  </script>
   <style>body { min-height: 100vh; background: radial-gradient(120% 80% at 50% 20%, #5a3a22, #120c08 70%); }</style>
 </head>
 <body>
@@ -22,8 +24,7 @@
       <div class="ai-progress" role="progressbar" aria-valuenow="40"><span style="width:40%"></span></div>
     </div>
   </div>
-  <script src="/js/common.js"></script>
-  <script src="/js/build-swipe.js"></script>
+  <script>document.write(`<script src="/js/common.js${bust}"><\/script><script src="/js/build-swipe.js${bust}"><\/script>`);</script>
   <script>
     const code = new URLSearchParams(location.search).get('code');
     if (code) BuildSwipe.start(document.querySelector('.ai-overlay-content'), code);
