@@ -79,5 +79,14 @@ check('at most five join, and nothing joins a route with no placed stops', () =>
   assert.deepStrictEqual(plan(many, [{ day_number: 1, title: 'x' }], 2), []);
 });
 
+check('the deck names each of its functions once (a shadowed name put the ready button up mid-build)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'public', 'js', 'build-swipe.js'), 'utf8');
+  const names = [...src.matchAll(/\bfunction\s+([A-Za-z_$][\w$]*)\s*\(/g)].map((m) => m[1]);
+  const twice = names.filter((n, i) => names.indexOf(n) !== i);
+  assert.deepStrictEqual(twice, [], 'named twice: ' + twice.join(', '));
+  // the button is put up by the build's end alone, never by a call with an argument
+  assert.ok(!/[^.\w]ready\([^)]/.test(src), 'ready() called with an argument');
+});
+
 if (failed) { console.log(`\n${failed} swipe check(s) failed`); process.exit(1); }
 console.log('swipe deck: all checks passed');

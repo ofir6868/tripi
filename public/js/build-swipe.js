@@ -28,7 +28,7 @@
   }
 
   // a photo is shown only once it is decoded, so no card ever paints half a picture
-  function ready(src) {
+  function decoded(src) {
     return new Promise((ok) => {
       const img = new Image();
       img.decoding = 'async';
@@ -112,7 +112,7 @@
         el.classList.toggle('is-liked', liked.has(el.dataset.q));
       });
       // the next one waits decoded too
-      if (queue[4]) ready(queue[4].img);
+      if (queue[4]) decoded(queue[4].img);
     }
 
     // a card leaves: ♥ to the right, ✕ to the left, or, when the deck moves on by
@@ -298,7 +298,7 @@
         const first = [];
         const face = document.fonts && document.fonts.load
           ? document.fonts.load("700 24px 'Amatic SC'", 'אב').catch(() => {}) : Promise.resolve();
-        for (const c of fresh.slice(0, 8)) { if (await ready(c.img)) { first.push(c); if (first.length === 3) break; } }
+        for (const c of fresh.slice(0, 8)) { if (await decoded(c.img)) { first.push(c); if (first.length === 3) break; } }
         await face;
         if (stopped) return;
         take(first);
