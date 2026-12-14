@@ -2203,6 +2203,8 @@
     // ---- destinations: map, weather, hotels (with a switcher for multi-city trips) ----
     let dests = Array.isArray(trip.destinations) ? trip.destinations.filter((d) => d && d.name) : [];
     if (!dests.length) dests = [{ name: trip.destination, country: trip.country, lat: null, lon: null }];
+    // the route on a globe at the top of the hero, once the page has settled
+    window.HeroGlobe?.show(dests);
 
     // the stops picker, minimized into the weather card's title row: two stops fit as
     // a button group, more than two only fit as a dropdown
