@@ -5804,3 +5804,12 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
   font-family: var(--font-body); font-size: .85rem; font-weight: 800; line-height: 1.2;
   padding: 6px 14px; border-radius: 999px; flex: none;
 }
+
+/* the day view needs no "ינואר 2027" over the chips: an empty toolbar takes no room,
+   and a trip that crosses a month marks the change on the chip where it happens */
+.cal-toolbar:not(:has(*)) { display: none; }
+.cds-mon {
+  font-size: .62rem; font-weight: 700; line-height: 1; color: var(--amber);
+  padding: 2px 6px; border-radius: 999px; background: rgb(var(--accent-rgb) / .14);
+}
+.cds-btn.active .cds-mon { color: inherit; background: rgb(0 0 0 / .18); }
