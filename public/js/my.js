@@ -193,8 +193,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       ${hero ? feature(hero) : ''}
       ${section('ahead', 'בקרוב', ahead)}
       ${section('planning', 'בתכנון', planning, ahead.length || hero ? '' : 'כשקובעים תאריך הטיול עובר ל"בקרוב", עם ספירה לאחור')}
-      ${section('past', 'טיולים שהיו', past)}
-      <a class="my-new" href="/plan"><span aria-hidden="true">+</span> טיול חדש</a>`;
+      ${section('past', 'טיולים שהיו', past)}`;
+    // no "+ טיול חדש" card under the list: the header's own "+ טיול חדש" is on screen the
+    // whole time, and a second one at the bottom (dashed, under the accessibility button)
+    // was the same action twice (docs/ux-rules.md R2, R12)
     if (!byId.size) empty();
   };
   render();

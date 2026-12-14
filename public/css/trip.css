@@ -6019,15 +6019,20 @@ body.tt-on .day-title .day-route .ic { width: 15px; height: 15px; }
 body.tt-on .tt-dayfold { order: 3; }
 body.tt-on .day-info { margin: 7px 4px 0; }
 .day-block.tt-folded > .day-info { display: none; }
-/* "+ הוספת תחנה ליום N": the day's last row, a quiet dashed line across its width */
+/* "+ הוספת תחנה ליום N": the day's last row, a quiet solid pill across its width. It was
+   dashed until 2026-12-15; the owner: "לא אהבתי בכלל את העיצוב המקווקו שלא נראה מעוצב
+   מקצועי", and ds.css already says no dashes anywhere (docs/ux-rules.md R2). The + is the
+   one touch of the accent, so the row reads as an action without shouting over the stops. */
 .day-add-stop.day-add-row {
-  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%;
   margin: 2px 0 10px; padding: 11px 14px; border-radius: 16px; cursor: pointer;
-  border: 1px dashed rgb(var(--paper-rgb) / .22); background: transparent; color: var(--paper-dim);
+  border: 1px solid rgb(var(--paper-rgb) / .08); background: rgb(var(--paper-rgb) / .035); color: var(--paper-dim);
   font-family: var(--font-body); font-size: .88rem; font-weight: 600;
+  transition: background .18s ease, color .18s ease;
 }
-.day-add-stop.day-add-row:hover { color: var(--paper); border-color: rgb(var(--paper-rgb) / .38); background: var(--glass); }
-.day-add-stop.day-add-row .ic { width: 16px; height: 16px; stroke-width: 2.4; }
+.day-add-stop.day-add-row:hover { color: var(--paper); background: rgb(var(--paper-rgb) / .07); }
+.day-add-stop.day-add-row:active { background: rgb(var(--paper-rgb) / .1); }
+.day-add-stop.day-add-row .ic { width: 16px; height: 16px; stroke-width: 2.4; color: var(--amber); }
 .cal-day-list > .day-add-row { margin-top: 4px; }
 /* a stop צפי just added, lit for a moment where it landed */
 .stop-landed { animation: stop-landed 2.2s ease-out; border-radius: 16px; }
