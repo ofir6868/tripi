@@ -107,6 +107,7 @@ function scenes(own) {
     S('trip-visitor', `/trip/${VISITOR_TRIP}`, { frames: [300, 1000, 3000], full: true }),
     S('my-trips', '/my', { owner: true, frames: [300, 1500], full: true }),
     S('where-to-fly', '/where-to-fly', { full: true }),
+    S('destinations', '/destinations', { frames: [300, 1500], full: true, scrollShots: true }),
   ];
 }
 
@@ -123,7 +124,8 @@ function typeInPlan(text) {
 }
 
 async function eachTab(page, shot) {
-  const tabs = page.locator('.tt-tab:visible');
+  // the whole dock (מסלול · חברים · מלונות · תחבורה · ✨), each tab tapped in turn
+  const tabs = page.locator('#action-row .tab-btn:visible, #action-row .tt-tab:visible');
   const n = Math.min(await tabs.count(), 8);
   for (let i = 0; i < n; i++) {
     const t = tabs.nth(i);
