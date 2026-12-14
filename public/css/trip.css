@@ -5851,7 +5851,10 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
    in over the cover photo once drawn, and the photo dims behind it. It sits under the
    veil, so the title and chips keep their dark ground; it never takes a touch, so a
    swipe on the hero still scrolls the page. Its box is the hero's — nothing moves. */
-.hero-globe {
+/* two classes on purpose: MapLibre's own stylesheet (loaded after this one) sets
+   .maplibregl-map { position: relative } on the map's container, and at one class it
+   won — the globe's box fell into the page's flow at 0px high and drew nothing */
+.trip-hero > .hero-globe {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   opacity: 0; transition: opacity 1.1s ease;
 }

@@ -180,6 +180,10 @@
     const el = document.createElement('div');
     el.className = 'hero-globe';
     el.setAttribute('aria-hidden', 'true');
+    // the box is pinned inline as well: MapLibre's stylesheet gives its container
+    // position: relative, which left this layer 0px high on the page (nothing drawn)
+    el.style.position = 'absolute';
+    el.style.inset = '0';
     clip.after(el);
     return el;
   }
@@ -261,7 +265,7 @@
         pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       });
     } catch (e) { trace('map failed ' + e.message); el.remove(); flat(hero, clip, stops); return; }
-    trace('map made');
+    trace(`map made ${el.clientWidth}x${el.clientHeight}`);
     map.on('error', (e) => trace('err ' + (e && e.error && e.error.message || '').slice(0, 80)));
     map.setPadding(win);
 
@@ -288,6 +292,13 @@
     const reveal = () => {
       if (shown) return;
       shown = true;
+      // a globe with no room on the page draws nothing: the flat route stands in
+      if (el.clientHeight < 60 || el.clientWidth < 60) {
+        trace(`no room ${el.clientWidth}x${el.clientHeight}: flat`);
+        try { map.remove(); } catch { /* gone */ }
+        map = null; el.remove(); flat(hero, clip, stops);
+        return;
+      }
       trace('revealed');
       el.classList.add('is-ready');
       hero.classList.add('has-globe');
