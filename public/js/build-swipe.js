@@ -38,8 +38,13 @@
     });
   }
 
-  function start(host, code) {
-    if (!host || !code) return { stop() {} };
+  // opts.worth(): asked once, when the first cards are ready — false keeps the deck off
+  // the screen. A stack that shows for two seconds and vanishes reads as a glitch (Ofir,
+  // 2026-12-14: "מפחיד אותי שזה יופיע לשניה או שתיים או שלוש ואז ... יתבאסו"), so the
+  // page shows it only while the build still has a while to go — and once it is up, it
+  // stays until the traveller taps "המסלול מוכן" (ready()).
+  function start(host, code, opts = {}) {
+    if (!host || !code) return { stop() {}, shown: () => false, ready: () => Promise.resolve() };
     const overlay = host.closest('.ai-overlay');
     let stopped = false;
     let queue = [];
@@ -204,6 +209,7 @@
 
     function mount() {
       if (stopped || root || !queue.length) return;
+      if (opts.worth && !opts.worth()) { stopped = true; return; }
       root = document.createElement('div');
       root.className = 'bs';
       root.tabIndex = 0;
@@ -252,11 +258,29 @@
     }
     load(false);
 
+    // the trip is ready: a button over the stack, and the cards stay live under it —
+    // the traveller leaves when they choose to, never pulled away mid-swipe
+    function ready() {
+      if (!root || !overlay) return Promise.resolve();
+      return new Promise((done) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'bs-ready';
+        b.innerHTML = `${L('המסלול מוכן', 'Your route is ready')} <span aria-hidden="true">‹</span>`;
+        b.addEventListener('click', () => { b.disabled = true; done(); }, { once: true });
+        overlay.appendChild(b);
+        requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('in')));
+        TRIPMAKER.track?.('plan_swipe_ready', { code, liked: likes.length });
+      });
+    }
+
     return {
       stop() {
         stopped = true;
         clearInterval(timer);
       },
+      shown: () => !!root,
+      ready,
     };
   }
 

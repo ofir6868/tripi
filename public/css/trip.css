@@ -1185,7 +1185,28 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
 .bs-act button:active { transform: scale(.88); }
 .bs-act button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .bs-hint { min-width: 0; flex: 0 1 170px; color: var(--paper); font-size: .86rem; line-height: 1.35; opacity: .85; }
+/* the trip is ready: one clear way in, over the stack, the cards still live behind it */
+.bs-ready {
+  position: fixed; z-index: 5; left: 50%; bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+  transform: translate(-50%, 140%); opacity: 0;
+  display: inline-flex; align-items: center; gap: 10px; white-space: nowrap;
+  padding: 15px 30px; border: 0; border-radius: 999px; cursor: pointer;
+  font: inherit; font-weight: 800; font-size: 1.08rem; color: #1b1206;
+  background: linear-gradient(135deg, #ffc46b 0%, #ff8a3d 100%);
+  box-shadow: 0 16px 34px -10px rgba(255, 138, 61, .8), inset 0 1px 0 rgba(255, 255, 255, .5);
+  transition: transform .6s cubic-bezier(.34, 1.45, .5, 1), opacity .35s ease;
+}
+.bs-ready.in { transform: translate(-50%, 0); opacity: 1; }
+.bs-ready span { font-size: 1.3em; line-height: 1; }
+.bs-ready:active { transform: translate(-50%, 0) scale(.95); }
+.bs-ready:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+.bs-ready:disabled { opacity: .7; }
+/* room under the stack from the moment it opens, so the button lands in it later
+   without covering ♥ and ✕ or moving anything */
+.ai-overlay { transition: padding-bottom .6s cubic-bezier(.2, .8, .2, 1); }
+.ai-overlay.has-deck { padding-bottom: 72px; }
 @media (prefers-reduced-motion: reduce) {
+  .bs-ready { transition: none; }
   .ai-tzafi, .bs, .bs-card, .bs-card.out, .bs-print, .bs-act button { transition: none; animation: none; }
   .bs-card.top .bs-photo img { animation: none; }
   .bs-card.out-pass { animation: none; opacity: 0; }
