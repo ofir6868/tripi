@@ -65,7 +65,9 @@
       let h = 2166136261;
       for (const ch of String(q)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
       const u = (k) => (((h >>> (k * 5)) & 31) / 31) * 2 - 1;
-      return `--r:${(u(0) * 7).toFixed(1)}deg;--x:${(u(1) * 14).toFixed(0)}px;--y:${(u(2) * 6).toFixed(0)}px;--tr:${(u(3) * 6).toFixed(1)}deg;--kx:${(50 + u(4) * 30).toFixed(0)}%`;
+      const sgn = (k) => (u(k) < 0 ? -1 : 1);
+      const r = sgn(0) * (3.5 + Math.abs(u(5)) * 5);
+      return `--r:${r.toFixed(1)}deg;--x:${(sgn(1) * (6 + Math.abs(u(1)) * 12)).toFixed(0)}px;--y:${(u(2) * 6).toFixed(0)}px;--tr:${(u(3) * 6).toFixed(1)}deg;--kx:${(50 + u(4) * 30).toFixed(0)}%`;
     }
 
     function cardHtml(c) {
