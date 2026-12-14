@@ -59,8 +59,8 @@ const SCENES = [
   { name: 'home', path: '/' },
   { name: 'plan-1-destinations', path: '/plan' },
   { name: 'plan-1-typing', path: '/plan', steps: [typeDest] },
-  { name: 'plan-2-dates', path: '/plan', steps: [typeDest, pickDest, (p) => click(p, '#to-step-2')] },
-  { name: 'plan-3-style', path: '/plan', steps: [typeDest, pickDest, (p) => click(p, '#to-step-2'), (p) => click(p, '#to-step-3')] },
+  // picking a destination hands over to the chat with צפי (no AI here: offline)
+  { name: 'plan-2-picked', path: '/plan', steps: [typeDest, pickDest] },
   { name: 'plan-signed-in', path: '/plan', auth: true },
   { name: 'my-trips', path: '/my', auth: true },
   { name: 'trip-owner', path: trip(OWN_TRIP), auth: true },
@@ -155,7 +155,7 @@ const SEED_RANDOM = `(() => { let a = 20270208; Math.random = () => { a |= 0; a 
 async function shootScene(browser, scene, vpName, auth) {
   const ctx = await browser.newContext({
     ...VIEWPORTS[vpName], locale: 'he-IL', timezoneId: 'Asia/Jerusalem',
-    serviceWorkers: 'block', reducedMotion: 'reduce', colorScheme: 'dark',
+    serviceWorkers: 'block', colorScheme: 'dark',
   });
   // only the server under test; a tile, a photo or an analytics beacon from outside
   // would arrive (or not) differently for each of the two runs
@@ -167,13 +167,13 @@ async function shootScene(browser, scene, vpName, auth) {
   await ctx.addInitScript(SEED_RANDOM);
   if (scene.auth) {
     await ctx.addInitScript(([token, user]) => {
-      localStorage.setItem('tripmaker_token', token);
-      localStorage.setItem('tripmaker_user', JSON.stringify(user));
+      // also runs in sandboxed frames, where localStorage throws
+      try {
+        localStorage.setItem('tripmaker_token', token);
+        localStorage.setItem('tripmaker_user', JSON.stringify(user));
+      } catch { /* not the page itself */ }
     }, [auth.token, auth.user]);
   }
-  // no install banner, no "what's new", no first-visit tour: a fresh profile would show
-  // them on one run and not after a dismissal on the other
-  await ctx.addInitScript(() => { try { localStorage.setItem('tm_visual_check', '1'); } catch { /* */ } });
   const page = await ctx.newPage();
   await page.clock.install({ time: NOW });
   const errors = [];
@@ -186,6 +186,17 @@ async function shootScene(browser, scene, vpName, auth) {
     for (const [i, step] of (scene.steps || []).entries()) {
       try { await step(page); } catch (e) { stepsFailed.push(`step ${i + 1}: ${String(e.message).split('\n')[0]}`); }
     }
+    await settle(page, 2);
+    // walk down the page and back, so whatever waits to be scrolled into view (lazy
+    // images, reveal-on-scroll) is in the same state on both runs
+    // (the page's clock is frozen, so each stop is waited out in real time)
+    const height = await page.evaluate(() => document.documentElement.scrollHeight).catch(() => 0);
+    const vh = page.viewportSize().height;
+    for (let y = 0; y < height; y += vh) {
+      await page.evaluate((top) => window.scrollTo(0, top), y).catch(() => {});
+      await page.waitForTimeout(60);
+    }
+    await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
     await settle(page, 2);
     const file = path.join(OUT, vpName, `${scene.name}.png`);
     await page.screenshot({
