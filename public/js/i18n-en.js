@@ -239,7 +239,7 @@ const I18N_EN = {
   "{0}{1} — אישור אחד, ונזכיר לכם לפני כל אחת": "{0}{1} — confirm once, and we'll remind you before each one",
   "{0}{1}/{2} בוצעו": "{0}{1}/{2} done",
   "{0}זה לוקח {1}. אפשר להשאיר את הדף פתוח ולחזור — המסלול יחכה כאן.": "{0}It takes {1}. You can leave the page open and come back — the itinerary will be waiting here.",
-  "{0}שאלו על מקומות, אוכל, טבע או ערב בחוץ, בקשו שינוי במסלול, או צרפו כרטיס — וכל המלצה שתאהבו נכנסת לטיול בלחיצה.": "{0}Ask about places, food, nature or a night out, ask for a change to the itinerary, or attach a ticket — and any recommendation you like goes into the trip with a tap.",
+  "{0}שאלו על מקומות, אוכל, טבע או ערב בחוץ, בקשו שינוי במסלול, או צרפו כרטיס טיסה — וכל המלצה שתאהבו נכנסת לטיול בלחיצה.": "{0}Ask about places, food, nature or a night out, ask for a change to the itinerary, or attach a ticket — and any recommendation you like goes into the trip with a tap.",
   "{0}שליחה לחברים בוואטסאפ": "{0}Send to friends on WhatsApp",
   "{0}׳": "{0}",
   "{0}–{1} ב{2}": "{0}–{1} in {2}",
