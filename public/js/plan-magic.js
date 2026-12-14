@@ -200,34 +200,8 @@ const PlanMagic = (() => {
       return Math.max(0, Math.log2((free * 0.94 * Math.PI * Math.cos(lat * Math.PI / 180)) / 512));
     }
 
-    // A phone's first look is the globe's window, and the real globe needs a megabyte of
-    // library and its first tiles. Until then a drawn globe of the same size stands in the
-    // same place (.mg-orb, plan-magic.css), so the window is never an empty sky; the
-    // real one fades in over it. Its size is the one baseZoom() frames: at that zoom the
-    // sphere's diameter is 0.94 of the free square, centred in the window.
-    function placeOrb() {
-      const stage = el && el.parentElement;
-      if (!stage || wide()) return;
-      const win = phoneWindow();
-      if (!win) return;
-      const w = window.innerWidth;
-      const d = Math.round(0.94 * Math.min(w - 32, win.bottom - win.top));
-      stage.style.setProperty('--orb-d', d + 'px');
-      stage.style.setProperty('--orb-x', Math.round(w / 2) + 'px');
-      stage.style.setProperty('--orb-y', Math.round((win.top + win.bottom) / 2) + 'px');
-      stage.classList.add('has-orb');
-    }
-
     async function init(container) {
       el = container;
-      placeOrb();
-      // the window moves while the library is still on its way (the saved-draft banner
-      // lands above it), and the stand-in follows until the real globe takes over
-      if (!wide() && 'ResizeObserver' in window) {
-        const shell = document.querySelector('.wizard-shell');
-        const ro = shell && new ResizeObserver(() => { if (el.classList.contains('is-ready')) ro.disconnect(); else placeOrb(); });
-        if (ro) ro.observe(shell);
-      }
       try {
         loadCss('/vendor/maplibre/maplibre-gl.css');
         if (typeof maplibregl === 'undefined') await loadScript(stamped('/vendor/maplibre/maplibre-gl.js'));
@@ -249,7 +223,7 @@ const PlanMagic = (() => {
       map.setPadding(padding());
       // the globe is shown as soon as its relief is drawn — the whole planet, coloured
       // by height — without waiting for the satellite imagery, which fades in over it
-      const reveal = () => { el.classList.add('is-ready'); el.parentElement?.classList.add('is-globe'); };
+      const reveal = () => el.classList.add('is-ready');
       let reliefIn = false;
       map.on('sourcedata', (e) => {
         if (e.sourceId === 'sat' && e.tile && !satSeen) {
@@ -277,7 +251,7 @@ const PlanMagic = (() => {
       // a globe whose style never loads (a GPU that says yes and draws nothing) is a
       // black hole behind the wizard — give it a while, then fall back
       setTimeout(() => { if (!ready) { console.warn('plan-magic: globe did not load in time'); flat(); } }, 15000);
-      window.addEventListener('resize', () => { if (!el.classList.contains('is-ready')) placeOrb(); if (map) { map.setPadding(padding()); apply(true); } });
+      window.addEventListener('resize', () => { if (map) { map.setPadding(padding()); apply(true); } });
       // a phone's window moves when something lands above it (the saved-draft banner)
       if (!wide() && 'ResizeObserver' in window) {
         let lastTop = padding().top;
@@ -500,7 +474,6 @@ const PlanMagic = (() => {
     stage.innerHTML = `
       <div class="mg-sky"><i></i><i></i><i></i></div>
       <div class="mg-flatphoto"></div>
-      <div class="mg-orb"></div>
       <div class="mg-globe"></div>
       <div class="mg-vignette"></div>
 `;

@@ -45,40 +45,11 @@ html.magic-on .wizard-progress { display: none; }
 @keyframes mg-twinkle { 0%, 100% { opacity: .9; } 50% { opacity: .35; } }
 
 /* the stage's own selector: maplibre-gl.css makes every map position: relative */
-.mg-stage > .mg-globe { position: absolute; inset: 0; opacity: 0; transition: opacity 1.8s ease; }
-.mg-stage > .mg-globe.is-ready { opacity: 1; }
+/* the globe arrives rather than loads: it grows a touch into place as it fades in */
+.mg-stage > .mg-globe { position: absolute; inset: 0; opacity: 0; transform: scale(.92); transition: opacity 1.6s ease, transform 2.2s cubic-bezier(.2, .7, .2, 1); }
+.mg-stage > .mg-globe.is-ready { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .mg-stage > .mg-globe { transform: none; } }
 .mg-globe .maplibregl-canvas { outline: none; }
-/* the stand-in globe a phone sees while the real one loads (placeOrb() in plan-magic.js
-   sizes it to the sphere the camera will frame); the real globe fades in over it */
-.mg-orb { display: none; }
-@media (max-width: 999px) {
-  .mg-stage.has-orb > .mg-orb {
-    display: block; position: absolute; overflow: hidden; border-radius: 50%;
-    width: var(--orb-d); height: var(--orb-d);
-    left: calc(var(--orb-x) - var(--orb-d) / 2); top: calc(var(--orb-y) - var(--orb-d) / 2);
-    background: radial-gradient(circle at 36% 32%, #2b6f6c 0%, #154a5a 30%, #0a2a3a 62%, #05141d 100%);
-    box-shadow: 0 0 46px 8px rgb(31 75 82 / .55), 0 0 0 1px rgb(143 216 196 / .14), inset -22px -26px 60px rgb(0 0 0 / .6);
-    transition: opacity 1.8s ease;
-    animation: mg-orb-in .5s ease both;
-  }
-  /* land, as soft blobs drifting the way the globe spins */
-  .mg-stage.has-orb > .mg-orb::before {
-    content: ''; position: absolute; inset: 0 -100% 0 0; opacity: .5;
-    background:
-      radial-gradient(18% 14% at 20% 38%, #3f7c57, transparent 70%), radial-gradient(12% 20% at 33% 62%, #5b7f52, transparent 70%),
-      radial-gradient(16% 11% at 58% 30%, #7d8a55, transparent 70%), radial-gradient(10% 16% at 70% 58%, #3f7c57, transparent 70%),
-      radial-gradient(18% 14% at 70% 38%, #3f7c57, transparent 70%), radial-gradient(12% 20% at 83% 62%, #5b7f52, transparent 70%);
-    animation: mg-orb-spin 14s linear infinite;
-  }
-  .mg-stage.has-orb > .mg-orb::after {
-    content: ''; position: absolute; inset: 0; border-radius: 50%;
-    background: radial-gradient(circle at 34% 28%, rgb(255 243 218 / .16), transparent 42%), radial-gradient(circle at 50% 50%, transparent 60%, rgb(5 6 13 / .55) 100%);
-  }
-  .mg-stage.is-globe > .mg-orb, .mg-stage.is-flat > .mg-orb { opacity: 0; }
-}
-@keyframes mg-orb-in { from { opacity: 0; transform: scale(.96); } }
-@keyframes mg-orb-spin { from { transform: translateX(-50%); } to { transform: translateX(0); } }
-@media (prefers-reduced-motion: reduce) { .mg-stage > .mg-orb, .mg-stage > .mg-orb::before { animation: none !important; } }
 .mg-flatphoto {
   position: absolute; inset: -30px; opacity: 0; transition: opacity 1.2s ease;
   background: var(--img, none) center / cover no-repeat;
