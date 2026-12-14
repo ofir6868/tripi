@@ -5877,7 +5877,7 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
    never ends on a hard line; the globe itself stays bright */
 .hero-globe::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgb(9 11 24 / 0) 62%, rgb(9 11 24 / .9) 100%);
+  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0) 62%, rgb(var(--ink-rgb) / .85) 100%);
 }
 
 /* the flat route (no WebGL): amber arcs drawn one after another, dots lighting up */
@@ -5904,36 +5904,23 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 .hero-globe .maplibregl-canvas { outline: none; }
 .trip-hero .hero-bg { transition: filter 1.2s ease, opacity 1.2s ease; }
 .trip-hero.has-globe .hero-bg { filter: saturate(.7) brightness(.45) blur(3px); }
-/* With the globe drawn, the hero is /plan's night sky (plan-magic.css .mg-stage, .mg-sky):
-   the deep-blue glow and the stars take the photo's place behind the globe and the title,
-   so the globe floats in space as it does where the trip was built. The flat arcs keep
-   the dimmed photo. */
-.trip-hero.has-globe:not(.is-flat) .hero-bg { opacity: 0; }
-.trip-hero.has-globe:not(.is-flat) .hero-clip::before,
+/* With the globe drawn, a faint layer of /plan's stars (plan-magic.css .mg-sky) twinkles
+   over the dimmed, blurred cover photo — the photo stays the hero's own backdrop. */
 .trip-hero.has-globe:not(.is-flat) .hero-clip::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  animation: hg-sky-in 1.4s ease both;
-}
-.trip-hero.has-globe:not(.is-flat) .hero-clip::before {
-  background:
-    radial-gradient(1px 1px at 20px 30px, #fff8, transparent), radial-gradient(1px 1px at 140px 90px, #fff6, transparent),
-    radial-gradient(1.4px 1.4px at 80px 160px, #ffe7c4aa, transparent), radial-gradient(1px 1px at 190px 220px, #fff5, transparent),
-    radial-gradient(ellipse 90% 60% at 50% 30%, #1c2140 0%, #11142a 40%, #090b18 75%, #05060d 100%);
-  background-size: 230px 250px, 230px 250px, 230px 250px, 230px 250px, 100% 100%;
-}
-.trip-hero.has-globe:not(.is-flat) .hero-clip::after {
   background:
     radial-gradient(1.2px 1.2px at 60px 70px, #fff9, transparent), radial-gradient(1px 1px at 300px 180px, #cfeee6aa, transparent),
-    radial-gradient(1.6px 1.6px at 200px 40px, #ffffffcc, transparent), radial-gradient(2px 2px at 120px 120px, #ffd9a6cc, transparent);
-  background-size: 360px 300px, 360px 300px, 360px 300px, 520px 440px;
-  animation: hg-sky-in 1.4s ease both, hg-twinkle 6s ease-in-out 1.4s infinite;
+    radial-gradient(1.6px 1.6px at 200px 40px, #ffffffcc, transparent), radial-gradient(1px 1px at 140px 230px, #fff6, transparent);
+  background-size: 360px 300px;
+  opacity: .5;
+  animation: hg-twinkle 6s ease-in-out infinite;
 }
-@keyframes hg-sky-in { from { opacity: 0; } }
-@keyframes hg-twinkle { 0%, 100% { opacity: .9; } 50% { opacity: .35; } }
+@keyframes hg-twinkle { 0%, 100% { opacity: .5; } 50% { opacity: .18; } }
 @media (prefers-reduced-motion: reduce) { .trip-hero.has-globe .hero-clip::after { animation: none; } }
 
 /* it can be played with: a drag turns it (js: playable). Only sideways on a touch
-   screen — pan-y leaves every vertical swipe to the page's scroll */
+   screen — pan-y leaves every vertical swipe to the page's scroll, and the script
+   takes a sideways one for the globe */
 .trip-hero > .hero-globe.is-playable { pointer-events: auto; touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .trip-hero > .hero-globe.is-dragging { cursor: grabbing; }
 

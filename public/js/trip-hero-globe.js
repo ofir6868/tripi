@@ -200,49 +200,151 @@
     return new maplibregl.Marker({ element: e, anchor: 'center', opacityWhenCovered: '0' }).setLngLat([p.lon, p.lat]);
   }
 
-  // Play: a drag turns the globe under the finger, and letting go springs it back to the
-  // route — the camera eases home on a damped spring, a touch past the mark and back.
-  // touch-action: pan-y hands every up-or-down swipe to the page (it scrolls, and the
-  // globe gets a pointercancel); only a sideways drag reaches here. A mouse turns it
-  // both ways.
-  const spring = (t) => 1 - Math.exp(-6 * t) * Math.cos(8 * t);
+  // Play: the globe turns under the finger, 1:1 and without lag; let go and it keeps
+  // turning with the finger's speed, slows down, rests a moment, and only then drifts
+  // back to the route on a soft spring. Everything moves in one requestAnimationFrame
+  // loop (one jumpTo a frame, never a MapLibre ease), so nothing queues up behind it.
+  //
+  // On a touch screen the gesture picks its axis in its first 8px: mostly sideways turns
+  // the globe, and from then on that touch belongs to it (preventDefault on a non-passive
+  // touchmove, so the page doesn't move); mostly up or down is the page's scroll, and the
+  // globe lets that touch go. touch-action: pan-y says the same to the browser, so the two
+  // never fight: a vertical swipe scrolls natively, a sideways one is never the browser's.
+  // A mouse turns it both ways.
+  const LOCK_PX = 8;
+  const FRICTION_MS = 650;   // the speed falls by e every this long after letting go
+  const REST_MS = 900;       // the pause before it heads home
+  const K = 26;              // the spring home: stiffness (1/s²)…
+  const C = 2 * Math.sqrt(K) * 0.8; // …and damping, a little under critical: soft, one small overshoot
   function playable(el, home) {
     el.classList.add('is-playable');
-    let drag = null;
-    const end = () => {
-      if (!drag) return;
-      const moved = drag.moved;
-      drag = null;
-      el.classList.remove('is-dragging');
-      if (moved && map) {
-        const cam = home();
-        map.easeTo({ center: cam.center, zoom: cam.zoom, duration: REDUCED ? 0 : 1700, easing: spring, essential: true });
-      }
+    let drag = null;           // the finger (or mouse) down on the globe
+    let pos = null;            // where the camera is meant to be this frame: { lon, lat }
+    let vel = { lon: 0, lat: 0 }; // deg/ms — while coasting
+    let phase = 'idle';        // idle | drag | coast | rest | home
+    let restUntil = 0; let last = 0; let raf = 0;
+    const springV = { lon: 0, lat: 0 }; // deg/s — the spring's own speed
+
+    const wrap = (d) => ((d + 540) % 360) - 180;
+    const scale = () => {
+      // the sphere's radius on screen (Mercator scale of the centre's latitude, as in
+      // frame()), so the point under the finger stays under it
+      const c = map.getCenter();
+      const rPx = (512 * 2 ** map.getZoom()) / (2 * Math.PI * Math.cos(c.lat * R));
+      return { lon: 1 / (rPx * Math.cos(c.lat * R) * R), lat: 1 / (rPx * R) };
     };
+    const tick = (now) => {
+      raf = 0;
+      if (!map) return;
+      const dt = Math.min(48, now - (last || now)); last = now;
+      if (phase === 'coast') {
+        pos.lon += vel.lon * dt; pos.lat += vel.lat * dt;
+        const f = Math.exp(-dt / FRICTION_MS);
+        vel.lon *= f; vel.lat *= f;
+        if (Math.hypot(vel.lon, vel.lat) < 0.0006) { phase = 'rest'; restUntil = now + REST_MS; }
+      } else if (phase === 'rest') {
+        if (now >= restUntil) { phase = 'home'; springV.lon = 0; springV.lat = 0; }
+      } else if (phase === 'home') {
+        const cam = home();
+        const s = dt / 1000;
+        const dLon = wrap(pos.lon - cam.center[0]); const dLat = pos.lat - cam.center[1];
+        springV.lon += (-K * dLon - C * springV.lon) * s; springV.lat += (-K * dLat - C * springV.lat) * s;
+        pos.lon += springV.lon * s; pos.lat += springV.lat * s;
+        if (Math.abs(dLon) < 0.02 && Math.abs(dLat) < 0.02 && Math.hypot(springV.lon, springV.lat) < 0.05) {
+          pos = { lon: cam.center[0], lat: cam.center[1] }; phase = 'idle';
+        }
+      }
+      pos.lat = Math.max(-75, Math.min(75, pos.lat));
+      map.jumpTo({ center: [pos.lon, pos.lat] });
+      if (phase !== 'idle') raf = requestAnimationFrame(tick);
+    };
+    const run = () => { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
+
+    // velocity from the last ~80ms of the finger, so a flick keeps its speed
+    const sample = (x, y, t) => {
+      drag.trail.push({ x, y, t });
+      while (drag.trail.length > 2 && t - drag.trail[0].t > 80) drag.trail.shift();
+    };
+    const begin = (x, y, touch) => {
+      if (!map) return;
+      drag = { x, y, touch, locked: '', trail: [{ x, y, t: performance.now() }] };
+    };
+    const lockIn = () => {
+      map.stop(); // the intro's turn
+      const c = map.getCenter();
+      pos = { lon: c.lng, lat: c.lat };
+      drag.from = { ...pos };
+      drag.k = scale();
+      phase = 'drag';
+      el.classList.add('is-dragging');
+    };
+    const move = (x, y) => {
+      const dx = x - drag.x; const dy = y - drag.y;
+      sample(x, y, performance.now());
+      pos.lon = drag.from.lon - dx * drag.k.lon;
+      if (!drag.touch) pos.lat = drag.from.lat + dy * drag.k.lat;
+      run();
+    };
+    const release = () => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      el.classList.remove('is-dragging');
+      if (d.locked !== 'x') return;
+      const tr = d.trail; const a = tr[0]; const z = tr[tr.length - 1];
+      const span = Math.max(16, z.t - a.t);
+      const age = performance.now() - z.t; // a finger that stopped before lifting throws nothing
+      vel = age > 90 ? { lon: 0, lat: 0 } : {
+        lon: (-(z.x - a.x) / span) * d.k.lon,
+        lat: d.touch ? 0 : ((z.y - a.y) / span) * d.k.lat,
+      };
+      // a flick is capped, so it turns the globe rather than spins it away
+      const sp = Math.hypot(vel.lon, vel.lat); const cap = 0.15;
+      if (sp > cap) { vel.lon *= cap / sp; vel.lat *= cap / sp; }
+      if (REDUCED) { phase = 'home'; } else { phase = 'coast'; }
+      run();
+    };
+
+    // touch: the axis is picked in the first few pixels
+    el.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { if (drag) release(); return; }
+      const t = e.touches[0];
+      begin(t.clientX, t.clientY, true);
+    }, { passive: true });
+    el.addEventListener('touchmove', (e) => {
+      if (!drag || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      if (!drag.locked) {
+        const dx = t.clientX - drag.x; const dy = t.clientY - drag.y;
+        if (Math.hypot(dx, dy) < LOCK_PX) {
+          // iOS settles whether a touch scrolls on its first moves: one that starts out
+          // sideways is held for the globe until the 8px decide
+          if (Math.abs(dx) > Math.abs(dy) && e.cancelable) e.preventDefault();
+          return;
+        }
+        if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; } // the page's scroll
+        drag.locked = 'x';
+        lockIn();
+      }
+      if (e.cancelable) e.preventDefault(); // this touch turns the globe; the page stays put
+      move(t.clientX, t.clientY);
+    }, { passive: false });
+    el.addEventListener('touchend', release, { passive: true });
+    el.addEventListener('touchcancel', release, { passive: true });
+
+    // mouse: both axes, from the first pixel
     el.addEventListener('pointerdown', (e) => {
-      if (!map || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, c: map.getCenter(), z: map.getZoom(), touch: e.pointerType !== 'mouse', moved: false };
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      begin(e.clientX, e.clientY, false);
+      drag.locked = 'x';
+      lockIn();
+      try { el.setPointerCapture(e.pointerId); } catch { /* fine without */ }
     });
     el.addEventListener('pointermove', (e) => {
-      if (!drag || e.pointerId !== drag.id || !map) return;
-      const dx = e.clientX - drag.x; const dy = e.clientY - drag.y;
-      if (!drag.moved) {
-        if (Math.hypot(dx, dy) < 4) return;
-        drag.moved = true;
-        map.stop(); // the intro's turn, or a spring still settling
-        el.classList.add('is-dragging');
-        try { el.setPointerCapture(e.pointerId); } catch { /* fine without */ }
-      }
-      // degrees per pixel at this zoom: the sphere's radius on screen (Mercator scale of
-      // the centre's latitude, as in frame()) — the point under the finger stays under it
-      const rPx = (512 * 2 ** drag.z) / (2 * Math.PI * Math.cos(drag.c.lat * R));
-      const dpp = 1 / (rPx * R);
-      const lat = drag.touch ? drag.c.lat : Math.max(-70, Math.min(70, drag.c.lat + dy * dpp));
-      map.jumpTo({ center: [drag.c.lng - dx * dpp, lat] });
+      if (e.pointerType !== 'mouse' || !drag || drag.touch) return;
+      move(e.clientX, e.clientY);
     });
-    el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', end);
-    el.addEventListener('lostpointercapture', end);
+    el.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') release(); });
+    el.addEventListener('lostpointercapture', (e) => { if (e.pointerType === 'mouse') release(); });
   }
 
   async function locate(dests) {
