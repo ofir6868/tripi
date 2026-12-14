@@ -290,52 +290,11 @@ const PlanChat = (() => {
     return w;
   }
 
-  // The build starts by itself a few seconds after the place is picked: the bar on the
-  // button fills, and the trip is made when it is full. Any sign that the traveller is
-  // still at work here — a length tapped, the composer touched, the tab left — stops the
-  // clock (a length restarts it), and the button is still one tap.
-  const COUNT_MS = 3400;
-  let countdown = null;
-  function stopCountdown() {
-    if (!countdown) return;
-    clearTimeout(countdown.timer);
-    countdown.bar.classList.remove('is-run');
-    countdown = null;
-  }
-  // The clock runs only after a place was TAPPED (a search result, a photo, a chip) — a
-  // choice. A place Tzafi read out of a typed message is not one: on 2026-12-14 the owner
-  // was still writing to Tzafi when the build took off by itself. And it never runs while
-  // someone is typing: a key anywhere, or the composer in use, stops it.
-  let autoGo = false;
-  // a finger or a mouse on the place, not Enter in the search box (which takes the first
-  // suggestion of whatever was typed so far)
-  let lastTap = 0;
-  addEventListener('pointerdown', () => { lastTap = Date.now(); }, { capture: true, passive: true });
-  function startCountdown() {
-    stopCountdown();
-    if (current !== 'launch' || !C.ai || C.ai.disabled || !autoGo) return;
-    if (document.activeElement === input || input.value.trim()) return;
-    let bar = C.ai.querySelector('.pc-go-bar');
-    if (!bar) { bar = document.createElement('i'); bar.className = 'pc-go-bar'; bar.setAttribute('aria-hidden', 'true'); C.ai.append(bar); }
-    bar.classList.remove('is-run');
-    void bar.offsetWidth;
-    bar.style.setProperty('--pc-count', COUNT_MS + 'ms');
-    bar.classList.add('is-run');
-    const id = askId;
-    countdown = {
-      bar,
-      timer: setTimeout(() => {
-        countdown = null;
-        if (id !== askId || current !== 'launch' || document.hidden) return;
-        TRIPMAKER.track?.('plan_chat_autostart', { days: PlanWizard.snapshot().days });
-        C.ai.click();
-      }, COUNT_MS),
-    };
-  }
-  input.addEventListener('focus', stopCountdown);
-  document.addEventListener('keydown', stopCountdown, true);
-  input.addEventListener('input', stopCountdown);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopCountdown(); });
+  // The build starts only on a tap of its button. It used to start by itself: a bar
+  // filled on the button and the trip took off when it was full (a 3.4s clock after a
+  // place was tapped). On 2026-12-14 the owner called that the opposite of good UX, the
+  // step moving on without anyone asking, so there is no clock any more.
+  function stopCountdown() {}
 
   const DAY_CHOICES = [3, 4, 5, 7, 10, 14];
 
@@ -355,10 +314,8 @@ const PlanChat = (() => {
       },
     },
     launch: {
-      // after a typed message nothing starts by itself, so Tzafi doesn't say it is building
-      text: () => (autoGo
-        ? 'בונה לכם עכשיו מסלול שלם, יום אחרי יום ✨ תאריכים, מי נוסע ותקציב נכוונן אחר כך, על המסלול עצמו.'
-        : 'מוכן לבנות לכם מסלול שלם, יום אחרי יום ✨ בוחרים כמה ימים ולוחצים על הכפתור. תאריכים, מי נוסע ותקציב נכוונן אחר כך, על המסלול עצמו.'),
+      // nothing starts by itself: Tzafi says what the button does, and waits for it
+      text: () => 'מוכן לבנות לכם מסלול שלם, יום אחרי יום ✨ בוחרים כמה ימים ולוחצים על הכפתור. תאריכים, מי נוסע ותקציב נכוונן אחר כך, על המסלול עצמו.',
       build(w) {
         const days = PlanWizard.snapshot().days;
         const list = [...new Set([...DAY_CHOICES, days])].sort((a, b) => a - b);
@@ -368,7 +325,6 @@ const PlanChat = (() => {
           b.onclick = () => {
             PlanWizard.setDays(+b.dataset.n);
             w.querySelectorAll('.pc-days .pc-chip').forEach((x) => x.classList.toggle('is-on', x === b));
-            startCountdown();
           };
         });
         w.append(C.status, C.ai);
@@ -382,7 +338,6 @@ const PlanChat = (() => {
           userSays('רגע, עוד יעד');
           ask('dest', { lead: ['בטח, לאן עוד? 👇'] });
         };
-        requestAnimationFrame(startCountdown);
       },
     },
   };
@@ -416,7 +371,6 @@ const PlanChat = (() => {
     if (!snap.destinations.length) return;
     offerDone();
     done.dest = true;
-    autoGo = Date.now() - lastTap < 2000; // tapped: a choice, so the build may go by itself
     dropWidget();
     userSays(destLine(snap));
     next([reactDest(snap)]);
@@ -659,7 +613,6 @@ const PlanChat = (() => {
     const text = input.value.trim();
     if (!text || busy) return;
     busy = true;
-    autoGo = false; // typing to Tzafi: nothing is built until the button is pressed
     input.value = '';
     offerDone();
     userSays(esc(text));
@@ -771,7 +724,7 @@ const PlanChat = (() => {
     }
     // a place that came with the link answers the question already on screen
     // (picked on the homepage: a choice already, so the build may go by itself as before)
-    if (done.dest) { autoGo = true; if (painted) userSays(destLine(snap)); next([reactDest(snap)]); return; }
+    if (done.dest) { if (painted) userSays(destLine(snap)); next([reactDest(snap)]); return; }
     next();
   }
 

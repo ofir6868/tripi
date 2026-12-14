@@ -3030,6 +3030,7 @@ router.get('/api/ai/model-eval', async (req, res) => {
   const splitMode = req.query.split === 'outline' ? 'outline' : req.query.split === '1' ? 'day' : null;
   const split = !!splitMode;
   const brief = req.query.brief === '1';
+  const outlineEffort = req.query.oeffort ? String(req.query.oeffort).slice(0, 10) : null;
   const cases = EVAL_CASES.filter((c) => !ids || ids.includes(c.id));
   const out = await Promise.all(cases.map(async (c) => {
     const usage = {};
@@ -3049,7 +3050,7 @@ router.get('/api/ai/model-eval', async (req, res) => {
         const o0 = Date.now();
         outline = await aiBlockOutline({
           dests: c.dests, area: c.area, from: c.from, to: c.to, interestList: c.interests || [], freeText: c.freeText,
-          answers: [], transferFrom: c.transferFrom || null, evalOpts: { model, effort, serviceTier, usage },
+          answers: [], transferFrom: c.transferFrom || null, evalOpts: { model, effort: outlineEffort || effort, serviceTier, usage },
         });
         outlineMs = Date.now() - o0;
         if (!outline) throw new Error('outline missed a day');
@@ -3088,7 +3089,7 @@ router.get('/api/ai/model-eval', async (req, res) => {
         const first = raw.filter((it) => it.day_number === c.from).sort((a, b) => String(a.time_label).localeCompare(String(b.time_label)))[0];
         return {
           id: c.id, ok: true, aiMs: timing.ai, firstDayMs: timing.firstDay, outlineMs: timing.outline, totalMs: Date.now() - began, usage, places: tally,
-          perDay, nonHeb: raw.filter((it) => !heb(it.title) || !heb(it.note)).length, dupQ,
+          perDay, daysOk: Object.keys(perDay).length === c.to - c.from + 1, nonHeb: raw.filter((it) => !heb(it.title) || !heb(it.note)).length, dupQ,
           transferFirst: c.transferFrom ? !!(first && /נסיע|טיס|רכבת|אוטובוס|מעבר|הסע/.test(first.title + ' ' + (first.category || ''))) : null,
           titles: raw.map((it) => `${it.day_number}|${it.title}|${norm(it.place_query)}`),
         };
@@ -3102,7 +3103,7 @@ router.get('/api/ai/model-eval', async (req, res) => {
       return { id: c.id, ok: false, error: String(err && (err.message || err)).slice(0, 200), totalMs: Date.now() - began, usage };
     }
   }));
-  res.json({ model, effort, serviceTier, split: splitMode, cases: out });
+  res.json({ model, effort, outlineEffort, serviceTier, split: splitMode, cases: out });
   } finally {
     evalRunning = false;
   }
