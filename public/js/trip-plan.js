@@ -1555,7 +1555,10 @@ const TripPlan = (() => {
     function showOverlay(label, opts = {}) {
       const est = opts.days ? buildEstimate(opts.days) : 0;
       const el = document.createElement('div');
-      el.className = 'ai-overlay open';
+      // under the build screen the page opened with (lib/build-boot.js): solid, and on at
+      // once, so when that screen lifts there is only this one under it — never the chat
+      const booted = document.documentElement.classList.contains('tm-boot');
+      el.className = 'ai-overlay open' + (booted ? ' solid boot-in' : '');
       el.setAttribute('aria-live', 'polite');
       el.innerHTML = `
         <div class="ai-glow g1"></div><div class="ai-glow g2"></div>
@@ -1569,8 +1572,9 @@ const TripPlan = (() => {
           <p class="ai-overlay-quip">${esc(QUIPS[0])}</p>` : ''}
         </div>`;
       document.body.appendChild(el);
-      // the trip loader held for this screen (trip.js) fades out over it now
-      window.tmCurtainOff?.();
+      // the screen held for this one (trip.js) lifts off once this one has been drawn
+      if (booted) requestAnimationFrame(() => requestAnimationFrame(() => window.tmCurtainOff?.()));
+      else window.tmCurtainOff?.();
       // a build's wait shows the destination: a deck of its places to flip through
       // (build-swipe.js). Self-contained — the overlay works the same without it.
       // shown only while the build has at least ~5 seconds still to run by the last
