@@ -2415,7 +2415,7 @@ const I18N_EN = {
   "הודעה לצפי": "Message to Tzafi",
   "שליחה לצפי": "Send to Tzafi",
   "מתכנן הטיולים שלכם": "Your trip planner",
-  "לאן נוסעים? חפשו יעד, בחרו תמונה, או פשוט כתבו לי למטה מה בא לכם.": "Where to? Search a destination, pick a photo, or just write below what you're in the mood for.",
+  "לאן נוסעים? אני בונה לכם מסלול שלם, יום אחרי יום. חפשו יעד, בחרו תמונה, או כתבו לי למטה.": "Where to? I'll build you a full day-by-day itinerary. Search a destination, pick a photo, or write to me below.",
   "זהו, ממשיכים ›": "That's it, next ›",
   "מתי יוצאים? בחרו בלוח את יום היציאה, ואז את יום החזרה.": "When are you leaving? Pick the departure day on the calendar, then the return day.",
   "עוד לא סגרנו תאריכים": "No dates yet",

@@ -341,7 +341,7 @@ const PlanChat = (() => {
 
   const Q = {
     dest: {
-      text: () => 'לאן נוסעים? חפשו יעד, בחרו תמונה, או פשוט כתבו לי למטה מה בא לכם.',
+      text: () => 'לאן נוסעים? אני בונה לכם מסלול שלם, יום אחרי יום. חפשו יעד, בחרו תמונה, או כתבו לי למטה.',
       build(w) {
         w.append(C.picker);
         if (C.inspo) w.append(C.inspo);
@@ -714,7 +714,7 @@ const PlanChat = (() => {
       log.querySelectorAll('.pc-b').forEach((p) => record('ai', p.innerHTML));
       paintedQ = true;
     } else {
-      say('היי, אני צפי 👋', 'ספרו לי לאן, ואני בונה לכם מסלול שלם, יום אחרי יום. את השאר נכוונן ביחד על המסלול.');
+      say('היי, אני צפי 👋');
       await queue;
     }
 
