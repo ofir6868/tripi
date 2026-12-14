@@ -190,11 +190,11 @@ async function shootScene(browser, scene, vpName, auth) {
     const file = path.join(OUT, vpName, `${scene.name}.png`);
     // the same picture twice in a row, or it is still moving (a late image, a reflow):
     // a frame caught half-way would read as a difference that isn't one
-    const shot = () => page.screenshot({
+    const shot = async () => (await page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })).catch(() => {}), page.screenshot({
       fullPage: true, animations: 'disabled', caret: 'hide',
       mask: [page.locator('canvas'), page.locator('video')], maskColor: '#ff00ff',
       timeout: 60_000,
-    });
+    }));
     // the trip page scrolls itself on a desktop on some loads and not on others (a race in
     // the page, seen on main too): a full-page picture is taken from the top, always
     const scrolledTo = await page.evaluate(() => Math.round(scrollY)).catch(() => null);
