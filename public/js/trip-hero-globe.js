@@ -22,6 +22,8 @@
   let map = null;
 
   function affordable() {
+    // ?globe=1 shows it anyway — for checking it on a machine the tests below turn away
+    if (/[?&]globe=1\b/.test(location.search)) return true;
     const net = navigator.connection;
     if (net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ''))) return false;
     if (navigator.deviceMemory && navigator.deviceMemory < 3) return false;
