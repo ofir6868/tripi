@@ -195,14 +195,15 @@ async function shootScene(browser, scene, vpName, auth) {
       mask: [page.locator('canvas'), page.locator('video')], maskColor: '#ff00ff',
       timeout: 60_000,
     }));
-    // the trip page scrolls itself on a desktop on some loads and not on others (a race in
-    // the page, seen on main too): a full-page picture is taken from the top, always
+    // the trip page scrolls itself on a desktop a moment after it opens (a timer, then a
+    // smooth scroll), and not at the same moment on every load: let the clock run past
+    // all of that, then take the page from its top, and again until two pictures agree
+    await page.clock.runFor(10_000).catch(() => {});
+    await page.waitForTimeout(1500);
     const scrolledTo = await page.evaluate(() => Math.round(scrollY)).catch(() => null);
-    await page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })).catch(() => {});
     let png = await shot();
     for (let i = 0; i < 4; i++) {
-      await page.waitForTimeout(400);
-      await page.clock.runFor(1000).catch(() => {});
+      await page.waitForTimeout(700);
       const again = await shot();
       if (again.equals(png)) break;
       png = again;
