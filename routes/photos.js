@@ -13,15 +13,34 @@ const { rateLimiter, codeMissLimit, CODE_MISS_ERROR } = require('../lib/rate-lim
 const router = express.Router();
 
 const MAX_STOPS = 120;
-// Wikimedia and OSM are someone else's servers — four at a time is polite, and a
-// fully-cached trip still returns in one round trip
-const CONCURRENCY = 4;
+// the pacing (four lookups in flight across the process) lives in lib/stop-photos.js, so
+// every stop can be asked at once here: cache hits answer at once, the rest queue there
+const DEADLINE_MS = 8000;
 
 const lookupLimit = rateLimiter({
   windowMs: 10 * 60 * 1000,
   max: 40,
   error: 'יותר מדי בקשות תמונה — נסו שוב בעוד כמה דקות',
 });
+
+// The model often pins a meal to the sight it sits beside ("lunch" with the place of the
+// crater it follows), so two cards would show the same crater, and the restaurant would
+// wear a landmark it isn't. One photo appears once per trip: on the first stop that is not
+// a meal, else on the first meal, in itinerary order.
+function onePerPhoto(items, found) {
+  const out = {};
+  const used = new Set();
+  const isMeal = (it) => it.category === 'אוכל';
+  for (const pass of [false, true]) {
+    for (const it of items) {
+      const p = found[it.id];
+      if (!p || isMeal(it) !== pass || used.has(p.url)) continue;
+      used.add(p.url);
+      out[it.id] = p;
+    }
+  }
+  return out;
+}
 
 router.get('/api/trips/code/:code/photos', async (req, res) => {
   try {
@@ -32,10 +51,11 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     if (!trip) { codeMissLimit.hit(req.ip); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
 
     const { rows: items } = await pool.query(
-      `SELECT id, osm_type, osm_id, google_place_id, place_query
+      `SELECT id, category, osm_type, osm_id, google_place_id, place_query, lat, lon
        FROM trip_items
        WHERE trip_id = $1 AND category IS DISTINCT FROM 'נסיעה'
-         AND (osm_id IS NOT NULL OR google_place_id IS NOT NULL)
+         AND (osm_id IS NOT NULL OR google_place_id IS NOT NULL
+              OR (lat IS NOT NULL AND lon IS NOT NULL AND place_query IS NOT NULL))
        ORDER BY day_number, time_label NULLS LAST
        LIMIT ${MAX_STOPS}`, [trip.id]
     );
@@ -44,13 +64,23 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     if (lookupLimit.blocked(req.ip)) return res.status(429).json({ error: 'יותר מדי בקשות תמונה — נסו שוב בעוד כמה דקות' });
     lookupLimit.hit(req.ip);
 
-    const stops = {};
-    for (let i = 0; i < items.length; i += CONCURRENCY) {
-      await Promise.all(items.slice(i, i + CONCURRENCY).map(async (it) => {
-        const p = await stopPhoto({ osmType: it.osm_type, osmId: it.osm_id, googlePlaceId: it.google_place_id, placeQuery: it.place_query }).catch(() => null);
-        if (p && p.url) stops[it.id] = { url: p.url, large: p.large || p.url, credit: p.credit || null, link: p.link || null, source: p.source };
-      }));
-    }
+    // A trip seen for the first time can hold dozens of stops nobody has asked about yet,
+    // each a few lookups on someone else's server. The page gets what is ready by the
+    // deadline and `pending` for the rest; the lookups keep going and land in the cache,
+    // so the page's one follow-up ask (trip-photos.js) is answered from Postgres.
+    const found = {};
+    let pending = items.length;
+    const all = Promise.all(items.map(async (it) => {
+      const p = await stopPhoto({
+        osmType: it.osm_type, osmId: it.osm_id, googlePlaceId: it.google_place_id, placeQuery: it.place_query,
+        lat: it.lat, lon: it.lon,
+      }).catch(() => null);
+      pending--;
+      if (p && p.url) found[it.id] = { url: p.url, large: p.large || p.url, credit: p.credit || null, link: p.link || null, w: p.w || null, source: p.source };
+    }));
+    await Promise.race([all, new Promise((done) => { setTimeout(done, DEADLINE_MS); })]);
+    const stops = onePerPhoto(items, found);
+    if (pending > 0) return res.json({ stops, pending });
     res.json({ stops });
   } catch (err) {
     console.error('stop photos failed', err.message);
@@ -60,3 +90,4 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
 });
 
 module.exports = router;
+module.exports._test = { onePerPhoto };

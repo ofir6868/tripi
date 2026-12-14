@@ -2781,6 +2781,7 @@ async function verifyRecCards(rawCards, { dests, areaNames }) {
   await Promise.all(survivors.map(async (c) => {
     const p = await stopPhoto({
       osmType: c.osm_type, osmId: c.osm_id, googlePlaceId: c.google_place_id, placeQuery: c.place_query,
+      lat: c.lat, lon: c.lon,
     }).catch(() => null);
     if (p && p.url) {
       // the sheet-sized copy: a rec card is wide, and Commons serves the 320px thumb the
