@@ -2393,6 +2393,8 @@ const I18N_EN = {
   "רוצים לשמוע מה החבורה חושבת? שלחו להם, הם רואים הכל בלי להירשם.": "Want to hear what the group thinks? Send it, they see everything without signing up.",
   "צפי": "Tzafi",
   "✨ צפי, בונים את הטיול!": "✨ Tzafi, build the trip!",
+  "✨ לבנות את הטיול": "✨ Build the trip",
+  "הכול מוכן. לחיצה אחת ואני מתחיל לבנות 👆": "All set. One tap and I start building 👆",
   "או טיול ריק שבונים לבד ›": "Or an empty trip you build yourself ›",
   "תקציב נמוך": "Low budget",
   "יוקרתי ומפנק": "Luxury",

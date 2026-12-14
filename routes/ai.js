@@ -5,7 +5,8 @@ const { pool } = require('../lib/db');
 const { authRequired, authOptional, isAdmin } = require('../lib/auth');
 const { rateLimiter } = require('../lib/rate-limit');
 const { tripWithEditAuth, cleanDestinations, isParticipant, tripPrefsBlock } = require('../lib/trips');
-const { verifyPlaces, statsSnapshot: geoStats } = require('../lib/places');
+const { verifyPlaces, findNear, statsSnapshot: geoStats } = require('../lib/places');
+const placeNear = require('../lib/place-near');
 const { stopPhoto } = require('../lib/stop-photos');
 const { fitItinerary } = require('../lib/hours-fit');
 const travelFit = require('../lib/travel-fit');
@@ -1487,6 +1488,12 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
   if (daySpreadOutliers(cleaned).length) {
     await repairPlaces(cleaned, { where: area, ph, dests, flagMore: (entries) => daySpreadOutliers(entries) });
   }
+  // closer than the 150 km above: a pin that matched a namesake across a huge city
+  // (lib/place-near.js) moves to the same name near its day, when there is one
+  try {
+    const far = placeNear.strays(cleaned.filter((it) => !it.drop), cleaned.filter((it) => !it.drop));
+    if (far.length) await placeNear.reanchor(far, findNear);
+  } catch (err) { console.warn('place-near (build) skipped:', err.message); }
   // blocks run side by side, so the build waited for the slowest of each stage
   if (timing) {
     timing.ai = Math.max(timing.ai || 0, answered - began);
@@ -2253,6 +2260,15 @@ async function verifyEditOps(result, args) {
     dests: args.dests,
     flagMore: (es) => foreignCountryStops(es, args.dests),
   });
+  // a pin that passed by name + city but sits far from the rest of its day is asked for
+  // again near the day (lib/place-near.js); the stops it is measured against are the
+  // trip as it will be — an updated stop's old position does not count
+  try {
+    const replaced = new Set(entries.map((e) => e.op.id).filter((id) => id != null));
+    const all = [...(args.items || []).filter((it) => !replaced.has(it.id)), ...entries];
+    const far = placeNear.strays(entries.filter((e) => !e.drop), all);
+    if (far.length) await placeNear.reanchor(far, findNear);
+  } catch (err) { console.warn('place-near (edit) skipped:', err.message); }
   // an op that could not be brought back inside the trip's countries is abandoned whole:
   // an added stop never appears, and an edit that was moving a stop to another country
   // simply doesn't happen. Blanking only its query would leave the rest of the edit —
