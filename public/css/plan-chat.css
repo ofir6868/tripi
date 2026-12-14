@@ -220,3 +220,13 @@ html[dir="ltr"] .pc-send .ic { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .pc-av, .pc-b, .pc-w, .pc-typing i, .pc-step i, .pc-live { animation: none !important; }
 }
+
+/* /plan is a screen, not a page (Dec 14, Ofir): no footer under the chat, and on a
+   phone the chat runs down to the bottom edge, its composer the last thing on screen */
+html.pc-on .site-footer { display: none; }
+@media (max-width: 999px) {
+  html.pc-on .wizard-shell { display: flex; flex-direction: column; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+  html.pc-on .pc-chat { flex: 1 0 auto; display: flex; flex-direction: column; margin-bottom: 0; }
+  html.pc-on .pc-log { flex: 1 0 auto; }
+  html.pc-on .pc-compose { margin-top: auto; }
+}
