@@ -170,8 +170,16 @@ async function runScene(browser, sc, own) {
   });
   const shot = async (tag, o = {}) => {
     const file = `${slug(sc.name)}--${slug(tag)}.jpg`;
-    await page.screenshot({ path: path.join(OUT, 'shots', file), type: 'jpeg', quality: 72, fullPage: !!o.full, timeout: 30_000 }).catch((e) => res.steps.push(`shot ${tag}: ${e.message.split('\n')[0]}`));
-    res.shots.push({ tag, file, label: o.label });
+    // timed frames at 1× (cheap enough to land on time while the globe draws); the rest at 3×
+    const scale = /^t\d+ms$/.test(tag) || o.full ? 'css' : 'device';
+    await page.screenshot({ path: path.join(OUT, 'shots', file), type: 'jpeg', quality: 72, fullPage: !!o.full, scale, timeout: 30_000 }).catch((e) => res.steps.push(`shot ${tag}: ${e.message.split('\n')[0]}`));
+    // where things are at this moment: a page that lands scrolled, a title under the
+    // header, a hero that collapsed — the numbers say it when the picture is ambiguous
+    const probe = await page.evaluate(() => {
+      const r = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; };
+      return { scrollY: Math.round(window.scrollY), h1: r('h1'), header: r('header, .site-header, nav'), hero: r('.trip-hero, .hero, [class*="hero"]') };
+    }).catch(() => null);
+    res.shots.push({ tag, file, label: o.label, probe });
     if (o.check) res.findings.push(...(await runChecks(page, `${sc.name}/${tag}`)));
   };
   const t0 = Date.now();

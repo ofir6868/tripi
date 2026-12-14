@@ -61,6 +61,15 @@ async function runChecks(page, where) {
         const hs = row.map((x) => Math.round(x.r.height));
         const radii = row.map((x) => getComputedStyle(x.k).borderRadius);
         const bgs = row.map((x) => { const cs = getComputedStyle(x.k); return cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.borderStyle === 'none' ? 'bare' : 'boxed'; });
+        // a segmented control is one active segment among bare ones, on purpose
+        if (row.some((x) => x.k.matches('.active, [aria-selected=true], [aria-pressed=true], [aria-current]'))) {
+          const rest = row.filter((x) => !x.k.matches('.active, [aria-selected=true], [aria-pressed=true], [aria-current]'));
+          if (rest.length < 2) continue;
+          row.splice(0, row.length, ...rest);
+          hs.splice(0, hs.length, ...rest.map((x) => Math.round(x.r.height)));
+          radii.splice(0, radii.length, ...rest.map((x) => getComputedStyle(x.k).borderRadius));
+          bgs.splice(0, bgs.length, ...rest.map((x) => { const cs = getComputedStyle(x.k); return cs.backgroundColor === 'rgba(0, 0, 0, 0)' && cs.borderStyle === 'none' ? 'bare' : 'boxed'; }));
+        }
         const hSpread = Math.max(...hs) - Math.min(...hs);
         if (hSpread > 4 || new Set(radii).size > 1 || new Set(bgs).size > 1) {
           out.push({ rule: 'R2', kind: 'mixed-row', detail: `${row.map((x) => desc(x.k)).join(' | ')} — heights ${hs.join('/')}, radius ${[...new Set(radii)].join(' vs ')}, ${[...new Set(bgs)].join('+')}` });
@@ -105,7 +114,7 @@ async function runChecks(page, where) {
 
     // R6 limits are quiet until they matter
     const txt = document.body.innerText;
-    const quota = txt.match(/[^\n]*(מכסה|נשארו \d+|\d+ (בקשות|שאלות) (נותרו|ביום)|מגבלה יומית)[^\n]*/);
+    const quota = txt.match(/[^\n]*((?:^|[\s(])מכסה|נשארו \d+|\d+ (בקשות|שאלות) (נותרו|ביום)|מגבלה יומית)[^\n]*/);
     if (quota) out.push({ rule: 'R6', kind: 'quota-talk', detail: quota[0].trim().slice(0, 100) });
 
     // R1 a "show more" that sits alone on its own line
