@@ -1473,6 +1473,9 @@ const TripPlan = (() => {
           <p class="ai-overlay-quip">${esc(QUIPS[0])}</p>` : ''}
         </div>`;
       document.body.appendChild(el);
+      // a build's wait shows the destination: a deck of its places to flip through
+      // (build-swipe.js). Self-contained — the overlay works the same without it.
+      const deck = est && window.BuildSwipe ? BuildSwipe.start(el.querySelector('.ai-overlay-content'), ctx.trip.share_code) : null;
       const sub = el.querySelector('.ai-overlay-sub');
       const quip = el.querySelector('.ai-overlay-quip') || sub;
       const bar = el.querySelector('.ai-progress');
@@ -1501,7 +1504,7 @@ const TripPlan = (() => {
         sub.textContent = text;
       };
       const done = () => { if (bar) { clearInterval(tick); bar.firstElementChild.style.width = '100%'; bar.setAttribute('aria-valuenow', '100'); } };
-      return { sub, say, done, seconds: () => Math.round((Date.now() - started) / 1000), remove: () => { clearInterval(timer); clearInterval(tick); el.remove(); } };
+      return { sub, say, done, seconds: () => Math.round((Date.now() - started) / 1000), remove: () => { clearInterval(timer); clearInterval(tick); deck?.stop(); el.remove(); } };
     }
 
     // =================================================================

@@ -1921,6 +1921,13 @@
       });
     }
 
+    // the places the traveller marked ♥ in the deck while the build ran (build-swipe.js)
+    // join the route once it is in — quietly, after the page has settled
+    if (canEdit && tripItems.length && window.BuildSwipe) {
+      const go = () => BuildSwipe.merge({ code: trip.share_code, items: tripItems, days: trip.days, addItem, toast: (m, k) => TripPages.toast?.(m, k) });
+      (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(go, { timeout: 3000 });
+    }
+
     // The rest of a long trip builds itself. It used to wait for a tap on the bar above
     // the days, and of five long trips the first two tapped it and the next three (18,
     // 28 and 40 days, Dec 1-3) did not: they read five days of a trip they had asked a

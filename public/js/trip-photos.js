@@ -18,13 +18,40 @@ const TripPhotos = (() => {
       .catch(() => null);
   }
 
+  // The last answer for each of the last few trips, kept in the browser: a trip opened
+  // again draws its photos in the same pass as the cards, so no card grows under the
+  // reader's thumb when the answer comes back (Ofir, 2026-12-14: "שתמונות לא יטענו בבום
+  // כזה ויקפיצו את המסך"). The fresh answer is still asked for, and only adds to it.
+  const STORE = 'tm_stop_photos';
+  const KEEP = 6;
+  function stored(code) {
+    try { const all = JSON.parse(localStorage.getItem(STORE) || '{}'); return (all[code] && all[code].stops) || null; } catch { return null; }
+  }
+  function store(code, stops) {
+    try {
+      const all = JSON.parse(localStorage.getItem(STORE) || '{}') || {};
+      const slim = {};
+      for (const [id, p] of Object.entries(stops || {})) slim[id] = { url: p.url, large: p.large, w: p.w, credit: p.credit, link: p.link, generic: p.generic || undefined };
+      all[code] = { t: Date.now(), stops: slim };
+      const keys = Object.keys(all).sort((a, b) => all[b].t - all[a].t);
+      keys.slice(KEEP).forEach((k) => delete all[k]);
+      localStorage.setItem(STORE, JSON.stringify(all));
+    } catch { /* full or private: the photos simply arrive the slow way */ }
+  }
+
+  let fresh = false; // the server was asked on this page (a stored answer alone is not enough)
   async function load(code) {
-    if (cache) return cache;
+    if (cache && fresh) return cache;
     if (pending) return pending;
     pending = fetchPhotos(code).then((data) => {
-      cache = data; pending = null;
+      pending = null;
+      fresh = true;
+      if (data && data.stops) {
+        cache = { stops: { ...((cache && cache.stops) || {}), ...data.stops }, pending: data.pending || 0 };
+        if (!cache.pending) store(code, cache.stops);
+      } else if (!cache) cache = data;
       followUp(code);
-      return data;
+      return cache;
     });
     return pending;
   }
@@ -40,13 +67,14 @@ const TripPhotos = (() => {
       const data = await fetchPhotos(code);
       if (!data || !data.stops || !cache) return;
       cache = { stops: { ...cache.stops, ...data.stops }, pending: data.pending || 0 };
+      if (!cache.pending) store(code, cache.stops);
       painted.forEach((el) => { if (el.isConnected) draw(el); else painted.delete(el); });
       followUp(code);
     }, 1500 * tries);
   }
 
   // a stop was added or its place changed — ask again (the server answers from its cache)
-  function invalidate() { cache = null; tries = 0; if (follow) { clearTimeout(follow); follow = null; } }
+  function invalidate() { cache = null; fresh = false; tries = 0; if (follow) { clearTimeout(follow); follow = null; } }
 
   // the photo we hold for a stop, if the answer is already in — for the stop sheet
   const get = (id) => (cache && cache.stops && cache.stops[id]) || null;
@@ -54,41 +82,68 @@ const TripPhotos = (() => {
   // below this width a picture stays the small tile: spread across a whole card it blurs
   const WIDE_MIN = 600;
 
-  function paint(tile, photo) {
+  // known: the answer was already here when the card was drawn, so the card is laid out
+  // at its photo's size from the start, a quiet tone holding the place until the picture
+  // has decoded and fades in. A photo that arrives later opens its box with a short
+  // growth instead of a jump (ds.css .ph-open), and only once it has fully decoded.
+  function paint(tile, photo, known) {
     if (tile.querySelector('img')) return; // a repaint must not stack a second image
     const img = new Image();
     img.alt = '';
     img.decoding = 'async';
-    img.loading = 'lazy';
     img.referrerPolicy = 'no-referrer';
-    const wide = !photo.w || photo.w >= WIDE_MIN;
+    const wide = (!photo.w || photo.w >= WIDE_MIN) && !!tile.closest('.tm-route');
     if (!wide) tile.classList.add('photo-sm');
+    else if (known) tile.classList.add('ph-box');
+    else img.loading = 'lazy';
     // a stop with a photo opens on it across the whole card (ds.css), up to ~560px wide on a
     // 3x phone — the 330px thumb is the tile's, the 960px copy is the card's
     if (photo.large && photo.large !== photo.url) {
       img.srcset = `${photo.url} 330w, ${photo.large} 960w`;
-      img.sizes = wide && tile.closest('.tm-route') ? '(max-width: 560px) 92vw, 560px' : '64px';
+      img.sizes = wide ? '(max-width: 560px) 92vw, 560px' : '64px';
     }
-    // shown only once it has actually arrived: until then, and forever if it never does,
-    // the emoji underneath is the tile
-    img.onload = () => tile.classList.add('has-photo');
-    img.onerror = () => { img.remove(); tile.classList.remove('photo-sm'); };
+    // shown only once it has actually arrived and decoded: until then, and forever if it
+    // never does, the emoji underneath is the tile
+    let shown = false;
+    const show = () => {
+      if (shown || !img.isConnected) return;
+      shown = true;
+      if (wide && !tile.classList.contains('ph-box')) {
+        tile.style.setProperty('--ph-from', tile.offsetHeight + 'px');
+        tile.classList.add('ph-box', 'ph-open');
+        tile.addEventListener('animationend', () => tile.classList.remove('ph-open'), { once: true });
+      }
+      tile.classList.add('has-photo');
+    };
+    img.onload = () => { (img.decode ? img.decode() : Promise.resolve()).then(show, show); };
+    img.onerror = () => { img.remove(); tile.querySelector('.ph-note')?.remove(); tile.classList.remove('photo-sm', 'ph-box', 'ph-generic'); };
     img.src = photo.url;
     tile.appendChild(img);
+    // a picture of the activity, not of this very place (lib/generic-photos.js): it says so
+    if (photo.generic) {
+      tile.classList.add('ph-generic');
+      const note = document.createElement('em');
+      note.className = 'ph-note';
+      note.textContent = 'להמחשה';
+      tile.appendChild(note);
+    }
     if (photo.credit) tile.title = `📷 ${photo.credit}`;
   }
 
-  function draw(container) {
+  function draw(container, known = false) {
     const stops = cache && cache.stops;
     if (!stops) return;
     container.querySelectorAll('.sc-media[data-photo-stop]').forEach((tile) => {
       const photo = stops[tile.dataset.photoStop];
-      if (photo && photo.url) paint(tile, photo);
+      if (photo && photo.url) paint(tile, photo, known);
     });
   }
 
   async function apply(container, code) {
     if (!container || !code) return;
+    if (!cache) { const st = stored(code); if (st) cache = { stops: st, pending: 0 }; }
+    // whatever is already known goes on in the same pass that drew the cards
+    if (cache && cache.stops) { painted.add(container); draw(container, true); }
     const data = await load(code);
     if (!data || !data.stops) return;
     painted.add(container);
