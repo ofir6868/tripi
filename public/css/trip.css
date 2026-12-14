@@ -5064,13 +5064,19 @@ body.tt-on .trip-layout { grid-template-columns: minmax(0, 1fr); max-width: 820p
 body.tt-on .trip-side { display: none; }
 
 .trip-hero-inner { position: relative; }
+/* "⋯": centred on the breadcrumb's line (a .9rem line ≈ 21px, the title starts 10px
+   under it), on the opposite side, so the title has the full width under it. The
+   breadcrumb keeps clear of it however long it runs (a shared trip's is long). */
 .tt-gear {
-  position: absolute; top: 0; inset-inline-end: 0;
-  width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
-  border: 1px solid var(--glass-border); color: var(--paper); cursor: pointer;
-  background: rgb(var(--ink-rgb) / .5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  position: absolute; top: -6px; inset-inline-end: 0;
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid rgb(var(--paper-rgb) / .14); color: rgb(var(--paper-rgb) / .85); cursor: pointer;
+  background: rgb(var(--ink-rgb) / .28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: background .15s ease, color .15s ease;
 }
-.tt-gear .ic { width: 21px; height: 21px; }
+.tt-gear:hover { background: rgb(var(--ink-rgb) / .45); color: var(--paper); }
+.tt-gear .ic { width: 18px; height: 18px; }
+body.tt-on .trip-hero .crumb { display: inline-block; max-width: calc(100% - 46px); }
 .tt-gear:active { transform: scale(.94); }
 
 /* a panel: one button for a head, the summary line under the title, a chevron */
@@ -5168,7 +5174,7 @@ body.tt-on .day-block.tt-folded { padding-bottom: 6px; }
 .tt-leg-m { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
 .tt-leg-m b { color: var(--mint); font-size: .9rem; }
 @media (min-width: 641px) {
-  .tt-gear { width: 46px; height: 46px; }
+  .tt-gear { width: 36px; height: 36px; top: -7px; }
 }
 @media print {
   .tt-gear, .tt-foldbar, .tt-dayfold, .tt-daysum { display: none !important; }
