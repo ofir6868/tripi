@@ -482,7 +482,7 @@ const TripChecklist = (() => {
         else if (force) TripPages.toast('✨ הרשימה נבנתה מחדש', 'ok');
         TRIPMAKER.track?.('checklist_generate', { code: ctx.trip.share_code, force, status: d.meta && d.meta.status });
       } catch (e) {
-        if (e.quota) TripPages.toast('ניצלתם את רענוני הצ\'קליסט להיום — מחר יש מכסה חדשה');
+        if (e.quota) TripPages.toast(e.message);
         else TripPages.toast(e.message || 'הבנייה נכשלה');
         await reload();
       } finally {

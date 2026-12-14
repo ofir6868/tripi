@@ -254,7 +254,7 @@ const ChatUI = (() => {
           </button>
         </div>
         <div class="imp-busy" hidden><span class="chat-orb" aria-hidden="true"></span><span class="imp-busy-line"></span></div>
-        <p class="imp-foot">עולה בנייה אחת מהמכסה היומית · עד ${IMPORT_MAX.toLocaleString('en-US')} תווים</p>`,
+        <p class="imp-foot">עד ${IMPORT_MAX.toLocaleString('en-US')} תווים</p>`,
       onOpen: (body) => {
         const ta = body.querySelector('.imp-text');
         const count = body.querySelector('.imp-count');

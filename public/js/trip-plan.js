@@ -150,6 +150,27 @@ const TripPlan = (() => {
   };
   const quotaMsg = (kind) => ({ role: 'ai', quota: kind, payload: {}, transient: true });
 
+  // The day's allowance restarts at midnight UTC (lib/quota.js) — said in the traveller's
+  // own clock: 02:00 in an Israeli winter, 03:00 in summer.
+  function resetClock() {
+    const n = new Date();
+    const at = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1));
+    const hhmm = at.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    return at.getHours() < 6 ? `הלילה ב-${hhmm}` : `מחר ב-${hhmm}`;
+  }
+
+  // Nothing about the daily allowance is said while there's plenty of it. One line, once,
+  // when a single message is left — so the last one isn't a surprise; the card above
+  // takes over once it is spent. `remaining` is what the server counts after this call.
+  const LAST_ONE = {
+    plan: 'נשארה לכם עוד הודעת תכנון אחת להיום',
+    recs: 'נשארה לכם עוד שאלה אחת להיום',
+  };
+  function lastOne(remaining, kind) {
+    if (remaining !== 1 || !LAST_ONE[kind]) return;
+    TripPages.toast(`${LAST_ONE[kind]} · המכסה מתחדשת ${resetClock()}`);
+  }
+
   function quotaMsgHtml(m, referral) {
     const bonus = referral && referral.bonus;
     const r = referral || {};
@@ -161,8 +182,8 @@ const TripPlan = (() => {
       <div class="chat-msg ai">
         <span class="chat-avatar tz" aria-hidden="true"></span>
         <div class="chat-col">
-          <div class="chat-bubble">${esc(QUOTA_LINES[m.quota] || QUOTA_LINES.plan)} זה בסדר גמור — הטיול לא הולך לשום מקום: אפשר להמשיך לתכנן ידנית בדף הטיול, ואני חוזר מחר עם מכסה חדשה.${
-            bonus ? ' המכסה שלכם כבר כפולה 💛 — נתראה מחר.' : ' ואם מתחשק לכם: שתפו את TRIP MAKER עם שלושה חברים — כשהם נרשמים דרך הקישור שלכם, המכסה היומית שלכם מוכפלת, לתמיד.'}</div>
+          <div class="chat-bubble">${esc(QUOTA_LINES[m.quota] || QUOTA_LINES.plan)} זה בסדר גמור — הטיול לא הולך לשום מקום: אפשר להמשיך לתכנן ידנית בדף הטיול, ואני חוזר עם מכסה חדשה ${resetClock()}.${
+            bonus ? ' המכסה שלכם כבר כפולה 💛' : ' ואם מתחשק לכם: שתפו את TRIP MAKER עם שלושה חברים — כשהם נרשמים דרך הקישור שלכם, המכסה היומית שלכם מוכפלת, לתמיד.'}</div>
           <div class="plan-card pc-quota">
             ${progress}
             <div class="pc-foot">
@@ -1197,6 +1218,7 @@ const TripPlan = (() => {
         attach.clear();
         if (r.sent) Object.assign(mine, r.sent); // the stored row says how each file was read
         if (r.files_remaining !== undefined) attach.setRemaining(r.files_remaining);
+        lastOne(r.remaining, 'plan');
         if (r.side) ctx.applySide?.(r.side);
         state = r.state;
         ctx.trip.plan_state = state;
@@ -1670,5 +1692,5 @@ const TripPlan = (() => {
   }
 
   // the quota card and its handler are shared with the recommendations chat
-  return { render, prefetch, waitNoteHtml, startWaitTicker, arrival, say, quotaMsg, quotaMsgHtml, handleCardClick, loadReferral, referral: () => referralInfo, changeCardHtml, attachments, sentFilesHtml };
+  return { render, prefetch, waitNoteHtml, startWaitTicker, arrival, say, quotaMsg, quotaMsgHtml, lastOne, handleCardClick, loadReferral, referral: () => referralInfo, changeCardHtml, attachments, sentFilesHtml };
 })();

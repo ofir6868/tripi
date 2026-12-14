@@ -500,7 +500,7 @@ router.post('/api/trips/code/:code/checklist/generate', authOptional, async (req
     let quota = null;
     if (force || meta.status === 'ready') {
       quota = await refreshMeter.check(req);
-      if (!quota) return exhausted(res, 'checklist', 'ניצלתם את רענוני הצ\'קליסט להיום — הרשימה נשארת כמו שהיא, ומחר יש מכסה חדשה');
+      if (!quota) return exhausted(res, 'checklist', 'ניצלתם את רענוני הצ\'קליסט להיום, והרשימה נשארת כמו שהיא');
     }
     const status = await generateList(trip, phFor(req), { force });
     if (quota && status === 'ready') quota.spend();
