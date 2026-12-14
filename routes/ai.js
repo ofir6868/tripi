@@ -1209,6 +1209,48 @@ function foreignCountryStops(entries, dests, areaName = null) {
 }
 
 // one OpenAI call for ONE area and a fixed day range — the shape that stays coherent
+// a block of two days or more is written as an outline plus one call per day, all days
+// at once: measured 2026-12-14 on eight fixed requests (GET /api/ai/model-eval), the
+// one-call block took 10.5s on average and 15.9s for six days, the outline route 6.3s
+// and 7.1s, with no place repeated across days (one call per day WITHOUT the outline
+// repeated the Colosseum four days running). Any failure on the way falls back to the
+// one-call block, so the new route can only cost time, never a build.
+async function aiWriteBlock(args) {
+  const { from, to, timing = null, ph } = args;
+  if (to <= from || process.env.AI_BLOCK_OUTLINE === 'off') return aiGenerateBlock(args);
+  const began = Date.now();
+  try {
+    const outline = await aiBlockOutline(args);
+    if (!outline) throw new Error('outline missed a day');
+    const outlineMs = Date.now() - began;
+    const avoid = args.avoid || [];
+    const days = await Promise.all(outline.map(async (plan) => {
+      const tm = {};
+      const others = outline.filter((x) => x !== plan).flatMap((x) => x.places);
+      const items = await aiGenerateBlock({
+        ...args,
+        from: plan.day_number,
+        to: plan.day_number,
+        // the transfer stop belongs to the block's first day only
+        transferFrom: plan.day_number === from ? args.transferFrom : null,
+        dayPlan: `${plan.focus}: ${plan.places.join(' → ')}`,
+        avoid: [...avoid, ...others].slice(0, 80),
+        timing: tm,
+      });
+      return { items, tm };
+    }));
+    if (timing) {
+      timing.outline = Math.max(timing.outline || 0, outlineMs);
+      timing.ai = Math.max(timing.ai || 0, outlineMs + Math.max(...days.map((d) => d.tm.ai || 0)));
+      timing.places = Math.max(timing.places || 0, ...days.map((d) => d.tm.places || 0));
+    }
+    return days.flatMap((d) => d.items);
+  } catch (err) {
+    console.error(`block outline: ${err.message} — writing ${args.area} ${from}-${to} in one call`);
+    return aiGenerateBlock(args);
+  }
+}
+
 // the outline: the whole block planned at once in a few words a day (which part of
 // town, which places, in visiting order), so the days can then be written in parallel
 // without repeating each other — the slow part of a block is writing ~1,400 tokens of
@@ -1218,7 +1260,7 @@ async function aiBlockOutline({ dests, area, from, to, interestList, freeText, a
   const userMsg = blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors, avoid }) +
     `\nבשלב הזה רק מתכננים את השלד: לכל יום מ-${from} עד ${to} החזר focus (האזור או השכונה והנושא של היום, עד 8 מילים בעברית) ` +
     `ו-places: 3-4 מקומות אמיתיים לפי סדר הביקור (שם באנגלית כפי שמחפשים בגוגל מפות). ` +
-    `כל מקום מופיע פעם אחת בלבד בכל הימים, ימים רצופים זזים בסדר גאוגרפי הגיוני בלי קפיצות הלוך ושוב` +
+    `כל מקום מופיע פעם אחת בלבד בכל הימים, בכל יום יש לפחות מקום אוכל אחד (צהריים או ערב) אם המטיילים לא ביקשו אחרת, וימים רצופים זזים בסדר גאוגרפי הגיוני בלי קפיצות הלוך ושוב` +
     (transferFrom ? `, והמקום הראשון ביום ${from} הוא הנסיעה מ${transferFrom}` : '') + '.';
   const parsed = await aiJson({
     system: 'אתה מתכנן טיולים ישראלי מנוסה. מתכננים את כל הימים יחד כדי שלא יחזרו על עצמם ויזרמו גאוגרפית. ' +
@@ -1598,7 +1640,7 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
   const geo0 = geoStats();
   const [results, meta] = await Promise.all([
     Promise.all(jobs.map((j) =>
-      aiGenerateBlock({
+      aiWriteBlock({
         dests: buildDests,
         area: j.area,
         from: j.from,
