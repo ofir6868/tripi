@@ -1,0 +1,267 @@
+// The trip's route on a globe, at the top of the trip page's hero: Israel → the first
+// stop → the next…, drawn as arcs one after the other while the globe turns into place,
+// then still. One destination is one arc, from home to it.
+//
+// It is the /plan globe (js/plan-magic.js) in a smaller frame — the same keyless
+// relief base with the Esri imagery fading in over it, the same amber flight path — so
+// the trip a person just built looks like the globe they built it on.
+//
+// The page never waits for it: the cover photo paints first, as it always did, and the
+// globe fades in over it once its first tiles are drawn; the photo is then dimmed so the
+// globe reads in front of it. Its box is the hero's own, so nothing moves when it lands.
+// A phone that can't afford it (no WebGL, little memory, data saver) keeps the photo
+// alone; a domestic trip (every stop close to home) has no route worth a globe.
+(function () {
+  const HOME = { lat: 32.01, lon: 34.88 }; // Tel Aviv — where every route on the site starts
+  const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+  const REDUCED = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const DRAW_MS = 2600;
+
+  let started = '';
+  let map = null;
+
+  function affordable() {
+    // ?globe=1 shows it anyway — for checking it on a machine the tests below turn away
+    if (/[?&]globe=1\b/.test(location.search)) return true;
+    const net = navigator.connection;
+    if (net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ''))) return false;
+    if (navigator.deviceMemory && navigator.deviceMemory < 3) return false;
+    if (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4) return false;
+    try {
+      const c = document.createElement('canvas');
+      return !!(c.getContext('webgl2') || c.getContext('webgl'));
+    } catch { return false; }
+  }
+
+  // the same library the trip map loads, by the same URL, so the two share one download
+  function loadLib() {
+    if (typeof maplibregl !== 'undefined') return Promise.resolve();
+    const css = '/vendor/maplibre/maplibre-gl.css';
+    if (!document.querySelector(`link[href^="${css}"]`)) {
+      const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = css; document.head.appendChild(l);
+    }
+    return new Promise((res, rej) => {
+      const src = '/vendor/maplibre/maplibre-gl.js';
+      const old = document.querySelector(`script[src^="${src}"]`);
+      if (old) {
+        old.addEventListener('load', res, { once: true });
+        old.addEventListener('error', rej, { once: true });
+        const t = setInterval(() => { if (typeof maplibregl !== 'undefined') { clearInterval(t); res(); } }, 200);
+        setTimeout(() => clearInterval(t), 20000);
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = src; s.async = true; s.onload = res; s.onerror = () => rej(new Error('maplibre'));
+      document.head.appendChild(s);
+    });
+  }
+
+  const R = Math.PI / 180;
+  function angle(a, b) {
+    const c = Math.sin(a.lat * R) * Math.sin(b.lat * R) + Math.cos(a.lat * R) * Math.cos(b.lat * R) * Math.cos((b.lon - a.lon) * R);
+    return Math.acos(Math.min(1, Math.max(-1, c)));
+  }
+  // a great circle from a to b, as points
+  function gc(a, b, n = 64) {
+    const d = angle(a, b);
+    if (d < 1e-6) return [[a.lon, a.lat], [b.lon, b.lat]];
+    const out = [];
+    for (let i = 0; i <= n; i++) {
+      const f = i / n;
+      const A = Math.sin((1 - f) * d) / Math.sin(d);
+      const B = Math.sin(f * d) / Math.sin(d);
+      const x = A * Math.cos(a.lat * R) * Math.cos(a.lon * R) + B * Math.cos(b.lat * R) * Math.cos(b.lon * R);
+      const y = A * Math.cos(a.lat * R) * Math.sin(a.lon * R) + B * Math.cos(b.lat * R) * Math.sin(b.lon * R);
+      const z = A * Math.sin(a.lat * R) + B * Math.sin(b.lat * R);
+      out.push([Math.atan2(y, x) / R, Math.atan2(z, Math.sqrt(x * x + y * y)) / R]);
+    }
+    return out;
+  }
+
+  // The part of the hero the route lives in: under the floating header, above the
+  // title. The globe itself may run on behind the title (the veil darkens it there);
+  // the route and its dots never do.
+  function windowOf(hero) {
+    const h = hero.getBoundingClientRect();
+    const head = document.querySelector('.site-header');
+    const inner = hero.querySelector('.trip-hero-inner');
+    let top = head ? Math.max(0, head.getBoundingClientRect().bottom - h.top) + 10 : 90;
+    let bottom = inner ? inner.getBoundingClientRect().top - h.top - 8 : h.height * 0.6;
+    if (bottom - top < 120) bottom = Math.min(h.height - 40, top + 120);
+    const side = h.width > 900 ? Math.round(h.width * 0.18) : 18;
+    return { top: Math.round(top), bottom: Math.round(h.height - bottom), left: side, right: side, w: h.width, h: h.height };
+  }
+
+  // the camera that shows every point, worked out on the sphere (as /plan does — a flat
+  // Mercator fit lands far too close on a globe): the centre is the mean of the points
+  // as unit vectors, the zoom the one at which the widest chord fits the window
+  function frame(pts, win) {
+    let x = 0; let y = 0; let z = 0;
+    pts.forEach((p) => {
+      x += Math.cos(p.lat * R) * Math.cos(p.lon * R);
+      y += Math.cos(p.lat * R) * Math.sin(p.lon * R);
+      z += Math.sin(p.lat * R);
+    });
+    const c = { lon: Math.atan2(y, x) / R, lat: Math.atan2(z, Math.sqrt(x * x + y * y)) / R };
+    const spread = Math.max(...pts.map((p) => angle(c, p)), 3 * R);
+    const free = Math.max(110, Math.min(win.w - win.left - win.right, win.h - win.top - win.bottom));
+    const chord = 2 * Math.sin(Math.min(spread, Math.PI / 2)) * 1.18;
+    const zoom = Math.log2((free * 2 * Math.PI * Math.cos(c.lat * R)) / (512 * chord));
+    return { center: [c.lon, c.lat], zoom: Math.max(0, Math.min(zoom, 5.2)) };
+  }
+
+  function style() {
+    return {
+      version: 8,
+      projection: { type: 'globe' },
+      sources: {
+        dem: { type: 'raster-dem', tiles: [DEM], tileSize: 256, maxzoom: 12, encoding: 'terrarium' },
+        sat: { type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 18 },
+        route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+        dots: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+      },
+      layers: [
+        { id: 'ocean', type: 'background', paint: { 'background-color': '#0a2a3a' } },
+        { id: 'relief', type: 'color-relief', source: 'dem', paint: {
+          'color-relief-color': ['interpolate', ['linear'], ['elevation'],
+            -7000, '#061a26', -3000, '#0a2c3e', -200, '#114a62', -1, '#1d6a7c',
+            0, '#2d6b55', 200, '#3f7c57', 700, '#7d8a55', 1500, '#a8906a', 2600, '#c8b394', 4200, '#f5efe3'],
+        } },
+        { id: 'shade', type: 'hillshade', source: 'dem', paint: {
+          'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': '#03121a', 'hillshade-highlight-color': '#fff3da', 'hillshade-accent-color': '#0c0e1c',
+        } },
+        { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.05 } },
+        { id: 'route-glow', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#ff964a', 'line-width': 9, 'line-opacity': 0.32, 'line-blur': 5 } },
+        { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': '#ffd59c', 'line-width': 2.2, 'line-dasharray': [2, 1.5] } },
+        { id: 'dot-glow', type: 'circle', source: 'dots', paint: {
+          'circle-radius': ['case', ['get', 'home'], 7, 12], 'circle-color': ['case', ['get', 'home'], '#ffffff', '#ff964a'],
+          'circle-opacity': ['*', ['get', 'on'], 0.35], 'circle-blur': 0.9, 'circle-opacity-transition': { duration: 500 } } },
+        { id: 'dot', type: 'circle', source: 'dots', paint: {
+          'circle-radius': ['case', ['get', 'home'], 2.6, 3.6], 'circle-color': '#fffaf0',
+          'circle-stroke-color': ['case', ['get', 'home'], '#cfe8e3', '#ff964a'], 'circle-stroke-width': 1.8,
+          'circle-opacity': ['get', 'on'], 'circle-stroke-opacity': ['get', 'on'] } },
+      ],
+    };
+  }
+
+  async function locate(dests) {
+    const out = [];
+    for (const d of dests.slice(0, 12)) {
+      if (d.lat == null && window.GEO?.searchPlaces) {
+        const hit = (await GEO.searchPlaces(d.name).catch(() => []))[0];
+        if (hit) { d.lat = hit.lat; d.lon = hit.lon; }
+      }
+      if (Number.isFinite(+d.lat) && Number.isFinite(+d.lon)) out.push({ lat: +d.lat, lon: +d.lon });
+    }
+    // two stops a few kilometres apart are one dot
+    return out.filter((p, i) => i === 0 || angle(p, out[i - 1]) > 0.15 * R);
+  }
+
+  async function show(dests) {
+    const hero = document.querySelector('.trip-hero');
+    const clip = hero?.querySelector('.hero-clip');
+    if (!clip || !Array.isArray(dests) || !dests.length || !affordable()) return;
+    const stops = await locate(dests);
+    if (!stops.length) return;
+    // a trip that never leaves the country has no route worth a globe
+    if (stops.every((p) => angle(HOME, p) < 3.5 * R)) return;
+    const key = stops.map((p) => `${p.lon.toFixed(1)},${p.lat.toFixed(1)}`).join(';');
+    if (key === started) return;
+    if (started) return; // one globe a visit; a re-routed trip keeps the first one until reload
+    started = key;
+    try { await loadLib(); } catch { started = ''; return; }
+
+    const el = document.createElement('div');
+    el.className = 'hero-globe';
+    el.setAttribute('aria-hidden', 'true');
+    clip.querySelector('.hero-veil')?.before(el);
+
+    const pts = [HOME, ...stops];
+    const segs = pts.slice(1).map((p, i) => gc(pts[i], p));
+    const lens = segs.map((s, i) => Math.max(angle(pts[i], pts[i + 1]), 2 * R));
+    const total = lens.reduce((a, b) => a + b, 0);
+
+    let win = windowOf(hero);
+    let cam = frame(pts, win);
+    try {
+      map = new maplibregl.Map({
+        container: el, style: style(), interactive: false, attributionControl: false, fadeDuration: 0,
+        center: REDUCED ? cam.center : [cam.center[0] + 28, cam.center[1] - 6],
+        zoom: REDUCED ? cam.zoom : Math.max(0, cam.zoom - 0.35),
+        pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+      });
+    } catch { el.remove(); return; }
+    map.setPadding(win);
+
+    // how much of the route is drawn: 0..1 along its length, segment after segment
+    const paint = (t) => {
+      const line = [];
+      let left = t * total;
+      segs.forEach((s, i) => {
+        if (left <= 0) return;
+        const f = Math.min(1, left / lens[i]);
+        left -= lens[i];
+        const n = Math.max(2, Math.round((s.length - 1) * f) + 1);
+        line.push(...(line.length ? s.slice(1, n) : s.slice(0, n)));
+      });
+      let reached = 0; let acc = 0;
+      lens.forEach((l) => { acc += l; if (t * total >= acc - 1e-9) reached++; });
+      map.getSource('route')?.setData({ type: 'FeatureCollection', features: line.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } }] : [] });
+      map.getSource('dots')?.setData({ type: 'FeatureCollection', features: pts.map((p, i) => ({
+        type: 'Feature', properties: { home: i === 0, on: i === 0 || i <= reached ? 1 : 0 }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
+      })) });
+    };
+
+    let shown = false;
+    const reveal = () => {
+      if (shown) return;
+      shown = true;
+      el.classList.add('is-ready');
+      hero.classList.add('has-globe');
+      if (REDUCED) { paint(1); return; }
+      map.easeTo({ center: cam.center, zoom: cam.zoom, duration: DRAW_MS + 600, easing: (x) => 1 - Math.pow(1 - x, 3), essential: true });
+      const t0 = performance.now();
+      const step = (now) => {
+        const t = Math.min(1, (now - t0 - 350) / DRAW_MS);
+        paint(Math.max(0, t));
+        if (t < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+
+    let styled = false;
+    map.once('style.load', () => { styled = true; paint(0); });
+    let satSeen = false;
+    map.on('sourcedata', (e) => {
+      if (e.sourceId === 'sat' && e.tile && !satSeen) { satSeen = true; map.setPaintProperty('sat', 'raster-opacity', 0.94); }
+    });
+    // shown once its relief is drawn — the imagery fades in over it when it comes
+    map.once('idle', reveal);
+    map.once('load', reveal);
+    map.once('style.load', () => setTimeout(reveal, 2500));
+    // a GPU that says yes and draws nothing: the photo stays alone
+    setTimeout(() => { if (!styled) { try { map.remove(); } catch { /* gone */ } el.remove(); } }, 12000);
+
+    let rt = 0;
+    window.addEventListener('resize', () => {
+      clearTimeout(rt);
+      rt = setTimeout(() => {
+        if (!map) return;
+        win = windowOf(hero); cam = frame(pts, win);
+        map.setPadding(win);
+        map.jumpTo({ center: cam.center, zoom: cam.zoom });
+      }, 150);
+    });
+  }
+
+  // after the page has painted and settled — the globe is the last thing to arrive
+  function later(fn) {
+    const go = () => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 300));
+    if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+  }
+
+  window.HeroGlobe = { show: (dests) => later(() => show(dests).catch(() => {})) };
+})();
