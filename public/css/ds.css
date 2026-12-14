@@ -90,6 +90,9 @@ body::after { opacity: .025; }
 
 /* the hero: a photo you can see, a bold name, facts as quiet chips */
 .trip-hero { min-height: 52vh; padding-bottom: 28px; }
+/* on a phone the action bar is docked at the bottom, so the description follows the
+   chips directly: one caption gap, like the gaps below it (trip.css) */
+@media (max-width: 640px) { .trip-hero { padding-bottom: 12px; } }
 .trip-hero .crumb { color: rgb(var(--paper-rgb) / .82); letter-spacing: 0; font-weight: 500; }
 .trip-meta { gap: 8px; }
 
@@ -231,12 +234,17 @@ body::after { opacity: .025; }
 }
 
 /* a stop with a real photo opens on it: the photo across the card, not a stamp beside it */
-.tm-route > .stop-card:has(.sc-media.ph-box) { flex-wrap: wrap; row-gap: 10px; }
-.tm-route > .stop-card:has(.sc-media.ph-box) .sc-media {
+/* The card always may wrap: a plain card still fits on one line (tile + text), and a
+   photo card puts its photo on a line of its own. This must not hang on :has() — when
+   a photo arrives after the card is drawn, a browser can restyle the photo but not
+   the card, and the text column then gets squeezed to one letter per line. */
+.tm-route > .stop-card { flex-wrap: wrap; row-gap: 10px; }
+.tm-route > .stop-card > .sc-body { min-width: min(100%, 9rem); }
+.tm-route > .stop-card .sc-media.ph-box {
   flex: 1 0 100%; height: 160px; border-radius: 14px;
   box-shadow: inset 0 -40px 40px -30px rgb(var(--ink-0-rgb) / .6);
 }
-.tm-route > .stop-card:has(.sc-media.ph-box)::before { top: 78px; }
+.tm-route > .stop-card:is(.ph-card, :has(.sc-media.ph-box))::before { top: 78px; }
 .tm-route > .stop-card .sc-media.ph-box img { transform: scale(1.03); transition: opacity .55s ease, transform .9s cubic-bezier(.2, .7, .2, 1); }
 .tm-route > .stop-card .sc-media.ph-box.has-photo img { transform: none; }
 /* the place held for a photo that is known but not decoded yet: a quiet moving tone,
@@ -270,8 +278,8 @@ body::after { opacity: .025; }
   .tm-route > .stop-card::before, .tm-route > .stop-card.travel::before { top: 26px; right: -36px; width: 24px; height: 24px; font-size: .72rem; }
   .tm-route > .travel-leg { margin-right: -36px; gap: 10px; }
   .tm-route > .travel-leg .ic { width: 24px; height: 24px; padding: 5px; }
-  .tm-route > .stop-card:has(.sc-media.ph-box) .sc-media { height: 140px; }
-  .tm-route > .stop-card:has(.sc-media.ph-box)::before { top: 70px; }
+  .tm-route > .stop-card .sc-media.ph-box { height: 140px; }
+  .tm-route > .stop-card:is(.ph-card, :has(.sc-media.ph-box))::before { top: 70px; }
 }
 .cal-day-list.tm-route > .travel-leg { margin-top: -6px; margin-bottom: -4px; }
 @media print { .tm-route::after { display: none; } }

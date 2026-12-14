@@ -53,9 +53,34 @@ const TripRecs = (() => {
     `מה חובה לראות ב${d}?`, 'איפה אוכלים טוב?', 'תכננו לי יום שלם', 'טבע ונופים באזור', 'מה עושים בערב?', 'טיפים למקומיים',
   ];
 
-  function fallbackPhoto(area, ctx) {
-    const id = DEST_PHOTO[area] || DEST_PHOTO[ctx.trip.country];
-    return id ? IMG(id) : (ctx.trip.cover_image || IMG(GENERIC[0]));
+  // A card the server could not picture gets its own place's photo — never the trip's.
+  // It used to fall back to the trip's country and cover, so on a Thailand · China ·
+  // Japan trip the Forbidden City wore a Krabi longtail boat (Ofir, 2026-12-15). Now:
+  // the card's area by name; else the trip destination that area names, or the one
+  // nearest the card's pin; else, on a one-country trip, that country; else a neutral
+  // travel photo. A plain photo beats a wrong one.
+  const R = Math.PI / 180;
+  const km = (a, b) => {
+    const x = (b.lon - a.lon) * R * Math.cos(((a.lat + b.lat) / 2) * R), y = (b.lat - a.lat) * R;
+    return Math.sqrt(x * x + y * y) * 6371;
+  };
+  function fallbackPhoto(card, ctx) {
+    const area = typeof card === 'string' ? card : card && card.area;
+    if (area && DEST_PHOTO[area]) return IMG(DEST_PHOTO[area]);
+    const dests = (ctx.trip.destinations || []).filter((d) => d && d.name);
+    let dest = area ? dests.find((d) => d.name === area || d.country === area) : null;
+    if (!dest && card && Number.isFinite(card.lat) && Number.isFinite(card.lon)) {
+      const placed = dests.filter((d) => Number.isFinite(d.lat) && Number.isFinite(d.lon));
+      if (placed.length) dest = placed.reduce((b, d) => (km(card, d) < km(card, b) ? d : b));
+    }
+    const found = dest && DEST_PHOTOS.find(dest);
+    if (found) return IMG(found.id);
+    const countries = new Set(dests.map((d) => d.country).filter(Boolean));
+    if (!dest && countries.size <= 1 && DEST_PHOTO[ctx.trip.country]) return IMG(DEST_PHOTO[ctx.trip.country]);
+    const key = String((card && card.title) || area || '');
+    let h = 0;
+    for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return IMG(GENERIC[h % GENERIC.length]);
   }
 
   // an editor's explicit change request comes back as a proposal — stops (ops) and
@@ -81,7 +106,19 @@ const TripRecs = (() => {
 
   const threadKey = (ctx) => `tripmaker_recs_${ctx.trip.share_code}`;
   function loadThread(ctx) {
-    try { return JSON.parse(localStorage.getItem(threadKey(ctx)) || '[]'); } catch { return []; }
+    let msgs;
+    try { msgs = JSON.parse(localStorage.getItem(threadKey(ctx)) || '[]'); } catch { return []; }
+    // a card kept from before 2026-12-15 may wear the trip's photo rather than its own
+    // place's: a stand-in (an Unsplash id, never a photo the server vouched for) is
+    // chosen again by today's rule
+    for (const m of Array.isArray(msgs) ? msgs : []) {
+      for (const c of (m && Array.isArray(m.cards) ? m.cards : [])) {
+        if (c && !c.credit && Array.isArray(c.photos) && c.photos.length === 1 && /^https:\/\/images\.unsplash\.com\//.test(c.photos[0])) {
+          c.photos = [fallbackPhoto(c, ctx)];
+        }
+      }
+    }
+    return Array.isArray(msgs) ? msgs : [];
   }
   function saveThread(ctx, msgs) {
     try { localStorage.setItem(threadKey(ctx), JSON.stringify(msgs.slice(-40))); } catch { /* full or private — the chat still works */ }
@@ -500,6 +537,7 @@ const TripRecs = (() => {
         if (attach) attach.clear();
         if (reply.files) mine.files = reply.files; // how each one was read, for the bubble
         delete reply.files;
+        TripPlan.lastOne(reply.remaining, 'recs');
         msgs.push({ id: nextId++, role: 'ai', ...reply });
       } catch (err) {
         endPoll();
@@ -551,7 +589,7 @@ const TripRecs = (() => {
       time: c.time || null, area: c.area, place_query: c.place_query || null,
       lat: c.lat ?? null, lon: c.lon ?? null, google_place_id: c.google_place_id || null,
       osm_type: c.osm_type || null, osm_id: c.osm_id || null,
-      photos: c.photos && c.photos.length ? c.photos : [fallbackPhoto(c.area, ctx)],
+      photos: c.photos && c.photos.length ? c.photos : [fallbackPhoto({ area: c.area, title: c.title, lat: c.lat ?? null, lon: c.lon ?? null }, ctx)],
       credit: c.photo_credit || null, added: c.added || null,
     };
   }
@@ -567,33 +605,223 @@ const TripRecs = (() => {
       return;
     }
     openWhen(ctx, cards, async (day, why) => {
-      let stays = 0;
-      try {
-        for (const c of cards) {
-          // a hotel is never a stop: it is saved as an idea for that night on the hotels
-          // page, and the itinerary and the map show it as where the day ends
-          if (c.cat === 'לינה' && typeof TripModals !== 'undefined' && TripModals.nightCount(ctx.state) > 0) {
-            await TripModals.saveStayIdea(ctx.state, { name: c.title, night: day, lat: c.lat, lon: c.lon });
-            stays++;
-            continue;
-          }
-          await ctx.addItem({
-            day_number: day, title: c.title, category: c.cat, area: c.area, note: c.blurb,
-            time_label: c.time || null, place_query: c.place_query || `${c.title}, ${c.area}`,
-            lat: c.lat, lon: c.lon, google_place_id: c.google_place_id,
-            osm_type: c.osm_type || null, osm_id: c.osm_id || null,
-          });
-        }
-      } catch {
+      let stays;
+      try { stays = await cardsToDay(ctx, cards, day); } catch {
         TripPages.toast('ההוספה נכשלה — נסו שוב');
         return;
       }
-      if (stays) ctx.applySide?.({ hotels: ctx.state.hotels });
       onAdded(day);
       TripPages.toast(stays === cards.length
         ? `נשמר במלונות כרעיון ללילה ${Math.min(day, TripModals.nightCount(ctx.state))} ✓`
         : `${cards.length > 1 ? 'נוספו' : 'נוסף'} ליום ${day}${why ? ' — ' + why : ''} ✓`, 'ok');
       TRIPMAKER.track?.('recs_add', { code: ctx.trip.share_code, count: cards.length, auto: !!why });
+    });
+  }
+
+  // the cards, written into one day. Returns how many went to the hotels page instead
+  async function cardsToDay(ctx, cards, day) {
+    let stays = 0;
+    for (const c of cards) {
+      // a hotel is never a stop: it is saved as an idea for that night on the hotels
+      // page, and the itinerary and the map show it as where the day ends
+      if (c.cat === 'לינה' && typeof TripModals !== 'undefined' && TripModals.nightCount(ctx.state) > 0) {
+        await TripModals.saveStayIdea(ctx.state, { name: c.title, night: day, lat: c.lat, lon: c.lon });
+        stays++;
+        continue;
+      }
+      await ctx.addItem({
+        day_number: day, title: c.title, category: c.cat, area: c.area, note: c.blurb,
+        time_label: c.time || null, place_query: c.place_query || `${c.title}, ${c.area}`,
+        lat: c.lat, lon: c.lon, google_place_id: c.google_place_id,
+        osm_type: c.osm_type || null, osm_id: c.osm_id || null,
+      });
+    }
+    if (stays) ctx.applySide?.({ hotels: ctx.state.hotels });
+    return stays;
+  }
+
+  // =================================================================
+  //  ADD A STOP TO ONE DAY — "+ הוספת תחנה ליום N" (2026-12-15)
+  // =================================================================
+  // Its own sheet, over the itinerary, not the המלצות tab: that tab carried the whole
+  // earlier conversation and its general chips, and a question about one day got lost
+  // in it (Ofir: "קצת מבלבל בגלל הקונטקסט הקודם והצ׳יפים הקודמים"). Here it starts
+  // empty — three chips fitted to the day, the composer already saying "תוסיף ליום N ",
+  // and צפי's answer in the sheet as cards that go straight into that day. The turn is
+  // an ordinary /recs turn (same quota, same last-one and out messages), asked with no
+  // history, and both sides of it are kept in the המלצות thread for later. Once a stop
+  // lands on the day the page closes the sheet and shows it (trip.js, dayAddLanded).
+  function dayAdd(ctx, { day, city = '', dateText = '', text = '', chips = [], manual = null }) {
+    const items = [];            // this sheet's own turns, shown here only
+    let busy = false;
+    let stopPoll = null;
+    const base = `/api/trips/code/${ctx.trip.share_code}/recs`;
+    // both sides of a turn go into the המלצות thread too, under fresh ids
+    const keep = (...ms) => {
+      const all = loadThread(ctx);
+      let id = all.reduce((m, x) => Math.max(m, x.id || 0), 0) + 1;
+      for (const m of ms) { if (!m.transient) { m.id = id++; all.push(m); } }
+      saveThread(ctx, all);
+    };
+    const rekeep = (m) => {
+      if (!m.id) return;
+      const all = loadThread(ctx);
+      const k = all.findIndex((x) => x.id === m.id);
+      if (k >= 0) { all[k] = m; saveThread(ctx, all); }
+    };
+    TripPages.sheet('day-add-sheet', {
+      title: `הוספת תחנה ליום ${day}${city ? ` · ${esc(city)}` : ''}`,
+      sub: esc(dateText),
+      cls: 'day-add-card',
+      html: `
+        <div class="das-thread" aria-live="polite"></div>
+        <div class="das-chips">${chips.map((c, i) => `<button type="button" class="chat-chip das-chip" data-i="${i}">${esc(c.label)}</button>`).join('')}</div>
+        <form class="das-form">
+          <textarea class="das-input" rows="1" maxlength="300" enterkeyhint="send" aria-label="מה להוסיף ליום ${day}"></textarea>
+          <button type="submit" class="das-send" aria-label="שליחה">${ChatUI.ICON.up}</button>
+        </form>
+        ${manual ? '<div class="das-foot"><button type="button" class="das-manual">להוסיף ידנית, בלי צפי</button></div>' : ''}`,
+      onOpen: (body) => {
+        const thread = body.querySelector('.das-thread');
+        const chipRow = body.querySelector('.das-chips');
+        const form = body.querySelector('.das-form');
+        const input = body.querySelector('.das-input');
+        const grow = () => { input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight, 120)}px`; };
+        input.value = text;
+        grow();
+        input.addEventListener('input', grow);
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+        });
+        requestAnimationFrame(() => { input.focus(); try { input.setSelectionRange(text.length, text.length); } catch (_) { /* */ } });
+
+        const paint = (scroll) => {
+          thread.innerHTML = items.map((m, i) => {
+            if (m.wait) return `<div class="chat-msg ai chat-wait"><span class="chat-avatar tz" aria-hidden="true"></span><div class="chat-col"><div class="chat-work"></div><div class="chat-bubble"><span class="chat-typing" aria-hidden="true"><i></i><i></i><i></i></span></div></div></div>`;
+            if (m.role === 'user') return `<div class="chat-msg user"><div class="chat-bubble">${esc(m.text)}</div></div>`;
+            if (m.quota) return TripPlan.quotaMsgHtml(m, TripPlan.referral());
+            const cards = m.cards || [];
+            const p = m.payload || {};
+            return `
+              <div class="chat-msg ai" data-i="${i}">
+                <span class="chat-avatar tz" aria-hidden="true"></span>
+                <div class="chat-col">
+                  ${m.html ? `<div class="chat-bubble">${m.html}</div>` : m.text ? `<div class="chat-bubble chat-md">${ChatUI.md(m.text)}</div>` : ''}
+                  ${cards.length ? `<div class="rec-strip">${cards.map((c, j) => cardHtml(c, i, j)).join('')}</div>` : ''}
+                  ${p.changes ? TripPlan.changeCardHtml(m, null) : ''}
+                </div>
+              </div>`;
+          }).join('');
+          // a card here goes to this day, and says so
+          thread.querySelectorAll('.rec-add').forEach((b) => { b.innerHTML = `${ICON.plus} הוספה ליום ${day}`; });
+          chipRow.hidden = items.length > 0;
+          if (scroll) {
+            const last = thread.lastElementChild;
+            last?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          }
+        };
+
+        async function send(q) {
+          q = String(q || '').trim();
+          if (!q || busy) return;
+          if (!TRIPMAKER.user) {
+            items.push({ role: 'user', text: q }, { role: 'ai', html: 'כדי לשאול צריך להיות מחוברים — זה לוקח רגע. <button type="button" class="chat-login">התחברות</button>' });
+            paint(true);
+            thread.querySelector('.chat-login')?.addEventListener('click', () => openAuthModal(() => location.reload(), 'login', 'day_add'));
+            return;
+          }
+          const mine = { role: 'user', text: q };
+          items.push(mine, { wait: true });
+          busy = true;
+          input.value = '';
+          grow();
+          form.classList.add('is-busy');
+          paint(true);
+          const turnId = ChatUI.turnId();
+          stopPoll = ChatUI.progressPoll(turnId, (steps) => ChatUI.paintWork(thread.querySelector('.chat-wait .chat-work'), steps));
+          let reply;
+          try {
+            reply = await ask(q, ctx, [], [], turnId);
+            delete reply.files;
+            TripPlan.lastOne(reply.remaining, 'recs');
+          } catch (err) {
+            if (err && err.quota) {
+              reply = TripPlan.quotaMsg(err.quota);
+              TripPlan.loadReferral().then(() => paint());
+            } else {
+              reply = { role: 'ai', text: (err && err.message) || 'משהו השתבש בדרך — נסו שוב בעוד רגע.' };
+            }
+          }
+          stopPoll?.(); stopPoll = null;
+          items.pop(); // the wait
+          const ai = { role: 'ai', ...reply };
+          items.push(ai);
+          busy = false;
+          form.classList.remove('is-busy');
+          keep(mine, ai);
+          paint(true);
+          TRIPMAKER.track?.('recs_ask', { code: ctx.trip.share_code, from: 'day-add' });
+        }
+        form.onsubmit = (e) => { e.preventDefault(); send(input.value); };
+        chipRow.querySelectorAll('.das-chip').forEach((b) => { b.onclick = () => send(chips[+b.dataset.i].text); });
+        body.querySelector('.das-manual')?.addEventListener('click', () => TripPages.closeSheet(() => manual()));
+
+        thread.addEventListener('click', async (e) => {
+          if (TripPlan.handleCardClick(e, ctx)) return;
+          const media = e.target.closest('.rec-media');
+          const cardEl = e.target.closest('.rec-card');
+          if (media && cardEl && !e.target.closest('.credit-i')) {
+            cyclePhotoOf(media, items[+cardEl.dataset.i]?.cards?.[+cardEl.dataset.j]);
+            return;
+          }
+          const add = e.target.closest('.rec-add');
+          if (add && cardEl) {
+            const m = items[+cardEl.dataset.i];
+            const c = m && m.cards && m.cards[+cardEl.dataset.j];
+            if (!c) return;
+            add.disabled = true;
+            try { await cardsToDay(ctx, [c], day); } catch {
+              add.disabled = false;
+              TripPages.toast('ההוספה נכשלה — נסו שוב');
+              return;
+            }
+            c.added = day;
+            rekeep(m);
+            paint();
+            TRIPMAKER.track?.('recs_add', { code: ctx.trip.share_code, count: 1, from: 'day-add' });
+            return;
+          }
+          const acc = e.target.closest('.pc-accept');
+          const rej = e.target.closest('.pc-reject');
+          if (!acc && !rej) return;
+          const msgEl = e.target.closest('.chat-msg.ai');
+          const m = msgEl && items[+msgEl.dataset.i];
+          if (!m || !m.payload) return;
+          (acc || rej).disabled = true;
+          if (rej) { m.payload.decision = 'rejected'; rekeep(m); paint(); return; }
+          m.payload.decision = 'deciding'; m.payload.deciding = 'accept';
+          paint();
+          try {
+            const r = await TRIPMAKER.api(`${base}/apply`, { method: 'POST', body: JSON.stringify({ ops: m.payload.ops || [], actions: m.payload.actions || [] }) });
+            const a = r.applied || {};
+            const changed = (a.added + a.updated + a.removed + (a.actions || 0)) > 0;
+            m.payload.decision = changed || a.already ? 'applied' : 'rejected';
+            m.payload.applied = a;
+            m.payload.skipped = r.skipped || null;
+            m.payload.undo = changed ? r.undo : null;
+            m.payload.undoActions = changed ? r.undo_actions : null;
+            rekeep(m);
+            paint();
+            if (r.side) ctx.applySide?.(r.side);
+            if (r.items) ctx.replaceItems(r.items); // a stop on this day closes the sheet
+            TripPages.toast('הטיול עודכן ✓', 'ok');
+          } catch (err) {
+            m.payload.decision = 'pending';
+            paint();
+            TripPages.toast((err && err.message) || 'לא הצלחתי — נסו שוב');
+          }
+        });
+      },
     });
   }
 
@@ -681,5 +909,5 @@ const TripRecs = (() => {
   }
 
   // the planning chat (trip-plan.js) shows the same cards and adds them the same way
-  return { render, ask, cardHtml, fromServerCard, cyclePhotoOf, addRecs, say, ICON };
+  return { render, ask, cardHtml, fromServerCard, cyclePhotoOf, addRecs, say, dayAdd, ICON };
 })();

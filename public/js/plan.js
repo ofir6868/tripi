@@ -434,11 +434,24 @@
   // (routes/plan.js openingMessage has the numbers).
   const aiBtn = document.getElementById('ai-full');
   const aiLabel = aiBtn.textContent;
+  // back from the trip page into this one as it was left (the back-forward cache):
+  // the build screen it held up through the move is not this page's any more
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted || !document.documentElement.classList.contains('tm-boot')) return;
+    document.documentElement.classList.remove('tm-boot');
+    savingTrip = false;
+    aiBtn.disabled = false;
+    aiBtn.textContent = aiLabel;
+  });
   aiBtn.onclick = () => {
     const go = async () => {
       if (savingTrip) return;
       aiBtn.disabled = true;
       aiBtn.textContent = 'פותחים את התכנון…';
+      // the build screen goes up in this very frame and stays through the move to the
+      // trip page, which paints the same screen first (lib/build-boot.js): the chat is
+      // never seen again between the tap and the build
+      document.documentElement.classList.add('tm-boot');
       await saveDraftTrip(buildTripPayload([]), {
         plan_state: {
           interests: [...selectedInterests], notes: document.getElementById('ai-notes').value.trim(), mode: 'manual', autobuild: true,
@@ -528,7 +541,8 @@
     try {
       // the admin preview's take-off plays while the trip is being created, and the
       // page leaves when both are done — never before the trip exists
-      show = typeof PlanMagic !== 'undefined' && PlanMagic.active ? PlanMagic.launch(snapshot(), path) : null;
+      // (the AI path has the build screen instead — one screen from the tap to the route)
+      show = path !== 'ai' && typeof PlanMagic !== 'undefined' && PlanMagic.active ? PlanMagic.launch(snapshot(), path) : null;
       const trip = await TRIPMAKER.api('/api/trips', {
         method: 'POST', body: JSON.stringify({ ...payload, draft: true, plan_state }),
       });
@@ -552,6 +566,7 @@
     } catch (e) {
       savingTrip = false;
       if (show) show.abort();
+      document.documentElement.classList.remove('tm-boot');
       aiStatus.className = 'ai-status error';
       aiStatus.innerHTML = `⚠️ הטיול עוד לא נוצר (${TRIPMAKER.esc(e.message)}) ` +
         `<button type="button" class="btn btn-amber" id="retry-save">ניסיון נוסף</button>`;

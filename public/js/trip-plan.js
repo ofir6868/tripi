@@ -150,6 +150,27 @@ const TripPlan = (() => {
   };
   const quotaMsg = (kind) => ({ role: 'ai', quota: kind, payload: {}, transient: true });
 
+  // The day's allowance restarts at midnight UTC (lib/quota.js) — said in the traveller's
+  // own clock: 02:00 in an Israeli winter, 03:00 in summer.
+  function resetClock() {
+    const n = new Date();
+    const at = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1));
+    const hhmm = at.toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+    return at.getHours() < 6 ? `הלילה ב-${hhmm}` : `מחר ב-${hhmm}`;
+  }
+
+  // Nothing about the daily allowance is said while there's plenty of it. One line, once,
+  // when a single message is left — so the last one isn't a surprise; the card above
+  // takes over once it is spent. `remaining` is what the server counts after this call.
+  const LAST_ONE = {
+    plan: 'נשארה לכם עוד הודעת תכנון אחת להיום',
+    recs: 'נשארה לכם עוד שאלה אחת להיום',
+  };
+  function lastOne(remaining, kind) {
+    if (remaining !== 1 || !LAST_ONE[kind]) return;
+    TripPages.toast(`${LAST_ONE[kind]} · המכסה מתחדשת ${resetClock()}`);
+  }
+
   function quotaMsgHtml(m, referral) {
     const bonus = referral && referral.bonus;
     const r = referral || {};
@@ -161,8 +182,8 @@ const TripPlan = (() => {
       <div class="chat-msg ai">
         <span class="chat-avatar tz" aria-hidden="true"></span>
         <div class="chat-col">
-          <div class="chat-bubble">${esc(QUOTA_LINES[m.quota] || QUOTA_LINES.plan)} זה בסדר גמור — הטיול לא הולך לשום מקום: אפשר להמשיך לתכנן ידנית בדף הטיול, ואני חוזר מחר עם מכסה חדשה.${
-            bonus ? ' המכסה שלכם כבר כפולה 💛 — נתראה מחר.' : ' ואם מתחשק לכם: שתפו את TRIP MAKER עם שלושה חברים — כשהם נרשמים דרך הקישור שלכם, המכסה היומית שלכם מוכפלת, לתמיד.'}</div>
+          <div class="chat-bubble">${esc(QUOTA_LINES[m.quota] || QUOTA_LINES.plan)} זה בסדר גמור — הטיול לא הולך לשום מקום: אפשר להמשיך לתכנן ידנית בדף הטיול, ואני חוזר עם מכסה חדשה ${resetClock()}.${
+            bonus ? ' המכסה שלכם כבר כפולה 💛' : ' ואם מתחשק לכם: שתפו את TRIP MAKER עם שלושה חברים — כשהם נרשמים דרך הקישור שלכם, המכסה היומית שלכם מוכפלת, לתמיד.'}</div>
           <div class="plan-card pc-quota">
             ${progress}
             <div class="pc-foot">
@@ -1197,6 +1218,7 @@ const TripPlan = (() => {
         attach.clear();
         if (r.sent) Object.assign(mine, r.sent); // the stored row says how each file was read
         if (r.files_remaining !== undefined) attach.setRemaining(r.files_remaining);
+        lastOne(r.remaining, 'plan');
         if (r.side) ctx.applySide?.(r.side);
         state = r.state;
         ctx.trip.plan_state = state;
@@ -1336,7 +1358,13 @@ const TripPlan = (() => {
           if (!r) throw err;
         }
         overlay.done();
-        overlay.say('המסלול מוכן — פותחים אותו… ✈️');
+        // The route's first screen should open with its photos (Ofir, 2026-12-14: "עדיף
+        // לטעון עוד כמה שניות ושיהיה במבט הראשון את התמונות במסלול"): while the screen
+        // still stands, the first day's photos are asked for and decoded, and the trip
+        // and its cover are read once so the page that opens finds them warm. Four
+        // seconds at most; what is not in by then fades in on the route.
+        overlay.say('המסלול מוכן — מסדרים את התמונות של היום הראשון… ✈️');
+        const warm = warmRoute(r.items || []);
         if (document.visibilityState === 'hidden') document.title = '✓ המסלול מוכן · ' + title0;
         // (a build that found its days already written by another page answers with the
         // route alone: nothing of the thread changed here)
@@ -1354,8 +1382,10 @@ const TripPlan = (() => {
             onProgress: (snap) => { if (snap.ready) overlay.say(`מכינים המלצות לימים הפנויים… ${snap.ready} ימים מוכנים ✨`); },
           }).catch(() => { /* the itinerary asks again on open */ });
         }
+        await warm;
         // the itinerary is the point now: land on its days, the chat stays a tab away —
-        // after the traveller's tap when the deck of places is up (overlay.ready)
+        // after the traveller's tap when the deck of places is up (overlay.ready). The
+        // button comes only now, when everything is in: a tap on it leaves at once.
         const waiting = overlay.ready();
         if (overlay.deckShown()) overlay.say('המסלול מוכן ✈️');
         await waiting;
@@ -1415,6 +1445,27 @@ const TripPlan = (() => {
       autoMark(true);
       const ok = await build(false, { auto: true });
       if (!ok) autoMark(false);
+    }
+
+    // what the route opens on, made ready behind the build screen (see build())
+    function warmRoute(items) {
+      const code = ctx.trip.share_code;
+      const days = items.map((it) => +it.day_number).filter((d) => d > 0);
+      const first = days.length ? Math.min(...days) : 1;
+      const ids = items.filter((it) => +it.day_number === first).map((it) => it.id).filter(Boolean);
+      const photos = window.TripPhotos && TripPhotos.prewarm
+        ? TripPhotos.prewarm(code, ids, 4000).catch(() => 0) : Promise.resolve(0);
+      const deadline = new Promise((ok) => setTimeout(ok, 4000));
+      // the trip itself (the page asks for it first thing) and its cover, decoded
+      const trip = TRIPMAKER.api(`/api/trips/code/${encodeURIComponent(code)}`).then((t) => {
+        const src = t && t.trip ? t.trip.cover_image : t && t.cover_image;
+        if (!src) return;
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+        return img.decode ? img.decode().catch(() => {}) : null;
+      }).catch(() => {});
+      return Promise.race([Promise.all([photos, trip]), deadline]);
     }
 
     // A full load of the trip page, scrolled to the days (trip.js reads the mark). Not a
@@ -1504,7 +1555,10 @@ const TripPlan = (() => {
     function showOverlay(label, opts = {}) {
       const est = opts.days ? buildEstimate(opts.days) : 0;
       const el = document.createElement('div');
-      el.className = 'ai-overlay open';
+      // under the build screen the page opened with (lib/build-boot.js): solid, and on at
+      // once, so when that screen lifts there is only this one under it — never the chat
+      const booted = document.documentElement.classList.contains('tm-boot');
+      el.className = 'ai-overlay open' + (booted ? ' solid boot-in' : '');
       el.setAttribute('aria-live', 'polite');
       el.innerHTML = `
         <div class="ai-glow g1"></div><div class="ai-glow g2"></div>
@@ -1518,8 +1572,9 @@ const TripPlan = (() => {
           <p class="ai-overlay-quip">${esc(QUIPS[0])}</p>` : ''}
         </div>`;
       document.body.appendChild(el);
-      // the trip loader held for this screen (trip.js) fades out over it now
-      window.tmCurtainOff?.();
+      // the screen held for this one (trip.js) lifts off once this one has been drawn
+      if (booted) requestAnimationFrame(() => requestAnimationFrame(() => window.tmCurtainOff?.()));
+      else window.tmCurtainOff?.();
       // a build's wait shows the destination: a deck of its places to flip through
       // (build-swipe.js). Self-contained — the overlay works the same without it.
       // shown only while the build has at least ~5 seconds still to run by the last
@@ -1641,5 +1696,5 @@ const TripPlan = (() => {
   }
 
   // the quota card and its handler are shared with the recommendations chat
-  return { render, prefetch, waitNoteHtml, startWaitTicker, arrival, say, quotaMsg, quotaMsgHtml, handleCardClick, loadReferral, referral: () => referralInfo, changeCardHtml, attachments, sentFilesHtml };
+  return { render, prefetch, waitNoteHtml, startWaitTicker, arrival, say, quotaMsg, quotaMsgHtml, lastOne, handleCardClick, loadReferral, referral: () => referralInfo, changeCardHtml, attachments, sentFilesHtml };
 })();

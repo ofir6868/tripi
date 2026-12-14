@@ -58,20 +58,22 @@
 /* the description is intro text, not a card — no glass container, and clamped to
    three lines so the itinerary starts near the top of the page. "הצג עוד" (below)
    appears only when there's more text than the clamp shows */
-.trip-desc { padding: 0 2px; color: var(--paper-dim); line-height: 1.6; font-size: .95rem; font-weight: 300; }
+/* the trip's subtitle: a size under body text, clearer than the faint gray it used
+   to be, and spaced for two lines. trip.js cuts a long one so that "… הצג עוד" ends
+   its last line; the clamp here only holds the first paint until it does */
+.trip-desc { padding: 0 2px; color: rgb(var(--paper-rgb) / .8); line-height: 1.5; font-size: .92rem; font-weight: 400; }
 .trip-desc strong { color: var(--paper); }
-.trip-desc-text {
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-}
-.trip-desc-text.expanded { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.trip-desc-text { max-height: 4.5em; overflow: hidden; }
+.trip-desc-text:has(.trip-desc-toggle) { max-height: none; }
+.trip-desc-text .td-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* whatever opens the itinerary — the list/calendar switch, or the first day /
    calendar when a long trip hides it — follows at caption distance, not the card
    gap the glass container used to earn */
 .trip-desc + .view-toggle { margin-top: 12px; }
 #days-container > :first-child { margin-top: 12px; }
 .trip-desc-toggle {
-  display: none; margin: 4px 0 0; padding: 0; background: none; border: none;
-  color: var(--mint); font-family: var(--font-body); font-weight: 700; font-size: .85rem; cursor: pointer;
+  display: inline; margin: 0; padding: 0; background: none; border: none; white-space: nowrap;
+  color: var(--mint); font-family: var(--font-body); font-weight: 600; font-size: inherit; line-height: inherit; cursor: pointer;
 }
 
 
@@ -1018,6 +1020,17 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
   animation: breathe-b 3s ease-in-out infinite alternate;
 }
 
+/* the first build, under the screen the page opened with (lib/build-boot.js): the same
+   opaque backdrop as that screen and no fade-in, so the hand-over between them is not seen */
+.ai-overlay.solid {
+  background:
+    radial-gradient(52% 44% at 82% 6%, rgba(255, 104, 64, .16), transparent 70%),
+    radial-gradient(46% 40% at 8% 88%, rgba(92, 222, 200, .10), transparent 70%),
+    linear-gradient(180deg, #151a31 0%, #0c0e1c 60%, #07080f 100%);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.ai-overlay.boot-in { animation: none; }
+
 .ai-overlay-content { position: relative; padding: 20px; max-width: 90vw; }
 .ai-orb {
   font-size: 3.2rem; line-height: 1; margin-bottom: 18px;
@@ -1056,11 +1069,16 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
 /* the deck of places while the trip builds (build-swipe.js). Tzafi steps back and the
    stack grows into the room, both as transitions, so nothing on the screen jumps. */
 .ai-tzafi { transition: width .5s ease, height .5s ease, margin .5s ease, opacity .4s ease; }
-.ai-overlay.has-deck .ai-tzafi { width: 0; height: 0; margin: 0; opacity: 0; }
-.ai-overlay.has-deck .ai-overlay-eta { display: none; }
+/* The deck comes in as one crossfade (build-swipe.js mount): .deck-swap fades the
+   loader out, the screen is rearranged while it is invisible (.has-deck), and the deck
+   rises in (.bs-in) as the title and the bar fade back over it. Nothing moves on screen. */
+.ai-overlay .ai-overlay-content > * { transition: opacity .26s ease; }
+.ai-overlay.deck-swap .ai-overlay-content > * { opacity: 0; }
+.ai-overlay.has-deck .ai-tzafi, .ai-overlay.has-deck .ai-overlay-eta { display: none; }
 .ai-overlay.has-deck .ai-overlay-title { font-size: clamp(1.25rem, 4.6vw, 1.8rem); }
-.bs { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .6s cubic-bezier(.2, .8, .2, 1), opacity .5s ease .1s; outline: none; }
-.ai-overlay.has-deck .bs { grid-template-rows: 1fr; opacity: 1; }
+.bs { opacity: 0; transform: translateY(14px) scale(.97); outline: none; }
+.bs.bs-in { opacity: 1; transform: none; transition: opacity .34s ease, transform .5s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .bs { transform: none; } .bs.bs-in { transition: opacity .2s linear; } }
 .bs-inner { overflow: hidden; }
 .bs.bs-open .bs-inner { overflow: visible; }
 .bs > .bs-inner { min-height: 0; }
@@ -1519,7 +1537,9 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   .sc-map { display: none; }
   .sc-media { background: #f3f3f3; border-color: #ddd; }
   /* on paper the whole description prints — there's no toggle to reveal the rest */
-  .trip-desc-text { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
+  .trip-desc-text { max-height: none !important; overflow: visible !important; }
+  .trip-desc-text .td-cut, .trip-desc-toggle { display: none !important; }
+  .trip-desc-text .td-full { position: static !important; width: auto !important; height: auto !important; clip-path: none !important; white-space: normal !important; }
   .day-badge { background: #111 !important; color: #fff !important; }
   .item-time { color: #666; }
   .item-cat { background: #f3f3f3; color: #555; border-color: #ddd; }
@@ -1533,12 +1553,14 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   .action-btn { padding: 9px 8px; font-size: .84rem; gap: 6px; }
 }
 @media (max-width: 640px) {
-  .trip-hero { min-height: 48vh; padding: 100px 16px 20px; }
-  .trip-layout { width: calc(100% - 24px); margin-top: 8px; }
+  .trip-hero { min-height: 48vh; padding: 100px 16px 12px; }
+  /* the action bar sits at the foot of the screen here, so what follows the chips is
+     the description itself: one caption gap after them, like every other gap below */
+  .trip-layout { width: calc(100% - 24px); margin-top: 0; }
   /* one line tighter than the desktop clamp, so the itinerary below it is visible
      without scrolling on first paint — "הצג עוד" reveals the rest on demand */
-  .trip-desc { padding: 0; font-size: .9rem; line-height: 1.55; }
-  .trip-desc-text { -webkit-line-clamp: 2; }
+  .trip-desc { padding: 0; font-size: .86rem; line-height: 1.5; }
+  .trip-desc-text { max-height: 3em; }
   .day-weather { margin-inline-start: 0; }
   .timeline { padding-right: 20px; }
   .item-mini-map { height: 180px; }
@@ -5042,13 +5064,19 @@ body.tt-on .trip-layout { grid-template-columns: minmax(0, 1fr); max-width: 820p
 body.tt-on .trip-side { display: none; }
 
 .trip-hero-inner { position: relative; }
+/* "⋯": centred on the breadcrumb's line (a .9rem line ≈ 21px, the title starts 10px
+   under it), on the opposite side, so the title has the full width under it. The
+   breadcrumb keeps clear of it however long it runs (a shared trip's is long). */
 .tt-gear {
-  position: absolute; top: 0; inset-inline-end: 0;
-  width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
-  border: 1px solid var(--glass-border); color: var(--paper); cursor: pointer;
-  background: rgb(var(--ink-rgb) / .5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  position: absolute; top: -6px; inset-inline-end: 0;
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  border: 1px solid rgb(var(--paper-rgb) / .14); color: rgb(var(--paper-rgb) / .85); cursor: pointer;
+  background: rgb(var(--ink-rgb) / .28); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: background .15s ease, color .15s ease;
 }
-.tt-gear .ic { width: 21px; height: 21px; }
+.tt-gear:hover { background: rgb(var(--ink-rgb) / .45); color: var(--paper); }
+.tt-gear .ic { width: 18px; height: 18px; }
+body.tt-on .trip-hero .crumb { display: inline-block; max-width: calc(100% - 46px); }
 .tt-gear:active { transform: scale(.94); }
 
 /* a panel: one button for a head, the summary line under the title, a chevron */
@@ -5146,7 +5174,7 @@ body.tt-on .day-block.tt-folded { padding-bottom: 6px; }
 .tt-leg-m { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
 .tt-leg-m b { color: var(--mint); font-size: .9rem; }
 @media (min-width: 641px) {
-  .tt-gear { width: 46px; height: 46px; }
+  .tt-gear { width: 36px; height: 36px; top: -7px; }
 }
 @media print {
   .tt-gear, .tt-foldbar, .tt-dayfold, .tt-daysum { display: none !important; }
@@ -5851,33 +5879,47 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
    in over the cover photo once drawn, and the photo dims behind it. It sits under the
    veil, so the title and chips keep their dark ground; it never takes a touch, so a
    swipe on the hero still scrolls the page. Its box is the hero's — nothing moves. */
-.hero-globe {
+/* two classes on purpose: MapLibre's own stylesheet (loaded after this one) sets
+   .maplibregl-map { position: relative } on the map's container, and at one class it
+   won — the globe's box fell into the page's flow at 0px high and drew nothing */
+.trip-hero > .hero-globe {
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   opacity: 0; transition: opacity 1.1s ease;
 }
-/* it lives outside the photo's masked clip (Safari on iPhone drew nothing inside it),
-   so it brings its own dark top under the header and its own fade into the page */
-.hero-globe::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg,
-    rgb(var(--ink-rgb) / .45) 0%, rgb(var(--ink-rgb) / 0) 22%,
-    rgb(var(--ink-rgb) / 0) 50%, rgb(var(--ink-rgb) / .78) 80%, var(--ink) 100%);
+/* A trip abroad gets its own band for the globe at the top of the hero, under the
+   floating header and above the title (js/trip-hero-globe.js reserves it in the frame
+   the title is drawn, and sets --g-top to the header's bottom). The title, flags and
+   chips sit below the band, on the hero's own veil — never on top of the globe. */
+/* the hero is as tall as the band and the title, no more: its min-height would push the
+   title down (flex-end) and leave a dead stretch of photo under the globe. The default
+   top clears the floating header with the notch until the measured one is set. */
+.trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 78px); --g-h: min(64vw, 255px); min-height: 0; padding-top: calc(var(--g-top, var(--g-top0)) + var(--g-h)); }
+@media (min-width: 641px) { .trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 92px); --g-h: 380px; } }
+.trip-hero.has-route > .hero-globe { inset: auto; top: var(--g-top, var(--g-top0)); left: 0; right: 0; height: var(--g-h); }
+/* no layer of its own over the photo: the band is see-through, and its top and bottom
+   edges are masked out, so whatever the canvas draws near them (the atmosphere's glow)
+   melts into the photo instead of ending on a line. The sphere fits in the middle
+   ~90% of the band (js: frame), so the mask never dims it. */
+.trip-hero.has-route > .hero-globe {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 91%, transparent 100%);
 }
+
 /* the flat route (no WebGL): amber arcs drawn one after another, dots lighting up */
 .hero-arcs svg { position: absolute; inset: 0; overflow: visible; }
 .hero-arcs .ha-line, .hero-arcs .ha-glow {
   fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
   animation: ha-draw .9s cubic-bezier(.3, .6, .3, 1) forwards;
 }
-.hero-arcs .ha-line { stroke: #ffd59c; stroke-width: 2.2; }
-.hero-arcs .ha-glow { stroke: #ff964a; stroke-width: 8; opacity: .3; filter: blur(3px); }
+.hero-arcs .ha-line { stroke: #ffc98a; stroke-width: 3.4; }
+.hero-arcs .ha-glow { stroke: #ff8a3d; stroke-width: 13; opacity: .45; filter: blur(4px); }
 .hero-arcs .ha-dot { fill: #fffaf0; stroke: #ff964a; stroke-width: 1.8; opacity: 0; animation: ha-on .4s ease forwards; }
-.hero-arcs .ha-halo { fill: #ff964a; opacity: 0; filter: blur(4px); animation: ha-halo .5s ease forwards; }
+.hero-arcs .ha-halo { fill: #ff8a3d; opacity: 0; filter: blur(5px); animation: ha-halo .5s ease forwards; }
 .hero-arcs .is-home.ha-dot { stroke: #cfe8e3; }
 .hero-arcs .is-home.ha-halo { fill: #fff; }
 @keyframes ha-draw { to { stroke-dashoffset: 0; } }
 @keyframes ha-on { to { opacity: 1; } }
-@keyframes ha-halo { to { opacity: .4; } }
+@keyframes ha-halo { to { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) {
   .hero-arcs .ha-line, .hero-arcs .ha-glow { animation: none; stroke-dashoffset: 0; }
   .hero-arcs .ha-dot { animation: none; opacity: 1; }
@@ -5885,7 +5927,148 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 }
 .hero-globe.is-ready { opacity: 1; }
 .hero-globe .maplibregl-canvas { outline: none; }
-.trip-hero .hero-bg { transition: filter 1.2s ease; }
-.trip-hero.has-globe .hero-bg { filter: saturate(.7) brightness(.42) blur(2px); }
+.trip-hero .hero-bg { transition: filter 1.2s ease, opacity 1.2s ease; }
+.trip-hero.has-globe .hero-bg { filter: saturate(.7) brightness(.45) blur(3px); }
+/* With the globe drawn, a faint layer of /plan's stars (plan-magic.css .mg-sky) twinkles
+   over the dimmed, blurred cover photo — the photo stays the hero's own backdrop. */
+.trip-hero.has-globe:not(.is-flat) .hero-clip::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(1.2px 1.2px at 60px 70px, #fff9, transparent), radial-gradient(1px 1px at 300px 180px, #cfeee6aa, transparent),
+    radial-gradient(1.6px 1.6px at 200px 40px, #ffffffcc, transparent), radial-gradient(1px 1px at 140px 230px, #fff6, transparent);
+  background-size: 360px 300px;
+  opacity: .5;
+  animation: hg-twinkle 6s ease-in-out infinite;
+}
+@keyframes hg-twinkle { 0%, 100% { opacity: .5; } 50% { opacity: .18; } }
+@media (prefers-reduced-motion: reduce) { .trip-hero.has-globe .hero-clip::after { animation: none; } }
+
+/* it can be played with: a drag turns it (js: playable). Only sideways on a touch
+   screen — pan-y leaves every vertical swipe to the page's scroll, and the script
+   takes a sideways one for the globe */
+.trip-hero > .hero-globe.is-playable { pointer-events: auto; touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.trip-hero > .hero-globe.is-dragging { cursor: grabbing; }
+
+/* /plan's pins (plan-magic.css .mg-pin), a size smaller for the band */
+.hg-pin { position: relative; width: 0; height: 0; --c: var(--amber); }
+.hg-pin[hidden] { display: none; }
+.hg-pin-dot {
+  position: absolute; width: 10px; height: 10px; left: -5px; top: -5px; border-radius: 50%;
+  background: var(--c); box-shadow: 0 0 0 3px rgb(var(--ink-rgb) / .75), 0 0 16px var(--c);
+}
+.hg-pin-ring {
+  position: absolute; width: 40px; height: 40px; left: -20px; top: -20px; border-radius: 50%;
+  border: 2px solid var(--c); opacity: 0; animation: hg-ring 2.4s ease-out infinite;
+}
+@keyframes hg-ring { 0% { transform: scale(.2); opacity: .9; } 100% { transform: scale(1.4); opacity: 0; } }
+.hg-pin-label {
+  position: absolute; bottom: 11px; left: 0; transform: translateX(-50%); transform-origin: 50% 100%;
+  display: flex; align-items: center; gap: 5px; white-space: nowrap;
+  padding: 4px 9px; border-radius: 999px;
+  background: rgb(var(--ink-rgb) / .84); border: 1px solid color-mix(in srgb, var(--c) 65%, transparent);
+  color: var(--paper); font: 700 .74rem/1.2 var(--font-body);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .7);
+  animation: hg-pin-in .8s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+.hg-pin-label img, .hg-pin-label .flag-img { width: 16px; height: auto; border-radius: 2px; }
+@keyframes hg-pin-in { from { opacity: 0; transform: translateX(-50%) translateY(12px) scale(.4); } to { opacity: 1; transform: translateX(-50%); } }
+.hg-pin-home { --c: var(--mint); }
+.hg-pin-home .hg-pin-dot { width: 8px; height: 8px; left: -4px; top: -4px; }
 .trip-hero.has-globe.is-flat .hero-bg { filter: saturate(.8) brightness(.55); }
-@media print { .hero-globe { display: none; } }
+@media print { .hero-globe { display: none; } .trip-hero.has-route { padding-top: 20px; } }
+
+/* on a phone the itinerary column starts right under the hero's chips; a card put
+   between them (the updates ask, push.js) still gets a caption gap under it */
+@media (max-width: 640px) { .push-ask + .trip-layout { margin-top: 12px; } }
+
+/* ===================================================================
+   The day's header, rebuilt (2026-12-14): two calm rows and one accent.
+   Row 1 — the "יום N" badge, the date as the title, and across from them one small
+   round icon that opens the day's route in Google Maps. Row 2 — what the day holds
+   (weather, cost, hotel) as quiet chips of one size and one style, data only.
+   Adding a stop is a row at the end of the day's stops (.day-add-row), not a header
+   control. The same markup serves the list and the day view (TripCalendar.dayHeadHtml).
+   =================================================================== */
+.day-title, .cal-day-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.day-title .day-date, .cal-day-head .day-date {
+  flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-family: var(--font-body); font-size: 1rem; font-weight: 700; color: var(--paper);
+}
+.day-title .day-route, .cal-day-head .day-route {
+  flex: none; order: 2; display: inline-grid; place-items: center; width: 34px; height: 34px;
+  margin: 0; padding: 0; border-radius: 50%; gap: 0;
+  color: var(--paper-dim); background: transparent; border: 1px solid var(--glass-border);
+}
+.day-title .day-route:hover, .cal-day-head .day-route:hover { color: var(--paper); background: var(--glass); border-color: var(--glass-border); }
+.day-title .day-route .ic, .cal-day-head .day-route .ic { width: 17px; height: 17px; }
+.day-info { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.day-info .day-chip {
+  display: inline-block; height: 26px; line-height: 24px; padding: 0 10px; margin: 0;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border-radius: 999px; border: 1px solid var(--glass-border); background: var(--glass);
+  font-family: var(--font-body); font-size: .78rem; font-weight: 500; color: var(--paper-dim);
+  font-variant-numeric: tabular-nums;
+}
+.day-info .day-hotel.checkin, .day-info .day-hotel.checkout { color: var(--paper-dim); }
+/* the compact (tabs) bar: badge · date · route · fold — and the folded summary under it */
+body.tt-on .day-title { gap: 8px; }
+body.tt-on .day-title::after { display: none; }
+body.tt-on .day-title .day-date { font-size: .95rem; font-weight: 700; }
+body.tt-on .day-title .day-route { order: 2; width: 30px; height: 30px; padding: 0; font-size: inherit; }
+body.tt-on .day-title .day-route .ic { width: 15px; height: 15px; }
+body.tt-on .tt-dayfold { order: 3; }
+body.tt-on .day-info { margin: 7px 4px 0; }
+.day-block.tt-folded > .day-info { display: none; }
+/* "+ הוספת תחנה ליום N": the day's last row, a quiet dashed line across its width */
+.day-add-stop.day-add-row {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+  margin: 2px 0 10px; padding: 11px 14px; border-radius: 16px; cursor: pointer;
+  border: 1px dashed rgb(var(--paper-rgb) / .22); background: transparent; color: var(--paper-dim);
+  font-family: var(--font-body); font-size: .88rem; font-weight: 600;
+}
+.day-add-stop.day-add-row:hover { color: var(--paper); border-color: rgb(var(--paper-rgb) / .38); background: var(--glass); }
+.day-add-stop.day-add-row .ic { width: 16px; height: 16px; stroke-width: 2.4; }
+.cal-day-list > .day-add-row { margin-top: 4px; }
+/* a stop צפי just added, lit for a moment where it landed */
+.stop-landed { animation: stop-landed 2.2s ease-out; border-radius: 16px; }
+@keyframes stop-landed {
+  0%, 35% { box-shadow: 0 0 0 2px var(--amber), 0 0 26px rgb(var(--accent-rgb) / .45); }
+  100% { box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 0); }
+}
+@media (prefers-reduced-motion: reduce) { .stop-landed { animation: none; box-shadow: 0 0 0 2px var(--amber); } }
+
+/* "+ הוספת תחנה ליום N": its own sheet (TripRecs.dayAdd) — the day's chips, a composer
+   already saying "תוסיף ליום N ", and צפי's answer as cards that go into that day */
+.tp-sheet-card.day-add-card { width: min(560px, 100%); display: flex; flex-direction: column; }
+.tp-sheet-card.day-add-card .tp-sheet-title { font-size: 1.15rem; }
+.tp-sheet-card.day-add-card .tp-sheet-head { margin-bottom: 12px; }
+.das-thread { display: flex; flex-direction: column; gap: 14px; }
+.das-thread:empty { display: none; }
+.das-thread + .das-chips, .das-thread:not(:empty) ~ .das-form { margin-top: 14px; }
+.das-thread .chat-msg.ai .chat-col { min-width: 0; flex: 1; }
+.das-thread .rec-card { flex-basis: min(220px, 64vw); }
+.das-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.das-chips[hidden] { display: none; }
+.das-chips .chat-chip { white-space: normal; text-align: start; }
+.das-form {
+  display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 6px; border-radius: 22px;
+  border: 1px solid rgb(var(--accent-rgb) / .3); background: rgb(var(--ink-rgb) / .55);
+}
+.das-input {
+  flex: 1; min-width: 0; resize: none; border: 0; outline: none; background: transparent; color: var(--paper);
+  font: inherit; font-size: 1rem; line-height: 1.45; padding: 7px 10px; max-height: 120px;
+}
+.das-send {
+  flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; cursor: pointer;
+  display: grid; place-items: center; background: var(--accent-grad); color: var(--on-accent);
+}
+.das-send .ic { width: 18px; height: 18px; stroke-width: 2.4; }
+.das-form.is-busy .das-send { opacity: .5; pointer-events: none; }
+.das-foot { display: flex; justify-content: center; margin-top: 10px; }
+.das-manual {
+  background: none; border: 0; padding: 6px 8px; cursor: pointer; color: var(--paper-dim);
+  font-family: var(--font-body); font-size: .84rem; font-weight: 500;
+}
+.das-manual:hover { color: var(--paper); text-decoration: underline; text-underline-offset: 3px; }
+
+@media print { .day-title .day-route, .cal-day-head .day-route { display: none !important; } .day-info .day-chip { border-color: #ccc; color: #333; background: none; } }

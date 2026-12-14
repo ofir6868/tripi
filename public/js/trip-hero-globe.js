@@ -2,9 +2,13 @@
 // stop → the next…, drawn as arcs one after the other while the globe turns into place,
 // then still. One destination is one arc, from home to it.
 //
-// It is the /plan globe (js/plan-magic.js) in a smaller frame — the same keyless
-// relief base with the Esri imagery fading in over it, the same amber flight path — so
-// the trip a person just built looks like the globe they built it on.
+// It is the /plan globe (js/plan-magic.js) in a smaller frame, and it looks like it: the
+// same keyless relief base with the Esri imagery over it, the same atmosphere and starry
+// sky behind it, the same dashed amber flight path with a little plane riding it, the
+// same flagged pins — so the trip a person just built looks like the globe they built
+// it on. It can be played with: a drag turns it, and on letting go it springs back to
+// the route. On a phone only a sideways drag turns it — an up-or-down swipe scrolls the
+// page, as everywhere else on it.
 //
 // The page never waits for it: the cover photo paints first, as it always did, and the
 // globe fades in over it once its first tiles are drawn; the photo is then dimmed so the
@@ -91,19 +95,30 @@
     return out;
   }
 
-  // The part of the hero the route lives in: under the floating header, above the
-  // title. The globe itself may run on behind the title (the veil darkens it there);
-  // the route and its dots never do.
-  function windowOf(hero) {
-    const h = hero.getBoundingClientRect();
-    const head = document.querySelector('.site-header');
-    const inner = hero.querySelector('.trip-hero-inner');
-    let top = head ? Math.max(0, head.getBoundingClientRect().bottom - h.top) + 10 : 90;
-    let bottom = inner ? inner.getBoundingClientRect().top - h.top - 8 : h.height * 0.6;
-    if (bottom - top < 120) bottom = Math.min(h.height - 40, top + 120);
-    const side = h.width > 900 ? Math.round(h.width * 0.18) : 18;
-    return { top: Math.round(top), bottom: Math.round(h.height - bottom), left: side, right: side, w: h.width, h: h.height };
+  // The globe has its own band at the top of the hero, between the floating header and
+  // the title (css: .trip-hero.has-route). The route is framed inside that band, with a
+  // small margin all round.
+  function bandOf(el) {
+    const r = el.getBoundingClientRect();
+    const m = Math.round(Math.min(r.width, r.height) * 0.06) + 6;
+    return { top: m, bottom: m, left: m, right: m, w: r.width, h: r.height };
   }
+
+  // Reserve the band as soon as the trip is known to go abroad, in the same frame the
+  // title is drawn, so the page doesn't move when the globe lands later.
+  function reserve(hero) {
+    if (!hero || hero.classList.contains('has-route')) return;
+    // the header floats (fixed), so its bottom is measured against the hero's place on
+    // the page, not on the screen — the page may already be scrolled. Without a header
+    // the band keeps the default in trip.css.
+    const head = document.querySelector('.site-header');
+    if (head) {
+      const below = head.getBoundingClientRect().bottom - (hero.getBoundingClientRect().top + window.scrollY);
+      if (below > 0) hero.style.setProperty('--g-top', `${Math.round(below) + 8}px`);
+    }
+    hero.classList.add('has-route');
+  }
+  function abroad(pts) { return pts.some((p) => angle(HOME, p) >= 3.5 * R); }
 
   // the camera that shows every point, worked out on the sphere (as /plan does — a flat
   // Mercator fit lands far too close on a globe): the centre is the mean of the points
@@ -116,10 +131,17 @@
       z += Math.sin(p.lat * R);
     });
     const c = { lon: Math.atan2(y, x) / R, lat: Math.atan2(z, Math.sqrt(x * x + y * y)) / R };
-    const spread = Math.max(...pts.map((p) => angle(c, p)), 3 * R);
+    const spread = Math.max(...pts.map((p) => angle(c, p)), 4 * R);
     const free = Math.max(110, Math.min(win.w - win.left - win.right, win.h - win.top - win.bottom));
     const chord = 2 * Math.sin(Math.min(spread, Math.PI / 2)) * 1.18;
-    const zoom = Math.log2((free * 2 * Math.PI * Math.cos(c.lat * R)) / (512 * chord));
+    let zoom = Math.log2((free * 2 * Math.PI * Math.cos(c.lat * R)) / (512 * chord));
+    // a sphere a little bigger than the band gets its bottom cut by a hard straight edge:
+    // up to well past that size, the whole sphere is shown instead (it still holds the
+    // route — a far trip is what makes the sphere this small). Close trips zoom in so
+    // far that the globe reads as a curved map, and that stays as it was.
+    const diam = (z) => (512 * 2 ** z) / (Math.PI * Math.cos(c.lat * R));
+    const whole = Math.log2((0.9 * win.h * Math.PI * Math.cos(c.lat * R)) / 512);
+    if (diam(zoom) < 1.8 * win.h && zoom > whole) zoom = whole;
     return { center: [c.lon, c.lat], zoom: Math.max(0, Math.min(zoom, 5.2)) };
   }
 
@@ -131,7 +153,7 @@
         dem: { type: 'raster-dem', tiles: [DEM], tileSize: 256, maxzoom: 12, encoding: 'terrarium' },
         sat: { type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 18 },
         route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-        dots: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+        plane: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       },
       layers: [
         { id: 'ocean', type: 'background', paint: { 'background-color': '#0a2a3a' } },
@@ -141,22 +163,191 @@
             0, '#2d6b55', 200, '#3f7c57', 700, '#7d8a55', 1500, '#a8906a', 2600, '#c8b394', 4200, '#f5efe3'],
         } },
         { id: 'shade', type: 'hillshade', source: 'dem', paint: {
-          'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': '#03121a', 'hillshade-highlight-color': '#fff3da', 'hillshade-accent-color': '#0c0e1c',
+          'hillshade-exaggeration': 0.55, 'hillshade-shadow-color': '#03121a', 'hillshade-highlight-color': '#fff3da', 'hillshade-accent-color': '#0c0e1c',
         } },
-        { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.05 } },
+        { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.1 } },
+        // /plan's flight path, a touch heavier for the smaller frame
         { id: 'route-glow', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': '#ff964a', 'line-width': 9, 'line-opacity': 0.32, 'line-blur': 5 } },
+          paint: { 'line-color': '#ff964a', 'line-width': 13, 'line-opacity': 0.34, 'line-blur': 7 } },
         { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': '#ffd59c', 'line-width': 2.2, 'line-dasharray': [2, 1.5] } },
-        { id: 'dot-glow', type: 'circle', source: 'dots', paint: {
-          'circle-radius': ['case', ['get', 'home'], 7, 12], 'circle-color': ['case', ['get', 'home'], '#ffffff', '#ff964a'],
-          'circle-opacity': ['*', ['get', 'on'], 0.35], 'circle-blur': 0.9, 'circle-opacity-transition': { duration: 500 } } },
-        { id: 'dot', type: 'circle', source: 'dots', paint: {
-          'circle-radius': ['case', ['get', 'home'], 2.6, 3.6], 'circle-color': '#fffaf0',
-          'circle-stroke-color': ['case', ['get', 'home'], '#cfe8e3', '#ff964a'], 'circle-stroke-width': 1.8,
-          'circle-opacity': ['get', 'on'], 'circle-stroke-opacity': ['get', 'on'] } },
+          paint: { 'line-color': '#ffcf8f', 'line-width': 3, 'line-dasharray': [2, 1.6] } },
+        { id: 'plane-halo', type: 'circle', source: 'plane', paint: { 'circle-radius': 11, 'circle-color': '#ff964a', 'circle-opacity': 0.25, 'circle-blur': 0.8 } },
+        { id: 'plane', type: 'circle', source: 'plane', paint: { 'circle-radius': 3.6, 'circle-color': '#fffaf0', 'circle-stroke-color': '#ff964a', 'circle-stroke-width': 2 } },
       ],
+      sky: {
+        // the photo is the backdrop here, not /plan's night sky: a sky colour would
+        // paint the band as a tinted rectangle with a seam at its edge, so space stays
+        // see-through and only the atmosphere's glow around the sphere is drawn
+        'sky-color': 'rgba(12, 14, 28, 0)', 'horizon-color': 'rgba(31, 75, 82, 0)', 'fog-color': 'rgba(13, 34, 41, 0)',
+        'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.35,
+        'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 8, 0],
+      },
     };
+  }
+
+  // /plan's pins: a dot, a pulsing ring and the place's flag and name (css: .hg-pin)
+  const COLORS = ['#ff964a', '#5cdec8', '#c9a7ff', '#7fb8ff', '#ff9db1', '#ffd166'];
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function pin(p, i) {
+    const e = document.createElement('div');
+    if (i === 0) {
+      e.className = 'hg-pin hg-pin-home';
+      e.innerHTML = '<span class="hg-pin-dot"></span>';
+    } else {
+      e.className = 'hg-pin';
+      e.style.setProperty('--c', COLORS[(i - 1) % COLORS.length]);
+      const flag = p.cc && window.COUNTRIES ? COUNTRIES.flagHtml(String(p.cc).toLowerCase()) : '';
+      e.innerHTML = `<span class="hg-pin-ring"></span><span class="hg-pin-dot"></span>${p.name ? `<span class="hg-pin-label">${flag}<b>${esc(p.name)}</b></span>` : ''}`;
+    }
+    e.hidden = i > 0;
+    return new maplibregl.Marker({ element: e, anchor: 'center', opacityWhenCovered: '0' }).setLngLat([p.lon, p.lat]);
+  }
+
+  // Play: the globe turns under the finger, 1:1 and without lag; let go and it keeps
+  // turning with the finger's speed, slows down, rests a moment, and only then drifts
+  // back to the route on a soft spring. Everything moves in one requestAnimationFrame
+  // loop (one jumpTo a frame, never a MapLibre ease), so nothing queues up behind it.
+  //
+  // On a touch screen the gesture picks its axis in its first 8px: mostly sideways turns
+  // the globe, and from then on that touch belongs to it (preventDefault on a non-passive
+  // touchmove, so the page doesn't move); mostly up or down is the page's scroll, and the
+  // globe lets that touch go. touch-action: pan-y says the same to the browser, so the two
+  // never fight: a vertical swipe scrolls natively, a sideways one is never the browser's.
+  // A mouse turns it both ways.
+  const LOCK_PX = 8;
+  const FRICTION_MS = 520;   // the speed falls by e every this long after letting go
+  const REST_MS = 700;       // the pause before it heads home
+  const K = 26;              // the spring home: stiffness (1/s²)…
+  const C = 2 * Math.sqrt(K) * 0.8; // …and damping, a little under critical: soft, one small overshoot
+  function playable(el, home) {
+    el.classList.add('is-playable');
+    let drag = null;           // the finger (or mouse) down on the globe
+    let pos = null;            // where the camera is meant to be this frame: { lon, lat }
+    let vel = { lon: 0, lat: 0 }; // deg/ms — while coasting
+    let phase = 'idle';        // idle | drag | coast | rest | home
+    let restUntil = 0; let last = 0; let raf = 0;
+    const springV = { lon: 0, lat: 0 }; // deg/s — the spring's own speed
+
+    const wrap = (d) => ((d + 540) % 360) - 180;
+    const scale = () => {
+      // the sphere's radius on screen (Mercator scale of the centre's latitude, as in
+      // frame()), so the point under the finger stays under it
+      const c = map.getCenter();
+      const rPx = (512 * 2 ** map.getZoom()) / (2 * Math.PI * Math.cos(c.lat * R));
+      return { lon: 1 / (rPx * Math.cos(c.lat * R) * R), lat: 1 / (rPx * R) };
+    };
+    const tick = (now) => {
+      raf = 0;
+      if (!map) return;
+      const dt = Math.min(48, now - (last || now)); last = now;
+      if (phase === 'coast') {
+        pos.lon += vel.lon * dt; pos.lat += vel.lat * dt;
+        const f = Math.exp(-dt / FRICTION_MS);
+        vel.lon *= f; vel.lat *= f;
+        if (Math.hypot(vel.lon, vel.lat) < 0.004) { phase = 'rest'; restUntil = now + REST_MS; }
+      } else if (phase === 'rest') {
+        if (now >= restUntil) { phase = 'home'; springV.lon = 0; springV.lat = 0; }
+      } else if (phase === 'home') {
+        const cam = home();
+        const s = dt / 1000;
+        const dLon = wrap(pos.lon - cam.center[0]); const dLat = pos.lat - cam.center[1];
+        springV.lon += (-K * dLon - C * springV.lon) * s; springV.lat += (-K * dLat - C * springV.lat) * s;
+        pos.lon += springV.lon * s; pos.lat += springV.lat * s;
+        if (Math.abs(dLon) < 0.02 && Math.abs(dLat) < 0.02 && Math.hypot(springV.lon, springV.lat) < 0.05) {
+          pos = { lon: cam.center[0], lat: cam.center[1] }; phase = 'idle';
+        }
+      }
+      pos.lat = Math.max(-75, Math.min(75, pos.lat));
+      map.jumpTo({ center: [pos.lon, pos.lat] });
+      if (phase !== 'idle') raf = requestAnimationFrame(tick);
+    };
+    const run = () => { if (!raf) { last = 0; raf = requestAnimationFrame(tick); } };
+
+    // velocity from the last ~80ms of the finger, so a flick keeps its speed
+    const sample = (x, y, t) => {
+      drag.trail.push({ x, y, t });
+      while (drag.trail.length > 2 && t - drag.trail[0].t > 80) drag.trail.shift();
+    };
+    const begin = (x, y, touch) => {
+      if (!map) return;
+      drag = { x, y, touch, locked: '', trail: [{ x, y, t: performance.now() }] };
+    };
+    const lockIn = () => {
+      map.stop(); // the intro's turn
+      const c = map.getCenter();
+      pos = { lon: c.lng, lat: c.lat };
+      drag.from = { ...pos };
+      drag.k = scale();
+      phase = 'drag';
+      el.classList.add('is-dragging');
+    };
+    const move = (x, y) => {
+      const dx = x - drag.x; const dy = y - drag.y;
+      sample(x, y, performance.now());
+      pos.lon = drag.from.lon - dx * drag.k.lon;
+      if (!drag.touch) pos.lat = drag.from.lat + dy * drag.k.lat;
+      run();
+    };
+    const release = () => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      el.classList.remove('is-dragging');
+      if (d.locked !== 'x') return;
+      const tr = d.trail; const a = tr[0]; const z = tr[tr.length - 1];
+      const span = Math.max(16, z.t - a.t);
+      const age = performance.now() - z.t; // a finger that stopped before lifting throws nothing
+      vel = age > 90 ? { lon: 0, lat: 0 } : {
+        lon: (-(z.x - a.x) / span) * d.k.lon,
+        lat: d.touch ? 0 : ((z.y - a.y) / span) * d.k.lat,
+      };
+      // a flick is capped, so it turns the globe rather than spins it away
+      const sp = Math.hypot(vel.lon, vel.lat); const cap = 0.15;
+      if (sp > cap) { vel.lon *= cap / sp; vel.lat *= cap / sp; }
+      if (REDUCED) { phase = 'home'; } else { phase = 'coast'; }
+      run();
+    };
+
+    // touch: the axis is picked in the first few pixels
+    el.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) { if (drag) release(); return; }
+      const t = e.touches[0];
+      begin(t.clientX, t.clientY, true);
+    }, { passive: true });
+    el.addEventListener('touchmove', (e) => {
+      if (!drag || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      if (!drag.locked) {
+        const dx = t.clientX - drag.x; const dy = t.clientY - drag.y;
+        if (Math.hypot(dx, dy) < LOCK_PX) {
+          // iOS settles whether a touch scrolls on its first moves: one that starts out
+          // sideways is held for the globe until the 8px decide
+          if (Math.abs(dx) > Math.abs(dy) && e.cancelable) e.preventDefault();
+          return;
+        }
+        if (Math.abs(dy) > Math.abs(dx)) { drag = null; return; } // the page's scroll
+        drag.locked = 'x';
+        lockIn();
+      }
+      if (e.cancelable) e.preventDefault(); // this touch turns the globe; the page stays put
+      move(t.clientX, t.clientY);
+    }, { passive: false });
+    el.addEventListener('touchend', release, { passive: true });
+    el.addEventListener('touchcancel', release, { passive: true });
+
+    // mouse: both axes, from the first pixel
+    el.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      begin(e.clientX, e.clientY, false);
+      drag.locked = 'x';
+      lockIn();
+      try { el.setPointerCapture(e.pointerId); } catch { /* fine without */ }
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || !drag || drag.touch) return;
+      move(e.clientX, e.clientY);
+    });
+    el.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') release(); });
+    el.addEventListener('lostpointercapture', (e) => { if (e.pointerType === 'mouse') release(); });
   }
 
   async function locate(dests) {
@@ -166,7 +357,9 @@
         const hit = (await GEO.searchPlaces(d.name).catch(() => []))[0];
         if (hit) { d.lat = hit.lat; d.lon = hit.lon; }
       }
-      if (Number.isFinite(+d.lat) && Number.isFinite(+d.lon)) out.push({ lat: +d.lat, lon: +d.lon });
+      if (Number.isFinite(+d.lat) && Number.isFinite(+d.lon)) {
+        out.push({ lat: +d.lat, lon: +d.lon, name: d.name || '', cc: d.cc || window.COUNTRIES?.ccByName(d.country || d.name) || '' });
+      }
     }
     // two stops a few kilometres apart are one dot
     return out.filter((p, i) => i === 0 || angle(p, out[i - 1]) > 0.15 * R);
@@ -180,6 +373,11 @@
     const el = document.createElement('div');
     el.className = 'hero-globe';
     el.setAttribute('aria-hidden', 'true');
+    // the box is pinned inline as well: MapLibre's stylesheet gives its container
+    // position: relative, which left this layer 0px high on the page (nothing drawn)
+    // (only the position: an inline inset would beat the band's top and height in
+    // trip.css and pin the globe to the top of the hero, under the header)
+    el.style.position = 'absolute';
     clip.after(el);
     return el;
   }
@@ -188,7 +386,12 @@
   // Places are laid out as on a plain world map, fitted into the window under the header.
   function flat(hero, clip, stops) {
     if (hero.querySelector('.hero-arcs')) return;
-    const win = windowOf(hero);
+    reserve(hero);
+    const el = document.createElement('div');
+    el.className = 'hero-globe hero-arcs';
+    el.setAttribute('aria-hidden', 'true');
+    clip.after(el);
+    const win = bandOf(el);
     const pts = [HOME, ...stops];
     const W = win.w; const H = win.h;
     const bw = W - win.left - win.right; const bh = H - win.top - win.bottom;
@@ -215,14 +418,10 @@
     }
     P.forEach(([x, y], i) => {
       const delay = (i === 0 ? 0 : (i - 1) * 0.7 + 0.6).toFixed(2);
-      dots += `<circle class="ha-halo${i ? '' : ' is-home'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i ? 11 : 7}" style="animation-delay:${delay}s"/>`
-        + `<circle class="ha-dot${i ? '' : ' is-home'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i ? 4 : 3}" style="animation-delay:${delay}s"/>`;
+      dots += `<circle class="ha-halo${i ? '' : ' is-home'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i ? 15 : 9}" style="animation-delay:${delay}s"/>`
+        + `<circle class="ha-dot${i ? '' : ' is-home'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i ? 5 : 3.6}" style="animation-delay:${delay}s"/>`;
     });
-    const el = document.createElement('div');
-    el.className = 'hero-globe hero-arcs';
-    el.setAttribute('aria-hidden', 'true');
     el.innerHTML = `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="100%" height="100%" preserveAspectRatio="none">${paths}${dots}</svg>`;
-    clip.after(el);
     requestAnimationFrame(() => { el.classList.add('is-ready'); hero.classList.add('has-globe', 'is-flat'); });
     trace('flat drawn');
   }
@@ -236,7 +435,8 @@
     trace(`stops=${stops.length}`);
     if (!stops.length) return;
     // a trip that never leaves the country has no route worth a globe
-    if (stops.every((p) => angle(HOME, p) < 3.5 * R)) return;
+    if (!abroad(stops)) return;
+    reserve(hero);
     if (started) return; // one globe a visit; a re-routed trip keeps the first one until reload
     started = 'y';
     // a phone that can't draw the globe still gets the route: flat arcs over the photo
@@ -251,7 +451,7 @@
     const lens = segs.map((s, i) => Math.max(angle(pts[i], pts[i + 1]), 2 * R));
     const total = lens.reduce((a, b) => a + b, 0);
 
-    let win = windowOf(hero);
+    let win = bandOf(el);
     let cam = frame(pts, win);
     try {
       map = new maplibregl.Map({
@@ -261,7 +461,7 @@
         pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       });
     } catch (e) { trace('map failed ' + e.message); el.remove(); flat(hero, clip, stops); return; }
-    trace('map made');
+    trace(`map made ${el.clientWidth}x${el.clientHeight}`);
     map.on('error', (e) => trace('err ' + (e && e.error && e.error.message || '').slice(0, 80)));
     map.setPadding(win);
 
@@ -279,18 +479,46 @@
       let reached = 0; let acc = 0;
       lens.forEach((l) => { acc += l; if (t * total >= acc - 1e-9) reached++; });
       map.getSource('route')?.setData({ type: 'FeatureCollection', features: line.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } }] : [] });
-      map.getSource('dots')?.setData({ type: 'FeatureCollection', features: pts.map((p, i) => ({
-        type: 'Feature', properties: { home: i === 0, on: i === 0 || i <= reached ? 1 : 0 }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
-      })) });
+      // the plane rides the head of the line while it draws
+      map.getSource('plane')?.setData({ type: 'FeatureCollection', features: t > 0 && t < 1 && line.length ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: line[line.length - 1] } }] : [] });
+      // a stop's pin lands as the line reaches it
+      pins.forEach((m, i) => { if (i > 0) m.getElement().hidden = i > reached; });
+    };
+
+    // the pins, added once the style is in
+    const pins = [];
+    const addPins = () => { if (!pins.length) pts.forEach((p, i) => pins.push(pin(p, i).addTo(map))); };
+
+    // once drawn, the little plane keeps flying the whole route, as on /plan — only while
+    // the globe is on screen and the tab is in front
+    const full = segs.reduce((a, s) => a.concat(a.length ? s.slice(1) : s), []);
+    let cruise = 0; let lastTs = 0;
+    const fly = (ts) => {
+      if (!map) return;
+      requestAnimationFrame(fly);
+      const dt = Math.min(64, ts - (lastTs || ts)); lastTs = ts;
+      if (document.hidden || el.getBoundingClientRect().bottom < 0) return;
+      cruise = (cruise + dt / 9000) % 1;
+      const head = full[Math.min(full.length - 1, Math.floor(cruise * (full.length - 1)))];
+      map.getSource('plane')?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: head } }] });
     };
 
     let shown = false;
     const reveal = () => {
       if (shown) return;
       shown = true;
+      // a globe with no room on the page draws nothing: the flat route stands in
+      if (el.clientHeight < 60 || el.clientWidth < 60) {
+        trace(`no room ${el.clientWidth}x${el.clientHeight}: flat`);
+        try { map.remove(); } catch { /* gone */ }
+        map = null; el.remove(); flat(hero, clip, stops);
+        return;
+      }
       trace('revealed');
       el.classList.add('is-ready');
       hero.classList.add('has-globe');
+      addPins();
+      playable(el, () => cam);
       if (REDUCED) { paint(1); return; }
       map.easeTo({ center: cam.center, zoom: cam.zoom, duration: DRAW_MS + 600, easing: (x) => 1 - Math.pow(1 - x, 3), essential: true });
       const t0 = performance.now();
@@ -298,12 +526,13 @@
         const t = Math.min(1, (now - t0 - 350) / DRAW_MS);
         paint(Math.max(0, t));
         if (t < 1) requestAnimationFrame(step);
+        else requestAnimationFrame(fly);
       };
       requestAnimationFrame(step);
     };
 
     let styled = false;
-    map.once('style.load', () => { styled = true; trace('style'); paint(0); });
+    map.once('style.load', () => { styled = true; trace('style'); addPins(); paint(0); });
     let satSeen = false;
     map.on('sourcedata', (e) => {
       if (e.sourceId === 'sat' && e.tile && !satSeen) { satSeen = true; map.setPaintProperty('sat', 'raster-opacity', 0.94); }
@@ -332,7 +561,7 @@
       clearTimeout(rt);
       rt = setTimeout(() => {
         if (!map) return;
-        win = windowOf(hero); cam = frame(pts, win);
+        win = bandOf(el); cam = frame(pts, win);
         map.setPadding(win);
         map.jumpTo({ center: cam.center, zoom: cam.zoom });
       }, 150);
@@ -349,5 +578,12 @@
     else { addEventListener('load', go, { once: true }); setTimeout(go, 2500); }
   }
 
-  window.HeroGlobe = { show: (dests) => { trace('called'); later(() => show(dests).catch((e) => trace('threw ' + e.message))); } };
+  window.HeroGlobe = { show: (dests) => {
+    trace('called');
+    // most trips carry their stops' coordinates: the band is reserved right away
+    const known = (Array.isArray(dests) ? dests : []).filter((d) => d && Number.isFinite(+d.lat) && Number.isFinite(+d.lon) && d.lat != null && d.lon != null)
+      .map((d) => ({ lat: +d.lat, lon: +d.lon }));
+    if (known.length && abroad(known)) reserve(document.querySelector('.trip-hero'));
+    later(() => show(dests).catch((e) => trace('threw ' + e.message)));
+  } };
 })();

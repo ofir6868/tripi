@@ -1,0 +1,226 @@
+#!/usr/bin/env node
+// The nightly walk: the live site, on an iPhone-sized screen, the way the owner uses it.
+//
+// Why: in two days (Dec 13–14 2026) the owner found ~60 problems by opening the app on
+// his phone — a gear over the title, a flash of the planning page before the trip, a
+// seam under the globe, English stop names, a photo of the wrong place. Each one was
+// visible on the first look; none was caught by a test, because the tests ran on a
+// desktop-sized window, offline, with the globe masked out. This walk looks the way he
+// looks: tripmaker.co.il itself, 390×844 at 3×, touch, WebGL on, real photos, real
+// tiles, as the owner of a real trip. What it finds goes to a reviewer (docs/ux-rules.md),
+// not to a pixel diff: the question is "is this right", not "did this change".
+//
+// What it does, per run:
+//   - a guest account (POST /api/auth/guest — what any visitor gets when they start a
+//     trip) and, under it, a copy of a curated public trip (no AI call: the stops are
+//     copied, not generated), so every owner screen has a real trip with real stops;
+//   - every scene in a fresh context with video, plus timed frames right after the tap
+//     or load (a flash, a jump or a late photo lives in the first two seconds);
+//   - automatic checks on each screen (checks.js): overlap, mixed controls in one row,
+//     English on a Hebrew page, sideways scroll, broken images, quota talk, errors;
+//   - at the end, the trip it created is deleted — only that one, by the id it got.
+// Analytics stays clean: the browser carries the site's own opt-out flag.
+//
+// Run:  npm ci (here, once) && npx playwright install --with-deps chromium webkit
+//       node tools/qa/walk.js --out qa-out [--engine chromium|webkit] [--base https://tripmaker.co.il] [--only trip]
+const fs = require('fs');
+const path = require('path');
+const pw = require('playwright');
+const { runChecks } = require('./checks');
+
+const args = process.argv.slice(2);
+const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : dflt; };
+const BASE = opt('base', 'https://tripmaker.co.il').replace(/\/$/, '');
+const OUT = path.resolve(opt('out', 'qa-out'));
+const ENGINE = opt('engine', 'chromium');
+const ONLY = opt('only', '');
+const SOURCE_TRIP = opt('source', '731502'); // רומא בארבעה ימים, a curated public trip
+const VISITOR_TRIP = opt('visitor', '590346'); // טוקיו, someone else's trip
+
+const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+const PHONE = {
+  viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: ENGINE === 'chromium', hasTouch: true,
+  userAgent: IPHONE_UA, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', colorScheme: 'dark',
+};
+const LAUNCH = ENGINE === 'chromium'
+  ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] }
+  : {};
+
+fs.mkdirSync(path.join(OUT, 'shots'), { recursive: true });
+fs.mkdirSync(path.join(OUT, 'video'), { recursive: true });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const slug = (s) => s.replace(/[^a-z0-9-]+/gi, '-');
+
+// ---- the account and the trip ----------------------------------------------------------
+async function api(pathname, { method = 'GET', token, body } = {}) {
+  const r = await fetch(BASE + pathname, {
+    method,
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), 'user-agent': 'tripmaker-qa-walk' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await r.text();
+  let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
+  if (!r.ok) throw new Error(`${method} ${pathname} → ${r.status} ${text.slice(0, 200)}`);
+  return json;
+}
+
+async function makeOwnerTrip() {
+  const guest = await api('/api/auth/guest', { method: 'POST' });
+  const src = await api(`/api/trips/code/${SOURCE_TRIP}`);
+  const t = src.trip;
+  // a month out from today, the trip's own length: the "before the trip" state most
+  // owners see, with a countdown and dates that read naturally
+  const start = new Date(Date.now() + 30 * 86400e3);
+  const end = new Date(start.getTime() + (Math.max(t.days || 1, 1) - 1) * 86400e3);
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const created = await api('/api/trips', {
+    method: 'POST', token: guest.token,
+    body: {
+      title: t.title, destination: t.destination, country: t.country, description: t.description,
+      cover_image: t.cover_image, emoji: t.emoji, destinations: t.destinations, days: t.days,
+      start_date: iso(start), end_date: iso(end), draft: true,
+      items: (src.items || []).map((it) => ({
+        day_number: it.day_number, time_label: it.time_label, title: it.title, note: it.note,
+        place_query: it.place_query, category: it.category, area: it.area, lat: it.lat, lon: it.lon,
+        google_place_id: it.google_place_id, osm_type: it.osm_type, osm_id: it.osm_id,
+      })),
+    },
+  });
+  return { token: guest.token, user: guest.user, trip: created };
+}
+
+// ---- the scenes ------------------------------------------------------------------------
+// Each scene: where to go, as whom, and what to do. `frames` are viewport shots taken at
+// those milliseconds after the page starts loading — the moments a flash or a jump shows.
+const S = (name, p, extra = {}) => ({ name, path: p, ...extra });
+function scenes(own) {
+  const T = `/trip/${own.trip.share_code}`;
+  return [
+    S('home', '/', { frames: [300, 900, 2000], full: true }),
+    S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true }),
+    S('plan-type-dest', '/plan', { steps: [typeInPlan('רומא')], full: false }),
+    S('trip-owner', T, { owner: true, frames: [300, 900, 2000, 4000, 7000], full: true, scrollShots: true }),
+    S('trip-owner-tabs', T, { owner: true, steps: [eachTab] }),
+    S('trip-owner-add-stop', T, { owner: true, steps: [openAddStop] }),
+    S('trip-owner-share', T, { owner: true, steps: [openShare] }),
+    S('trip-visitor', `/trip/${VISITOR_TRIP}`, { frames: [300, 1000, 3000], full: true }),
+    S('my-trips', '/my', { owner: true, frames: [300, 1500], full: true }),
+    S('where-to-fly', '/where-to-fly', { full: true }),
+  ];
+}
+
+function typeInPlan(text) {
+  return async function typeDest(page, shot) {
+    const box = page.locator('#f-dest-search:visible, input[aria-label="הודעה לצפי"]:visible').first();
+    await box.click({ timeout: 6000 });
+    await box.fill(text);
+    await sleep(1500);
+    await shot('typed');
+    const sug = page.locator('#dest-suggestions > *:visible').first();
+    if (await sug.count()) { await sug.click({ timeout: 4000 }); await sleep(600); await shot('picked-0.6s'); await sleep(2500); await shot('picked-3s'); }
+  };
+}
+
+async function eachTab(page, shot) {
+  const tabs = page.locator('.tt-tab:visible');
+  const n = Math.min(await tabs.count(), 8);
+  for (let i = 0; i < n; i++) {
+    const t = tabs.nth(i);
+    const label = ((await t.innerText().catch(() => '')) || `tab${i}`).trim().split('\n')[0].slice(0, 20);
+    await t.click({ timeout: 4000 }).catch(() => {});
+    await sleep(250); await shot(`tab${i}-0.25s`, { label });
+    await sleep(1500); await shot(`tab${i}-1.8s`, { label, check: true });
+  }
+}
+
+async function openAddStop(page, shot) {
+  const b = page.locator('.day-add-stop:visible').first();
+  await b.scrollIntoViewIfNeeded({ timeout: 6000 });
+  await shot('before-tap');
+  await b.click({ timeout: 4000 });
+  await sleep(300); await shot('0.3s');
+  await sleep(1500); await shot('1.8s', { check: true });
+}
+
+async function openShare(page, shot) {
+  const b = page.locator('button:visible, a:visible').filter({ hasText: /שיתוף|שתפו|לשתף/ }).first();
+  if (!(await b.count())) throw new Error('no share button visible');
+  await b.click({ timeout: 4000 });
+  await sleep(400); await shot('0.4s');
+  await sleep(1400); await shot('1.8s', { check: true });
+}
+
+// ---- running one scene -----------------------------------------------------------------
+async function runScene(browser, sc, own) {
+  const ctx = await browser.newContext({ ...PHONE, recordVideo: { dir: path.join(OUT, 'video', sc.name), size: { width: 390, height: 844 } } });
+  await ctx.addInitScript(([auth]) => {
+    try {
+      localStorage.setItem('tm_analytics_optout', '1');
+      if (auth) { localStorage.setItem('tripmaker_token', auth.token); localStorage.setItem('tripmaker_user', JSON.stringify(auth.user)); }
+    } catch { /* */ }
+  }, [sc.owner ? { token: own.token, user: own.user } : null]);
+  const page = await ctx.newPage();
+  const res = { scene: sc.name, path: sc.path, shots: [], console: [], failedRequests: [], findings: [], steps: [] };
+  page.on('console', (m) => { if (m.type() === 'error') res.console.push(m.text().slice(0, 240)); });
+  page.on('pageerror', (e) => res.console.push('pageerror: ' + String(e.message || e).slice(0, 240)));
+  page.on('response', (r) => {
+    const u = r.url();
+    if (r.status() >= 400 && u.startsWith(BASE)) res.failedRequests.push(`${r.status()} ${u.replace(BASE, '')}`.slice(0, 200));
+  });
+  const shot = async (tag, o = {}) => {
+    const file = `${slug(sc.name)}--${slug(tag)}.jpg`;
+    await page.screenshot({ path: path.join(OUT, 'shots', file), type: 'jpeg', quality: 72, fullPage: !!o.full, timeout: 30_000 }).catch((e) => res.steps.push(`shot ${tag}: ${e.message.split('\n')[0]}`));
+    res.shots.push({ tag, file, label: o.label });
+    if (o.check) res.findings.push(...(await runChecks(page, `${sc.name}/${tag}`)));
+  };
+  const t0 = Date.now();
+  try {
+    const nav = page.goto(BASE + sc.path, { waitUntil: 'load', timeout: 45_000 });
+    for (const ms of sc.frames || []) { await sleep(Math.max(0, ms - (Date.now() - t0))); await shot(`t${ms}ms`); }
+    await nav;
+    await page.waitForLoadState('networkidle', { timeout: 12_000 }).catch(() => {});
+    await sleep(1200);
+    res.webgl = await page.evaluate(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } });
+    res.findings.push(...(await runChecks(page, sc.name)));
+    if (sc.full) await shot('full', { full: true });
+    if (sc.scrollShots) {
+      const h = await page.evaluate(() => document.documentElement.scrollHeight);
+      for (let y = 0, i = 0; y < h && i < 8; y += 700, i++) {
+        await page.evaluate((yy) => window.scrollTo(0, yy), y); await sleep(700); await shot(`scroll${String(i).padStart(2, '0')}`, { check: i > 0 });
+      }
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
+    for (const step of sc.steps || []) {
+      try { await step(page, shot); } catch (e) { res.steps.push(`${step.name}: ${String(e.message).split('\n')[0]}`); }
+    }
+  } catch (e) {
+    res.error = String(e.message).split('\n')[0];
+  } finally {
+    await ctx.close();
+  }
+  return res;
+}
+
+(async () => {
+  const startedAt = new Date().toISOString();
+  let own = null;
+  const results = [];
+  try {
+    own = await makeOwnerTrip();
+    console.log(`owner trip ${own.trip.share_code} (id ${own.trip.id})`);
+    const browser = await pw[ENGINE].launch(LAUNCH);
+    for (const sc of scenes(own).filter((s) => !ONLY || s.name.includes(ONLY))) {
+      const r = await runScene(browser, sc, own);
+      results.push(r);
+      console.log(`${r.error ? '✗' : '✓'} ${sc.name} — ${r.shots.length} shots, ${r.findings.length} findings${r.steps.length ? `, ${r.steps.length} step(s) not done` : ''}${r.console.length ? `, ${r.console.length} console errors` : ''}`);
+    }
+    await browser.close();
+  } finally {
+    // only the trip this run created, by its own id and the guest token that owns it
+    if (own) await api(`/api/trips/${own.trip.id}`, { method: 'DELETE', token: own.token }).then(() => console.log('test trip deleted')).catch((e) => console.error('delete failed:', e.message));
+    const report = { base: BASE, engine: ENGINE, startedAt, finishedAt: new Date().toISOString(), ownerTrip: own && own.trip.share_code, results };
+    fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2));
+    fs.writeFileSync(path.join(OUT, 'report.md'), require('./report').markdown(report));
+  }
+})().catch((e) => { console.error(e); process.exit(1); });

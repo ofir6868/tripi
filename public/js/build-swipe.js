@@ -28,7 +28,7 @@
   }
 
   // a photo is shown only once it is decoded, so no card ever paints half a picture
-  function ready(src) {
+  function decoded(src) {
     return new Promise((ok) => {
       const img = new Image();
       img.decoding = 'async';
@@ -112,7 +112,7 @@
         el.classList.toggle('is-liked', liked.has(el.dataset.q));
       });
       // the next one waits decoded too
-      if (queue[4]) ready(queue[4].img);
+      if (queue[4]) decoded(queue[4].img);
     }
 
     // a card leaves: ♥ to the right, ✕ to the left, or, when the deck moves on by
@@ -152,11 +152,20 @@
         : L('מה מעניין אתכם שם?', 'What catches your eye?');
     }
 
+    // the pile ran out: the same crossfade back to the plain loader
     function finish() {
-      root.querySelector('.bs-stack').innerHTML = '';
-      root.querySelector('.bs-act').hidden = true;
-      overlay && overlay.classList.remove('has-deck');
       clearInterval(timer);
+      if (overlay) overlay.classList.add('deck-swap');
+      setTimeout(() => {
+        root.querySelector('.bs-stack').innerHTML = '';
+        root.querySelector('.bs-act').hidden = true;
+        root.classList.remove('bs-in');
+        root.hidden = true;
+        if (overlay) overlay.classList.remove('has-deck');
+        const back = () => overlay && overlay.classList.remove('deck-swap');
+        requestAnimationFrame(back);
+        setTimeout(back, 80);
+      }, reduced() ? 0 : 260);
     }
 
     function hold() { pausedUntil = Date.now() + PAUSE_MS; touchedAt = Date.now(); }
@@ -242,15 +251,34 @@
           <span class="bs-hint" aria-live="polite"></span>
           <button type="button" class="bs-no" aria-label="${L('פחות בשבילי', 'Skip')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div></div>`;
-      const title = host.querySelector('.ai-overlay-title');
-      (title || host.firstChild).after(root);
-      wire();
-      paint();
-      count();
-      // the room for the deck opens softly: Tzafi steps back, the stack grows in
-      requestAnimationFrame(() => requestAnimationFrame(() => overlay && overlay.classList.add('has-deck')));
-      // once open, a card may fly past the edges of the room it grew in
-      setTimeout(() => root && root.classList.add('bs-open'), 750);
+      // one crossfade, not a re-layout on screen: the loader fades out, the screen is
+      // rearranged while nothing shows (Tzafi and the estimate leave, the deck takes
+      // their room), and the deck rises in with the title and the bar over it
+      const swapMs = reduced() ? 0 : 260;
+      if (overlay) overlay.classList.add('deck-swap');
+      setTimeout(() => {
+        if (stopped) { if (overlay) overlay.classList.remove('deck-swap'); return; }
+        const title = host.querySelector('.ai-overlay-title');
+        (title || host.firstChild).after(root);
+        wire();
+        paint();
+        count();
+        if (overlay) overlay.classList.add('has-deck');
+        root.getBoundingClientRect(); // the start pose lands before the rise
+        // a frame, or a short timer where frames are held back (a tab in the
+        // background, a slow phone): the deck never stays laid out and unseen
+        let shown = false;
+        const rise = () => {
+          if (shown || !root) return;
+          shown = true;
+          root.classList.add('bs-in');
+          if (overlay) overlay.classList.remove('deck-swap');
+        };
+        requestAnimationFrame(rise);
+        setTimeout(rise, 80);
+        // once in, a card may fly past the edges of the room it rose in
+        setTimeout(() => root && root.classList.add('bs-open'), 450);
+      }, swapMs);
       timer = setInterval(() => {
         if (document.hidden || dragging || Date.now() < pausedUntil) return;
         leave('pass');
@@ -263,9 +291,15 @@
       if (stopped || !r) return;
       const fresh = (r.cards || []).filter((c) => c && c.img && !seen.has(c.q));
       // the deck opens on a card whose photo is already decoded
+      // the deck opens only once the three prints on top are decoded and their
+      // handwriting face is in: a pile that fills in, or a caption that changes its
+      // letters, is the "חד וגליצ'י" entrance Ofir saw (2026-12-14)
       if (!root && fresh.length) {
         const first = [];
-        for (const c of fresh.slice(0, 6)) { if (await ready(c.img)) { first.push(c); if (first.length === 2) break; } }
+        const face = document.fonts && document.fonts.load
+          ? document.fonts.load("700 24px 'Amatic SC'", 'אב').catch(() => {}) : Promise.resolve();
+        for (const c of fresh.slice(0, 8)) { if (await decoded(c.img)) { first.push(c); if (first.length === 3) break; } }
+        await face;
         if (stopped) return;
         take(first);
         take(fresh.filter((c) => !first.includes(c)));
@@ -288,7 +322,7 @@
     const ENGAGED_MS = 12000;
     let button = null;
     function ready() {
-      if (!root || !overlay) return Promise.resolve();
+      if (!root || root.hidden || !overlay) return Promise.resolve();
       if (!(touchedAt && Date.now() - touchedAt < ENGAGED_MS) && !dragging) return Promise.resolve();
       if (button) return button.wait;
       const b = document.createElement('button');

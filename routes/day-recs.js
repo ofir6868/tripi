@@ -766,7 +766,7 @@ router.post('/api/trips/code/:code/day-recs/refresh', authRequired, async (req, 
     if (Number.isInteger(day)) {
       if (day < 1 || day > trip.days) return res.status(400).json({ error: 'יום לא תקין' });
       const quota = await refreshMeter.check(req);
-      if (!quota) return exhausted(res, 'dayrecs', 'ניצלתם את רענוני ההמלצות להיום — נסו שוב מחר');
+      if (!quota) return exhausted(res, 'dayrecs', 'ניצלתם את רענוני ההמלצות להיום');
       const calls = await regenerate(trip, { scope: 'day', day, ph });
       if (calls) quota.spend(); // the model call is the budgeted resource, not the tap
       return res.json({ ...(await snapshot(trip.id)), remaining: quota.remaining });

@@ -570,19 +570,8 @@
       if (!r || !r.link) return;
       link = r.link;
       withReferral = true;
-      const needed = Number(r.needed) || 3;
-      const signed = r.bonus ? needed : Math.min(Number(r.referred) || 0, needed);
-      const left = Math.max(1, needed - signed);
-      const pips = Array.from({ length: needed }, (_, i) => `<i${i < signed ? ' class="on"' : ''}></i>`).join('');
-      const text = r.bonus
-        ? 'מכסת ה-AI היומית שלכם כפולה 💛 — תודה שהבאתם חברים'
-        : `עוד ${left === 1 ? 'חבר אחד שנרשם' : `${left} חברים שנרשמים`} — ומכסת ה-AI היומית שלכם מוכפלת לתמיד`;
-      document.querySelectorAll('.share-reward').forEach((el) => {
-        el.querySelector('.share-pips').innerHTML = pips;
-        el.querySelector('.share-reward-text').textContent = text;
-        el.classList.toggle('is-bonus', !!r.bonus);
-        el.hidden = false;
-      });
+      // the referral seats (and the doubled AI allowance they earn) are told only once a
+      // day's allowance is spent, on the chats' quota card — never on the way in
     }).catch(() => { /* expired token / offline — the plain link still shares the app */ })
       .finally(() => { clearTimeout(coldStart); enable(); });
   })();

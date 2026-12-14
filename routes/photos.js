@@ -7,7 +7,7 @@
 // Postgres afterwards, for every viewer.
 const express = require('express');
 const { pool } = require('../lib/db');
-const { stopPhoto, namePhoto } = require('../lib/stop-photos');
+const { stopPhoto, namePhoto, placeCover } = require('../lib/stop-photos');
 const { genericPhotos } = require('../lib/generic-photos');
 const { DESTINATIONS } = require('../lib/seo');
 const GUIDE_PHOTOS = require('../lib/seo-guide-photos');
@@ -16,14 +16,29 @@ const GUIDE_PHOTOS = require('../lib/seo-guide-photos');
 // for a stop: what a sight shows "להמחשה" when its own photo was not found.
 const BY_NAME = [...DESTINATIONS].sort((a, b) => b.dest.length - a.dest.length);
 const sized = (src, w, h) => `${String(src).split('?')[0]}?${/unsplash/.test(src) ? 'auto=format&q=70' : 'auto=compress&cs=tinysrgb'}&w=${w}&h=${h}&fit=crop`;
-function cityPhotos(trip) {
-  const names = [trip.destination, ...(Array.isArray(trip.destinations) ? trip.destinations.map((d) => d && d.name) : [])].filter(Boolean).join(' ');
+// A destination without a guide (a Korea trip, 2026-12-14) used to fall to a stock walk
+// through a European old town on a theme park in Incheon. Now: the guide's photos, then the
+// trip's own cover, then the lead photo of the destination's Wikipedia article — a picture
+// of the right country is "להמחשה"; a picture of another continent is wrong.
+async function cityPhotos(trip) {
+  const dests = Array.isArray(trip.destinations) ? trip.destinations.filter((d) => d && d.name) : [];
+  const names = [trip.destination, ...dests.map((d) => d.name)].filter(Boolean).join(' ');
   const d = BY_NAME.find((x) => names.includes(x.dest));
-  if (!d) return [];
-  const srcs = [...Object.values(GUIDE_PHOTOS[d.slug] || {}).map((g) => g.src), d.image].filter(Boolean);
-  return srcs.filter((x) => /images\.(pexels|unsplash)\.com/.test(x)).map((src) => ({
-    url: sized(src, 330, 248), large: sized(src, 960, 600), link: null,
-  }));
+  const out = [];
+  if (d) {
+    const srcs = [...Object.values(GUIDE_PHOTOS[d.slug] || {}).map((g) => g.src), d.image].filter(Boolean);
+    for (const src of srcs) if (/images\.(pexels|unsplash)\.com/.test(src)) out.push({ url: sized(src, 330, 248), large: sized(src, 960, 600), link: null });
+  }
+  const cover = String(trip.cover_image || '');
+  if (/^https:\/\//.test(cover)) {
+    out.push(/images\.(pexels|unsplash)\.com/.test(cover) ? { url: sized(cover, 330, 248), large: sized(cover, 960, 600), link: null } : { url: cover, large: cover, link: null });
+  }
+  if (!out.length) {
+    const first = dests[0] || {};
+    const c = await placeCover([first.name || String(trip.destination || '').split(/[·,]/)[0].trim(), first.country].filter(Boolean)).catch(() => null);
+    if (c && c.url) out.push({ url: c.url, large: c.url, link: c.link || null });
+  }
+  return out;
 }
 const { rateLimiter, codeMissLimit, CODE_MISS_ERROR } = require('../lib/rate-limit');
 
@@ -64,7 +79,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
   try {
     // another door onto "does this code exist" — it shares the enumeration bucket
     if (codeMissLimit.blocked(req.ip)) return res.status(429).json({ error: CODE_MISS_ERROR });
-    const { rows: trips } = await pool.query('SELECT id, destination, destinations FROM trips WHERE share_code = $1', [req.params.code]);
+    const { rows: trips } = await pool.query('SELECT id, destination, destinations, cover_image FROM trips WHERE share_code = $1', [req.params.code]);
     const trip = trips[0];
     if (!trip) { codeMissLimit.hit(req.ip); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
 
@@ -93,7 +108,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
       const want = every.filter((it) => !stops[it.id] && (settled || (!items.includes(it) && !center)));
       if (!want.length) return stops;
       const used = new Set(Object.values(stops).map((p) => p.url));
-      const gen = await genericPhotos(want.map((it) => ({ id: it.id, title: it.title, category: it.category, time: it.time_label, day: it.day_number })), { city: cityPhotos(trip) }).catch(() => ({}));
+      const gen = await genericPhotos(want.map((it) => ({ id: it.id, title: it.title, category: it.category, time: it.time_label, day: it.day_number })), { city: await cityPhotos(trip) }).catch(() => ({}));
       const out = { ...stops };
       // a generic picture never repeats a real one on the page; it may repeat across days
       for (const [id, p] of Object.entries(gen)) if (!used.has(p.url)) out[id] = p;
@@ -150,4 +165,4 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
 });
 
 module.exports = router;
-module.exports._test = { onePerPhoto };
+module.exports._test = { onePerPhoto, cityPhotos };

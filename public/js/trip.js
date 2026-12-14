@@ -20,24 +20,59 @@
   // this browser has added to it
   const HEART_ICON = '<svg class="ic ic-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.51 4.04 3 5.5l7 7Z"/></svg>';
 
-  // the description clamps to 3 lines (2 on a phone) so the itinerary is visible
-  // without scrolling on first paint; the toggle only appears if text actually overflows
+  // the description reads as the trip's subtitle: two lines on a phone, three on a
+  // wide screen. When it runs longer, it is cut at a word so that "… הצג עוד" ends the
+  // last line itself, instead of taking a row of its own under the text. The whole
+  // text stays in the page for print and for screen readers (.td-full).
   function setupDescToggle() {
-    const textEl = document.getElementById('trip-desc-text');
-    const toggleEl = document.getElementById('trip-desc-toggle');
-    if (!textEl || !toggleEl) return;
-    const sync = () => {
-      textEl.classList.remove('expanded');
-      toggleEl.textContent = 'הצג עוד';
-      const overflows = textEl.scrollHeight > textEl.clientHeight + 1;
-      toggleEl.classList.toggle('show', overflows);
+    const box = document.getElementById('trip-desc-text');
+    if (!box) return;
+    const full = box.dataset.full || box.textContent;
+    box.dataset.full = full;
+    const esc = TRIPMAKER.esc;
+    let open = false;
+    const lines = () => (window.matchMedia('(max-width: 640px)').matches ? 2 : 3);
+    const draw = () => {
+      box.innerHTML = '';
+      const lh = parseFloat(getComputedStyle(box).lineHeight) || 22;
+      const max = lh * lines() + 2;
+      box.textContent = full;
+      if (box.scrollHeight <= max) return; // fits: no toggle at all
+      if (open) {
+        box.innerHTML = `${esc(full)} <button type="button" class="trip-desc-toggle">הצג פחות</button>`;
+      } else {
+        const shown = document.createElement('span');
+        shown.setAttribute('aria-hidden', 'true');
+        shown.className = 'td-cut';
+        const btn = '<button type="button" class="trip-desc-toggle" aria-expanded="false">הצג עוד</button>';
+        // the longest word-boundary cut whose "… הצג עוד" still fits the lines
+        let lo = 0, hi = full.length;
+        while (lo < hi) {
+          const mid = Math.ceil((lo + hi) / 2);
+          box.innerHTML = `<span>${esc(full.slice(0, mid).trimEnd())}…</span> ${btn}`;
+          if (box.scrollHeight <= max) lo = mid; else hi = mid - 1;
+        }
+        let cut = full.slice(0, lo);
+        const sp = cut.lastIndexOf(' ');
+        if (sp > lo * 0.6) cut = cut.slice(0, sp);
+        cut = cut.replace(/[\s,.;:–—-]+$/, '');
+        shown.textContent = `${cut}…`;
+        box.innerHTML = `<span class="td-full">${esc(full)}</span>`;
+        box.prepend(shown);
+        box.insertAdjacentHTML('beforeend', ` ${btn}`);
+      }
+      box.querySelector('.trip-desc-toggle').onclick = () => { open = !open; draw(); };
     };
-    toggleEl.onclick = () => {
-      const expanded = textEl.classList.toggle('expanded');
-      toggleEl.textContent = expanded ? 'הצג פחות' : 'הצג עוד';
-    };
-    sync();
-    window.addEventListener('resize', sync);
+    draw();
+    if (!box.dataset.wired) {
+      box.dataset.wired = '1';
+      let w = window.innerWidth;
+      window.addEventListener('resize', () => {
+        if (window.innerWidth === w) return; // a phone's toolbar hiding is not a new width
+        w = window.innerWidth;
+        if (document.getElementById('trip-desc-text') === box) draw();
+      });
+    }
   }
 
   // edit rights: trip participants (owner included). A ?join=TOKEN invite link makes
@@ -163,13 +198,26 @@
     curtain = !!c && location.hash === '#plan' && location.pathname.replace(/\/+$/, '').endsWith('/' + c);
     if (!curtain && c) sessionStorage.removeItem('tm_build_curtain');
   } catch { /* storage off: no curtain */ }
+  // The page's first paint is the build screen itself (lib/build-boot.js: an inline
+  // script puts html.tm-boot on before anything draws, the same screen /plan held up
+  // through the move). It lifts off when the real build screen is on under it, or when
+  // no build is coming after all; the compass loader under it leaves without a show.
   window.tmCurtainOff = () => {
+    const boot = document.documentElement.classList.contains('tm-boot');
+    if (boot) {
+      const el = document.getElementById('build-boot');
+      if (el) el.classList.add('out');
+      setTimeout(() => { document.documentElement.classList.remove('tm-boot'); el?.remove(); }, 380);
+    }
     if (!curtain) return;
     curtain = false;
     try { sessionStorage.removeItem('tm_build_curtain'); } catch { /* gone with the tab */ }
-    if (loaderWanted) hideTripLoader();
+    if (loaderWanted) {
+      if (boot) document.getElementById('trip-loader')?.remove();
+      else hideTripLoader();
+    }
   };
-  if (curtain) setTimeout(() => window.tmCurtainOff(), 12000); // never a loader for good
+  if (curtain) setTimeout(() => window.tmCurtainOff(), 20000); // never a loader for good
   function hideTripLoader() {
     if (curtain) { loaderWanted = true; return; }
     const el = document.getElementById('trip-loader');
@@ -227,6 +275,7 @@
     try {
       data = await TRIPMAKER.api('/api/trips/code/' + encodeURIComponent(code));
     } catch {
+      window.tmCurtainOff(); // no trip, no build: nothing to hold the screen for
       hideTripLoader();
       document.querySelector('.trip-hero').style.display = 'none';
       document.querySelector('.action-bar').style.display = 'none';
@@ -297,8 +346,7 @@
       if (!trip.description) { el.innerHTML = ''; el.style.display = 'none'; return; }
       el.style.display = '';
       el.innerHTML =
-        `<div class="trip-desc-text" id="trip-desc-text">${TRIPMAKER.esc(trip.description)}</div>` +
-        `<button type="button" class="trip-desc-toggle" id="trip-desc-toggle" hidden>הצג עוד</button>`;
+        `<div class="trip-desc-text" id="trip-desc-text">${TRIPMAKER.esc(trip.description)}</div>`;
       setupDescToggle();
     }
     renderDesc();
@@ -447,6 +495,7 @@
       renderItinerary();
       updateAmbient();
       noteEdit();
+      dayAddLanded();
       return item;
     }
 
@@ -513,6 +562,8 @@
       bias: (it) => ({ lat: it?.lat ?? dests[0]?.lat, lon: it?.lon ?? dests[0]?.lon }),
       defaultArea: (day) => (multiDest() ? defaultAreaForDay(day) : tripDests[0]?.name || null),
       saveItem, addItem, deleteItem,
+      // "+ הוספת תחנה ליום N" at the end of a day: צפי, on that day (openDayAdd)
+      addStop: (day) => openDayAdd(day),
       // a lodging stop (the AI's, from before hotels were the hotels page's alone) moves
       // there: the server swaps every stop of that hotel for one stay, and the page opens
       // on its card (routes/trips.js …/to-hotel)
@@ -800,7 +851,7 @@
           r = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/plan/build`, { method: 'POST', body: JSON.stringify({ fill: true }) });
         } catch (err) {
           if (err && (err.quota || (err.status && !err.relayed))) {
-            restNote = err.quota ? 'הגעתם למכסת הבנייה של היום — אפשר להמשיך מחר, או להוסיף את ההמלצות שבכל יום.' : ((err && err.message) || 'הבנייה נעצרה.');
+            restNote = err.quota ? `${err.message}. בינתיים אפשר להוסיף את ההמלצות שבכל יום.` : ((err && err.message) || 'הבנייה נעצרה.');
           } else {
             r = await waitForDay(from);
             if (!r) restNote = 'הבנייה נעצרה באמצע.';
@@ -914,23 +965,14 @@
         const routeUrl = TRIPMAKER.mapsRouteUrl(byDay.get(day));
         return `
         <div class="day-block" data-day="${day}">
-          <div class="day-title">
-            <span class="day-badge">יום ${day}</span>
-            ${date ? `<span class="day-date">${date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}</span>` : ''}
-            ${dayCosts[day] && editMode ? `<span class="day-cost" title="עלות משוערת של היום (בלי לינה)">${TripModals.fmt(dayCosts[day], cur)}</span>` : ''}
-            ${routeUrl ? `<a class="day-route" target="_blank" rel="noopener" href="${TRIPMAKER.esc(routeUrl)}"
-              title="נפתח בגוגל מפות, בחלון חדש">${TRIPMAKER.routeIcon} מסלול בגוגל מפות ${TRIPMAKER.externalIcon}</a>` : ''}
-            ${editMode ? `<button type="button" class="day-add-stop" data-day="${day}" aria-label="הוספת תחנה ליום ${day}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>תחנה</span></button>` : ''}
-            ${w ? `<span class="day-weather" title="${GEO.weatherLabel(w.code)}${w.est ? ' · ממוצע היסטורי' : ''}">${GEO.weatherIcon(w.code)} ${w.max}°</span>` : ''}
-          </div>
-          ${hotelLines.length ? `<div class="day-hotels">${hotelLines.map((l) =>
-            `<span class="day-hotel ${l.cls}">${l.html}</span>`).join('')}</div>` : ''}
+          ${TripCalendar.dayHeadHtml({ day, date, w, cost: editMode ? dayCosts[day] : null, cur, routeUrl, hotelLines })}
           <div class="timeline tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(day) : '#ff964a'}">
             ${byDay.get(day).map((it) => TripCalendar.stopCardHtml(calCtx, it, {
               cls: 'item-card tappable',
               attrs: `data-item-id="${it.id}"${it.category === 'נסיעה' ? ` data-ticon="${TripModals.travelIcon(it)}"` : ''}`,
               votes: voteHtml(it), del: editMode, area: multiDest(),
             })).join('')}
+            ${editMode ? TripCalendar.addRowHtml(day) : ''}
             ${editMode ? TripDayRecs.blockHtml(day) : (byDay.get(day).length ? '' : '<div class="empty-day">יום פנוי</div>')}
           </div>
         </div>
@@ -989,7 +1031,7 @@
           };
         });
         container.querySelectorAll('.day-add-stop').forEach((b) => {
-          b.onclick = () => TripCalendar.openNewStop(calCtx, +b.dataset.day);
+          b.onclick = () => calCtx.addStop(+b.dataset.day);
         });
       }
       applyListCollapse();
@@ -1409,6 +1451,68 @@
       TripPages.open(page);
       if (message) (page === 'plan' ? TripPlan : TripRecs).say(message);
     }
+    // ---- "+ הוספת תחנה ליום N" (2026-12-14): the row at the end of a day opens צפי on
+    // that day rather than the blank form — the composer already says "תוסיף ליום N ",
+    // three chips fitted to the day finish the sentence in one tap, and the form is one
+    // small link away for whoever knows exactly what to add. The ask is an ordinary
+    // chat turn (same quota, same messages). When a new stop lands on that day, the
+    // chat closes and the page shows it, lit for a moment.
+    let dayAddWatch = null; // { day, ids, until }
+    function dayAddChips(day) {
+      const stops = tripItems.filter((it) => it.day_number === day && it.category !== 'נסיעה' && it.category !== 'לינה');
+      const last = stops[stops.length - 1];
+      const city = last?.area || (pageCtx.defaultArea ? pageCtx.defaultArea(day) : null) || '';
+      const inCity = city ? ` ב${city}` : '';
+      const short = (s) => { const t = String(s || '').split(/[—–(]/)[0].trim(); return t.length > 18 ? `${t.slice(0, 17)}…` : t; };
+      const date = dayDate(day);
+      const w = date && weatherByDate[TRIPMAKER.isoDate(date)];
+      const wet = w && ((w.code >= 51 && w.code <= 67) || w.code >= 80);
+      const chips = [{ label: 'מקום לאכול בערב', ask: `מקום טוב לאכול בערב${inCity}` }];
+      chips.push(last
+        ? { label: `משהו ליד ${short(last.title)}`, ask: `משהו שווה ליד ${last.title}` }
+        : { label: 'אטרקציה מרכזית', ask: `אטרקציה מרכזית${inCity}` });
+      chips.push(wet
+        ? { label: 'אטרקציה בגשם', ask: `אטרקציה מקורה ליום גשום${inCity}` }
+        : { label: 'פינה פחות תיירותית', ask: `פינה פחות תיירותית${inCity}` });
+      return chips;
+    }
+    function openDayAdd(day) {
+      const prefix = `תוסיף ליום ${day} `;
+      const date = dayDate(day);
+      const stops = tripItems.filter((it) => it.day_number === day && it.category !== 'נסיעה');
+      const city = stops[stops.length - 1]?.area || (pageCtx.defaultArea ? pageCtx.defaultArea(day) : null) || '';
+      dayAddWatch = { day, ids: new Set(tripItems.map((it) => it.id)), until: Date.now() + 15 * 60 * 1000 };
+      TRIPMAKER.track?.('ai_agent_open', { code: trip.share_code, page: 'day-add', from: 'day-add' });
+      TripRecs.dayAdd(pageCtx, {
+        day, city,
+        dateText: date ? date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) : '',
+        text: prefix,
+        chips: dayAddChips(day).map((c) => ({ label: c.label, text: prefix + c.ask })),
+        manual: () => { dayAddWatch = null; TripCalendar.openNewStop(calCtx, day); },
+      });
+    }
+    // called after every change to the list: a stop new to the watched day closes the
+    // chat and is shown where it landed
+    function dayAddLanded() {
+      const wch = dayAddWatch;
+      if (!wch) return;
+      if (Date.now() > wch.until) { dayAddWatch = null; return; }
+      const fresh = tripItems.find((it) => it.day_number === wch.day && !wch.ids.has(it.id));
+      if (!fresh) return;
+      dayAddWatch = null;
+      TripPages.closeSheet();
+      setTimeout(() => {
+        const sel = `[data-item-id="${fresh.id}"], .cal-devt[data-item="${fresh.id}"]`;
+        const el = [...document.querySelectorAll(sel)].find((x) => x.offsetParent !== null)
+          || document.querySelector(sel);
+        if (!el) return;
+        const block = el.closest('.day-block.tt-folded');
+        if (block) block.querySelector('.tt-dayfold')?.click();
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('stop-landed');
+        setTimeout(() => el.classList.remove('stop-landed'), 2200);
+      }, 420);
+    }
     // ---- the ask pill: on a phone, the agent is one tap away at the bottom of the
     // trip, above the dock. "לשאול את ה-AI" means the AI's page, so the tap goes
     // straight there — the chat, its chips and its composer are where the asking
@@ -1709,6 +1813,7 @@
         updateAmbient();
         // the AI changed the trip: every free day's picks are made again around it
         TripDayRecs.reloadAll();
+        dayAddLanded();
       },
       // the areas the chat settled, promoted to destinations: the calendar's colors and
       // the per-area editor read this list, so it changes in place

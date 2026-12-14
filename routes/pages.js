@@ -4,6 +4,7 @@ const path = require('path');
 const { pool } = require('../lib/db');
 const { stampAssets, VERSION } = require('../lib/asset-version');
 const i18n = require('../lib/i18n');
+const buildBoot = require('../lib/build-boot');
 
 const router = express.Router();
 
@@ -16,7 +17,9 @@ const pageCache = new Map();
 function readPage(file, lang = 'he', paths = {}) {
   const key = `${file}|${lang}|${paths.pathEn || ''}`;
   if (!pageCache.has(key) || process.env.NODE_ENV !== 'production') {
-    const raw = fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
+    let raw = fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
+    // the build screen, painted with the page itself (lib/build-boot.js)
+    if (file === 'plan.html' || file === 'trip.html') raw = buildBoot.inject(raw, { trip: file === 'trip.html' });
     pageCache.set(key, stampAssets(i18n.localizePage(raw, lang, paths)));
   }
   return pageCache.get(key);

@@ -51,6 +51,7 @@ const TripTabs = (() => {
   const IC = {
     friends: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     transport: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>',
+    more: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>',
     gear: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     chev: '<svg class="ic tt-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
     share: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></svg>',
@@ -319,15 +320,9 @@ const TripTabs = (() => {
       btn.setAttribute('aria-label', `קיפול יום ${day}`);
       btn.innerHTML = IC.chev;
       title.appendChild(btn);
-      // a short date and a short route label keep the bar on one line on a phone
-      const dd = title.querySelector('.day-date');
-      const date = dayDate(day);
-      if (dd && date) dd.textContent = date.toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short' });
-      const route = title.querySelector('.day-route');
-      if (route) route.innerHTML = `${TRIPMAKER.routeIcon}<span>ניווט</span>`;
       // the whole bar folds the day — its links and buttons keep their own taps
       title.addEventListener('click', (e) => {
-        if (e.target.closest('a, button, .day-cost')) return;
+        if (e.target.closest('a, button')) return;
         setDayFolded(block, !block.classList.contains('tt-folded')); syncFoldAll();
       });
       const sum = document.createElement('div');
@@ -447,16 +442,18 @@ const TripTabs = (() => {
     document.body.classList.add('tt-on');
     buildDock();
 
-    // the gear, in the hero's corner
+    // the trip's actions (name, dates, share, delete…): a quiet "⋯" on the breadcrumb's
+    // row, across from it, so it never sits on the title — it is not app settings, so
+    // not a gear
     const hero = document.querySelector('.trip-hero-inner');
     if (hero && !document.getElementById('tt-gear')) {
       const g = document.createElement('button');
       g.type = 'button';
       g.id = 'tt-gear';
       g.className = 'tt-gear';
-      g.setAttribute('aria-label', 'שיתוף והגדרות');
+      g.setAttribute('aria-label', 'פעולות לטיול: שיתוף והגדרות');
       g.title = 'שיתוף והגדרות';
-      g.innerHTML = IC.gear;
+      g.innerHTML = IC.more;
       g.onclick = openSettings;
       hero.appendChild(g);
     }
