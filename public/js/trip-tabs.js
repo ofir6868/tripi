@@ -54,10 +54,7 @@ const TripTabs = (() => {
     more: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>',
     gear: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     chev: '<svg class="ic tt-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
-    wallet: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>',
     share: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></svg>',
-    doc: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>',
-    bell: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
     check: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
     sun: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
     map: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>',
@@ -158,7 +155,6 @@ const TripTabs = (() => {
 
   const click = (id) => document.getElementById(id)?.click();
   const shown = (id) => { const el = document.getElementById(id); return !!el && el.style.display !== 'none'; };
-  const money = (n) => TripModals.fmt(n, TripModals.curOf(ctx.state));
   const dayDate = (day) => {
     const s = ctx.state.trip.start_date;
     if (!s) return null;
@@ -170,130 +166,39 @@ const TripTabs = (() => {
     const d = dayDate(day);
     return `יום ${day}${d ? ' · ' + d.toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'short' }) : ''}`;
   };
-  const initials = (name) => String(name || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('');
 
-  // ---------- חברים ----------
+  // ---------- חברים · תחבורה ----------
+  // Both pages are components now (web/src/trip, built to js/ui/trip.js): a picture of
+  // the trip's state, drawn again whenever the page opens or the state behind it moves.
+  // What they need from here is what only this file knows — the day labels and the way
+  // into the flights sheet and the itinerary under the page.
   function renderFriends(slots) {
-    const s = ctx.state;
-    const people = s.participants || [];
-    // the money: who owes whom first (the point of it), the budget only if someone set one
-    const mx = TripModals.computeMoney(s);
-    const cap = s.budget ? +s.budget.total || 0 : 0;
-    const spent = mx.spent;
-    const pct = cap ? Math.min(100, Math.round((spent / cap) * 100)) : 0;
-    const tone = cap && spent > cap ? 'over' : cap && spent >= cap * 0.8 ? 'warn' : '';
-
-    const crew = `
-      <div class="tt-crew">
-        ${people.map((p) => `<span class="tt-person"><span class="tt-ava">${esc(initials(p.name))}</span><span>${esc(p.name)}${p.is_owner ? ' <em>מארגן/ת</em>' : ''}</span></span>`).join('')}
-      </div>
-      <div class="tt-actions">
-        <button type="button" class="btn btn-amber tt-btn" data-click="participants-btn">הזמנת חברים וניהול</button>
-      </div>`;
-
-    const xfers = mx.transfers.slice(0, 3);
-    const moneyBody = `
-      ${!mx.count
-        ? `<p class="tt-note">${people.length > 1 ? 'מי ששילם על משהו לכולם מוסיף אותו כאן — ואנחנו מחשבים מי מעביר כמה למי.' : 'כשיהיו עוד אנשים בטיול, מוסיפים כאן הוצאות ומקבלים מי חייב למי.'}</p>`
-        : xfers.length
-          ? `<div class="tt-xfers">${xfers.map((t) => `<div class="tt-xfer"><span><b>${esc(t.from.split(' ')[0])}</b> ← <b>${esc(t.to.split(' ')[0])}</b></span><b class="tt-xfer-amt">${money(t.amount)}</b></div>`).join('')}
-             ${mx.transfers.length > xfers.length ? `<p class="tt-note">ועוד ${mx.transfers.length - xfers.length}…</p>` : ''}</div>`
-          : '<p class="tt-note">כולם מאוזנים 🎉 אף אחד לא חייב לאף אחד</p>'}
-      ${cap ? `
-        <div class="tt-meter ${tone}"><i style="width:${pct}%"></i></div>
-        <div class="tt-meter-row"><span>הוצאתם <b>${money(spent)}</b></span><span>מתוך <b>${money(cap)}</b></span></div>` : ''}
-      <div class="tt-actions">
-        <button type="button" class="btn btn-amber tt-btn" data-click="expense-add-btn">+ הוספת הוצאה</button>
-        <button type="button" class="btn btn-ghost tt-btn" data-click="budget-btn">${IC.wallet} ${mx.count ? `כל ההוצאות (${mx.count})` : 'מי חייב למי'}</button>
-      </div>`;
-
-    const code = s.trip.share_code;
-    const shareBody = `
-      <div class="tt-code" dir="ltr">#${esc(code)}</div>
-      <div class="tt-actions">
-        <button type="button" class="btn btn-amber tt-btn" data-click="wa-share">שליחה בוואטסאפ</button>
-        <button type="button" class="btn btn-ghost tt-btn" data-click="copy-link">העתקת קישור</button>
-      </div>`;
-
-    slots.body.innerHTML = `<div class="tp-inner tt-page">
-      ${panelHtml({ id: 'crew', ic: IC.friends, title: 'מי בטיול', sum: people.length ? `${people.length} ${people.length === 1 ? 'מטייל' : 'מטיילים'} · ${esc(people.map((p) => p.name.split(' ')[0]).join(', '))}` : 'עוד אין משתתפים', body: crew, open: isOpen('crew', true) })}
-      ${panelHtml({ id: 'money', ic: IC.wallet, title: 'מי חייב למי', tone, sum: mx.transfers.length ? `${mx.transfers.length} ${mx.transfers.length === 1 ? 'העברה' : 'העברות'} לסגירה${cap ? ` · ${pct}% מהתקציב` : ''}` : mx.count ? `${money(spent)} · כולם מאוזנים${cap ? ` · ${pct}% מהתקציב` : ''}` : 'עוד אין הוצאות', body: moneyBody, open: isOpen('money', true) })}
-      ${s.trip.is_draft ? '' : panelHtml({ id: 'share', ic: IC.share, title: 'שיתוף הטיול', sum: `קוד ${esc(code)} · וואטסאפ או קישור`, body: shareBody, open: isOpen('share', false) })}
-    </div>`;
-    wireBody(slots.body);
+    TripUI.friends(slots.body, { state: ctx.state });
   }
 
-  // ---------- תחבורה ----------
-  // An empty transport list still gives one way forward: the flights from Israel to the
-  // first destination on the trip's dates — searched right here (trip-flights.js), with
-  // Google Flights as the way out when that sheet isn't on the page.
   const flightsOn = () => typeof TripFlights !== 'undefined';
-  function flightsLink() {
-    const t = ctx.state.trip;
-    const dests = Array.isArray(t.destinations) ? t.destinations.filter((d) => d && d.name) : [];
-    const to = dests[0]?.name || t.destination;
-    if (!to) return '';
-    if (flightsOn()) return `<div class="tt-actions"><button type="button" class="btn btn-amber tt-btn" data-flights>${IC.transport} חיפוש טיסות ל${esc(to)}</button></div>`;
-    const from = t.start_date ? ` on ${String(t.start_date).slice(0, 10)}` : '';
-    const q = encodeURIComponent(`flights from TLV to ${to}${from}`);
-    return `<div class="tt-actions"><a class="btn btn-amber tt-btn" href="https://www.google.com/travel/flights?q=${q}&hl=iw&curr=ILS" target="_blank" rel="noopener">${IC.transport} חיפוש טיסות ל${esc(to)}</a></div>`;
-  }
   let transportSlots = null;
   function renderTransport(slots) {
     transportSlots = slots;
-    const s = ctx.state;
-    const legs = s.items.filter((it) => it.category === 'נסיעה')
-      .sort((a, b) => a.day_number - b.day_number || String(a.time_label || '').localeCompare(String(b.time_label || '')));
-    const byDay = new Map();
-    for (const it of legs) { if (!byDay.has(it.day_number)) byDay.set(it.day_number, []); byDay.get(it.day_number).push(it); }
-    const legsBody = legs.length ? [...byDay].map(([day, its]) => `
-        <div class="tt-legday"><span class="tt-legdate">${esc(dayLabel(day))}</span>
-          ${its.map((it) => `
-            <button type="button" class="tt-leg${isFlight(it) ? ' tt-flight' : ''}" data-item="${it.id}">
-              <span class="tt-leg-ic">${TripModals.travelIcon(it)}</span>
-              <span class="tt-leg-t"><b>${esc(it.title)}</b>${it.note ? `<small>${esc(it.note)}</small>` : ''}${isFlight(it) ? '<em class="tt-leg-cta">מחירי טיסות ←</em>' : ''}</span>
-              <span class="tt-leg-m">${it.time_label ? `<b dir="ltr">${esc(it.time_label)}</b>` : ''}${+it.cost > 0 ? `<small>${money(+it.cost)}</small>` : ''}</span>
-            </button>`).join('')}
-        </div>`).join('')
-      : `<p class="tt-note">אין עדיין טיסות, רכבות או נסיעות במסלול. אפשר לבקש מה-AI להוסיף אותן, או להוסיף תחנה מסוג נסיעה.</p>${flightsLink()}`;
-    const flights = legs.filter(isFlight).length;
-    const sum = legs.length
-      ? [flights ? `${flights} ${flights === 1 ? 'טיסה' : 'טיסות'}` : '', legs.length - flights ? `${legs.length - flights} נסיעות` : ''].filter(Boolean).join(' · ')
-      : 'עוד ריק';
-
-    const docsN = +(document.querySelector('#docs-btn .ab-badge')?.textContent || 0) || 0;
-    const momentsSum = typeof TripMoments !== 'undefined' ? TripMoments.moreDesc() : '';
-    slots.body.innerHTML = `<div class="tp-inner tt-page">
-      ${panelHtml({ id: 'legs', ic: IC.transport, title: 'טיסות ונסיעות', sum, body: legsBody, open: isOpen('legs', true) })}
-      ${shown('docs-btn') ? panelHtml({ id: 'tickets', ic: IC.doc, title: 'כרטיסים ומסמכים', sum: docsN ? `${docsN} מסמכים שמורים במכשיר` : 'כרטיסי טיסה, דרכון, ביטוח', body: `<p class="tt-note">כרטיסי עלייה למטוס, דרכונים, הזמנות וביטוח — נשמרים במכשיר הזה בלבד.</p><div class="tt-actions"><button type="button" class="btn btn-ghost tt-btn" data-click="docs-btn">${IC.doc} פתיחת המסמכים</button></div>`, open: isOpen('tickets', false) }) : ''}
-      ${shown('moments-btn') ? panelHtml({ id: 'moments', ic: IC.bell, title: 'תזכורות', sum: esc(momentsSum), body: `<p class="tt-note">הטלפון מצלצל לפני כל טיסה, רכבת וצ׳ק-אין — והמסמך נפתח בלחיצה.</p><div class="tt-actions"><button type="button" class="btn btn-ghost tt-btn" data-click="moments-btn">${IC.bell} כל התזכורות</button></div>`, open: isOpen('moments', false) }) : ''}
-    </div>`;
-    wireBody(slots.body);
-    // a flight opens its prices; any other leg opens its stop, on the itinerary under this page
-    slots.body.querySelectorAll('.tt-leg').forEach((b) => {
-      const it = s.items.find((x) => String(x.id) === b.dataset.item);
-      b.onclick = () => {
-        if (it && isFlight(it) && flightsOn()) { openFlights(it); return; }
+    TripUI.transport(slots.body, {
+      state: ctx.state,
+      dayLabel,
+      flightsOn,
+      openFlights,
+      openStop: (it) => {
         TripPages.close();
         // the itinerary is the day view now: it moves to the stop's day and opens it
-        setTimeout(() => TripCalendar.focusItem(b.dataset.item), 320);
-      };
+        setTimeout(() => TripCalendar.focusItem(it.id), 320);
+      },
     });
-    slots.body.querySelector('[data-flights]')?.addEventListener('click', () => openFlights(null));
   }
 
-  const isFlight = (it) => TripModals.travelIcon(it) === '✈️';
   function openFlights(item) {
     TripFlights.open({
       ctx: { state: ctx.state, canEdit: ctx.canEdit, saveItem: ctx.saveItem },
       item,
       onSaved: () => { if (transportSlots && transportSlots.body.isConnected) renderTransport(transportSlots); refreshSums(); },
     });
-  }
-
-  function wireBody(root) {
-    wirePanels(root);
-    root.querySelectorAll('[data-click]').forEach((b) => { b.onclick = () => click(b.dataset.click); });
   }
 
   // ---------- מסלול: the widgets become panels, the days fold ----------

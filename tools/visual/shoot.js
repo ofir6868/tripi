@@ -59,8 +59,8 @@ const SCENES = [
   { name: 'home', path: '/' },
   { name: 'plan-1-destinations', path: '/plan' },
   { name: 'plan-1-typing', path: '/plan', steps: [typeDest] },
-  { name: 'plan-2-dates', path: '/plan', steps: [typeDest, pickDest, (p) => click(p, '#to-step-2')] },
-  { name: 'plan-3-style', path: '/plan', steps: [typeDest, pickDest, (p) => click(p, '#to-step-2'), (p) => click(p, '#to-step-3')] },
+  // picking a destination hands over to the chat with צפי (no AI here: offline)
+  { name: 'plan-2-picked', path: '/plan', steps: [typeDest, pickDest] },
   { name: 'plan-signed-in', path: '/plan', auth: true },
   { name: 'my-trips', path: '/my', auth: true },
   { name: 'trip-owner', path: trip(OWN_TRIP), auth: true },
@@ -165,15 +165,27 @@ async function shootScene(browser, scene, vpName, auth) {
     return route.abort('internetdisconnected');
   });
   await ctx.addInitScript(SEED_RANDOM);
+  // the day view centres its active day chip with scrollIntoView, which on a desktop also
+  // pulls the window down ~150px, at a moment that varies from load to load (and again when
+  // a full-page shot resizes the window). In the check the chip still centres in its strip,
+  // but the window stays where it was, so both versions are shot from the same place.
+  await ctx.addInitScript(() => {
+    const orig = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (...a) {
+      const x = window.scrollX, y = window.scrollY;
+      orig.apply(this, a);
+      if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y);
+    };
+  });
   if (scene.auth) {
     await ctx.addInitScript(([token, user]) => {
-      localStorage.setItem('tripmaker_token', token);
-      localStorage.setItem('tripmaker_user', JSON.stringify(user));
+      // also runs in sandboxed frames, where localStorage throws
+      try {
+        localStorage.setItem('tripmaker_token', token);
+        localStorage.setItem('tripmaker_user', JSON.stringify(user));
+      } catch { /* not the page itself */ }
     }, [auth.token, auth.user]);
   }
-  // no install banner, no "what's new", no first-visit tour: a fresh profile would show
-  // them on one run and not after a dismissal on the other
-  await ctx.addInitScript(() => { try { localStorage.setItem('tm_visual_check', '1'); } catch { /* */ } });
   const page = await ctx.newPage();
   await page.clock.install({ time: NOW });
   const errors = [];
@@ -188,12 +200,31 @@ async function shootScene(browser, scene, vpName, auth) {
     }
     await settle(page, 2);
     const file = path.join(OUT, vpName, `${scene.name}.png`);
-    await page.screenshot({
-      path: file, fullPage: true, animations: 'disabled', caret: 'hide',
+    // the same picture twice in a row, or it is still moving (a late image, a reflow):
+    // a frame caught half-way would read as a difference that isn't one
+    const shot = async () => (await page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })).catch(() => {}), page.screenshot({
+      fullPage: true, animations: 'disabled', caret: 'hide',
       mask: [page.locator('canvas'), page.locator('video')], maskColor: '#ff00ff',
       timeout: 60_000,
-    });
-    return { scene: scene.name, viewport: vpName, file: path.relative(OUT, file), stepsFailed, errors };
+    }));
+    // the trip page scrolls itself on a desktop a moment after it opens (a timer, then a
+    // smooth scroll), and not at the same moment on every load: let the clock run past
+    // all of that, then take the page from its top, and again until two pictures agree
+    await page.clock.runFor(10_000).catch(() => {});
+    await page.waitForTimeout(1500);
+    const scrolledTo = await page.evaluate(() => Math.round(scrollY)).catch(() => null);
+    let png = await shot();
+    for (let i = 0; i < 4; i++) {
+      await page.waitForTimeout(700);
+      const again = await shot();
+      if (again.equals(png)) break;
+      png = again;
+    }
+    fs.writeFileSync(file, png);
+    // where the page stood when it was shot: a difference in these explains a picture
+    // that moved without the code changing it
+    const at = await page.evaluate(() => ({ scrollY: Math.round(scrollY), height: document.documentElement.scrollHeight })).catch(() => null);
+    return { scene: scene.name, viewport: vpName, file: path.relative(OUT, file), stepsFailed, errors, at: { ...at, scrolledTo } };
   } catch (e) {
     return { scene: scene.name, viewport: vpName, failed: String(e.message).split('\n')[0], stepsFailed, errors };
   } finally {

@@ -1,0 +1,13 @@
+{
+  "name": "tripmaker-web",
+  "private": true,
+  "description": "The page components, written as React (JSX + hooks) and compiled against Preact — React's API in 5kB instead of 60kB, so a phone on 4G pays nothing it can feel. Built into public/js/ui/ (committed), so the site itself has no build step. See build.js.",
+  "scripts": {
+    "build": "node build.js",
+    "check": "node build.js --check"
+  },
+  "dependencies": {
+    "esbuild": "0.24.2",
+    "preact": "10.25.4"
+  }
+}

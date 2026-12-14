@@ -22,20 +22,8 @@
   const ccFor = (d) => d.cc || COUNTRIES.ccByName(d.country || d.name);
   const tripCcs = () => [...new Set(destinations.map(ccFor).filter(Boolean))];
 
-  // one chip shape for both steps: flag, name, the country underneath it, and a
-  // real remove target — the ✕ used to be a bare glyph the size of the text, which
-  // is not something a thumb can hit
-  const X_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
-  function chipHtml(d, i) {
-    const cc = ccFor(d);
-    const sub = d.country && d.country !== d.name ? `<small>${TRIPMAKER.esc(d.country)}</small>` : '';
-    return `
-      <span class="dest-chip">
-        ${cc ? `<span class="dc-flag">${COUNTRIES.flagHtml(cc)}</span>` : ''}
-        <span class="dc-label">${TRIPMAKER.esc(d.name)}${sub}</span>
-        <button type="button" class="dc-x" data-i="${i}" aria-label="הסרת ${TRIPMAKER.esc(d.name)}">${X_ICON}</button>
-      </span>`;
-  }
+  // The chips (both steps) and the flags beside the title are components now
+  // (web/src/plan, built to js/ui/plan.js): this file keeps the list, they draw it.
   // removing the last destination on step 2 leaves nothing to plan — back to step 1,
   // where the search box is, instead of an empty panel with a "continue" button
   function removeDestination(i) {
@@ -45,16 +33,12 @@
     scheduleSave();
     if (!destinations.length && curStep > 1) { goStep(1); destInput.focus(); }
   }
-  function bindChipRemoval(box) {
-    box.querySelectorAll('.dc-x').forEach((b) => { b.onclick = () => removeDestination(+b.dataset.i); });
-  }
 
   function renderChips() {
-    chipsBox.innerHTML = destinations.map(chipHtml).join('');
+    PlanUI.chips(chipsBox, { destinations: [...destinations], onRemove: removeDestination });
     // "continue" reads as waiting until there is somewhere to continue to; it stays
     // clickable, so a press still explains what's missing
     document.getElementById('to-step-2').classList.toggle('is-waiting', !destinations.length);
-    bindChipRemoval(chipsBox);
     // once something is picked, the input invites the next stop instead of the first
     destInput.placeholder = destinations.length
       ? 'מוסיפים עוד יעד? עיר או מדינה נוספת…'
@@ -64,32 +48,27 @@
   }
 
   // flags live beside the trip-name label, never inside the stored title —
-  // flagHtml picks emoji on mobile and SVG images on desktop
+  // emoji on mobile and pictures on desktop, as COUNTRIES.flagHtml draws them
   function renderTitleFlags() {
     const el = document.getElementById('title-flags');
-    if (!el) return;
-    el.innerHTML = tripCcs().map((cc) => COUNTRIES.flagHtml(cc)).join('');
+    if (el) PlanUI.flags(el, tripCcs());
   }
 
   // step 2 shows the chosen destinations as the same chips step 1 uses — a trip to
-  // three countries is a list you edit, not a sentence you read. It was a run of
-  // text with an underlined "+ עוד יעד" link, which looked like body copy and hid
-  // the fact that a destination can be dropped here. Removing works in place; the
-  // add button returns to step 1, where the search box lives.
+  // three countries is a list you edit, not a sentence you read. Removing works in
+  // place; "עוד יעד" returns to step 1, where the search box lives (the homepage
+  // country flow lands directly on step 2 — this is where a multi-country trip picks
+  // up its second destination).
   function renderDestContext() {
     const box = document.getElementById('dest-context');
     if (!box) return;
     if (!destinations.length) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = destinations.map(chipHtml).join('') +
-      `<button type="button" class="dest-chip dc-add" id="dc-add">
-         <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-         <span>עוד יעד</span>
-       </button>`;
-    bindChipRemoval(box);
-    // the homepage country flow lands directly on step 2 — this is where a
-    // multi-country trip picks up its second destination
-    box.querySelector('#dc-add').onclick = () => { goStep(1); destInput.focus(); };
+    PlanUI.context(box, {
+      destinations: [...destinations],
+      onRemove: removeDestination,
+      onAdd: () => { goStep(1); destInput.focus(); },
+    });
   }
 
   function autoTitle() {

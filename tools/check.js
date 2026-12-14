@@ -71,6 +71,7 @@ const CHECKS = [
   'tools/swipe-check.js',
   'tools/generic-photos-check.js',
   'tools/place-near-check.js',
+  'tools/ui-build-check.js',
 ];
 for (const script of CHECKS) {
   const r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DATABASE_URL: '' } });
