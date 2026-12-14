@@ -251,7 +251,7 @@ router.post('/api/trips/code/:code/moments/extract', authRequired, async (req, r
     const name = String(b.name || 'מסמך').replace(/[\r\n]/g, ' ').slice(0, 120);
     if (text.length < 20) return res.status(400).json({ error: 'לא נמצא טקסט לקריאה במסמך הזה' });
     const q = await momentsMeter.check(req);
-    if (!q) return exhausted(res, 'moments', 'מכסת קריאת המסמכים להיום נגמרה — מחר יש חדשה, ואפשר להוסיף תזכורת ידנית');
+    if (!q) return exhausted(res, 'moments', 'מכסת קריאת המסמכים להיום נגמרה, ואפשר להוסיף תזכורת ידנית');
     const tz = await moments.tzForTrip(trip);
     const raws = await extractMoments({ trip, tz, blocks: [`[קובץ 1: ${name}]\n${text}\n[סוף קובץ 1]`], userId: req.user.id });
     await q.spend();
@@ -283,7 +283,7 @@ router.post('/api/trips/code/:code/moments/scan', authRequired, async (req, res)
     const services = await connectors.enabledFor(req.user.id);
     if (!services.includes('gmail')) return res.status(409).json({ error: 'Gmail לא מחובר — אפשר לחבר אותו בחיבורים של הצ׳אט', connect: 'gmail' });
     const q = await momentsMeter.check(req);
-    if (!q) return exhausted(res, 'moments', 'מכסת הסריקות להיום נגמרה — מחר יש חדשה');
+    if (!q) return exhausted(res, 'moments', 'מכסת הסריקות להיום נגמרה');
     const r = await scanGmail({ trip, userId: req.user.id, query: String((req.body || {}).query || '').slice(0, 200) || null });
     if (r.read) await q.spend();
     analytics.capture('moments_scan', 'user_' + req.user.id, { code: trip.share_code, read: r.read, found: r.proposals.filter((p) => !p.error).length });

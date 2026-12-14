@@ -1775,7 +1775,7 @@ async function buildQuota(req) {
   const q = await buildMeter.check(req);
   return q ? q.spend : null;
 }
-const BUILD_EXHAUSTED = 'הגעתם למכסת בניות ה-AI היומית — נסו שוב מחר';
+const BUILD_EXHAUSTED = 'הגעתם למכסת בניות ה-AI היומית';
 
 const buildErrorMessage = (err) => err.name === 'AbortError'
   ? 'ה-AI התעכב יותר מדי — נסו שוב'
@@ -2453,7 +2453,7 @@ router.post('/api/trips/code/:code/ai-edit', authOptional, async (req, res) => {
 
     // 3 AI edits a day per user (editing requires login, so req.user is always set here)
     const quota = await editMeter.check(req);
-    if (!quota) return exhausted(res, 'edit', 'ניצלתם את שינויי ה-AI להיום — אפשר להמשיך לערוך ידנית, או לנסות שוב מחר');
+    if (!quota) return exhausted(res, 'edit', 'ניצלתם את שינויי ה-AI להיום. אפשר להמשיך לערוך ידנית');
 
     const { rows: items } = await pool.query(
       'SELECT * FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id', [trip.id]
@@ -2970,9 +2970,9 @@ router.post('/api/trips/code/:code/recs', authRequired, async (req, res) => {
     let filesQuota = null;
     if (files.length) {
       filesQuota = await attachments.filesMeter.check(req);
-      if (!filesQuota) return exhausted(res, 'files', 'ניצלתם את שלושת הקבצים להיום — אפשר להמשיך במילים, ומחר שוב');
+      if (!filesQuota) return exhausted(res, 'files', 'ניצלתם את שלושת הקבצים להיום. אפשר להמשיך במילים');
       if (!filesQuota.admin && files.length > filesQuota.limit - filesQuota.used) {
-        return exhausted(res, 'files', `נשארו ${filesQuota.limit - filesQuota.used} קבצים להיום — צרפו פחות`);
+        return exhausted(res, 'files', `נשארו ${filesQuota.limit - filesQuota.used} קבצים להיום — צרפו פחות`, { reset: false });
       }
     }
     // the travellers' own preferences steer what gets recommended — and, like everywhere
@@ -2982,7 +2982,7 @@ router.post('/api/trips/code/:code/recs', authRequired, async (req, res) => {
 
     // 30 questions a day per user; admins are counted but never capped, as everywhere here
     const quota = await recsMeter.check(req);
-    if (!quota) return exhausted(res, 'recs', 'ניצלתם את שאלות ההמלצות להיום — נסו שוב מחר');
+    if (!quota) return exhausted(res, 'recs', 'ניצלתם את שאלות ההמלצות להיום');
 
     const { rows: items } = await pool.query(
       'SELECT id, day_number, time_label, title, category, area, place_query FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id', [trip.id]

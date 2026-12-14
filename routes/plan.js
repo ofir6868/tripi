@@ -1001,13 +1001,13 @@ router.post('/api/trips/code/:code/plan', authRequired, async (req, res) => {
     const state = trip.plan_state;
 
     const quota = await planMeter.check(req);
-    if (!quota) return exhausted(res, 'plan', 'ניצלתם את הודעות התכנון להיום — אפשר להמשיך לתכנן ידנית, ואני כאן שוב מחר');
+    if (!quota) return exhausted(res, 'plan', 'ניצלתם את הודעות התכנון להיום. אפשר להמשיך לתכנן ידנית');
     let filesQuota = null;
     if (files.length) {
       filesQuota = await attachments.filesMeter.check(req);
-      if (!filesQuota) return exhausted(res, 'files', 'ניצלתם את שלושת הקבצים להיום — אפשר להמשיך במילים, ומחר שוב');
+      if (!filesQuota) return exhausted(res, 'files', 'ניצלתם את שלושת הקבצים להיום. אפשר להמשיך במילים');
       if (!filesQuota.admin && files.length > filesQuota.limit - filesQuota.used) {
-        return exhausted(res, 'files', `נשארו ${filesQuota.limit - filesQuota.used} קבצים להיום — צרפו פחות`);
+        return exhausted(res, 'files', `נשארו ${filesQuota.limit - filesQuota.used} קבצים להיום — צרפו פחות`, { reset: false });
       }
     }
 

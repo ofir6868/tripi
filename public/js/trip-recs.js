@@ -500,6 +500,7 @@ const TripRecs = (() => {
         if (attach) attach.clear();
         if (reply.files) mine.files = reply.files; // how each one was read, for the bubble
         delete reply.files;
+        TripPlan.lastOne(reply.remaining, 'recs');
         msgs.push({ id: nextId++, role: 'ai', ...reply });
       } catch (err) {
         endPoll();

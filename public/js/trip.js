@@ -800,7 +800,7 @@
           r = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/plan/build`, { method: 'POST', body: JSON.stringify({ fill: true }) });
         } catch (err) {
           if (err && (err.quota || (err.status && !err.relayed))) {
-            restNote = err.quota ? 'הגעתם למכסת הבנייה של היום — אפשר להמשיך מחר, או להוסיף את ההמלצות שבכל יום.' : ((err && err.message) || 'הבנייה נעצרה.');
+            restNote = err.quota ? `${err.message}. בינתיים אפשר להוסיף את ההמלצות שבכל יום.` : ((err && err.message) || 'הבנייה נעצרה.');
           } else {
             r = await waitForDay(from);
             if (!r) restNote = 'הבנייה נעצרה באמצע.';

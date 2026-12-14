@@ -200,7 +200,7 @@ const TripDayRecs = (() => {
       TRIPMAKER.track?.('dayrecs_refresh', { code: ctx.trip.share_code, day });
     } catch (err) {
       // the old picks stay — a failed swap is not a reason to show nothing
-      TripPages.toast(err && err.quota ? 'ניצלתם את רענוני ההמלצות להיום — מחר יש מכסה חדשה' : failText(err));
+      TripPages.toast(err && err.quota ? err.message : failText(err));
     }
     loadingDays.delete(day);
     repaint([day]);
