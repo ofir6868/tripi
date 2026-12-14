@@ -5877,10 +5877,9 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
    never ends on a hard line; the globe itself stays bright */
 .hero-globe::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0) 62%, rgb(var(--ink-rgb) / .92) 100%);
+  background: linear-gradient(180deg, rgb(9 11 24 / 0) 62%, rgb(9 11 24 / .9) 100%);
 }
-/* a soft atmosphere that follows the globe's own edge */
-.trip-hero > .hero-globe .maplibregl-canvas { filter: drop-shadow(0 0 14px rgb(120 190 255 / .42)); }
+
 /* the flat route (no WebGL): amber arcs drawn one after another, dots lighting up */
 .hero-arcs svg { position: absolute; inset: 0; overflow: visible; }
 .hero-arcs .ha-line, .hero-arcs .ha-glow {
@@ -5903,7 +5902,65 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 }
 .hero-globe.is-ready { opacity: 1; }
 .hero-globe .maplibregl-canvas { outline: none; }
-.trip-hero .hero-bg { transition: filter 1.2s ease; }
+.trip-hero .hero-bg { transition: filter 1.2s ease, opacity 1.2s ease; }
 .trip-hero.has-globe .hero-bg { filter: saturate(.7) brightness(.45) blur(3px); }
+/* With the globe drawn, the hero is /plan's night sky (plan-magic.css .mg-stage, .mg-sky):
+   the deep-blue glow and the stars take the photo's place behind the globe and the title,
+   so the globe floats in space as it does where the trip was built. The flat arcs keep
+   the dimmed photo. */
+.trip-hero.has-globe:not(.is-flat) .hero-bg { opacity: 0; }
+.trip-hero.has-globe:not(.is-flat) .hero-clip::before,
+.trip-hero.has-globe:not(.is-flat) .hero-clip::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  animation: hg-sky-in 1.4s ease both;
+}
+.trip-hero.has-globe:not(.is-flat) .hero-clip::before {
+  background:
+    radial-gradient(1px 1px at 20px 30px, #fff8, transparent), radial-gradient(1px 1px at 140px 90px, #fff6, transparent),
+    radial-gradient(1.4px 1.4px at 80px 160px, #ffe7c4aa, transparent), radial-gradient(1px 1px at 190px 220px, #fff5, transparent),
+    radial-gradient(ellipse 90% 60% at 50% 30%, #1c2140 0%, #11142a 40%, #090b18 75%, #05060d 100%);
+  background-size: 230px 250px, 230px 250px, 230px 250px, 230px 250px, 100% 100%;
+}
+.trip-hero.has-globe:not(.is-flat) .hero-clip::after {
+  background:
+    radial-gradient(1.2px 1.2px at 60px 70px, #fff9, transparent), radial-gradient(1px 1px at 300px 180px, #cfeee6aa, transparent),
+    radial-gradient(1.6px 1.6px at 200px 40px, #ffffffcc, transparent), radial-gradient(2px 2px at 120px 120px, #ffd9a6cc, transparent);
+  background-size: 360px 300px, 360px 300px, 360px 300px, 520px 440px;
+  animation: hg-sky-in 1.4s ease both, hg-twinkle 6s ease-in-out 1.4s infinite;
+}
+@keyframes hg-sky-in { from { opacity: 0; } }
+@keyframes hg-twinkle { 0%, 100% { opacity: .9; } 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .trip-hero.has-globe .hero-clip::after { animation: none; } }
+
+/* it can be played with: a drag turns it (js: playable). Only sideways on a touch
+   screen — pan-y leaves every vertical swipe to the page's scroll */
+.trip-hero > .hero-globe.is-playable { pointer-events: auto; touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.trip-hero > .hero-globe.is-dragging { cursor: grabbing; }
+
+/* /plan's pins (plan-magic.css .mg-pin), a size smaller for the band */
+.hg-pin { position: relative; width: 0; height: 0; --c: var(--amber); }
+.hg-pin[hidden] { display: none; }
+.hg-pin-dot {
+  position: absolute; width: 10px; height: 10px; left: -5px; top: -5px; border-radius: 50%;
+  background: var(--c); box-shadow: 0 0 0 3px rgb(var(--ink-rgb) / .75), 0 0 16px var(--c);
+}
+.hg-pin-ring {
+  position: absolute; width: 40px; height: 40px; left: -20px; top: -20px; border-radius: 50%;
+  border: 2px solid var(--c); opacity: 0; animation: hg-ring 2.4s ease-out infinite;
+}
+@keyframes hg-ring { 0% { transform: scale(.2); opacity: .9; } 100% { transform: scale(1.4); opacity: 0; } }
+.hg-pin-label {
+  position: absolute; bottom: 11px; left: 0; transform: translateX(-50%); transform-origin: 50% 100%;
+  display: flex; align-items: center; gap: 5px; white-space: nowrap;
+  padding: 4px 9px; border-radius: 999px;
+  background: rgb(var(--ink-rgb) / .84); border: 1px solid color-mix(in srgb, var(--c) 65%, transparent);
+  color: var(--paper); font: 700 .74rem/1.2 var(--font-body);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .7);
+  animation: hg-pin-in .8s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+.hg-pin-label img, .hg-pin-label .flag-img { width: 16px; height: auto; border-radius: 2px; }
+@keyframes hg-pin-in { from { opacity: 0; transform: translateX(-50%) translateY(12px) scale(.4); } to { opacity: 1; transform: translateX(-50%); } }
+.hg-pin-home { --c: var(--mint); }
+.hg-pin-home .hg-pin-dot { width: 8px; height: 8px; left: -4px; top: -4px; }
 .trip-hero.has-globe.is-flat .hero-bg { filter: saturate(.8) brightness(.55); }
 @media print { .hero-globe { display: none; } .trip-hero.has-route { padding-top: 20px; } }

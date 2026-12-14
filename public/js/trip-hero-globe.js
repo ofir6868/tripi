@@ -2,9 +2,13 @@
 // stop → the next…, drawn as arcs one after the other while the globe turns into place,
 // then still. One destination is one arc, from home to it.
 //
-// It is the /plan globe (js/plan-magic.js) in a smaller frame — the same keyless
-// relief base with the Esri imagery fading in over it, the same amber flight path — so
-// the trip a person just built looks like the globe they built it on.
+// It is the /plan globe (js/plan-magic.js) in a smaller frame, and it looks like it: the
+// same keyless relief base with the Esri imagery over it, the same atmosphere and starry
+// sky behind it, the same dashed amber flight path with a little plane riding it, the
+// same flagged pins — so the trip a person just built looks like the globe they built
+// it on. It can be played with: a drag turns it, and on letting go it springs back to
+// the route. On a phone only a sideways drag turns it — an up-or-down swipe scrolls the
+// page, as everywhere else on it.
 //
 // The page never waits for it: the cover photo paints first, as it always did, and the
 // globe fades in over it once its first tiles are drawn; the photo is then dimmed so the
@@ -149,7 +153,7 @@
         dem: { type: 'raster-dem', tiles: [DEM], tileSize: 256, maxzoom: 12, encoding: 'terrarium' },
         sat: { type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 18 },
         route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
-        dots: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+        plane: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
       },
       layers: [
         { id: 'ocean', type: 'background', paint: { 'background-color': '#0a2a3a' } },
@@ -159,22 +163,86 @@
             0, '#2d6b55', 200, '#3f7c57', 700, '#7d8a55', 1500, '#a8906a', 2600, '#c8b394', 4200, '#f5efe3'],
         } },
         { id: 'shade', type: 'hillshade', source: 'dem', paint: {
-          'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': '#03121a', 'hillshade-highlight-color': '#fff3da', 'hillshade-accent-color': '#0c0e1c',
+          'hillshade-exaggeration': 0.55, 'hillshade-shadow-color': '#03121a', 'hillshade-highlight-color': '#fff3da', 'hillshade-accent-color': '#0c0e1c',
         } },
-        { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.12, 'raster-brightness-min': 0.06, 'raster-contrast': 0.08 } },
+        { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.1 } },
+        // /plan's flight path, a touch heavier for the smaller frame
         { id: 'route-glow', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': '#ff8a3d', 'line-width': 16, 'line-opacity': 0.5, 'line-blur': 8 } },
+          paint: { 'line-color': '#ff964a', 'line-width': 13, 'line-opacity': 0.34, 'line-blur': 7 } },
         { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': '#ffc98a', 'line-width': 3.6 } },
-        { id: 'dot-glow', type: 'circle', source: 'dots', paint: {
-          'circle-radius': ['case', ['get', 'home'], 11, 18], 'circle-color': ['case', ['get', 'home'], '#ffffff', '#ff964a'],
-          'circle-opacity': ['*', ['get', 'on'], 0.55], 'circle-blur': 0.9, 'circle-opacity-transition': { duration: 500 } } },
-        { id: 'dot', type: 'circle', source: 'dots', paint: {
-          'circle-radius': ['case', ['get', 'home'], 3.6, 5], 'circle-color': '#fffaf0',
-          'circle-stroke-color': ['case', ['get', 'home'], '#cfe8e3', '#ff8a3d'], 'circle-stroke-width': 2.4,
-          'circle-opacity': ['get', 'on'], 'circle-stroke-opacity': ['get', 'on'] } },
+          paint: { 'line-color': '#ffcf8f', 'line-width': 3, 'line-dasharray': [2, 1.6] } },
+        { id: 'plane-halo', type: 'circle', source: 'plane', paint: { 'circle-radius': 11, 'circle-color': '#ff964a', 'circle-opacity': 0.25, 'circle-blur': 0.8 } },
+        { id: 'plane', type: 'circle', source: 'plane', paint: { 'circle-radius': 3.6, 'circle-color': '#fffaf0', 'circle-stroke-color': '#ff964a', 'circle-stroke-width': 2 } },
       ],
+      sky: {
+        'sky-color': '#0c0e1c', 'horizon-color': '#1f4b52', 'fog-color': '#0d2229',
+        'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.35,
+        'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 8, 0],
+      },
     };
+  }
+
+  // /plan's pins: a dot, a pulsing ring and the place's flag and name (css: .hg-pin)
+  const COLORS = ['#ff964a', '#5cdec8', '#c9a7ff', '#7fb8ff', '#ff9db1', '#ffd166'];
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function pin(p, i) {
+    const e = document.createElement('div');
+    if (i === 0) {
+      e.className = 'hg-pin hg-pin-home';
+      e.innerHTML = '<span class="hg-pin-dot"></span>';
+    } else {
+      e.className = 'hg-pin';
+      e.style.setProperty('--c', COLORS[(i - 1) % COLORS.length]);
+      const flag = p.cc && window.COUNTRIES ? COUNTRIES.flagHtml(String(p.cc).toLowerCase()) : '';
+      e.innerHTML = `<span class="hg-pin-ring"></span><span class="hg-pin-dot"></span>${p.name ? `<span class="hg-pin-label">${flag}<b>${esc(p.name)}</b></span>` : ''}`;
+    }
+    e.hidden = i > 0;
+    return new maplibregl.Marker({ element: e, anchor: 'center', opacityWhenCovered: '0' }).setLngLat([p.lon, p.lat]);
+  }
+
+  // Play: a drag turns the globe under the finger, and letting go springs it back to the
+  // route — the camera eases home on a damped spring, a touch past the mark and back.
+  // touch-action: pan-y hands every up-or-down swipe to the page (it scrolls, and the
+  // globe gets a pointercancel); only a sideways drag reaches here. A mouse turns it
+  // both ways.
+  const spring = (t) => 1 - Math.exp(-6 * t) * Math.cos(8 * t);
+  function playable(el, home) {
+    el.classList.add('is-playable');
+    let drag = null;
+    const end = () => {
+      if (!drag) return;
+      const moved = drag.moved;
+      drag = null;
+      el.classList.remove('is-dragging');
+      if (moved && map) {
+        const cam = home();
+        map.easeTo({ center: cam.center, zoom: cam.zoom, duration: REDUCED ? 0 : 1700, easing: spring, essential: true });
+      }
+    };
+    el.addEventListener('pointerdown', (e) => {
+      if (!map || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, c: map.getCenter(), z: map.getZoom(), touch: e.pointerType !== 'mouse', moved: false };
+    });
+    el.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id || !map) return;
+      const dx = e.clientX - drag.x; const dy = e.clientY - drag.y;
+      if (!drag.moved) {
+        if (Math.hypot(dx, dy) < 4) return;
+        drag.moved = true;
+        map.stop(); // the intro's turn, or a spring still settling
+        el.classList.add('is-dragging');
+        try { el.setPointerCapture(e.pointerId); } catch { /* fine without */ }
+      }
+      // degrees per pixel at this zoom: the sphere's radius on screen (Mercator scale of
+      // the centre's latitude, as in frame()) — the point under the finger stays under it
+      const rPx = (512 * 2 ** drag.z) / (2 * Math.PI * Math.cos(drag.c.lat * R));
+      const dpp = 1 / (rPx * R);
+      const lat = drag.touch ? drag.c.lat : Math.max(-70, Math.min(70, drag.c.lat + dy * dpp));
+      map.jumpTo({ center: [drag.c.lng - dx * dpp, lat] });
+    });
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', end);
+    el.addEventListener('lostpointercapture', end);
   }
 
   async function locate(dests) {
@@ -184,7 +252,9 @@
         const hit = (await GEO.searchPlaces(d.name).catch(() => []))[0];
         if (hit) { d.lat = hit.lat; d.lon = hit.lon; }
       }
-      if (Number.isFinite(+d.lat) && Number.isFinite(+d.lon)) out.push({ lat: +d.lat, lon: +d.lon });
+      if (Number.isFinite(+d.lat) && Number.isFinite(+d.lon)) {
+        out.push({ lat: +d.lat, lon: +d.lon, name: d.name || '', cc: d.cc || window.COUNTRIES?.ccByName(d.country || d.name) || '' });
+      }
     }
     // two stops a few kilometres apart are one dot
     return out.filter((p, i) => i === 0 || angle(p, out[i - 1]) > 0.15 * R);
@@ -304,9 +374,28 @@
       let reached = 0; let acc = 0;
       lens.forEach((l) => { acc += l; if (t * total >= acc - 1e-9) reached++; });
       map.getSource('route')?.setData({ type: 'FeatureCollection', features: line.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: line } }] : [] });
-      map.getSource('dots')?.setData({ type: 'FeatureCollection', features: pts.map((p, i) => ({
-        type: 'Feature', properties: { home: i === 0, on: i === 0 || i <= reached ? 1 : 0 }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] },
-      })) });
+      // the plane rides the head of the line while it draws
+      map.getSource('plane')?.setData({ type: 'FeatureCollection', features: t > 0 && t < 1 && line.length ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: line[line.length - 1] } }] : [] });
+      // a stop's pin lands as the line reaches it
+      pins.forEach((m, i) => { if (i > 0) m.getElement().hidden = i > reached; });
+    };
+
+    // the pins, added once the style is in
+    const pins = [];
+    const addPins = () => { if (!pins.length) pts.forEach((p, i) => pins.push(pin(p, i).addTo(map))); };
+
+    // once drawn, the little plane keeps flying the whole route, as on /plan — only while
+    // the globe is on screen and the tab is in front
+    const full = segs.reduce((a, s) => a.concat(a.length ? s.slice(1) : s), []);
+    let cruise = 0; let lastTs = 0;
+    const fly = (ts) => {
+      if (!map) return;
+      requestAnimationFrame(fly);
+      const dt = Math.min(64, ts - (lastTs || ts)); lastTs = ts;
+      if (document.hidden || el.getBoundingClientRect().bottom < 0) return;
+      cruise = (cruise + dt / 9000) % 1;
+      const head = full[Math.min(full.length - 1, Math.floor(cruise * (full.length - 1)))];
+      map.getSource('plane')?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: head } }] });
     };
 
     let shown = false;
@@ -323,6 +412,8 @@
       trace('revealed');
       el.classList.add('is-ready');
       hero.classList.add('has-globe');
+      addPins();
+      playable(el, () => cam);
       if (REDUCED) { paint(1); return; }
       map.easeTo({ center: cam.center, zoom: cam.zoom, duration: DRAW_MS + 600, easing: (x) => 1 - Math.pow(1 - x, 3), essential: true });
       const t0 = performance.now();
@@ -330,12 +421,13 @@
         const t = Math.min(1, (now - t0 - 350) / DRAW_MS);
         paint(Math.max(0, t));
         if (t < 1) requestAnimationFrame(step);
+        else requestAnimationFrame(fly);
       };
       requestAnimationFrame(step);
     };
 
     let styled = false;
-    map.once('style.load', () => { styled = true; trace('style'); paint(0); });
+    map.once('style.load', () => { styled = true; trace('style'); addPins(); paint(0); });
     let satSeen = false;
     map.on('sourcedata', (e) => {
       if (e.sourceId === 'sat' && e.tile && !satSeen) { satSeen = true; map.setPaintProperty('sat', 'raster-opacity', 0.94); }
