@@ -1,0 +1,94 @@
+name: qa-walk
+
+# The nightly walk of the live site on an iPhone-sized screen (tools/qa/walk.js): every
+# main screen as the owner of a real trip, timed frames and video of each load and tap,
+# and the machine checks of docs/ux-rules.md. A reviewer session reads the result from
+# the `qa-reports` branch (latest/ is tonight; runs/ keeps the last week) and fixes what
+# it can before the owner opens the app. Run by hand: Actions → qa-walk → Run workflow.
+on:
+  schedule:
+    - cron: '30 0 * * *' # 02:30 in Israel (winter); 03:30 in summer
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'only scenes whose name contains this (empty = all)'
+        required: false
+        default: ''
+      label:
+        description: 'a name for this run folder (e.g. before-fix, after-fix)'
+        required: false
+        default: ''
+
+concurrency:
+  group: qa-walk
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: install the browser (the harness shares tools/visual's pinned Playwright)
+        run: |
+          cd tools/visual && npm ci --no-audit --no-fund
+          npx playwright install --with-deps ${{ matrix.engine }}
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: walk
+        env: { NODE_PATH: tools/visual/node_modules }
+        run: node tools/qa/walk.js --out qa-out --engine ${{ matrix.engine }} --only "${{ inputs.only }}"
+      - name: frame strips (the first seconds of every scene, 8 frames a second)
+        if: always()
+        run: |
+          mkdir -p qa-out/strips
+          for v in qa-out/video/*/*.webm; do
+            [ -f "$v" ] || continue
+            name=$(basename "$(dirname "$v")")
+            ffmpeg -loglevel error -y -i "$v" -t 4 -vf "fps=8,scale=130:-1,tile=8x4:padding=4:color=0x222222" -frames:v 1 "qa-out/strips/$name.jpg" || true
+          done
+          cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-walk-${{ matrix.engine }}
+          path: qa-out
+          retention-days: 7
+
+  # one job publishes both engines, so two runs never race to rewrite the branch
+  publish:
+    needs: walk
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: qa-walk-*, path: got }
+      - name: publish to qa-reports
+        run: |
+          stamp=$(date -u +%Y-%m-%dT%H%M)
+          label="${{ inputs.label }}"
+          git clone -q --depth 1 -b qa-reports "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub 2>/dev/null || { mkdir -p pub && git -C pub init -q -b qa-reports; }
+          mkdir -p pub/runs
+          # a week of runs (the branch is rewritten as one commit each time, so it never grows)
+          ls -1d pub/runs/*/ 2>/dev/null | sort | head -n -14 | xargs -r rm -rf
+          for d in got/qa-walk-*; do
+            [ -f "$d/report.md" ] || continue
+            engine=${d##*qa-walk-}
+            run="${stamp}-${engine}${label:+-$label}"
+            dst="pub/runs/$run"; mkdir -p "$dst"
+            cp -r "$d/shots" "$d/strips" "$d/report.md" "$d/report.json" "$dst"/ 2>/dev/null || true
+            echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > "$dst/RUN.txt"
+            rm -rf "pub/latest-$engine" && cp -r "$dst" "pub/latest-$engine"
+          done
+          cd pub && rm -rf .git && git init -q -b qa-reports
+          git config user.name "qa-walk"; git config user.email "qa-walk@users.noreply.github.com"
+          git add -A && git commit -qm "qa walk $stamp${label:+ $label}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-reports
