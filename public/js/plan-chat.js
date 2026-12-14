@@ -294,7 +294,48 @@ const PlanChat = (() => {
   // filled on the button and the trip took off when it was full (a 3.4s clock after a
   // place was tapped). On 2026-12-14 the owner called that the opposite of good UX, the
   // step moving on without anyone asking, so there is no clock any more.
-  function stopCountdown() {}
+  //
+  // What stays is a nudge: when the button has waited 6s with nobody touching the
+  // page, it pulses softly and one quiet line under it says it is ready. Nothing
+  // moves and nothing starts; any touch, key or scroll calls it off.
+  const NUDGE_MS = 6000;
+  let nudge = null; // { timer, shown }
+  function stopCountdown() {
+    if (!nudge) return;
+    clearTimeout(nudge.timer);
+    nudge.timer = null;
+  }
+  function clearNudge() {
+    stopCountdown();
+    C.ai?.classList.remove('is-nudge');
+    C.ai?.parentElement?.querySelector('.pc-nudge')?.remove();
+  }
+  function armNudge() {
+    stopCountdown();
+    const id = askId;
+    nudge = nudge && nudge.ask === id ? nudge : { ask: id, shown: false };
+    if (nudge.shown) return; // once per ask: a second nudge is nagging
+    nudge.timer = setTimeout(() => {
+      if (id !== askId || current !== 'launch' || document.hidden || !C.ai || C.ai.disabled) return;
+      nudge.shown = true;
+      C.ai.classList.add('is-nudge');
+      const line = document.createElement('p');
+      line.className = 'pc-nudge';
+      line.textContent = 'הכול מוכן. לחיצה אחת ואני מתחיל לבנות 👆';
+      C.ai.insertAdjacentElement('afterend', line);
+      TRIPMAKER.track?.('build_nudge_shown', { days: PlanWizard.snapshot().days });
+    }, NUDGE_MS);
+  }
+  // any sign of life restarts the wait (until the nudge has been shown once)
+  ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach((ev) =>
+    addEventListener(ev, () => { if (current === 'launch' && nudge && !nudge.shown) armNudge(); }, { capture: true, passive: true }));
+  addEventListener('scroll', () => { if (current === 'launch' && nudge && !nudge.shown) armNudge(); }, { passive: true });
+  C.ai?.addEventListener('click', () => {
+    if (current !== 'launch') return;
+    const nudged = !!(nudge && nudge.shown);
+    TRIPMAKER.track?.('build_started', { source: nudged ? 'nudge-tap' : 'tap', days: PlanWizard.snapshot().days });
+    clearNudge();
+  });
 
   const DAY_CHOICES = [3, 4, 5, 7, 10, 14];
 
@@ -328,6 +369,10 @@ const PlanChat = (() => {
           };
         });
         w.append(C.status, C.ai);
+        clearNudge();
+        nudge = null;
+        TRIPMAKER.track?.('build_button_shown', { days: PlanWizard.snapshot().days });
+        requestAnimationFrame(armNudge);
         const row = document.createElement('div');
         row.className = 'pc-launch-more';
         row.insertAdjacentHTML('beforeend', '<button type="button" class="pc-skip pc-more">＋ רגע, עוד יעד</button>');
