@@ -175,7 +175,10 @@
         { id: 'plane', type: 'circle', source: 'plane', paint: { 'circle-radius': 3.6, 'circle-color': '#fffaf0', 'circle-stroke-color': '#ff964a', 'circle-stroke-width': 2 } },
       ],
       sky: {
-        'sky-color': '#0c0e1c', 'horizon-color': '#1f4b52', 'fog-color': '#0d2229',
+        // the photo is the backdrop here, not /plan's night sky: a sky colour would
+        // paint the band as a tinted rectangle with a seam at its edge, so space stays
+        // see-through and only the atmosphere's glow around the sphere is drawn
+        'sky-color': 'rgba(12, 14, 28, 0)', 'horizon-color': 'rgba(31, 75, 82, 0)', 'fog-color': 'rgba(13, 34, 41, 0)',
         'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.35,
         'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 8, 0],
       },

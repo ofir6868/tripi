@@ -5879,11 +5879,13 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 .trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 78px); --g-h: min(64vw, 255px); min-height: 0; padding-top: calc(var(--g-top, var(--g-top0)) + var(--g-h)); }
 @media (min-width: 641px) { .trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 92px); --g-h: 380px; } }
 .trip-hero.has-route > .hero-globe { inset: auto; top: var(--g-top, var(--g-top0)); left: 0; right: 0; height: var(--g-h); }
-/* its lower edge fades softly into the hero under it, so a sphere taller than the band
-   never ends on a hard line; the globe itself stays bright */
-.hero-globe::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0) 86%, rgb(var(--ink-rgb) / .7) 100%);
+/* no layer of its own over the photo: the band is see-through, and its top and bottom
+   edges are masked out, so whatever the canvas draws near them (the atmosphere's glow)
+   melts into the photo instead of ending on a line. The sphere fits in the middle
+   ~90% of the band (js: frame), so the mask never dims it. */
+.trip-hero.has-route > .hero-globe {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 91%, transparent 100%);
 }
 
 /* the flat route (no WebGL): amber arcs drawn one after another, dots lighting up */
