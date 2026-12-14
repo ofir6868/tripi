@@ -140,14 +140,6 @@
 .mt-skl-lines .skl { height: 12px; width: 60%; }
 .mt-skl-lines .skl + .skl { width: 38%; }
 
-.my-new {
-  display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 6px;
-  padding: 16px; border-radius: 18px; border: 1.5px dashed rgb(var(--accent-rgb) / .4);
-  color: var(--amber); font-weight: 800; text-decoration: none; transition: background .18s ease;
-}
-.my-new span { font-size: 1.3rem; line-height: 1; }
-.my-new:hover { background: rgb(var(--accent-rgb) / .07); }
-
 /* ---- the ⋯ sheet ---- */
 .mt-sheet-back {
   position: fixed; inset: 0; z-index: 340; display: flex; align-items: flex-end; justify-content: center;
