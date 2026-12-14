@@ -405,7 +405,9 @@ const PlanChat = (() => {
   }
   function next(lead = [], { reask = false } = {}) {
     const phase = done.dest ? 'launch' : 'dest';
-    ask(phase, { lead, again: !reask && phase === 'dest' && phase === current && lead.length > 0 });
+    // the same question again after a reply that answered it (or part of it): only the
+    // reply and the widget, never the same bubble twice
+    ask(phase, { lead, again: !reask && phase === current && lead.length > 0 });
   }
 
   // ---------------------------------------------------------------- answering
@@ -498,14 +500,19 @@ const PlanChat = (() => {
     const s = ` ${text.toLowerCase().replace(/[״"]/g, '"')} `;
     const out = { interests: [] };
     let m;
-    if ((m = /(\d{1,2})\s*(ימים|יום|לילות|לילה|days?|nights?)/.exec(s))) out.days = +m[1] + (/לילו?ת|לילה|night/.test(m[2]) ? 1 : 0);
+    if ((m = /(\d{1,3})\s*(ימים|יום|לילות|לילה|days?|nights?)/.exec(s))) out.days = +m[1] + (/לילו?ת|לילה|night/.test(m[2]) ? 1 : 0);
     else if ((m = new RegExp(`(${Object.keys(NUM).join('|')})\\s+(ימים|לילות)`).exec(s))) out.days = NUM[m[1]] + (m[2] === 'לילות' ? 1 : 0);
     else if (/סופ"ש|סוף שבוע|weekend/.test(s)) out.days = 3;
-    else if (/(3|שלושה) שבועות|three weeks|3 weeks/.test(s)) out.days = 21;
-    else if (/שבועיים|two weeks|2 weeks|fortnight/.test(s)) out.days = 14;
-    else if (/(\sל?חודש שלם|\sל?חודש ימים|\sלחודש\s|a month|one month)/.test(s)) out.days = 30;
+    else if (/חצי שנה|half a year|six months|6 months/.test(s)) out.days = 180;
+    else if (/חודש וחצי|month and a half/.test(s)) out.days = 45;
+    else if (/חודשיים|two months/.test(s)) out.days = 60;
+    else if ((m = new RegExp(`(\\d{1,2}|${Object.keys(NUM).join('|')})\\s*(חודשים|months)`).exec(s))) out.days = 30 * (+m[1] || NUM[m[1]]);
+    else if ((m = new RegExp(`(\\d{1,2}|${Object.keys(NUM).join('|')})\\s*(שבועות|weeks)`).exec(s))) out.days = 7 * (+m[1] || NUM[m[1]]);
+    else if (/שבועיים|two weeks|fortnight/.test(s)) out.days = 14;
+    else if (/(\sל?חודש שלם|\sל?חודש ימים|\sלחודש\s|\sחודש(\s|$)|a month|one month)/.test(s)) out.days = 30;
     else if (/\sל?שבוע(\s|$)|a week|one week/.test(s)) out.days = 7;
-    if (out.days) out.days = Math.min(Math.max(out.days, 1), 60);
+    // a trip is up to 60 days (routes/trips.js): a longer wish is kept to say so
+    if (out.days) { out.asked = out.days; out.days = Math.min(Math.max(out.days, 1), 60); }
 
     if (/משפח|ילד|הילדים|תינוק|kids|family|children|toddler/.test(s)) out.who = 'משפחה עם ילדים';
     else if (/קבוצ|group/.test(s)) out.who = 'קבוצה גדולה';
@@ -603,6 +610,7 @@ const PlanChat = (() => {
     if (!ai) return local;
     const out = { ...local };
     ['days', 'month', 'who', 'budget', 'pace'].forEach((k) => { out[k] = ai[k] || (k === 'days' ? local.days : null) || null; });
+    if (out.days) { out.asked = Math.max(+out.days, local.asked || 0); out.days = Math.min(Math.max(+out.days, 1), 60); }
     out.interests = Array.isArray(ai.interests) ? ai.interests.slice() : local.interests;
     if (out.who === 'משפחה עם ילדים' && !out.interests.includes('מתאים לילדים')) out.interests.push('מתאים לילדים');
     return out;
@@ -629,7 +637,10 @@ const PlanChat = (() => {
     places.forEach((d) => PlanWizard.add({ ...d }));
     if (places.length) got.push(places.map((d) => place(d.name)).join(' · '));
     const p = merged(parse(text), ai);
-    if (p.days) { PlanWizard.setDays(p.days); done.days = true; got.push(daysLabel(p.days)); }
+    if (p.days) {
+      PlanWizard.setDays(p.days); done.days = true;
+      got.push(p.asked > p.days ? `${daysLabel(p.days)} (המקסימום כרגע, ביקשתם ${p.asked})` : daysLabel(p.days));
+    }
     if (p.month) whenWord = p.month;
     if (p.month && !done.when) { done.when = true; got.push(p.month); }
     if (p.who) { pref.who = p.who; done.who = true; got.push(p.who); }
