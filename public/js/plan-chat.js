@@ -166,6 +166,24 @@ const PlanChat = (() => {
     const kinds = ['pointerdown', 'touchstart', 'keydown', 'wheel'];
     const on = () => { handsOn = true; kinds.forEach((k) => removeEventListener(k, on, true)); };
     kinds.forEach((k) => addEventListener(k, on, { capture: true, passive: true }));
+    // ...and then the page does go down to the chat, on its own, once the globe has had
+    // its moment: it fades in, plays for a little under two seconds, and the page glides
+    // down to Tzafi's question (Ofir, Dec 14: delay it, don't drop it). A slow globe gets
+    // seven seconds at most; a traveller who already touched, typed or scrolled is left
+    // where they are.
+    let glided = false;
+    const glide = () => {
+      if (glided || handsOn || scrollY > 40) return;
+      glided = true;
+      const q = chat.querySelector('[data-q="dest"]') || log.lastElementChild;
+      const target = q?.closest('.pc-msgs')?.lastElementChild || q;
+      handsOn = true;
+      reveal(target, q);
+      handsOn = false;
+    };
+    const after = (ms) => setTimeout(glide, ms);
+    document.addEventListener('plan:globe-ready', () => after(1800), { once: true });
+    after(7000);
   }
 
   // keep what's new in view, above the composer — never past the question it answers
@@ -741,6 +759,14 @@ const PlanChat = (() => {
       const all = [destLine(PlanWizard.snapshot()), ...got.slice(extra).map(esc)];
       writeNotes();
       next([`קלטתי: ${all.join(' · ')} 👍`]);
+      return;
+    }
+    // a sentence typed on another page (?dest=…) is the traveller's first message:
+    // sent as if typed here, so the model reads the place, the days and the rest
+    if (window.PLAN_SEED && !snap.destinations.length) {
+      const seed = window.PLAN_SEED; window.PLAN_SEED = '';
+      input.value = seed;
+      form.requestSubmit();
       return;
     }
     // a place that came with the link answers the question already on screen

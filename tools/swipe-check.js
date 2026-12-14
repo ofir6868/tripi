@@ -1,0 +1,83 @@
+// The deck shown while a trip builds (lib/swipe-decks.js) and the way liked places join
+// the route (public/js/build-swipe.js plan()), with no network. What it guards: every
+// hand-picked place is real data (a place on the map, a known category, a line with no
+// price or hour that goes stale), each destination is found by its names, and a liked
+// place joins the day nearest it — never a day far from it, never twice.
+process.env.DATABASE_URL = '';
+const assert = require('assert');
+const { DECKS, deckFor, _test: { card } } = require('../lib/swipe-decks');
+const { plan } = require('../public/js/build-swipe.js');
+
+let failed = 0;
+function check(name, fn) {
+  try { fn(); console.log(`  ✓ ${name}`); } catch (err) { failed++; console.log(`  ✗ ${name}\n    ${err.message}`); }
+}
+const CATS = new Set(['אטרקציה', 'אוכל', 'טבע', 'ים', 'תרבות', 'קניות', 'נוף', 'חיי לילה', 'היסטוריה', 'אמנות', 'עיר']);
+
+check('every hand-picked place is whole', () => {
+  for (const d of DECKS) {
+    assert.ok(d.places.length >= 6, `${d.city}: only ${d.places.length} places`);
+    const seen = new Set();
+    for (const p of d.places) {
+      assert.ok(p.t && p.en && p.line, `${d.city}: a place without a name or a line`);
+      assert.ok(!seen.has(p.en), `${d.city}: ${p.en} twice`);
+      seen.add(p.en);
+      assert.ok(Number.isFinite(p.lat) && Math.abs(p.lat) <= 90 && Number.isFinite(p.lon) && Math.abs(p.lon) <= 180, `${p.en}: no place on the map`);
+      assert.ok(CATS.has(p.cat), `${p.en}: category ${p.cat}`);
+      assert.ok(!/[₪$€£]|\d{1,2}:\d{2}|שעות פתיחה|מחיר/.test(p.line), `${p.en}: a line that goes stale (${p.line})`);
+      if (p.photo) assert.ok(/^https:\/\/images\.pexels\.com\//.test(p.photo.url), `${p.en}: photo from elsewhere`);
+    }
+  }
+});
+
+check('a destination is found by any of its names, and no name opens two decks', () => {
+  assert.strictEqual(deckFor('רומא').city, 'Rome');
+  assert.strictEqual(deckFor('Rome').city, 'Rome');
+  assert.strictEqual(deckFor('  פריז ').city, 'Paris');
+  assert.strictEqual(deckFor('קזחסטן'), null);
+  const names = new Map();
+  for (const d of DECKS) for (const n of d.names) {
+    const k = n.trim().toLowerCase();
+    assert.ok(!names.has(k), `"${n}" opens both ${names.get(k)} and ${d.city}`);
+    names.set(k, d.city);
+  }
+});
+
+check('a card carries what the page and the route need', () => {
+  const c = card({ t: 'הקולוסיאום', en: 'Colosseum', lat: 41.89, lon: 12.49, cat: 'היסטוריה', line: 'x', photo: { url: 'https://a/b.jpg', large: 'https://a/c.jpg', credit: 'Wikimedia Commons' } }, 'Rome');
+  assert.deepStrictEqual(c, { t: 'הקולוסיאום', q: 'Colosseum, Rome', lat: 41.89, lon: 12.49, cat: 'היסטוריה', line: 'x', img: 'https://a/c.jpg', credit: 'Wikimedia Commons' });
+});
+
+// a Rome route: day 1 in the centre, day 2 at the Vatican
+const ITEMS = [
+  { day_number: 1, title: 'הקולוסיאום', lat: 41.8902, lon: 12.4922 },
+  { day_number: 1, title: 'ארוחת צהריים', lat: 41.8950, lon: 12.4870 },
+  { day_number: 2, title: 'מוזיאוני הוותיקן', lat: 41.9065, lon: 12.4536 },
+];
+const L = (t, lat, lon) => ({ t, q: `${t}, Rome`, lat, lon, cat: 'אטרקציה', line: 'שורה' });
+
+check('a liked place joins the day whose stops are nearest it', () => {
+  const out = plan([L('בזיליקת פטרוס הקדוש', 41.9022, 12.4539), L('מזרקת טרווי', 41.9009, 12.4833)], ITEMS, 2);
+  assert.deepStrictEqual(out.map((a) => [a.title, a.day_number]), [['בזיליקת פטרוס הקדוש', 2], ['מזרקת טרווי', 1]]);
+  assert.strictEqual(out[0].place_query, 'בזיליקת פטרוס הקדוש, Rome');
+});
+
+check('a place the route already has, or one far from every stop, stays out', () => {
+  const out = plan([
+    L('הקולוסיאום', 41.8903, 12.4923),            // already day 1 (same spot)
+    L('קולוסיאום אחר', 41.8901, 12.4921),          // 20 m from a stop: the same place by another name
+    L('פומפיי', 40.7489, 14.4848),                 // 200 km away: a day trip this route doesn't make
+    L('מזרקת טרווי', 41.9009, 12.4833),
+    L('מזרקת טרווי', 41.9009, 12.4833),            // liked twice
+  ], ITEMS, 2);
+  assert.deepStrictEqual(out.map((a) => a.title), ['מזרקת טרווי']);
+});
+
+check('at most five join, and nothing joins a route with no placed stops', () => {
+  const many = Array.from({ length: 9 }, (_, i) => L(`מקום ${i}`, 41.895 + i * 0.004, 12.48));
+  assert.strictEqual(plan(many, ITEMS, 2).length, 5);
+  assert.deepStrictEqual(plan(many, [{ day_number: 1, title: 'x' }], 2), []);
+});
+
+if (failed) { console.log(`\n${failed} swipe check(s) failed`); process.exit(1); }
+console.log('swipe deck: all checks passed');

@@ -68,6 +68,8 @@ const CHECKS = [
   'tools/stop-cost-check.js',
   'tools/flights-check.js',
   'tools/stop-photos-check.js',
+  'tools/swipe-check.js',
+  'tools/generic-photos-check.js',
   'tools/ui-build-check.js',
 ];
 for (const script of CHECKS) {

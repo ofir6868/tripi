@@ -120,6 +120,16 @@ const TripPlan = (() => {
     prefetched = null;
     return p && p.code === code && Date.now() - p.at < 60000 ? p.promise : null;
   }
+  // The thread as it last came in, kept on this device per trip: opening the tab paints
+  // it at once and the fresh copy replaces it a moment later (Dec 14, Ofir: the tab sat
+  // on Tzafi's dots for a second every time). The last 40 messages, the stage with them.
+  const cacheKey = (code) => `tm_plan_thread_${code}`;
+  function readCache(code) {
+    try { const c = JSON.parse(localStorage.getItem(cacheKey(code)) || 'null'); return c && Array.isArray(c.messages) && c.messages.length ? c : null; } catch { return null; }
+  }
+  function writeCache(code, r) {
+    try { localStorage.setItem(cacheKey(code), JSON.stringify({ state: r.state, messages: (r.messages || []).slice(-40) })); } catch { /* a full device keeps the dots */ }
+  }
   const AREA_COLORS = ['#ff964a', '#5cdec8', '#c9a7ff', '#7fb8ff', '#ff9db1', '#ffd166'];
 
   // =================================================================
@@ -1111,6 +1121,7 @@ const TripPlan = (() => {
         state = r.state;
         ctx.trip.plan_state = state;
         msgs = (r.messages || []).map(shape);
+        writeCache(ctx.trip.share_code, r);
         if (r.files_remaining !== undefined) attach.setRemaining(r.files_remaining);
         loaded = true;
       } catch (err) {
@@ -1473,6 +1484,9 @@ const TripPlan = (() => {
           <p class="ai-overlay-quip">${esc(QUIPS[0])}</p>` : ''}
         </div>`;
       document.body.appendChild(el);
+      // a build's wait shows the destination: a deck of its places to flip through
+      // (build-swipe.js). Self-contained — the overlay works the same without it.
+      const deck = est && window.BuildSwipe ? BuildSwipe.start(el.querySelector('.ai-overlay-content'), ctx.trip.share_code) : null;
       const sub = el.querySelector('.ai-overlay-sub');
       const quip = el.querySelector('.ai-overlay-quip') || sub;
       const bar = el.querySelector('.ai-progress');
@@ -1501,7 +1515,7 @@ const TripPlan = (() => {
         sub.textContent = text;
       };
       const done = () => { if (bar) { clearInterval(tick); bar.firstElementChild.style.width = '100%'; bar.setAttribute('aria-valuenow', '100'); } };
-      return { sub, say, done, seconds: () => Math.round((Date.now() - started) / 1000), remove: () => { clearInterval(timer); clearInterval(tick); el.remove(); } };
+      return { sub, say, done, seconds: () => Math.round((Date.now() - started) / 1000), remove: () => { clearInterval(timer); clearInterval(tick); deck?.stop(); el.remove(); } };
     }
 
     // =================================================================
@@ -1566,6 +1580,15 @@ const TripPlan = (() => {
     }
 
     paint();
+    // the thread this device saw last goes up now; load() puts the fresh one in its place
+    const cached = readCache(ctx.trip.share_code);
+    if (cached) {
+      try {
+        msgs = cached.messages.map(shape);
+        if (cached.state) state = cached.state;
+        paint();
+      } catch { msgs = []; }
+    }
     load();
   }
 

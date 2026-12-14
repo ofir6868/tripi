@@ -10,6 +10,7 @@
 // Keys are the exact text as it reaches the page, trimmed. {0}, {1} stand for the parts a
 // script fills in (`${n} ימים` → "{0} ימים"); each filled part is translated too.
 const I18N_EN = {
+  "להמחשה": "Illustrative",
   "(היעד)": "(destination)",
   "(לא חובה — כמה שרוצים)": "(optional — pick as many as you like)",
   "(לא חובה — נמלא לבד)": "(optional — we'll fill it in)",

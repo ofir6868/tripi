@@ -8,6 +8,7 @@
 const express = require('express');
 const { pool } = require('../lib/db');
 const { stopPhoto } = require('../lib/stop-photos');
+const { genericPhotos } = require('../lib/generic-photos');
 const { rateLimiter, codeMissLimit, CODE_MISS_ERROR } = require('../lib/rate-limit');
 
 const router = express.Router();
@@ -50,16 +51,28 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     const trip = trips[0];
     if (!trip) { codeMissLimit.hit(req.ip); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
 
-    const { rows: items } = await pool.query(
-      `SELECT id, category, osm_type, osm_id, google_place_id, place_query, lat, lon
+    const { rows: every } = await pool.query(
+      `SELECT id, title, time_label, category, osm_type, osm_id, google_place_id, place_query, lat, lon
        FROM trip_items
-       WHERE trip_id = $1 AND category IS DISTINCT FROM 'נסיעה'
-         AND (osm_id IS NOT NULL OR google_place_id IS NOT NULL
-              OR (lat IS NOT NULL AND lon IS NOT NULL AND place_query IS NOT NULL))
+       WHERE trip_id = $1 AND category IS DISTINCT FROM 'נסיעה' AND category IS DISTINCT FROM 'לינה'
        ORDER BY day_number, time_label NULLS LAST
        LIMIT ${MAX_STOPS}`, [trip.id]
     );
-    if (!items.length) return res.json({ stops: {} });
+    // a photo of the place itself is looked up only for a stop that carries the place
+    const items = every.filter((it) => it.osm_id || it.google_place_id || (it.lat != null && it.lon != null && it.place_query));
+    // the rest — and, once every lookup is in, a place that found nothing — get a picture of
+    // what the stop is (lib/generic-photos.js: cycling, a dinner, a boat), marked as such
+    const withGeneric = async (stops, settled) => {
+      const want = every.filter((it) => !stops[it.id] && (settled || !items.includes(it)));
+      if (!want.length) return stops;
+      const used = new Set(Object.values(stops).map((p) => p.url));
+      const gen = await genericPhotos(want.map((it) => ({ id: it.id, title: it.title, category: it.category, time: it.time_label }))).catch(() => ({}));
+      const out = { ...stops };
+      for (const [id, p] of Object.entries(gen)) if (!used.has(p.url)) { used.add(p.url); out[id] = p; }
+      return out;
+    };
+    if (!every.length) return res.json({ stops: {} });
+    if (!items.length) return res.json({ stops: await withGeneric({}, true) });
 
     if (lookupLimit.blocked(req.ip)) return res.status(429).json({ error: 'יותר מדי בקשות תמונה — נסו שוב בעוד כמה דקות' });
     lookupLimit.hit(req.ip);
@@ -79,7 +92,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
       if (p && p.url) found[it.id] = { url: p.url, large: p.large || p.url, credit: p.credit || null, link: p.link || null, w: p.w || null, source: p.source };
     }));
     await Promise.race([all, new Promise((done) => { setTimeout(done, DEADLINE_MS); })]);
-    const stops = onePerPhoto(items, found);
+    const stops = await withGeneric(onePerPhoto(items, found), pending === 0);
     if (pending > 0) return res.json({ stops, pending });
     res.json({ stops });
   } catch (err) {

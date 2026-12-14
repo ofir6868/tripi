@@ -21,6 +21,8 @@ hosting them like this.
 | `suez-one-hebrew.woff2` | Suez One v15 (static, 400) | hebrew | [Suez One on Google Fonts](https://fonts.google.com/specimen/Suez+One) |
 | `suez-one-latin.woff2` | Suez One v15 (static, 400) | latin | ” |
 | `suez-one-latin-ext.woff2` | Suez One v15 (static, 400) | latin-ext | ” |
+| `amatic-sc-700-hebrew.woff2` | Amatic SC (static, 700), from @fontsource/amatic-sc 5.3.1 | hebrew | [Amatic SC on Google Fonts](https://fonts.google.com/specimen/Amatic+SC) — only the handwritten line on the build-wait photo pile (trip.css), loaded when that shows |
+| `amatic-sc-700-latin.woff2` | ” | latin | ” |
 
 ## Replacing or adding a face
 

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>תצוגת ערימת המקומות · TRIP MAKER</title>
+  <!-- A bench for the build-wait deck (build-swipe.js): the overlay as trip-plan.js opens
+       it, on any trip's deck (?code=…), without spending a build. Not linked anywhere. -->
+  <script>
+    // fresh copies every load: this page is for seeing a change right after a deploy
+    const bust = '?b=' + Date.now();
+    for (const f of ['style', 'trip', 'ds']) document.write(`<link rel="stylesheet" href="/css/${f}.css${bust}">`);
+  </script>
+  <style>body { min-height: 100vh; background: radial-gradient(120% 80% at 50% 20%, #5a3a22, #120c08 70%); }</style>
+</head>
+<body>
+  <div class="ai-overlay open" aria-live="polite">
+    <div class="ai-glow g1"></div><div class="ai-glow g2"></div>
+    <div class="ai-overlay-content">
+      <img class="tzafi ai-tzafi" src="/img/tzafi/map-7d7a6145.webp" alt="" width="150" height="150">
+      <h2 class="ai-overlay-title">צפי בונה את הטיול</h2>
+      <div class="ai-overlay-sub">כותבים את הימים, אחד אחד…</div>
+      <div class="ai-progress" role="progressbar" aria-valuenow="40"><span style="width:40%"></span></div>
+    </div>
+  </div>
+  <script>document.write(`<script src="/js/common.js${bust}"><\/script><script src="/js/build-swipe.js${bust}"><\/script>`);</script>
+  <script>
+    const code = new URLSearchParams(location.search).get('code');
+    if (code) BuildSwipe.start(document.querySelector('.ai-overlay-content'), code);
+  </script>
+</body>
+</html>

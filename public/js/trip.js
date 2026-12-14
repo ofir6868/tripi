@@ -1398,7 +1398,7 @@
       askCta.type = 'button';
       askCta.className = 'ai-ask-cta';
       askCta.id = 'ai-ask-cta';
-      askCta.innerHTML = '<span class="aab-spark" aria-hidden="true">✨</span><span>לשאול את צפי</span>';
+      askCta.innerHTML = '<img class="aab-face" src="/img/tzafi/face-c01502dd.webp" alt="" width="30" height="30" decoding="async"><span>לשאול את צפי</span>';
       askCta.onclick = () => openAgent(null, 'ask-pill');
       document.body.appendChild(askCta);
     }
@@ -1922,6 +1922,13 @@
         const top = (document.getElementById('tune-card') || document.getElementById('days-container')).getBoundingClientRect().top + window.scrollY - 96;
         window.scrollTo({ top: Math.max(0, top) });
       });
+    }
+
+    // the places the traveller marked ♥ in the deck while the build ran (build-swipe.js)
+    // join the route once it is in — quietly, after the page has settled
+    if (canEdit && tripItems.length && window.BuildSwipe) {
+      const go = () => BuildSwipe.merge({ code: trip.share_code, items: tripItems, days: trip.days, addItem, toast: (m, k) => TripPages.toast?.(m, k) });
+      (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(go, { timeout: 3000 });
     }
 
     // The rest of a long trip builds itself. It used to wait for a tap on the bar above

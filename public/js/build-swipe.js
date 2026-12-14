@@ -1,0 +1,317 @@
+// While Tzafi builds a trip (trip-plan.js showOverlay), the wait is the destination
+// itself: a stack of the places worth knowing there, one strong photo at a time. The
+// traveller can mark a card ♥ or ✕ (buttons, a swipe, the arrow keys), or just watch —
+// the cards move on by themselves every few seconds, so nobody has to do anything. What
+// got a ♥ is woven into the route once it lands (merge(), called by trip.js): each place
+// joins the day whose stops sit nearest it, never one that's far from every stop, and
+// never one the route already has. The deck comes from routes/swipe.js.
+(function () {
+  const AUTO_MS = 4200;
+  const PAUSE_MS = 9000;
+  const MAX_ADD = 5;
+  const NEAR_KM = 0.25;
+  const FAR_KM = 45;
+  const likesKey = (code) => 'tm_swipe_likes_' + code;
+  const en = () => document.documentElement.lang === 'en';
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const L = (he, english) => (en() ? english : he);
+  const reduced = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function readLikes(code) {
+    try { return JSON.parse(localStorage.getItem(likesKey(code)) || '[]') || []; } catch { return []; }
+  }
+  function writeLikes(code, list) {
+    try {
+      if (list.length) localStorage.setItem(likesKey(code), JSON.stringify(list.slice(-20)));
+      else localStorage.removeItem(likesKey(code));
+    } catch { /* the likes stay in this tab only */ }
+  }
+
+  // a photo is shown only once it is decoded, so no card ever paints half a picture
+  function ready(src) {
+    return new Promise((ok) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => ok(true));
+      img.onerror = () => ok(false);
+      img.src = src;
+    });
+  }
+
+  function start(host, code) {
+    if (!host || !code) return { stop() {} };
+    const overlay = host.closest('.ai-overlay');
+    let stopped = false;
+    let queue = [];
+    const seen = new Set();
+    const likes = readLikes(code);
+    const liked = new Set(likes.map((c) => c.q));
+    let timer = null;
+    let pausedUntil = 0;
+    let root = null;
+
+    const take = (cards) => {
+      for (const c of cards || []) {
+        if (!c || !c.img || seen.has(c.q)) continue;
+        seen.add(c.q);
+        queue.push(c);
+      }
+    };
+
+    // every photo lies on the pile at its own small angle, the same each time it comes
+    // round (a hash of its name), so the pile looks dropped by hand, not stacked by a machine
+    function pose(q) {
+      let h = 2166136261;
+      for (const ch of String(q)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+      const u = (k) => (((h >>> (k * 5)) & 31) / 31) * 2 - 1;
+      const sgn = (k) => (u(k) < 0 ? -1 : 1);
+      const r = sgn(0) * (3.5 + Math.abs(u(5)) * 5);
+      return `--r:${r.toFixed(1)}deg;--x:${(sgn(1) * (6 + Math.abs(u(1)) * 12)).toFixed(0)}px;--y:${(u(2) * 6).toFixed(0)}px;--tr:${(u(3) * 6).toFixed(1)}deg;--kx:${(50 + u(4) * 30).toFixed(0)}%`;
+    }
+
+    function cardHtml(c) {
+      const name = en() ? String(c.q || '').split(',')[0] : c.t;
+      return `<div class="bs-card" data-q="${esc(c.q)}" style="${pose(c.q)}">
+        <div class="bs-print">
+          <div class="bs-photo">
+            <img alt="" decoding="async" draggable="false" src="${esc(c.img)}">
+            <i class="bs-grain" aria-hidden="true"></i>
+            <span class="bs-stamp yes" aria-hidden="true" data-no-i18n>${L('בא לי', 'Yes')}</span>
+            <span class="bs-stamp no" aria-hidden="true" data-no-i18n>${L('פחות', 'Skip')}</span>
+          </div>
+          <div class="bs-cap" data-no-i18n>
+            <b dir="auto">${esc(name)}</b>
+            ${!en() && c.line ? `<span class="bs-hand">${esc(c.line)}</span>` : ''}
+            ${c.credit ? `<small class="bs-credit" dir="ltr">${esc(c.credit)}</small>` : ''}
+          </div>
+        </div>
+        <i class="bs-tape" aria-hidden="true"></i>
+      </div>`;
+    }
+
+    // the top four photos are on the pile; the rest wait in the queue
+    function paint() {
+      const stack = root.querySelector('.bs-stack');
+      const want = queue.slice(0, 4);
+      const have = [...stack.children].filter((el) => !el.classList.contains('out'));
+      have.forEach((el, i) => { if (!want[i] || el.dataset.q !== want[i].q) el.remove(); });
+      const now = [...stack.children].filter((el) => !el.classList.contains('out'));
+      for (let i = now.length; i < want.length; i++) {
+        stack.insertAdjacentHTML('beforeend', cardHtml(want[i]));
+      }
+      [...stack.children].filter((el) => !el.classList.contains('out')).forEach((el, i) => {
+        el.style.setProperty('--i', i);
+        el.classList.toggle('top', i === 0);
+        el.classList.toggle('is-liked', liked.has(el.dataset.q));
+      });
+      // the next one waits decoded too
+      if (queue[4]) ready(queue[4].img);
+    }
+
+    // a card leaves: ♥ to the right, ✕ to the left, or, when the deck moves on by
+    // itself, it fades back and the next one comes forward — it is not counted as either
+    function leave(kind) {
+      if (stopped || !queue.length) return;
+      const stack = root.querySelector('.bs-stack');
+      const el = stack.querySelector('.bs-card.top');
+      const c = queue.shift();
+      if (kind === 'yes' && !liked.has(c.q)) {
+        liked.add(c.q);
+        likes.push({ t: c.t, q: c.q, lat: c.lat, lon: c.lon, cat: c.cat, line: c.line });
+        writeLikes(code, likes);
+        TRIPMAKER.track?.('plan_swipe', { code, like: true });
+      } else if (kind === 'no') {
+        TRIPMAKER.track?.('plan_swipe', { code, like: false });
+      }
+      // a card nobody decided on comes back at the end; a decided one is done
+      if (kind === 'pass') queue.push(c);
+      if (el) {
+        el.classList.add('out', 'out-' + kind);
+        el.classList.remove('top');
+        // a decided photo flies off; one nobody decided on slides out and is tucked back
+        // under the pile, the way a stack of prints is leafed through
+        setTimeout(() => el.remove(), reduced() ? 0 : kind === 'pass' ? 900 : 620);
+      }
+      if (!queue.length) { finish(); return; }
+      paint();
+      count();
+    }
+
+    function count() {
+      const n = likes.length;
+      const hint = root.querySelector('.bs-hint');
+      hint.textContent = n
+        ? L(`${n === 1 ? 'מקום אחד נשמר' : `${n} מקומות נשמרו`} — נשלב במסלול`, `${n} saved for your route`)
+        : L('מה מעניין אתכם שם?', 'What catches your eye?');
+    }
+
+    function finish() {
+      root.querySelector('.bs-stack').innerHTML = '';
+      root.querySelector('.bs-act').hidden = true;
+      overlay && overlay.classList.remove('has-deck');
+      clearInterval(timer);
+    }
+
+    function hold() { pausedUntil = Date.now() + PAUSE_MS; }
+
+    function wire() {
+      root.addEventListener('click', (e) => {
+        const b = e.target.closest('.bs-yes, .bs-no');
+        if (!b) return;
+        hold();
+        leave(b.classList.contains('bs-yes') ? 'yes' : 'no');
+      });
+      // a drag of the top card: past a third of its width it is decided, short of that it
+      // springs back. Right is ♥, as everywhere else people swipe.
+      const stack = root.querySelector('.bs-stack');
+      let drag = null;
+      stack.addEventListener('pointerdown', (e) => {
+        const el = e.target.closest('.bs-card.top');
+        if (!el) return;
+        drag = { el, x: e.clientX, w: el.offsetWidth, id: e.pointerId };
+        el.setPointerCapture?.(e.pointerId);
+        el.classList.add('drag');
+        hold();
+      });
+      stack.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.x;
+        drag.dx = dx;
+        drag.el.style.setProperty('--dx', dx + 'px');
+        drag.el.style.setProperty('--dr', (dx / 16).toFixed(2) + 'deg');
+        drag.el.style.setProperty('--yes', Math.max(0, Math.min(1, dx / (drag.w / 3))));
+        drag.el.style.setProperty('--no', Math.max(0, Math.min(1, -dx / (drag.w / 3))));
+      });
+      const end = (e) => {
+        if (!drag || (e && e.pointerId !== drag.id)) return;
+        const { el, dx = 0, w } = drag;
+        drag = null;
+        el.classList.remove('drag');
+        el.style.removeProperty('--yes');
+        el.style.removeProperty('--no');
+        if (Math.abs(dx) > w / 3) leave(dx > 0 ? 'yes' : 'no');
+        else { el.style.removeProperty('--dx'); el.style.removeProperty('--dr'); }
+      };
+      stack.addEventListener('pointerup', end);
+      stack.addEventListener('pointercancel', end);
+      root.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        hold();
+        leave(e.key === 'ArrowRight' ? 'yes' : 'no');
+      });
+    }
+
+    function mount() {
+      if (stopped || root || !queue.length) return;
+      root = document.createElement('div');
+      root.className = 'bs';
+      root.tabIndex = 0;
+      root.setAttribute('aria-label', L('מקומות ביעד: ♥ כדי לשלב במסלול, ✕ כדי לדלג', 'Places at your destination: ♥ to add to your route, ✕ to skip'));
+      root.setAttribute('data-no-i18n', '');
+      root.innerHTML = `<div class="bs-inner">
+        <div class="bs-stack"></div>
+        <div class="bs-act">
+          <button type="button" class="bs-yes" aria-label="${L('בא לי, לשלב במסלול', 'Add to my route')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-9.2-9.4C1.6 7.3 3.9 4 7.3 4c2 0 3.6 1.1 4.7 2.7C13.1 5.1 14.7 4 16.7 4c3.4 0 5.7 3.3 4.5 6.9-1.6 4.8-9.2 9.4-9.2 9.4z"/></svg></button>
+          <span class="bs-hint" aria-live="polite"></span>
+          <button type="button" class="bs-no" aria-label="${L('פחות בשבילי', 'Skip')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div></div>`;
+      const title = host.querySelector('.ai-overlay-title');
+      (title || host.firstChild).after(root);
+      wire();
+      paint();
+      count();
+      // the room for the deck opens softly: Tzafi steps back, the stack grows in
+      requestAnimationFrame(() => requestAnimationFrame(() => overlay && overlay.classList.add('has-deck')));
+      // once open, a card may fly past the edges of the room it grew in
+      setTimeout(() => root && root.classList.add('bs-open'), 750);
+      timer = setInterval(() => {
+        if (document.hidden || Date.now() < pausedUntil) return;
+        leave('pass');
+      }, AUTO_MS);
+    }
+
+    async function load(again) {
+      let r = null;
+      try { r = await TRIPMAKER.api(`/api/trips/code/${encodeURIComponent(code)}/swipe`); } catch { r = null; }
+      if (stopped || !r) return;
+      const fresh = (r.cards || []).filter((c) => c && c.img && !seen.has(c.q));
+      // the deck opens on a card whose photo is already decoded
+      if (!root && fresh.length) {
+        const first = [];
+        for (const c of fresh.slice(0, 6)) { if (await ready(c.img)) { first.push(c); if (first.length === 2) break; } }
+        if (stopped) return;
+        take(first);
+        take(fresh.filter((c) => !first.includes(c)));
+        mount();
+      } else if (root) {
+        take(fresh);
+        paint();
+      }
+      if (r.pending && !again) setTimeout(() => { if (!stopped) load(true); }, 7000);
+    }
+    load(false);
+
+    return {
+      stop() {
+        stopped = true;
+        clearInterval(timer);
+      },
+    };
+  }
+
+  const km = (a, b) => {
+    const r = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * r;
+    const dLon = (b.lon - a.lon) * r;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(h));
+  };
+  const has = (v) => typeof v === 'number' && isFinite(v);
+
+  // Which day each liked place joins: the one whose stops are nearest it. A place far from
+  // every stop (a day trip the route doesn't make) and one the route already has are left
+  // out. Pure, so tools/swipe-check.js can hold it to that.
+  function plan(likes, items, days) {
+    const placed = (items || []).filter((it) => has(it.lat) && has(it.lon) && it.day_number >= 1);
+    const out = [];
+    const count = {};
+    for (const it of items || []) count[it.day_number] = (count[it.day_number] || 0) + 1;
+    for (const c of likes || []) {
+      if (out.length >= MAX_ADD || !has(c.lat) || !has(c.lon)) continue;
+      const title = String(c.t || '').trim();
+      const dup = (items || []).some((it) => (title && String(it.title || '').includes(title))
+        || (has(it.lat) && has(it.lon) && km(it, c) < NEAR_KM));
+      if (dup || out.some((o) => o.title === title)) continue;
+      let best = null;
+      for (const it of placed) {
+        if (days && it.day_number > days) continue;
+        const d = km(it, c);
+        if (!best || d < best.d || (d === best.d && (count[it.day_number] || 0) < (count[best.day] || 0))) best = { d, day: it.day_number };
+      }
+      if (!best || best.d > FAR_KM) continue;
+      count[best.day] = (count[best.day] || 0) + 1;
+      out.push({ day_number: best.day, title, category: c.cat || 'אטרקציה', place_query: c.q, lat: c.lat, lon: c.lon, note: c.line || null });
+    }
+    return out;
+  }
+
+  // On the trip page, once the route is in: the liked places go in quietly, one by one,
+  // and a single line says how many joined. Runs once per trip; the likes are cleared.
+  async function merge({ code, items, days, addItem, toast }) {
+    const likes = readLikes(code);
+    if (!likes.length || !items || !items.length) return;
+    writeLikes(code, []);
+    const adds = plan(likes, items, days);
+    let n = 0;
+    for (const a of adds) {
+      try { await addItem(a); n++; } catch { break; }
+    }
+    if (n && toast) toast(L(`♥ ${n === 1 ? 'המקום שסימנתם נוסף' : `${n} המקומות שסימנתם נוספו`} למסלול`, `♥ ${n} place${n === 1 ? '' : 's'} you liked added to your route`), 'ok');
+    if (n) TRIPMAKER.track?.('plan_swipe_merged', { code, added: n, liked: likes.length });
+  }
+
+  const api = { start, merge, plan };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else window.BuildSwipe = api;
+})();
