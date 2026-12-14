@@ -97,6 +97,12 @@ const TripRecs = (() => {
     queued = String(text || '').trim() || null;
     flush?.();
   }
+  // a sentence started for the traveller, not sent: { text, chips, manual } (ChatUI.dayDraft)
+  let queuedDraft = null;
+  function draft(d) {
+    queuedDraft = d || null;
+    flush?.();
+  }
 
   // =================================================================
   //  RENDER
@@ -525,6 +531,11 @@ const TripRecs = (() => {
     paint();
     TripPlan.startWaitTicker(thread);
     flush = () => {
+      if (queuedDraft && box && !locked) {
+        const d = queuedDraft;
+        queuedDraft = null;
+        ChatUI.dayDraft(foot, box, { ...d, send: (v) => send(v) });
+      }
       if (!queued) return;
       const q = queued;
       queued = null;
@@ -682,5 +693,5 @@ const TripRecs = (() => {
   }
 
   // the planning chat (trip-plan.js) shows the same cards and adds them the same way
-  return { render, ask, cardHtml, fromServerCard, cyclePhotoOf, addRecs, say, ICON };
+  return { render, ask, cardHtml, fromServerCard, cyclePhotoOf, addRecs, say, draft, ICON };
 })();

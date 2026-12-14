@@ -724,6 +724,12 @@ const TripPlan = (() => {
     queued = String(text || '').trim() || null;
     flush?.();
   }
+  // a sentence started for the traveller, not sent (ChatUI.dayDraft) — the day's add row
+  let queuedDraft = null;
+  function draft(d) {
+    queuedDraft = d || null;
+    flush?.();
+  }
 
   function render(slots, ctx) {
     const { page, body, foot } = slots;
@@ -1152,7 +1158,13 @@ const TripPlan = (() => {
       }
       paint();
       flush = () => {
-        if (!queued || !loaded) return;
+        if (!loaded) return;
+        if (queuedDraft) {
+          const d = queuedDraft;
+          queuedDraft = null;
+          ChatUI.dayDraft(foot, box, { ...d, send: (v) => send(v) });
+        }
+        if (!queued) return;
         const q = queued;
         queued = null;
         send(q);
@@ -1696,5 +1708,5 @@ const TripPlan = (() => {
   }
 
   // the quota card and its handler are shared with the recommendations chat
-  return { render, prefetch, waitNoteHtml, startWaitTicker, arrival, say, quotaMsg, quotaMsgHtml, lastOne, handleCardClick, loadReferral, referral: () => referralInfo, changeCardHtml, attachments, sentFilesHtml };
+  return { render, prefetch, waitNoteHtml, startWaitTicker, arrival, say, draft, quotaMsg, quotaMsgHtml, lastOne, handleCardClick, loadReferral, referral: () => referralInfo, changeCardHtml, attachments, sentFilesHtml };
 })();

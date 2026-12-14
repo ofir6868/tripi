@@ -495,6 +495,7 @@
       renderItinerary();
       updateAmbient();
       noteEdit();
+      dayAddLanded();
       return item;
     }
 
@@ -561,6 +562,8 @@
       bias: (it) => ({ lat: it?.lat ?? dests[0]?.lat, lon: it?.lon ?? dests[0]?.lon }),
       defaultArea: (day) => (multiDest() ? defaultAreaForDay(day) : tripDests[0]?.name || null),
       saveItem, addItem, deleteItem,
+      // "+ הוספת תחנה ליום N" at the end of a day: צפי, on that day (openDayAdd)
+      addStop: (day) => openDayAdd(day),
       // a lodging stop (the AI's, from before hotels were the hotels page's alone) moves
       // there: the server swaps every stop of that hotel for one stay, and the page opens
       // on its card (routes/trips.js …/to-hotel)
@@ -962,23 +965,14 @@
         const routeUrl = TRIPMAKER.mapsRouteUrl(byDay.get(day));
         return `
         <div class="day-block" data-day="${day}">
-          <div class="day-title">
-            <span class="day-badge">יום ${day}</span>
-            ${date ? `<span class="day-date">${date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}</span>` : ''}
-            ${dayCosts[day] && editMode ? `<span class="day-cost" title="עלות משוערת של היום (בלי לינה)">${TripModals.fmt(dayCosts[day], cur)}</span>` : ''}
-            ${routeUrl ? `<a class="day-route" target="_blank" rel="noopener" href="${TRIPMAKER.esc(routeUrl)}"
-              title="נפתח בגוגל מפות, בחלון חדש">${TRIPMAKER.routeIcon} מסלול בגוגל מפות ${TRIPMAKER.externalIcon}</a>` : ''}
-            ${editMode ? `<button type="button" class="day-add-stop" data-day="${day}" aria-label="הוספת תחנה ליום ${day}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>תחנה</span></button>` : ''}
-            ${w ? `<span class="day-weather" title="${GEO.weatherLabel(w.code)}${w.est ? ' · ממוצע היסטורי' : ''}">${GEO.weatherIcon(w.code)} ${w.max}°</span>` : ''}
-          </div>
-          ${hotelLines.length ? `<div class="day-hotels">${hotelLines.map((l) =>
-            `<span class="day-hotel ${l.cls}">${l.html}</span>`).join('')}</div>` : ''}
+          ${TripCalendar.dayHeadHtml({ day, date, w, cost: editMode ? dayCosts[day] : null, cur, routeUrl, hotelLines })}
           <div class="timeline tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(day) : '#ff964a'}">
             ${byDay.get(day).map((it) => TripCalendar.stopCardHtml(calCtx, it, {
               cls: 'item-card tappable',
               attrs: `data-item-id="${it.id}"${it.category === 'נסיעה' ? ` data-ticon="${TripModals.travelIcon(it)}"` : ''}`,
               votes: voteHtml(it), del: editMode, area: multiDest(),
             })).join('')}
+            ${editMode ? TripCalendar.addRowHtml(day) : ''}
             ${editMode ? TripDayRecs.blockHtml(day) : (byDay.get(day).length ? '' : '<div class="empty-day">יום פנוי</div>')}
           </div>
         </div>
@@ -1037,7 +1031,7 @@
           };
         });
         container.querySelectorAll('.day-add-stop').forEach((b) => {
-          b.onclick = () => TripCalendar.openNewStop(calCtx, +b.dataset.day);
+          b.onclick = () => calCtx.addStop(+b.dataset.day);
         });
       }
       applyListCollapse();
@@ -1457,6 +1451,69 @@
       TripPages.open(page);
       if (message) (page === 'plan' ? TripPlan : TripRecs).say(message);
     }
+    // ---- "+ הוספת תחנה ליום N" (2026-12-14): the row at the end of a day opens צפי on
+    // that day rather than the blank form — the composer already says "תוסיף ליום N ",
+    // three chips fitted to the day finish the sentence in one tap, and the form is one
+    // small link away for whoever knows exactly what to add. The ask is an ordinary
+    // chat turn (same quota, same messages). When a new stop lands on that day, the
+    // chat closes and the page shows it, lit for a moment.
+    let dayAddWatch = null; // { day, ids, until }
+    function dayAddChips(day) {
+      const stops = tripItems.filter((it) => it.day_number === day && it.category !== 'נסיעה' && it.category !== 'לינה');
+      const last = stops[stops.length - 1];
+      const city = last?.area || (pageCtx.defaultArea ? pageCtx.defaultArea(day) : null) || '';
+      const inCity = city ? ` ב${city}` : '';
+      const short = (s) => { const t = String(s || '').split(/[—–(]/)[0].trim(); return t.length > 18 ? `${t.slice(0, 17)}…` : t; };
+      const date = dayDate(day);
+      const w = date && weatherByDate[TRIPMAKER.isoDate(date)];
+      const wet = w && ((w.code >= 51 && w.code <= 67) || w.code >= 80);
+      const chips = [{ label: 'מקום לאכול בערב', ask: `מקום טוב לאכול בערב${inCity}` }];
+      chips.push(last
+        ? { label: `משהו ליד ${short(last.title)}`, ask: `משהו שווה ליד ${last.title}` }
+        : { label: 'אטרקציה מרכזית', ask: `אטרקציה מרכזית${inCity}` });
+      chips.push(wet
+        ? { label: 'אטרקציה בגשם', ask: `אטרקציה מקורה ליום גשום${inCity}` }
+        : { label: 'פינה פחות תיירותית', ask: `פינה פחות תיירותית${inCity}` });
+      return chips;
+    }
+    function openDayAdd(day) {
+      const page = agentPage();
+      const prefix = `תוסיף ליום ${day} `;
+      dayAddWatch = { day, ids: new Set(tripItems.map((it) => it.id)), until: Date.now() + 15 * 60 * 1000 };
+      TRIPMAKER.track?.('ai_agent_open', { code: trip.share_code, page, from: 'day-add' });
+      TripPages.open(page);
+      (page === 'plan' ? TripPlan : TripRecs).draft({
+        text: prefix,
+        chips: dayAddChips(day).map((c) => ({ label: c.label, text: prefix + c.ask })),
+        manual: () => {
+          dayAddWatch = null;
+          TripPages.close();
+          setTimeout(() => TripCalendar.openNewStop(calCtx, day), 320);
+        },
+      });
+    }
+    // called after every change to the list: a stop new to the watched day closes the
+    // chat and is shown where it landed
+    function dayAddLanded() {
+      const wch = dayAddWatch;
+      if (!wch) return;
+      if (Date.now() > wch.until) { dayAddWatch = null; return; }
+      const fresh = tripItems.find((it) => it.day_number === wch.day && !wch.ids.has(it.id));
+      if (!fresh) return;
+      dayAddWatch = null;
+      TripPages.close();
+      setTimeout(() => {
+        const sel = `[data-item-id="${fresh.id}"], .cal-devt[data-item="${fresh.id}"]`;
+        const el = [...document.querySelectorAll(sel)].find((x) => x.offsetParent !== null)
+          || document.querySelector(sel);
+        if (!el) return;
+        const block = el.closest('.day-block.tt-folded');
+        if (block) block.querySelector('.tt-dayfold')?.click();
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('stop-landed');
+        setTimeout(() => el.classList.remove('stop-landed'), 2200);
+      }, 420);
+    }
     // ---- the ask pill: on a phone, the agent is one tap away at the bottom of the
     // trip, above the dock. "לשאול את ה-AI" means the AI's page, so the tap goes
     // straight there — the chat, its chips and its composer are where the asking
@@ -1757,6 +1814,7 @@
         updateAmbient();
         // the AI changed the trip: every free day's picks are made again around it
         TripDayRecs.reloadAll();
+        dayAddLanded();
       },
       // the areas the chat settled, promoted to destinations: the calendar's colors and
       // the per-area editor read this list, so it changes in place

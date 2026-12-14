@@ -5980,3 +5980,73 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 /* on a phone the itinerary column starts right under the hero's chips; a card put
    between them (the updates ask, push.js) still gets a caption gap under it */
 @media (max-width: 640px) { .push-ask + .trip-layout { margin-top: 12px; } }
+
+/* ===================================================================
+   The day's header, rebuilt (2026-12-14): two calm rows and one accent.
+   Row 1 — the "יום N" badge, the date as the title, and across from them one small
+   round icon that opens the day's route in Google Maps. Row 2 — what the day holds
+   (weather, cost, hotel) as quiet chips of one size and one style, data only.
+   Adding a stop is a row at the end of the day's stops (.day-add-row), not a header
+   control. The same markup serves the list and the day view (TripCalendar.dayHeadHtml).
+   =================================================================== */
+.day-title, .cal-day-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.day-title .day-date, .cal-day-head .day-date {
+  flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-family: var(--font-body); font-size: 1rem; font-weight: 700; color: var(--paper);
+}
+.day-title .day-route, .cal-day-head .day-route {
+  flex: none; order: 2; display: inline-grid; place-items: center; width: 34px; height: 34px;
+  margin: 0; padding: 0; border-radius: 50%; gap: 0;
+  color: var(--paper-dim); background: transparent; border: 1px solid var(--glass-border);
+}
+.day-title .day-route:hover, .cal-day-head .day-route:hover { color: var(--paper); background: var(--glass); border-color: var(--glass-border); }
+.day-title .day-route .ic, .cal-day-head .day-route .ic { width: 17px; height: 17px; }
+.day-info { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.day-info .day-chip {
+  display: inline-block; height: 26px; line-height: 24px; padding: 0 10px; margin: 0;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border-radius: 999px; border: 1px solid var(--glass-border); background: var(--glass);
+  font-family: var(--font-body); font-size: .78rem; font-weight: 500; color: var(--paper-dim);
+  font-variant-numeric: tabular-nums;
+}
+.day-info .day-hotel.checkin, .day-info .day-hotel.checkout { color: var(--paper-dim); }
+/* the compact (tabs) bar: badge · date · route · fold — and the folded summary under it */
+body.tt-on .day-title { gap: 8px; }
+body.tt-on .day-title::after { display: none; }
+body.tt-on .day-title .day-date { font-size: .95rem; font-weight: 700; }
+body.tt-on .day-title .day-route { order: 2; width: 30px; height: 30px; padding: 0; font-size: inherit; }
+body.tt-on .day-title .day-route .ic { width: 15px; height: 15px; }
+body.tt-on .tt-dayfold { order: 3; }
+body.tt-on .day-info { margin: 7px 4px 0; }
+.day-block.tt-folded > .day-info { display: none; }
+/* "+ הוספת תחנה ליום N": the day's last row, a quiet dashed line across its width */
+.day-add-stop.day-add-row {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+  margin: 2px 0 10px; padding: 11px 14px; border-radius: 16px; cursor: pointer;
+  border: 1px dashed rgb(var(--paper-rgb) / .22); background: transparent; color: var(--paper-dim);
+  font-family: var(--font-body); font-size: .88rem; font-weight: 600;
+}
+.day-add-stop.day-add-row:hover { color: var(--paper); border-color: rgb(var(--paper-rgb) / .38); background: var(--glass); }
+.day-add-stop.day-add-row .ic { width: 16px; height: 16px; stroke-width: 2.4; }
+.cal-day-list > .day-add-row { margin-top: 4px; }
+/* a stop צפי just added, lit for a moment where it landed */
+.stop-landed { animation: stop-landed 2.2s ease-out; border-radius: 16px; }
+@keyframes stop-landed {
+  0%, 35% { box-shadow: 0 0 0 2px var(--amber), 0 0 26px rgb(var(--accent-rgb) / .45); }
+  100% { box-shadow: 0 0 0 0 rgb(var(--accent-rgb) / 0); }
+}
+@media (prefers-reduced-motion: reduce) { .stop-landed { animation: none; box-shadow: 0 0 0 2px var(--amber); } }
+
+/* the sentence started for the traveller over the chat's composer (ChatUI.dayDraft) */
+.chat-daydraft { display: flex; flex-direction: column; gap: 6px; padding: 0 2px 8px; }
+.cdd-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.cdd-chips::-webkit-scrollbar { display: none; }
+.cdd-foot { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
+.cdd-manual {
+  background: none; border: 0; padding: 2px 4px; cursor: pointer; color: var(--paper-dim);
+  font-family: var(--font-body); font-size: .8rem; font-weight: 500; text-decoration: underline; text-underline-offset: 3px;
+}
+.cdd-manual:hover { color: var(--paper); }
+.cdd-x { display: grid; place-items: center; width: 28px; height: 28px; border: 0; background: none; color: var(--paper-dim); cursor: pointer; border-radius: 50%; }
+.cdd-x .ic { width: 15px; height: 15px; }
+@media print { .day-title .day-route, .cal-day-head .day-route, .chat-daydraft { display: none !important; } .day-info .day-chip { border-color: #ccc; color: #333; background: none; } }

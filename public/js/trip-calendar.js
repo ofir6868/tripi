@@ -92,6 +92,32 @@ const TripCalendar = (() => {
   // next to a pick that isn't yet. Both the list and the day view
   // draw it; `opts` is what differs between them.
   const icMap = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+  // ---- a day's header, the same in the list and in the day view (2026-12-14) ----
+  // Two calm rows. The first is the day itself: its badge, its date as the title, and
+  // across from them one small icon that opens the day's route in Google Maps. The
+  // second is what the day holds, as quiet chips of one size and one style — the
+  // weather, the cost, the hotel — data only, nothing to press. Adding a stop is not a
+  // header control any more: it is a row at the end of the day's stops (addRowHtml).
+  function dayHeadHtml({ cls = 'day-title', day, date, w, cost = null, cur, routeUrl, hotelLines = [] }) {
+    const chips = [];
+    if (w) chips.push(`<span class="day-chip day-weather" title="${esc(GEO.weatherLabel(w.code))}${w.est ? ' · ממוצע היסטורי' : ''}">${GEO.weatherIcon(w.code)} ${w.max}°</span>`);
+    if (cost) chips.push(`<span class="day-chip day-cost" title="עלות משוערת של היום (בלי לינה)">${TripModals.fmt(cost, cur)}</span>`);
+    for (const l of hotelLines) chips.push(`<span class="day-chip day-hotel ${l.cls}">${l.html}</span>`);
+    return `
+      <div class="${cls}">
+        <span class="day-badge">יום ${day}</span>
+        ${date ? `<span class="day-date">${date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}</span>` : '<span class="day-date"></span>'}
+        ${routeUrl ? `<a class="day-route" target="_blank" rel="noopener" href="${esc(routeUrl)}"
+          aria-label="המסלול של יום ${day} בגוגל מפות (נפתח בחלון חדש)" title="המסלול בגוגל מפות">${TRIPMAKER.routeIcon}</a>` : ''}
+      </div>
+      ${chips.length ? `<div class="day-info">${chips.join('')}</div>` : ''}`;
+  }
+  // the day's last row, for whoever may edit: "+ הוספת תחנה ליום N" — it opens צפי on
+  // that day (the page decides how; ctx.addStop), with the manual form one tap inside
+  function addRowHtml(day) {
+    return `<button type="button" class="day-add-stop day-add-row" data-day="${day}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>הוספת תחנה ליום ${day}</span></button>`;
+  }
+
   function stopCardHtml(ctx, it, { cls = '', attrs = '', votes = '', del = false, area = false } = {}) {
     const travel = it.category === 'נסיעה';
     const hasMap = !!(it.place_query || (it.lat != null && it.lon != null));
@@ -318,17 +344,7 @@ const TripCalendar = (() => {
           </button>`;
         }).join('')}
       </div>
-      <div class="cal-day-head">
-        <span class="day-badge">יום ${d}</span>
-        ${date ? `<span class="day-date">${date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}</span>` : ''}
-        ${dayCost ? `<span class="day-cost" title="עלות משוערת של היום (בלי לינה)">${TripModals.fmt(dayCost, cur)}</span>` : ''}
-        ${routeUrl ? `<a class="day-route" target="_blank" rel="noopener" href="${esc(routeUrl)}"
-          title="נפתח בגוגל מפות, בחלון חדש">${TRIPMAKER.routeIcon} מסלול בגוגל מפות ${TRIPMAKER.externalIcon}</a>` : ''}
-        ${ctx.canEdit ? `<button type="button" class="day-add-stop cal-add-stop" aria-label="הוספת תחנה ליום ${d}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>תחנה</span></button>` : ''}
-        ${w ? `<span class="day-weather" title="${GEO.weatherLabel(w.code)}${w.est ? ' · ממוצע היסטורי' : ''}">${GEO.weatherIcon(w.code)} ${w.max}°</span>` : ''}
-      </div>
-      ${hotelLines.length ? `<div class="day-hotels">${hotelLines.map((l) =>
-        `<span class="day-hotel ${l.cls}">${l.html}</span>`).join('')}</div>` : ''}
+      ${dayHeadHtml({ cls: 'cal-day-head', day: d, date, w, cost: dayCost, cur, routeUrl, hotelLines })}
       <div class="cal-day-list tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(d) : '#ff964a'}">
         ${items.map((it) => stopCardHtml(ctx, it, {
           cls: 'cal-devt',
@@ -336,6 +352,7 @@ const TripCalendar = (() => {
           // the day view is the trip's list now: the votes to cast, the delete, the area
           votes: ctx.votes?.html(it) || '', del: ctx.canEdit, area: !!ctx.multiDest?.(),
         })).join('')}
+        ${ctx.canEdit ? addRowHtml(d) : ''}
         ${ctx.canEdit ? TripDayRecs.blockHtml(d) : (items.length ? '' : '<div class="empty-day" style="border-radius:var(--radius-sm)">יום פנוי — זמן לאלתורים 🌴</div>')}
       </div>
       ${TripModals.nightCardHtml(ctx.state, d, { suggest: items.length > 0 })}`;
@@ -388,8 +405,8 @@ const TripCalendar = (() => {
         if (e.target === b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openStop(ctx, +b.dataset.item); }
       };
     });
-    const addBtn = body.querySelector('.cal-add-stop');
-    if (addBtn) addBtn.onclick = () => openNewStop(ctx, d);
+    const addBtn = body.querySelector('.day-add-row');
+    if (addBtn) addBtn.onclick = () => (ctx.addStop ? ctx.addStop(d) : openNewStop(ctx, d));
     // long-press a stop → jiggle & live drag within the day; a strip chip still
     // takes a plain drop — it's the only other-day surface this view has
     if (ctx.canEdit && ctx.arrangeCommit) TripArrange.attach(body, {
@@ -909,5 +926,5 @@ const TripCalendar = (() => {
     render(lastContainer, lastCtx);
     openStop(lastCtx, it.id);
   }
-  return { render, exitFull, openStop, openNewStop, stopCardHtml, setMode, focusItem };
+  return { render, exitFull, openStop, openNewStop, stopCardHtml, dayHeadHtml, addRowHtml, setMode, focusItem };
 })();

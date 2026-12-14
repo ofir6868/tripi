@@ -396,5 +396,38 @@ const ChatUI = (() => {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', handleReturn); else handleReturn();
 
-  return { ICON, md, workHtml, paintWork, progressPoll, turnId, actionsHtml, handleActionClick, composer, plusMenu, closeMenu, scrollButton, importSheet, importedHtml, connectorsSheet };
+  // ---- a sentence started for the traveller (2026-12-14) ----
+  // "+ הוספת תחנה ליום N" lands here: the composer already holds "תוסיף ליום N ", the
+  // caret waits after it, and a row over the composer offers a few ways to finish it
+  // in one tap, plus the plain form for whoever knows exactly what to add. The row is
+  // its own element at the top of the dock, so the chat's own chips can repaint under
+  // it without wiping it; it goes away with the next send, a chip, or its ×.
+  function dayDraft(foot, box, { text = '', chips = [], manual = null, send }) {
+    const dock = box.form.closest('.chat-dock') || foot;
+    dock.querySelector('.chat-daydraft')?.remove();
+    const bar = document.createElement('div');
+    bar.className = 'chat-daydraft';
+    bar.innerHTML = `
+      <div class="cdd-chips">${chips.map((ch, i) => `<button type="button" class="chat-chip cdd-chip" data-i="${i}">${esc(ch.label)}</button>`).join('')}</div>
+      <div class="cdd-foot">
+        ${manual ? '<button type="button" class="cdd-manual">להוסיף ידנית</button>' : '<span></span>'}
+        <button type="button" class="cdd-x" aria-label="סגירת ההצעות">${ICON.x || '×'}</button>
+      </div>`;
+    dock.insertBefore(bar, dock.firstChild);
+    const done = () => { bar.remove(); box.form.removeEventListener('submit', done); };
+    box.form.addEventListener('submit', done);
+    bar.querySelectorAll('.cdd-chip').forEach((b) => {
+      b.onclick = () => { const ch = chips[+b.dataset.i]; done(); box.clear(); send(ch.text); };
+    });
+    bar.querySelector('.cdd-manual')?.addEventListener('click', () => { done(); box.clear(); manual(); });
+    bar.querySelector('.cdd-x').onclick = () => done();
+    box.set(text);
+    // the caret after the words, so the traveller just keeps typing
+    requestAnimationFrame(() => {
+      box.focus();
+      try { box.input.setSelectionRange(text.length, text.length); } catch (_) { /* */ }
+    });
+  }
+
+  return { ICON, md, workHtml, paintWork, progressPoll, turnId, actionsHtml, handleActionClick, composer, dayDraft, plusMenu, closeMenu, scrollButton, importSheet, importedHtml, connectorsSheet };
 })();
