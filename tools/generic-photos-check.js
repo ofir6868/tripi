@@ -59,8 +59,12 @@ check('no photo stands for two kinds', () => {
   assert.notStrictEqual(out[1].url, out[20].url, 'two lunches on one day');
   assert.strictEqual(out[21].url, 'rome1.jpg');
   assert.ok(out[22] && out[22].url !== 'rome1.jpg', 'second sight of the day');
-  const none = await genericPhotos([{ id: 1, title: 'מגדל אייפל', category: 'אטרקציה', day: 1 }]);
-  assert.ok(none[1], 'no city photos: still a picture');
+  // no destination photo: a named place keeps its emoji (a stock European street stood in
+  // for a theme park in Incheon), an activity still gets its activity picture
+  const none = await genericPhotos([{ id: 1, title: 'אקסטרים בפארק וולמי', category: 'אטרקציה', day: 1 },
+    { id: 2, title: 'רכיבה לאורך הטיילת', category: 'טבע', day: 1 }]);
+  assert.ok(!none[1], 'a named place with no destination photo: no stock scene');
+  assert.ok(none[2] && none[2].generic, 'an activity: its picture');
   console.log('  ✓ every stop gets a picture, none twice in a day');
 })().catch((err) => { failed++; console.log(`  ✗ every stop gets a picture\n    ${err.message}`); }).finally(() => {
   if (failed) { console.log(`\n${failed} generic photo check(s) failed`); process.exit(1); }

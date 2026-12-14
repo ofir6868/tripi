@@ -137,6 +137,59 @@ global.fetch = async (url) => {
     assert.ok(!heAgree('', ['קולוסיאום']));
   });
 
+  console.log('landmarks never pictured by a neighbour (2026-12-14)');
+  await check('the place\'s own language and Wikidata\'s English name agree', async () => {
+    const { namesAgree } = require('../lib/stop-photos')._test;
+    assert.ok(namesAgree('Jardin des Tuileries, Paris, France', ['Tuileries Garden'], { strict: true }));
+    assert.ok(namesAgree('Arco da Rua Augusta, Lisbon, Portugal', ['Rua Augusta Arch'], { strict: true }));
+    assert.ok(namesAgree('Piazza Navona, Rome', ['Navona Square'], { strict: true }));
+    // still two different places
+    assert.ok(!namesAgree('Jardin des Tuileries, Paris', ['Tuileries Palace'], { strict: true }));
+  });
+  await check('a metro station, a bus stop or a car park is never a landmark\'s photo', async () => {
+    const { transitEntity, isTransitStop } = require('../lib/stop-photos')._test;
+    assert.ok(transitEntity({ kinds: ['Q928830'], desc: '' }));
+    assert.ok(transitEntity({ kinds: [], desc: 'Paris Métro station' }));
+    assert.ok(transitEntity({ kinds: [], desc: 'multi-storey parking garage in Lisbon' }));
+    assert.ok(!transitEntity({ kinds: ['Q1107656'], desc: 'public garden in Paris, France' }));
+    assert.ok(!isTransitStop('Jardin des Tuileries, Paris', 'הפוגה בגני הטווילרי'));
+    assert.ok(isTransitStop('Tokyo Station, Tokyo', 'תחנת טוקיו'));
+  });
+  await check('the pin road skips the station named after the garden', async () => {
+    const { geoPhoto } = require('../lib/stop-photos')._test;
+    const prev = global.fetch;
+    const station = { type: 'item', id: 'Q666009', labels: { en: { value: 'Tuileries' } }, descriptions: { en: { value: 'Paris Métro station' } },
+      claims: { P31: [{ mainsnak: { datavalue: { value: { id: 'Q928830' } } } }], P18: [{ mainsnak: { datavalue: { value: 'Tuileries metro.jpg' } } }] } };
+    const garden = { type: 'item', id: 'Q818517', labels: { en: { value: 'Tuileries Garden' }, he: { value: 'גני טווילרי' } }, aliases: { he: [{ value: 'גני הטווילרי' }] },
+      descriptions: { en: { value: 'public garden in Paris, France' } },
+      claims: { P31: [{ mainsnak: { datavalue: { value: { id: 'Q1107656' } } } }], P18: [{ mainsnak: { datavalue: { value: 'Jardin des Tuileries.jpg' } } }] } };
+    const seen = [];
+    global.fetch = async (url) => {
+      const u = String(url);
+      const j = (data) => ({ ok: true, status: 200, json: async () => data });
+      if (u.includes('list=geosearch')) return j({ query: { geosearch: [{ pageid: 1, dist: 90 }, { pageid: 2, dist: 110 }] } });
+      if (u.includes('prop=pageprops')) return j({ query: { pages: [{ pageid: 1, pageprops: { wikibase_item: 'Q666009' } }, { pageid: 2, pageprops: { wikibase_item: 'Q818517' } }] } });
+      if (u.includes('wbgetentities')) return j({ entities: { Q666009: station, Q818517: garden } });
+      if (u.includes('commons.wikimedia.org')) {
+        const m = decodeURIComponent(u).match(/File:([^&|]+)/);
+        seen.push(m && m[1]);
+        return j({ query: { pages: [{ title: 'File:' + (m && m[1]), imageinfo: [{ url: 'https://upload.wikimedia.org/x.jpg', thumburl: 'https://upload.wikimedia.org/x330.jpg', thumbwidth: 330, width: 2000, height: 1300, mime: 'image/jpeg', extmetadata: { LicenseShortName: { value: 'CC BY-SA 4.0' }, Artist: { value: 'a' } } }] }] } });
+      }
+      return j({});
+    };
+    try {
+      const p = await geoPhoto('Jardin des Tuileries, Paris, France', 'הפוגה בגני הטווילרי', 48.8635, 2.3275);
+      assert.ok(p && !p.error, JSON.stringify(p));
+      assert.ok(!seen.some((f) => /metro/i.test(f || '')), 'asked for the station\'s file: ' + seen.join(','));
+    } finally { global.fetch = prev; }
+  });
+  await check('a Hebrew label inside the title counts only with two words or more', async () => {
+    const { heInside } = require('../lib/stop-photos')._test;
+    assert.ok(heInside('הפוגה בגני הטווילרי', ['גני הטווילרי']));
+    assert.ok(!heInside('ארוחת צהריים בטרסטוורה', ['טרסטוורה']));
+    assert.ok(!heInside('שיטוט בגן העיר', ['גן העיר']));
+  });
+
   console.log('one photo per trip');
   await check('a meal pinned to a sight leaves the photo to the sight', async () => {
     const { onePerPhoto } = require('../routes/photos')._test;
