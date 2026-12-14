@@ -2,7 +2,7 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v162'; // swipe deck: 1:1 drag + flick, ready button only for a traveller mid-deck, on its own layer
+const VERSION = 'v163'; // build screen: loader held until it is on (no chat flash), ready button arrow + sure tap
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first

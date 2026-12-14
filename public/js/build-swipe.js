@@ -295,9 +295,32 @@
       b.type = 'button';
       b.className = 'bs-ready';
       b.setAttribute('data-no-i18n', '');
-      b.innerHTML = `${L('המסלול מוכן', 'Your route is ready')} <span aria-hidden="true">‹</span>`;
+      // the arrow points the way the page reads: left in Hebrew, right in English. An
+      // SVG, not "‹": that sign is mirrored by the text direction and came out backwards
+      const arrow = en()
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+      b.innerHTML = `<b>${L('המסלול מוכן', 'Your route is ready')}</b>${arrow}`;
+      // one way in: the press itself (pointerup) as well as click, so a tap that the
+      // deck's drag or a fast finger turns into no click still goes through. The button
+      // says it is opening at once, and the cards fade, so a slow page load never looks
+      // like a dead tap.
       const wait = new Promise((done) => {
-        b.addEventListener('click', () => { b.disabled = true; done(); }, { once: true });
+        let gone = false;
+        const go = (e) => {
+          if (e) { e.preventDefault(); e.stopPropagation(); }
+          if (gone) return;
+          gone = true;
+          b.classList.add('busy');
+          b.setAttribute('aria-busy', 'true');
+          b.querySelector('b').textContent = L('פותחים את המסלול…', 'Opening your route…');
+          root?.classList.add('leaving');
+          TRIPMAKER.track?.('plan_swipe_go', { code, liked: likes.length });
+          done();
+        };
+        b.addEventListener('pointerup', go);
+        b.addEventListener('click', go);
+        b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') go(e); });
       });
       button = { el: b, wait };
       document.body.appendChild(b);

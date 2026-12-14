@@ -1139,7 +1139,10 @@ const TripPlan = (() => {
       flush();
       drainNext();
       if (loaded && autobuildDue()) autobuild();
-      else if (loaded && fillNextDue()) build(true);
+      else {
+        window.tmCurtainOff?.();
+        if (loaded && fillNextDue()) build(true);
+      }
     }
 
     // the turn typed ahead goes out once the chat is free again — never while a card is
@@ -1418,9 +1421,17 @@ const TripPlan = (() => {
     // #route hash: from /trip/CODE#plan that is a same-page hash change, and the page — still
     // veiled, still holding the empty draft — would never reload.
     function landOnRoute() {
+      if (landing) return; // a second tap, or the build's own end after a tap
+      landing = true;
       try { sessionStorage.setItem('tm_land_route', ctx.trip.share_code); } catch { /* lands at the top */ }
-      location.href = `/trip/${ctx.trip.share_code}`;
+      const url = `/trip/${ctx.trip.share_code}`;
+      // from /trip/CODE (no hash) the same address is a reload the browser may sit on
+      // without a sign; replace() always loads, and a stalled load gets one more push
+      const go = () => { if (location.pathname + location.search === url && !location.hash) location.reload(); else location.replace(url); };
+      go();
+      setTimeout(go, 8000); // still here: the load stalled — ask once more
     }
+    let landing = false;
 
     // the newest "built" message in the thread — the mark a finished build leaves
     function lastBuiltId(list) {
@@ -1507,6 +1518,8 @@ const TripPlan = (() => {
           <p class="ai-overlay-quip">${esc(QUIPS[0])}</p>` : ''}
         </div>`;
       document.body.appendChild(el);
+      // the trip loader held for this screen (trip.js) fades out over it now
+      window.tmCurtainOff?.();
       // a build's wait shows the destination: a deck of its places to flip through
       // (build-swipe.js). Self-contained — the overlay works the same without it.
       // shown only while the build has at least ~5 seconds still to run by the last

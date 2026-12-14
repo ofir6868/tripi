@@ -151,7 +151,27 @@
   let brandSeen = false;
   try { brandSeen = sessionStorage.getItem('tripmaker_brand_seen') === '1'; sessionStorage.setItem('tripmaker_brand_seen', '1'); } catch { /* storage off: hold, as before */ }
   const loaderHold = location.hash === '#plan' || brandSeen ? 0 : 2000;
+  // A trip the wizard just made opens straight on its build screen. Between this page's
+  // first paint and that screen, the planning chat used to show for a split second
+  // (Ofir, 2026-12-14: "זה פותח את דף התכנון לשבריר שניה ואז משתלט על המסך"). So when
+  // the wizard left its mark, the loader stays until the build screen is on
+  // (trip-plan.js calls tmCurtainOff) and then fades out over it.
+  let curtain = false;
+  let loaderWanted = false;
+  try {
+    const c = sessionStorage.getItem('tm_build_curtain');
+    curtain = !!c && location.hash === '#plan' && location.pathname.replace(/\/+$/, '').endsWith('/' + c);
+    if (!curtain && c) sessionStorage.removeItem('tm_build_curtain');
+  } catch { /* storage off: no curtain */ }
+  window.tmCurtainOff = () => {
+    if (!curtain) return;
+    curtain = false;
+    try { sessionStorage.removeItem('tm_build_curtain'); } catch { /* gone with the tab */ }
+    if (loaderWanted) hideTripLoader();
+  };
+  if (curtain) setTimeout(() => window.tmCurtainOff(), 12000); // never a loader for good
   function hideTripLoader() {
+    if (curtain) { loaderWanted = true; return; }
     const el = document.getElementById('trip-loader');
     if (!el) return;
     setTimeout(() => {

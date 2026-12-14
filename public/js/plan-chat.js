@@ -108,7 +108,7 @@ const PlanChat = (() => {
     if (on) cur.add(label); else cur.delete(label);
     PlanWizard.setInterests([...cur]);
   }
-  const daysLabel = (n) => (n === 1 ? 'יום אחד' : `${n} ימים`);
+  const daysLabel = (n) => (n === 1 ? 'יום אחד' : n > 10 ? `${n} יום` : `${n} ימים`); // Hebrew: "21 יום", not "21 ימים"
   function fmtDay(iso) {
     const d = typeof DATEPICKER !== 'undefined' ? DATEPICKER.parse(iso) : new Date(iso);
     return d ? d.toLocaleDateString(EN() ? 'en-GB' : 'he-IL', { day: 'numeric', month: 'short' }) : iso;
@@ -343,7 +343,20 @@ const PlanChat = (() => {
     clearNudge();
   });
 
-  const DAY_CHOICES = [3, 4, 5, 7, 10, 14];
+  // The day chips fit the trip (Ofir, Dec 14: three countries "won't be over in two
+  // weeks"): a city is a short break, a country a week or two, several countries a long
+  // trip. The default is set only while the traveller hasn't chosen a length themselves.
+  let daysChosen = false;
+  function dayScale(snap) {
+    const ds = snap.destinations;
+    const countries = new Set(ds.map((d) => d.cc || d.country || d.name)).size;
+    const wholeCountry = ds.some((d) => d.kind === 'country' || (d.country && d.name === d.country));
+    if (countries >= 3) return { list: [14, 21, 30, 45, 60], def: 21 };
+    if (countries === 2) return { list: [10, 14, 21, 30, 45], def: 14 };
+    if (wholeCountry || ds.length >= 3) return { list: [5, 7, 10, 14, 21], def: 7 };
+    if (ds.length === 2) return { list: [4, 5, 7, 10, 14], def: 7 };
+    return { list: [2, 3, 4, 5, 7], def: 4 };
+  }
 
   const Q = {
     dest: {
@@ -364,13 +377,16 @@ const PlanChat = (() => {
       // nothing starts by itself: Tzafi says what the button does, and waits for it
       text: () => 'מוכן לבנות לכם מסלול שלם, יום אחרי יום ✨ בוחרים כמה ימים ולוחצים על הכפתור. תאריכים, מי נוסע ותקציב נכוונן אחר כך, על המסלול עצמו.',
       build(w) {
+        const scale = dayScale(PlanWizard.snapshot());
+        if (!daysChosen && PlanWizard.snapshot().days !== scale.def) PlanWizard.setDays(scale.def);
         const days = PlanWizard.snapshot().days;
-        const list = [...new Set([...DAY_CHOICES, days])].sort((a, b) => a - b);
+        const list = [...new Set([...scale.list, days])].sort((a, b) => a - b);
         w.insertAdjacentHTML('beforeend', `<div class="pc-sub">כמה ימים?</div>
           <div class="pc-chips pc-days">${list.map((n) => `<button type="button" class="pc-chip${n === days ? ' is-on' : ''}" data-n="${n}">${esc(daysLabel(n))}</button>`).join('')}</div>`);
         w.querySelectorAll('.pc-days .pc-chip').forEach((b) => {
           b.onclick = () => {
             PlanWizard.setDays(+b.dataset.n);
+            daysChosen = true;
             w.querySelectorAll('.pc-days .pc-chip').forEach((x) => x.classList.toggle('is-on', x === b));
           };
         });
@@ -382,31 +398,38 @@ const PlanChat = (() => {
         const row = document.createElement('div');
         row.className = 'pc-launch-more';
         row.insertAdjacentHTML('beforeend', '<button type="button" class="pc-skip pc-more">＋ רגע, עוד יעד</button>');
-        row.append(C.manual);
+        // "או טיול ריק שבונים לבד" is gone from here (Ofir, Dec 14): Tzafi builds the trip
         w.append(row);
         row.querySelector('.pc-more').onclick = () => {
           done.dest = false;
           userSays('רגע, עוד יעד');
-          ask('dest', { lead: ['בטח, לאן עוד? 👇'] });
+          ask('dest', { lead: ['בטח, לאן עוד? 👇'], again: true });
         };
       },
     },
   };
   const STEP_OF = { dest: 1, launch: 3 };
 
+  let launchSaid = false; // "מוכן לבנות…" was said once: after "רגע, עוד יעד" only the reaction and the card come back
   let paintedQ = false; // "לאן נוסעים?" is already on screen (plan.html) and not yet followed up
   function ask(phase, { lead = [], again = false } = {}) {
     dropWidget();
     current = phase;
     const id = ++askId;
     const step = STEP_OF[phase];
-    if (PlanWizard.snapshot().step !== step && !(phase === 'dest' && PlanWizard.snapshot().step === 1)) PlanWizard.goStep(step);
+    // what's already picked is set aside BEFORE the step changes: goStep announces the
+    // state at once, and with the old count still here the places already chosen read
+    // as a new pick and were answered again on their own (Ofir, Dec 14: "רגע, עוד יעד"
+    // replayed the same three countries)
     if (phase === 'dest') destBase = PlanWizard.snapshot().destinations.length;
+    if (PlanWizard.snapshot().step !== step && !(phase === 'dest' && PlanWizard.snapshot().step === 1)) PlanWizard.goStep(step);
     // the same question after a message that didn't answer it: the widget comes back
     // under the reply, without asking it all over again
     const shown = phase === 'dest' && paintedQ && !again;
     paintedQ = false;
-    say(...lead, ...(again || shown ? [] : [Q[phase].text()]));
+    const told = phase === 'launch' && launchSaid;
+    if (phase === 'launch') launchSaid = true;
+    say(...lead, ...(again || shown || told ? [] : [Q[phase].text()]));
     later(() => { if (id === askId) mountWidget(Q[phase].build); });
   }
   function next(lead = [], { reask = false } = {}) {
@@ -720,7 +743,7 @@ const PlanChat = (() => {
     if (places.length) got.push(places.map((d) => place(d.name)).join(' · '));
     const p = merged(parse(text), ai);
     if (p.days) {
-      PlanWizard.setDays(p.days); done.days = true;
+      PlanWizard.setDays(p.days); done.days = true; daysChosen = true;
       got.push(p.asked > p.days ? `${daysLabel(p.days)} (המקסימום כרגע, ביקשתם ${p.asked})` : daysLabel(p.days));
     }
     if (p.month) whenWord = p.month;
@@ -829,7 +852,7 @@ const PlanChat = (() => {
         deriveFromSnapshot();
         next(['מעולה, ממשיכים מאיפה שעצרנו 👇']);
       };
-      fresh.onclick = () => { offerDone(); userSays('מתחילים מחדש'); PlanWizard.dropDraft(); next(); };
+      fresh.onclick = () => { offerDone(); userSays('מתחילים מחדש'); PlanWizard.dropDraft(); ask('dest', { again: true }); };
       // the destination question still waits underneath — typing or picking skips the offer
       ask('dest');
       return;
