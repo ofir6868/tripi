@@ -5957,3 +5957,7 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 .hg-pin-home .hg-pin-dot { width: 8px; height: 8px; left: -4px; top: -4px; }
 .trip-hero.has-globe.is-flat .hero-bg { filter: saturate(.8) brightness(.55); }
 @media print { .hero-globe { display: none; } .trip-hero.has-route { padding-top: 20px; } }
+
+/* on a phone the itinerary column starts right under the hero's chips; a card put
+   between them (the updates ask, push.js) still gets a caption gap under it */
+@media (max-width: 640px) { .push-ask + .trip-layout { margin-top: 12px; } }
