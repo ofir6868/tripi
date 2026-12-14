@@ -49,7 +49,6 @@
     let timer = null;
     let pausedUntil = 0;
     let root = null;
-    let busy = false;
 
     const take = (cards) => {
       for (const c of cards || []) {
@@ -112,7 +111,7 @@
     // a card leaves: ♥ to the right, ✕ to the left, or, when the deck moves on by
     // itself, it fades back and the next one comes forward — it is not counted as either
     function leave(kind) {
-      if (busy || stopped || !queue.length) return;
+      if (stopped || !queue.length) return;
       const stack = root.querySelector('.bs-stack');
       const el = stack.querySelector('.bs-card.top');
       const c = queue.shift();
@@ -129,10 +128,9 @@
       if (el) {
         el.classList.add('out', 'out-' + kind);
         el.classList.remove('top');
-        busy = true;
         // a decided photo flies off; one nobody decided on slides out and is tucked back
         // under the pile, the way a stack of prints is leafed through
-        setTimeout(() => { el.remove(); busy = false; }, reduced() ? 0 : kind === 'pass' ? 900 : 620);
+        setTimeout(() => el.remove(), reduced() ? 0 : kind === 'pass' ? 900 : 620);
       }
       if (!queue.length) { finish(); return; }
       paint();
@@ -169,7 +167,7 @@
       let drag = null;
       stack.addEventListener('pointerdown', (e) => {
         const el = e.target.closest('.bs-card.top');
-        if (!el || busy) return;
+        if (!el) return;
         drag = { el, x: e.clientX, w: el.offsetWidth, id: e.pointerId };
         el.setPointerCapture?.(e.pointerId);
         el.classList.add('drag');
