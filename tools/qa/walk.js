@@ -218,7 +218,8 @@ async function runScene(browser, sc, own) {
     own = await makeOwnerTrip();
     console.log(`owner trip ${own.trip.share_code} (id ${own.trip.id})`);
     const browser = await pw[ENGINE].launch(LAUNCH);
-    for (const sc of scenes(own).filter((s) => !ONLY || s.name.includes(ONLY))) {
+    const only = ONLY.split(',').map((x) => x.trim()).filter(Boolean);
+    for (const sc of scenes(own).filter((s) => !only.length || only.some((o) => s.name === o || s.name.startsWith(o + '-')))) {
       const r = await runScene(browser, sc, own);
       results.push(r);
       console.log(`${r.error ? '✗' : '✓'} ${sc.name} — ${r.shots.length} shots, ${r.findings.length} findings${r.steps.length ? `, ${r.steps.length} step(s) not done` : ''}${r.console.length ? `, ${r.console.length} console errors` : ''}`);
