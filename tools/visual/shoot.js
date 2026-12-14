@@ -195,6 +195,10 @@ async function shootScene(browser, scene, vpName, auth) {
       mask: [page.locator('canvas'), page.locator('video')], maskColor: '#ff00ff',
       timeout: 60_000,
     });
+    // the trip page scrolls itself on a desktop on some loads and not on others (a race in
+    // the page, seen on main too): a full-page picture is taken from the top, always
+    const scrolledTo = await page.evaluate(() => Math.round(scrollY)).catch(() => null);
+    await page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' })).catch(() => {});
     let png = await shot();
     for (let i = 0; i < 4; i++) {
       await page.waitForTimeout(400);
@@ -207,7 +211,7 @@ async function shootScene(browser, scene, vpName, auth) {
     // where the page stood when it was shot: a difference in these explains a picture
     // that moved without the code changing it
     const at = await page.evaluate(() => ({ scrollY: Math.round(scrollY), height: document.documentElement.scrollHeight })).catch(() => null);
-    return { scene: scene.name, viewport: vpName, file: path.relative(OUT, file), stepsFailed, errors, at };
+    return { scene: scene.name, viewport: vpName, file: path.relative(OUT, file), stepsFailed, errors, at: { ...at, scrolledTo } };
   } catch (e) {
     return { scene: scene.name, viewport: vpName, failed: String(e.message).split('\n')[0], stepsFailed, errors };
   } finally {
