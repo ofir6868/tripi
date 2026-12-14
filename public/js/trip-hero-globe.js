@@ -19,6 +19,18 @@
   const DRAW_MS = 2600;
 
   let started = '';
+  // ?globe=1: where it got to, on screen — for checking it on a device without a console
+  const DEBUG = /[?&]globe=1\b/.test(location.search);
+  function trace(msg) {
+    if (!DEBUG) return;
+    let b = document.getElementById('hg-trace');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'hg-trace';
+      b.style.cssText = 'position:fixed;bottom:110px;left:8px;z-index:9999;background:#000c;color:#fff;font:12px monospace;padding:6px;max-width:80vw;direction:ltr;white-space:pre-wrap';
+      document.body.append(b);
+    }
+    b.textContent += msg + '\n';
+  }
   let map = null;
 
   function affordable() {
@@ -163,8 +175,10 @@
   async function show(dests) {
     const hero = document.querySelector('.trip-hero');
     const clip = hero?.querySelector('.hero-clip');
+    trace(`show: clip=${!!clip} dests=${dests && dests.length} ok=${affordable()}`);
     if (!clip || !Array.isArray(dests) || !dests.length || !affordable()) return;
     const stops = await locate(dests);
+    trace(`stops=${stops.length}`);
     if (!stops.length) return;
     // a trip that never leaves the country has no route worth a globe
     if (stops.every((p) => angle(HOME, p) < 3.5 * R)) return;
@@ -172,7 +186,8 @@
     if (key === started) return;
     if (started) return; // one globe a visit; a re-routed trip keeps the first one until reload
     started = key;
-    try { await loadLib(); } catch { started = ''; return; }
+    try { await loadLib(); } catch (e) { trace('lib failed ' + e.message); started = ''; return; }
+    trace('lib ok');
 
     const el = document.createElement('div');
     el.className = 'hero-globe';
@@ -193,7 +208,9 @@
         zoom: REDUCED ? cam.zoom : Math.max(0, cam.zoom - 0.35),
         pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       });
-    } catch { el.remove(); return; }
+    } catch (e) { trace('map failed ' + e.message); el.remove(); return; }
+    trace('map made');
+    map.on('error', (e) => trace('err ' + (e && e.error && e.error.message || '').slice(0, 80)));
     map.setPadding(win);
 
     // how much of the route is drawn: 0..1 along its length, segment after segment
@@ -219,6 +236,7 @@
     const reveal = () => {
       if (shown) return;
       shown = true;
+      trace('revealed');
       el.classList.add('is-ready');
       hero.classList.add('has-globe');
       if (REDUCED) { paint(1); return; }
@@ -233,7 +251,7 @@
     };
 
     let styled = false;
-    map.once('style.load', () => { styled = true; paint(0); });
+    map.once('style.load', () => { styled = true; trace('style'); paint(0); });
     let satSeen = false;
     map.on('sourcedata', (e) => {
       if (e.sourceId === 'sat' && e.tile && !satSeen) { satSeen = true; map.setPaintProperty('sat', 'raster-opacity', 0.94); }
@@ -263,5 +281,5 @@
     if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
   }
 
-  window.HeroGlobe = { show: (dests) => later(() => show(dests).catch(() => {})) };
+  window.HeroGlobe = { show: (dests) => { trace('called'); later(() => show(dests).catch((e) => trace('threw ' + e.message))); } };
 })();
