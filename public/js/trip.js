@@ -1150,6 +1150,7 @@
     // line itself up with the trip's own days
     function applyDates() {
       renderDateChip();
+      tuneCard.datesSet?.();
       renderItinerary();
       wireIcsButton();
       if (currentDest) loadWeather(currentDest);
@@ -1814,6 +1815,90 @@
     // (plan_state.basics), trip-pages.js paints it, and it only ever happens once.
     if (TripPages.current() === 'plan' && !(trip.plan_state || {}).basics) TripPages.veilDock();
 
+    // ---- the questions the chat on /plan left for later (plan-chat.js, 2026-12-14) ----
+    // A trip built from its destination alone was never asked when, who or how much: the
+    // route came first. The questions wait here, right above the days, as changes to a
+    // route that already exists — dates through the calendar the hero chip opens, who
+    // and budget as a message to Tzafi, who adjusts the days. Each one leaves once it is
+    // answered; the ✕ puts the card away for this trip.
+    function tuneCard() {
+      document.getElementById('tune-card')?.remove();
+      const ps = trip.plan_state || {};
+      if (!ps.quick || !canEdit || !tripItems.length) return;
+      const KEY = 'tm_tune_' + trip.share_code;
+      let seen = {};
+      try { seen = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* asked again */ }
+      if (seen.off) return;
+      const notes = String(ps.notes || '');
+      const ask = {
+        when: !trip.start_date,
+        who: !seen.who && !/^נוסעים: /m.test(notes),
+        budget: !seen.budget && !/^תקציב: /m.test(notes),
+      };
+      if (!ask.who && !ask.budget) return; // dates alone have their own chip in the header
+      const remember = (k) => { seen[k] = 1; try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch { /* shown again next visit */ } };
+      const OPTS = {
+        who: [['🧍', 'לבד', 'טיול סולו'], ['💑', 'זוג', 'אנחנו זוג'], ['👯', 'חברים', 'אנחנו חבורת חברים'],
+          ['👨‍👩‍👧', 'משפחה עם ילדים', 'אנחנו משפחה עם ילדים'], ['🧑‍🤝‍🧑', 'קבוצה גדולה', 'אנחנו קבוצה גדולה']],
+        budget: [['💸', 'חסכוני', 'אנחנו בתקציב חסכוני'], ['👌', 'באמצע', 'התקציב שלנו באמצע'], ['💎', 'מפנק', 'בא לנו לפנק את עצמנו']],
+      };
+      const el = document.createElement('section');
+      el.id = 'tune-card';
+      el.className = 'tune-card glass';
+      el.setAttribute('aria-label', 'כיוונון המסלול');
+      el.innerHTML = `
+        <div class="tune-head">
+          <img class="tune-tz" src="/img/tzafi/face-c01502dd.webp" alt="" width="40" height="40" decoding="async">
+          <div class="tune-txt"><b>בניתי את המסלול בלי לשאול כלום</b><small>ספרו לי עוד, ואני מכוונן אותו</small></div>
+          <button type="button" class="tune-x" aria-label="לסגור">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="tune-chips">
+          ${ask.when ? '<button type="button" class="tune-chip" data-k="when"><span aria-hidden="true">📅</span> מתי טסים?</button>' : ''}
+          ${ask.who ? '<button type="button" class="tune-chip" data-k="who"><span aria-hidden="true">👥</span> מי נוסע?</button>' : ''}
+          ${ask.budget ? '<button type="button" class="tune-chip" data-k="budget"><span aria-hidden="true">💰</span> מה התקציב?</button>' : ''}
+        </div>
+        <div class="tune-opts" hidden></div>`;
+      const opts = el.querySelector('.tune-opts');
+      const gone = () => { if (!el.querySelector('.tune-chip')) el.remove(); };
+      el.querySelector('.tune-x').onclick = () => {
+        remember('off');
+        TRIPMAKER.track?.('trip_tune', { code: trip.share_code, k: 'close' });
+        el.remove();
+      };
+      el.querySelector('.tune-chips').addEventListener('click', (e) => {
+        const b = e.target.closest('.tune-chip');
+        if (!b) return;
+        const k = b.dataset.k;
+        if (k === 'when') {
+          TRIPMAKER.track?.('trip_tune', { code: trip.share_code, k });
+          document.getElementById('dates-chip')?.click();
+          return;
+        }
+        const open = b.classList.toggle('is-on');
+        el.querySelectorAll('.tune-chip').forEach((x) => { if (x !== b) x.classList.remove('is-on'); });
+        opts.hidden = !open;
+        if (!open) return;
+        opts.innerHTML = OPTS[k].map(([em, label], i) => `<button type="button" class="tune-opt" data-i="${i}"><span aria-hidden="true">${em}</span> ${label}</button>`).join('');
+        opts.onclick = (ev) => {
+          const o = ev.target.closest('.tune-opt');
+          if (!o) return;
+          const [, label, said] = OPTS[k][+o.dataset.i];
+          remember(k);
+          TRIPMAKER.track?.('trip_tune', { code: trip.share_code, k, v: label });
+          b.remove();
+          opts.hidden = true;
+          gone();
+          openAgent(`${said} — תתאים את המסלול בהתאם`, 'tune-' + k);
+        };
+      });
+      document.getElementById('view-toggle').before(el);
+      // the dates chip leaves once the calendar saved them (applyDates)
+      tuneCard.datesSet = () => { el.querySelector('.tune-chip[data-k="when"]')?.remove(); gone(); };
+    }
+    tuneCard();
+
     // a build that just finished lands here marked (trip-plan.js landOnRoute): the route it
     // built is the thing to see, not the header and the checklist above it — the first
     // screen of a trip someone just made is its days
@@ -1821,7 +1906,8 @@
     try { landRoute = sessionStorage.getItem('tm_land_route') === trip.share_code; sessionStorage.removeItem('tm_land_route'); } catch { /* no mark */ }
     if (landRoute && !location.hash) {
       requestAnimationFrame(() => {
-        const top = document.getElementById('days-container').getBoundingClientRect().top + window.scrollY - 96;
+        // the questions the build left for later stand right above the days, and land in view with them
+        const top = (document.getElementById('tune-card') || document.getElementById('days-container')).getBoundingClientRect().top + window.scrollY - 96;
         window.scrollTo({ top: Math.max(0, top) });
       });
     }

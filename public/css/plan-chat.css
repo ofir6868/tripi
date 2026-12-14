@@ -132,6 +132,17 @@ html.pc-on .interest-chip.pc-hide { display: none !important; }
 .pc-w #go-manual { display: block; margin: 10px auto 0; }
 .pc-w .ai-status:empty { display: none; }
 
+/* the build that starts by itself: the button fills, and the trip is made when it is full */
+.pc-w #ai-full { position: relative; overflow: hidden; isolation: isolate; }
+.pc-go-bar {
+  position: absolute; inset-block: 0; inset-inline-start: 0; width: 0; z-index: -1; pointer-events: none;
+  background: rgba(255, 255, 255, .26);
+}
+.pc-go-bar.is-run { width: 100%; transition: width var(--pc-count, 3400ms) linear; }
+.pc-days .pc-chip { min-width: 72px; justify-content: center; }
+.pc-launch-more { display: flex; justify-content: space-between; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.pc-launch-more .pc-skip, .pc-w .pc-launch-more #go-manual { margin: 0; }
+
 /* ---------------------------------------------------------------- the composer
    always at hand at the foot of the chat, and of the screen while the chat scrolls past */
 .pc-compose {

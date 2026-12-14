@@ -464,6 +464,8 @@
           interests: [...selectedInterests], notes: document.getElementById('ai-notes').value.trim(), mode: 'manual', autobuild: true,
           // the conversation with צפי, carried into the trip's chat (js/plan-chat.js)
           intake: typeof PlanChat !== 'undefined' && PlanChat && PlanChat.transcript ? PlanChat.transcript() : undefined,
+          // the chat builds on the place alone and leaves the rest to the route (trip.js tuneCard)
+          quick: typeof PlanChat !== 'undefined' && !!PlanChat,
         },
         path: 'ai',
       });

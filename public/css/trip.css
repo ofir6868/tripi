@@ -5552,3 +5552,34 @@ body.share-ask-up .ai-ask-cta { opacity: 0; pointer-events: none; }
   .tf-main { padding: 15px 12px 9px; }
   .tf-t b { font-size: 1.02rem; }
 }
+
+/* ---- the questions a quick build left for later (trip.js tuneCard) ----
+   right above the days: when, who, how much — each one a tap, then gone */
+.tune-card { margin: 0 0 16px; padding: 12px 14px 14px; border-radius: var(--radius, 20px); border: 1px solid rgb(var(--accent-rgb) / .3); }
+.tune-head { display: flex; align-items: center; gap: 10px; }
+.tune-tz { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: rgb(var(--ink-3-rgb)); }
+.tune-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.tune-txt b { font-size: .98rem; color: var(--paper); }
+.tune-txt small { font-size: .84rem; color: var(--paper-dim); }
+.tune-x {
+  flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+  color: var(--paper-dim); background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12);
+}
+.tune-x .ic { width: 15px; height: 15px; }
+.tune-x:hover { color: var(--paper); }
+.tune-chips, .tune-opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.tune-opts[hidden] { display: none; }
+.tune-opts { padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .08); }
+.tune-chip, .tune-opt {
+  display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px; cursor: pointer;
+  font: 600 .92rem var(--font-body); color: var(--paper);
+  background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .16);
+  transition: background .2s ease, border-color .2s ease;
+}
+.tune-chip:hover, .tune-opt:hover { background: rgba(255, 255, 255, .11); border-color: rgb(var(--accent-rgb) / .6); }
+.tune-chip.is-on { background: linear-gradient(160deg, rgb(var(--accent-rgb) / .3), rgb(var(--accent-deep-rgb) / .12)); border-color: rgb(var(--accent-rgb) / .8); }
+.tune-chip:focus-visible, .tune-opt:focus-visible, .tune-x:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .tune-card { padding: 11px 12px 12px; }
+  .tune-chip, .tune-opt { padding: 8px 12px; font-size: .88rem; }
+}

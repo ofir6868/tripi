@@ -13,6 +13,15 @@
 // goes through window.PlanWizard. Who/pace/budget answers have no field of their
 // own in plan.js, so they ride in the notes as tagged lines ("נוסעים: זוג") the
 // planner reads, and come back from a draft the same way.
+//
+// Since 2026-12-14 Tzafi asks one thing: where. The moment a place is picked the
+// trip is built — four days, no dates, unless a typed sentence said otherwise — and
+// dates, who and budget are asked on the built route itself (trip.js tuneCard), as
+// changes to a trip the traveller can already see. Before, a destination was followed
+// by "זהו, ממשיכים" and four more questions (dates, who, style, budget) and a summary,
+// and the walk on 2026-12-14 counted six taps between "Lisbon" and the first stop.
+// The same rule as the wizard's autobuild (PLAYBOOK "המסלול קודם לשאלות"): first show,
+// then ask.
 const PlanChat = (() => {
   if (typeof PlanWizard === 'undefined' || typeof TRIPMAKER === 'undefined') return null;
   const html = document.documentElement;
@@ -71,11 +80,8 @@ const PlanChat = (() => {
   const TAGS = { who: 'נוסעים', pace: 'קצב', budget: 'תקציב' };
   const pref = { who: '', pace: '', budget: '' };
   let base = ''; // the traveller's own words, for the planner
-  let datesOpen = false;
   let whenWord = ''; // a month or season they named, before any dates
   const done = { dest: false, when: false, days: false, who: false, style: false, budget: false };
-  const ORDER = ['dest', 'when', 'days', 'who', 'style', 'budget', 'review'];
-  const STEP_OF = { dest: 1, when: 2, days: 2, who: 3, style: 3, budget: 3, review: 3 };
 
   function writeNotes() {
     const tags = Object.keys(TAGS).filter((k) => pref[k]).map((k) => `${TAGS[k]}: ${pref[k]}`);
@@ -96,10 +102,6 @@ const PlanChat = (() => {
     if (on) cur.add(label); else cur.delete(label);
     PlanWizard.setInterests([...cur]);
   }
-  function interestEmoji(label) {
-    const hit = (PlanWizard.interests || []).find((x) => x.endsWith(' ' + label));
-    return hit ? hit.slice(0, hit.indexOf(' ')) : '';
-  }
   const daysLabel = (n) => (n === 1 ? 'יום אחד' : `${n} ימים`);
   function fmtDay(iso) {
     const d = typeof DATEPICKER !== 'undefined' ? DATEPICKER.parse(iso) : new Date(iso);
@@ -114,16 +116,10 @@ const PlanChat = (() => {
     if (whenWord && !EN()) return `${daysLabel(snap.days)} · ${whenWord}`;
     return `${daysLabel(snap.days)} · עוד בלי תאריכים`;
   }
-  function styleLine(snap) {
-    const list = snap.interests.filter((x) => !BUDGET_TILES.includes(x));
-    const parts = list.map((x) => `${interestEmoji(x)} ${x}`.trim());
-    if (pref.pace) parts.push(`${emo(PACE, pref.pace)} ${pref.pace}`);
-    return parts.join(' · ');
-  }
+
 
   // ---------------------------------------------------------------- the chat
 
-  const STEPS = [['dest', 'לאן'], ['when', 'מתי'], ['who', 'מי'], ['style', 'סגנון'], ['budget', 'תקציב']];
   const chat = document.createElement('section');
   chat.className = 'pc-chat';
   chat.setAttribute('aria-label', 'תכנון הטיול בשיחה עם צפי');
@@ -132,9 +128,6 @@ const PlanChat = (() => {
       <span class="pc-av-wrap"><img class="pc-av" src="${FACE}" alt="" width="46" height="46"><i class="pc-online" aria-hidden="true"></i></span>
       <span class="pc-who"><b>צפי</b><small>מתכנן הטיולים שלכם</small></span>
     </header>
-    <nav class="pc-steps" aria-label="מה כבר סגרנו">
-      ${STEPS.map(([k, l]) => `<button type="button" class="pc-step" data-k="${k}" disabled><i aria-hidden="true"></i><span>${l}</span></button>`).join('')}
-    </nav>
     <button type="button" class="pc-live" hidden aria-label="לתצוגת הטיול שנבנה">
       <span class="pc-live-img" aria-hidden="true"></span>
       <span class="pc-live-txt"><b></b><small></small></span>
@@ -150,19 +143,6 @@ const PlanChat = (() => {
   const form = chat.querySelector('.pc-compose');
   const input = form.querySelector('input');
 
-  function renderSteps() {
-    chat.querySelectorAll('.pc-step').forEach((b) => {
-      const k = b.dataset.k;
-      const ok = k === 'when' ? done.when && done.days : done[k];
-      b.classList.toggle('is-done', !!ok);
-      b.classList.toggle('is-now', current === k || (k === 'when' && current === 'days'));
-      b.disabled = !ok;
-    });
-  }
-  chat.querySelector('.pc-steps').addEventListener('click', (e) => {
-    const b = e.target.closest('.pc-step');
-    if (b && !b.disabled) edit(b.dataset.k);
-  });
 
   // keep what's new in view, above the composer — never past the question it answers
   function reveal(el, top = null) {
@@ -241,7 +221,9 @@ const PlanChat = (() => {
   let widget = null;
   let askId = 0;
   let mountedOnce = false;
+  let destBase = 0; // how many places the trip held when "where?" was put
   function dropWidget() {
+    stopCountdown();
     park();
     if (widget) widget.remove();
     widget = null;
@@ -256,11 +238,6 @@ const PlanChat = (() => {
     g.append(w);
     widget = w;
     build(w);
-    // in a hurry: once we know where, every later question can be skipped in one tap
-    if (done.dest && current !== 'review' && current !== 'dest') {
-      w.insertAdjacentHTML('beforeend', '<button type="button" class="pc-skip">⚡ לדלג ישר לסיכום</button>');
-      w.querySelector('.pc-skip').onclick = skipToReview;
-    }
     requestAnimationFrame(() => {
       // the first question shows on load: leave the page where it is if it's already in sight
       const first = !mountedOnce;
@@ -271,6 +248,44 @@ const PlanChat = (() => {
     return w;
   }
 
+  // The build starts by itself a few seconds after the place is picked: the bar on the
+  // button fills, and the trip is made when it is full. Any sign that the traveller is
+  // still at work here — a length tapped, the composer touched, the tab left — stops the
+  // clock (a length restarts it), and the button is still one tap.
+  const COUNT_MS = 3400;
+  let countdown = null;
+  function stopCountdown() {
+    if (!countdown) return;
+    clearTimeout(countdown.timer);
+    countdown.bar.classList.remove('is-run');
+    countdown = null;
+  }
+  function startCountdown() {
+    stopCountdown();
+    if (current !== 'launch' || !C.ai || C.ai.disabled) return;
+    let bar = C.ai.querySelector('.pc-go-bar');
+    if (!bar) { bar = document.createElement('i'); bar.className = 'pc-go-bar'; bar.setAttribute('aria-hidden', 'true'); C.ai.append(bar); }
+    bar.classList.remove('is-run');
+    void bar.offsetWidth;
+    bar.style.setProperty('--pc-count', COUNT_MS + 'ms');
+    bar.classList.add('is-run');
+    const id = askId;
+    countdown = {
+      bar,
+      timer: setTimeout(() => {
+        countdown = null;
+        if (id !== askId || current !== 'launch' || document.hidden) return;
+        TRIPMAKER.track?.('plan_chat_autostart', { days: PlanWizard.snapshot().days });
+        C.ai.click();
+      }, COUNT_MS),
+    };
+  }
+  input.addEventListener('focus', stopCountdown);
+  input.addEventListener('input', stopCountdown);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopCountdown(); });
+
+  const DAY_CHOICES = [3, 4, 5, 7, 10, 14];
+
   const Q = {
     dest: {
       text: () => 'לאן נוסעים? חפשו יעד, בחרו תמונה, או פשוט כתבו לי למטה מה בא לכם.',
@@ -278,63 +293,44 @@ const PlanChat = (() => {
         w.append(C.picker);
         if (C.inspo) w.append(C.inspo);
         w.append(C.err1);
-        w.insertAdjacentHTML('beforeend', '<div class="pc-actions"><button type="button" class="btn btn-amber pc-go">זהו, ממשיכים ›</button></div>');
-        w.querySelector('.pc-go').onclick = () => C.to2.click();
+        // back here for one more place: the ones already picked can go as they are
+        if (PlanWizard.snapshot().destinations.length) {
+          w.insertAdjacentHTML('beforeend', '<div class="pc-actions"><button type="button" class="btn btn-amber pc-go">✨ בונים את המסלול ›</button></div>');
+          w.querySelector('.pc-go').onclick = () => C.to2.click();
+        }
         setTimeout(() => { if (matchMedia('(min-width: 1000px)').matches) $('f-dest-search')?.focus({ preventScroll: true }); }, 60);
       },
     },
-    when: {
-      text: () => 'מתי יוצאים? בחרו בלוח את יום היציאה, ואז את יום החזרה.',
+    launch: {
+      text: () => 'בונה לכם עכשיו מסלול שלם, יום אחרי יום ✨ תאריכים, מי נוסע ותקציב נכוונן אחר כך, על המסלול עצמו.',
       build(w) {
-        w.insertAdjacentHTML('beforeend', chips([['🤷', 'עוד לא סגרנו תאריכים']], 'pc-chips-top'));
-        w.append(C.dates, C.hint);
-        w.querySelector('.pc-chip').onclick = () => answerWhen(null);
-      },
-    },
-    days: {
-      text: () => (datesOpen ? 'אין בעיה, נוסיף תאריכים אחר כך. כמה ימים בערך?' : 'כמה ימים?'),
-      build(w) {
-        w.append(C.presets);
+        const days = PlanWizard.snapshot().days;
+        const list = [...new Set([...DAY_CHOICES, days])].sort((a, b) => a - b);
+        w.insertAdjacentHTML('beforeend', `<div class="pc-sub">כמה ימים?</div>
+          <div class="pc-chips pc-days">${list.map((n) => `<button type="button" class="pc-chip${n === days ? ' is-on' : ''}" data-n="${n}">${esc(daysLabel(n))}</button>`).join('')}</div>`);
+        w.querySelectorAll('.pc-days .pc-chip').forEach((b) => {
+          b.onclick = () => {
+            PlanWizard.setDays(+b.dataset.n);
+            w.querySelectorAll('.pc-days .pc-chip').forEach((x) => x.classList.toggle('is-on', x === b));
+            startCountdown();
+          };
+        });
+        w.append(C.status, C.ai);
         const row = document.createElement('div');
-        row.className = 'pc-actions pc-days-row';
-        row.append(C.stepper);
-        row.insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-amber pc-go">זהו ›</button>');
+        row.className = 'pc-launch-more';
+        row.insertAdjacentHTML('beforeend', '<button type="button" class="pc-skip pc-more">＋ רגע, עוד יעד</button>');
+        row.append(C.manual);
         w.append(row);
-        row.querySelector('.pc-go').onclick = () => answerDays();
+        row.querySelector('.pc-more').onclick = () => {
+          done.dest = false;
+          userSays('רגע, עוד יעד');
+          ask('dest', { lead: ['בטח, לאן עוד? 👇'] });
+        };
+        requestAnimationFrame(startCountdown);
       },
-    },
-    who: {
-      text: () => 'מי מצטרף לטיול?',
-      build(w) {
-        w.insertAdjacentHTML('beforeend', chips(WHO));
-        w.querySelectorAll('.pc-chip').forEach((b) => { b.onclick = () => answerWho(b.dataset.v); });
-      },
-    },
-    style: {
-      text: () => 'מה הכי כיף לכם בטיול? אפשר לבחור כמה שרוצים, וגם את הקצב.',
-      build(w) {
-        w.append(C.interests);
-        w.insertAdjacentHTML('beforeend', `<div class="pc-sub">באיזה קצב?</div>${chips(PACE, 'pc-pace')}
-          <div class="pc-actions"><button type="button" class="btn btn-amber pc-go">ממשיכים ›</button></div>`);
-        const paceBtns = [...w.querySelectorAll('.pc-pace .pc-chip')];
-        const sync = () => paceBtns.forEach((b) => b.classList.toggle('is-on', b.dataset.v === pref.pace));
-        paceBtns.forEach((b) => { b.onclick = () => { pref.pace = pref.pace === b.dataset.v ? '' : b.dataset.v; sync(); writeNotes(); }; });
-        sync();
-        w.querySelector('.pc-go').onclick = () => answerStyle();
-      },
-    },
-    budget: {
-      text: () => 'ואיך עם התקציב?',
-      build(w) {
-        w.insertAdjacentHTML('beforeend', chips(BUDGET));
-        w.querySelectorAll('.pc-chip').forEach((b) => { b.onclick = () => answerBudget(b.dataset.v); });
-      },
-    },
-    review: {
-      text: () => 'זהו, יש לי כל מה שצריך ✨ ככה הטיול שלכם נראה:',
-      build(w) { buildReview(w); },
     },
   };
+  const STEP_OF = { dest: 1, launch: 3 };
 
   function ask(phase, { lead = [], again = false } = {}) {
     dropWidget();
@@ -342,20 +338,15 @@ const PlanChat = (() => {
     const id = ++askId;
     const step = STEP_OF[phase];
     if (PlanWizard.snapshot().step !== step && !(phase === 'dest' && PlanWizard.snapshot().step === 1)) PlanWizard.goStep(step);
-    renderSteps();
+    if (phase === 'dest') destBase = PlanWizard.snapshot().destinations.length;
     // the same question after a message that didn't answer it: the widget comes back
     // under the reply, without asking it all over again
     say(...lead, ...(again ? [] : [Q[phase].text()]));
     later(() => { if (id === askId) mountWidget(Q[phase].build); });
   }
   function next(lead = [], { reask = false } = {}) {
-    const phase = ORDER.find((p) => p === 'review' || !done[p]);
-    ask(phase, { lead, again: !reask && phase === current && phase !== 'review' && lead.length > 0 });
-  }
-  function edit(k) {
-    if (k === 'when') { done.when = false; done.days = false; datesOpen = false; } else done[k] = false;
-    if (k === 'dest') PlanWizard.goStep(1);
-    ask(k, { lead: ['בטח, משנים 👌'] });
+    const phase = done.dest ? 'launch' : 'dest';
+    ask(phase, { lead, again: !reask && phase === 'dest' && phase === current && lead.length > 0 });
   }
 
   // ---------------------------------------------------------------- answering
@@ -364,6 +355,7 @@ const PlanChat = (() => {
     if (current !== 'dest') return;
     const snap = PlanWizard.snapshot();
     if (!snap.destinations.length) return;
+    offerDone();
     done.dest = true;
     dropWidget();
     userSays(destLine(snap));
@@ -375,96 +367,6 @@ const PlanChat = (() => {
     const name = snap.destinations[0].name;
     const phrase = typeof DESTINATIONS !== 'undefined' && DESTINATIONS.tripPhrase ? DESTINATIONS.tripPhrase(name) : name;
     return `${phrase} — בחירה מעולה 😍`;
-  }
-  function answerWhen(dates) {
-    if (current !== 'when') return;
-    done.when = true;
-    dropWidget();
-    if (dates) {
-      datesOpen = false;
-      done.days = true;
-      userSays(esc(`${fmtDay(dates.start)} – ${fmtDay(dates.end)}`));
-      next([`${daysLabel(dates.days)}, מעולה. רשמתי ✍️`]);
-    } else {
-      datesOpen = true;
-      PlanWizard.clearDates();
-      userSays('עוד לא סגרנו תאריכים');
-      next();
-    }
-  }
-  function skipToReview() {
-    if (!done.when) { datesOpen = true; PlanWizard.clearDates(); }
-    Object.keys(done).forEach((k) => { done[k] = true; });
-    writeNotes();
-    PlanWizard.touch();
-    dropWidget();
-    userSays('לדלג ישר לסיכום');
-    ask('review', { lead: ['סגור, את השאר אני משלים לבד 👌'] });
-  }
-  function answerDays() {
-    if (current !== 'days') return;
-    done.days = true;
-    dropWidget();
-    userSays(esc(daysLabel(PlanWizard.snapshot().days)));
-    next();
-  }
-  function answerWho(label) {
-    if (current !== 'who') return;
-    pref.who = label;
-    done.who = true;
-    if (label === 'משפחה עם ילדים') setInterest('מתאים לילדים', true);
-    writeNotes();
-    dropWidget();
-    userSays(`${emo(WHO, label)} ${esc(label)}`);
-    next(label === 'משפחה עם ילדים' ? ['אכניס גם עצירות שמתאימות לילדים 👍'] : []);
-  }
-  function answerStyle() {
-    if (current !== 'style') return;
-    done.style = true;
-    writeNotes();
-    PlanWizard.touch();
-    dropWidget();
-    userSays(esc(styleLine(PlanWizard.snapshot()) || 'בלי העדפות מיוחדות'));
-    next();
-  }
-  function answerBudget(label) {
-    if (current !== 'budget') return;
-    pref.budget = label;
-    done.budget = true;
-    setInterest('תקציב נמוך', label === 'חסכוני');
-    setInterest('יוקרתי ומפנק', label === 'מפנק');
-    writeNotes();
-    dropWidget();
-    userSays(`${emo(BUDGET, label)} ${esc(label)}`);
-    next();
-  }
-
-  // the end of the conversation: everything on one card, each line editable,
-  // and the button that builds
-  function buildReview(w) {
-    const snap = PlanWizard.snapshot();
-    const rows = [
-      ['dest', '🌍', 'לאן', destLine(snap)],
-      ['when', '📅', 'מתי', esc(whenLine(snap))],
-      ['who', '👥', 'מי', esc(pref.who ? `${emo(WHO, pref.who)} ${pref.who}` : '')],
-      ['style', '✨', 'סגנון', esc(styleLine(snap))],
-      ['budget', '💰', 'תקציב', esc(pref.budget ? `${emo(BUDGET, pref.budget)} ${pref.budget}` : '')],
-    ];
-    w.innerHTML = `
-      <div class="pc-sum">
-        ${rows.map(([k, e, l, v]) => `<div class="pc-sum-row">
-          <span class="pc-sum-e" aria-hidden="true">${e}</span>
-          <span class="pc-sum-l">${l}</span>
-          <span class="pc-sum-v">${v || '<span class="pc-dim">צפי יחליט</span>'}</span>
-          <button type="button" class="pc-sum-edit" data-k="${k}" aria-label="לשנות" title="לשנות">${EDIT_SVG}</button>
-        </div>`).join('')}
-        ${base ? `<div class="pc-sum-row pc-sum-note"><span class="pc-sum-e" aria-hidden="true">📝</span><span class="pc-sum-l">ביקשתם</span><span class="pc-sum-v">${esc(base.length > 160 ? base.slice(0, 157) + '…' : base)}</span></div>` : ''}
-      </div>
-      <label class="pc-title-l" for="f-title">שם לטיול <small>(לא חובה)</small></label>`;
-    w.append(C.title);
-    w.insertAdjacentHTML('beforeend', '<p class="pc-hint">רוצים להוסיף משהו? כתבו לי למטה. ואם הכל נכון — בונים.</p>');
-    w.append(C.status, C.ai, C.manual);
-    w.querySelectorAll('.pc-sum-edit').forEach((b) => { b.onclick = () => edit(b.dataset.k); });
   }
 
   // ---------------------------------------------------------------- the trip, live (phones)
@@ -502,17 +404,15 @@ const PlanChat = (() => {
   });
   document.addEventListener('plan:state', () => requestAnimationFrame(renderLive));
 
-  // plan.js's own signals: step 2 means the destinations passed its checks
+  // plan.js's own signals: a place picked while "where?" is open answers it (the chip
+  // shows for a beat first), and so does step 2 — the build button's own checks passed
   let absorbing = false; // a typed message answers for itself
+  let pickTimer = 0;
   document.addEventListener('plan:state', (e) => {
-    if (!absorbing && !done.dest && current === 'dest' && e.detail.step >= 2 && e.detail.destinations.length) answerDest();
-  });
-  document.addEventListener('plan:dates', (e) => {
-    const d = e.detail || {};
-    if (current === 'when' && d.start && d.end) answerWhen(d);
-  });
-  C.presets?.addEventListener('click', (e) => {
-    if (e.target.closest('.days-preset') && current === 'days') setTimeout(answerDays, 120);
+    if (absorbing || done.dest || current !== 'dest' || !e.detail.destinations.length) return;
+    if (e.detail.step < 2 && e.detail.destinations.length <= destBase) return;
+    clearTimeout(pickTimer);
+    pickTimer = setTimeout(() => { if (!absorbing && !done.dest && current === 'dest') answerDest(); }, e.detail.step >= 2 ? 0 : 450);
   });
   // a tap anywhere in the chat is the traveller at work: plan.js saves drafts only then
   chat.addEventListener('input', () => PlanWizard.touch());
@@ -672,7 +572,7 @@ const PlanChat = (() => {
     const p = merged(parse(text), ai);
     if (p.days) { PlanWizard.setDays(p.days); done.days = true; got.push(daysLabel(p.days)); }
     if (p.month) whenWord = p.month;
-    if (p.month && !done.when) { done.when = true; datesOpen = true; got.push(p.month); }
+    if (p.month && !done.when) { done.when = true; got.push(p.month); }
     if (p.who) { pref.who = p.who; done.who = true; got.push(p.who); }
     if (p.budget) {
       pref.budget = p.budget; done.budget = true; got.push(`תקציב ${p.budget}`);
@@ -735,13 +635,11 @@ const PlanChat = (() => {
     const snap = PlanWizard.snapshot();
     readNotes(snap.notes);
     whenWord = parse(base).month || '';
-    if (snap.destinations.length && snap.step >= 2) done.dest = true;
+    // a place that is already in (the homepage's pick, a draft taken up) is the answer
+    // to the one question there is: the trip goes on to be built
+    if (snap.destinations.length) done.dest = true;
     if (snap.start && snap.end) { done.when = true; done.days = true; }
-    if (snap.step >= 3) {
-      done.when = true; done.days = true;
-      if (!snap.start) datesOpen = true;
-      if (snap.interests.some((x) => !BUDGET_TILES.includes(x)) || pref.pace) done.style = true;
-    }
+    if (snap.interests.some((x) => !BUDGET_TILES.includes(x)) || pref.pace) done.style = true;
     if (pref.who) done.who = true;
     if (pref.budget) done.budget = true;
     return snap;
@@ -750,7 +648,7 @@ const PlanChat = (() => {
   async function open() {
     park();
     const snap = deriveFromSnapshot();
-    say('היי, אני צפי 👋', 'נבנה יחד את הטיול שלכם בשיחה קצרה — כמה שאלות, ואני מרכיב מסלול שלם, יום אחרי יום.');
+    say('היי, אני צפי 👋', 'ספרו לי לאן, ואני בונה לכם מסלול שלם, יום אחרי יום. את השאר נכוונן ביחד על המסלול.');
     await queue;
     started = true;
 
@@ -770,7 +668,7 @@ const PlanChat = (() => {
         try { PlanWizard.continueDraft(); } finally { absorbing = false; }
         Object.keys(done).forEach((k) => { done[k] = false; });
         deriveFromSnapshot();
-        next(['מעולה, הנה איפה שעצרנו 👇']);
+        next(['מעולה, ממשיכים מאיפה שעצרנו 👇']);
       };
       fresh.onclick = () => { offerDone(); userSays('מתחילים מחדש'); PlanWizard.dropDraft(); next(); };
       // the destination question still waits underneath — typing or picking skips the offer
@@ -802,10 +700,10 @@ const PlanChat = (() => {
     const h1 = document.querySelector('.wizard-shell > h1');
     if (h1) h1.innerHTML = EN() ? 'Plan your trip <span class="mg-shine">with Tzafi</span>' : 'מתכננים <span class="mg-shine">עם צפי</span>';
     const sub = document.querySelector('.wizard-shell > .page-sub');
-    if (sub) sub.textContent = 'שיחה קצרה, וצופים בטיול שלכם נבנה מול העיניים.';
+    if (sub) sub.textContent = 'בוחרים לאן, וצופים בטיול שלכם נבנה מול העיניים.';
   }
 
   dressCopy();
   open();
-  return { ask, edit, get phase() { return current; }, transcript: () => transcript.map((m) => ({ ...m })) };
+  return { ask, get phase() { return current; }, transcript: () => transcript.map((m) => ({ ...m })) };
 })();
