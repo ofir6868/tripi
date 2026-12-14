@@ -1351,7 +1351,11 @@ const TripPlan = (() => {
             onProgress: (snap) => { if (snap.ready) overlay.say(`מכינים המלצות לימים הפנויים… ${snap.ready} ימים מוכנים ✨`); },
           }).catch(() => { /* the itinerary asks again on open */ });
         }
-        // the itinerary is the point now: land on its days, the chat stays a tab away
+        // the itinerary is the point now: land on its days, the chat stays a tab away —
+        // after the traveller's tap when the deck of places is up (overlay.ready)
+        const waiting = overlay.ready();
+        if (overlay.deckShown()) overlay.say('המסלול מוכן ✈️');
+        await waiting;
         landOnRoute();
         return true;
       } catch (err) {
@@ -1458,6 +1462,25 @@ const TripPlan = (() => {
     // of it the model. The estimate follows what builds take now; a clock that promises
     // two minutes for half a minute's work reads as a reason to leave.
     const buildEstimate = (days) => Math.min(120, Math.max(25, 14 + 4 * (days || 4)));
+    // how long a build really takes here, per day of trip, from the last few builds on
+    // this browser (the estimate above is the screen's promise, kept generous on purpose).
+    // A first visit goes by Dec 2026's measure: ~7–11 s for four days.
+    const BUILD_PACE = 'tm_build_pace';
+    function typicalBuild(days) {
+      const d = Math.min(days || 4, 14);
+      let per = 1.5; // builds run ~7–11 s for a week now; 2.2 put the deck up for builds that were nearly done
+      try { const v = +localStorage.getItem(BUILD_PACE); if (v > 0.3 && v < 30) per = v; } catch { /* first-visit pace */ }
+      return 2 + per * d;
+    }
+    function rememberBuild(days, secs) {
+      const d = Math.min(days || 4, 14);
+      if (!(secs > 0)) return;
+      try {
+        const old = +localStorage.getItem(BUILD_PACE);
+        const per = Math.max(0, secs - 2) / d;
+        localStorage.setItem(BUILD_PACE, String(old > 0 ? +(old * 0.6 + per * 0.4).toFixed(2) : +per.toFixed(2)));
+      } catch { /* the next build goes by the default */ }
+    }
     const estimateWords = (sec) => (sec < 45 ? 'כחצי דקה' : sec < 80 ? 'כדקה' : 'כשתי דקות');
     const BUILD_STEPS = [
       [0, 'כותבים את הימים, אחד אחד'],
@@ -1486,11 +1509,17 @@ const TripPlan = (() => {
       document.body.appendChild(el);
       // a build's wait shows the destination: a deck of its places to flip through
       // (build-swipe.js). Self-contained — the overlay works the same without it.
-      const deck = est && window.BuildSwipe ? BuildSwipe.start(el.querySelector('.ai-overlay-content'), ctx.trip.share_code) : null;
+      // shown only while the build has at least ~5 seconds still to run by the last
+      // builds' pace (typicalBuild); a build that is nearly done gets the plain screen
+      const started = Date.now();
+      let finished = false;
+      const typical = typicalBuild(opts.days);
+      const deck = est && window.BuildSwipe ? BuildSwipe.start(el.querySelector('.ai-overlay-content'), ctx.trip.share_code, {
+        worth: () => !finished && typical - (Date.now() - started) / 1000 >= 5,
+      }) : null;
       const sub = el.querySelector('.ai-overlay-sub');
       const quip = el.querySelector('.ai-overlay-quip') || sub;
       const bar = el.querySelector('.ai-progress');
-      const started = Date.now();
       let i = 0;
       const timer = setInterval(() => {
         quip.classList.add('swap');
@@ -1514,8 +1543,14 @@ const TripPlan = (() => {
         sub.classList.remove('swap');
         sub.textContent = text;
       };
-      const done = () => { if (bar) { clearInterval(tick); bar.firstElementChild.style.width = '100%'; bar.setAttribute('aria-valuenow', '100'); } };
-      return { sub, say, done, seconds: () => Math.round((Date.now() - started) / 1000), remove: () => { clearInterval(timer); clearInterval(tick); deck?.stop(); el.remove(); } };
+      const done = () => {
+        finished = true;
+        if (opts.days) rememberBuild(opts.days, (Date.now() - started) / 1000);
+        if (bar) { clearInterval(tick); bar.firstElementChild.style.width = '100%'; bar.setAttribute('aria-valuenow', '100'); }
+      };
+      // before leaving the screen: a deck that is up waits for the traveller's tap
+      const ready = () => (deck && deck.shown() ? deck.ready() : Promise.resolve());
+      return { sub, say, done, ready, deckShown: () => !!(deck && deck.shown()), seconds: () => Math.round((Date.now() - started) / 1000), remove: () => { clearInterval(timer); clearInterval(tick); deck?.stop(); el.remove(); } };
     }
 
     // =================================================================

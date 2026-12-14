@@ -124,6 +124,19 @@ global.fetch = async (url) => {
     assert.ok(!calls.slice(before).some((c) => c.startsWith('places.googleapis.com')));
   });
 
+  console.log('Hebrew names at the pin');
+  await check('the Hebrew title of a stop matches its Hebrew label', async () => {
+    const { heAgree } = require('../lib/stop-photos')._test;
+    assert.ok(heAgree("בזיליקת סנטה מריה מג'ורה", ["בזיליקת סנטה מריה מג׳ורה"]));
+    assert.ok(heAgree('ביקור בקולוסיאום', ['הקולוסיאום']));
+  });
+  await check('a neighbour with more words is not the stop', async () => {
+    const { heAgree } = require('../lib/stop-photos')._test;
+    assert.ok(!heAgree('סנטה מריה מג׳ורה', ['פסל המלך פיליפ הרביעי בסנטה מריה מג׳ורה']));
+    assert.ok(!heAgree('ארוחת צהריים בטרסטוורה', ['טרסטוורה']));
+    assert.ok(!heAgree('', ['קולוסיאום']));
+  });
+
   console.log('one photo per trip');
   await check('a meal pinned to a sight leaves the photo to the sight', async () => {
     const { onePerPhoto } = require('../routes/photos')._test;

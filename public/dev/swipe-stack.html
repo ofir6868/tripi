@@ -26,8 +26,14 @@
   </div>
   <script>document.write(`<script src="/js/common.js${bust}"><\/script><script src="/js/build-swipe.js${bust}"><\/script>`);</script>
   <script>
-    const code = new URLSearchParams(location.search).get('code');
-    if (code) BuildSwipe.start(document.querySelector('.ai-overlay-content'), code);
+    const q = new URLSearchParams(location.search);
+    const code = q.get('code');
+    // ?ready=N: the build "finishes" N seconds in — the "המסלול מוכן" button over the deck
+    const readyAt = +q.get('ready') || 0;
+    if (code) {
+      const deck = BuildSwipe.start(document.querySelector('.ai-overlay-content'), code);
+      if (readyAt) setTimeout(() => deck.ready().then(() => { document.querySelector('.ai-overlay-title').textContent = 'נכנסים למסלול'; }), readyAt * 1000);
+    }
   </script>
 </body>
 </html>

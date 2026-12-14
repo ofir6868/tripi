@@ -186,16 +186,22 @@ const PlanChat = (() => {
     after(7000);
   }
 
+  // While the page is up at the globe watching a route being drawn (tourGlobe below),
+  // nothing scrolls it back down; what would have been revealed waits for the way back.
+  let touring = false;
+  let pending = null;
+
   // keep what's new in view, above the composer — never past the question it answers
   function reveal(el, top = null) {
+    if (touring) { if (el) pending = [el, top]; return; }
     if (!el || !el.isConnected || !handsOn) return;
     const r = el.getBoundingClientRect();
     const t = (top && top.isConnected ? top : el).getBoundingClientRect().top;
     const bottomGap = form.getBoundingClientRect().height + 18;
     // on phones the trip strip is pinned under the header: the question has to stop
     // below it, or Tzafi's "who's coming?" sits hidden behind the strip
-    const strip = chat.querySelector('.pc-live');
-    const stripH = strip && !strip.hidden ? strip.getBoundingClientRect().height : 0;
+    const strip = document.querySelector('.pc-live');
+    const stripH = strip && !strip.hidden && !strip.classList.contains('is-tucked') ? strip.getBoundingClientRect().height : 0;
     const clearTop = stripH ? 74 + stripH + 14 : 86;
     const by = Math.min(r.bottom - (innerHeight - bottomGap), t - clearTop);
     if (by > 4) window.scrollBy({ top: by, behavior: REDUCED ? 'auto' : 'smooth' });
@@ -294,7 +300,48 @@ const PlanChat = (() => {
   // filled on the button and the trip took off when it was full (a 3.4s clock after a
   // place was tapped). On 2026-12-14 the owner called that the opposite of good UX, the
   // step moving on without anyone asking, so there is no clock any more.
-  function stopCountdown() {}
+  //
+  // What stays is a nudge: when the button has waited 6s with nobody touching the
+  // page, it pulses softly and one quiet line under it says it is ready. Nothing
+  // moves and nothing starts; any touch, key or scroll calls it off.
+  const NUDGE_MS = 6000;
+  let nudge = null; // { timer, shown }
+  function stopCountdown() {
+    if (!nudge) return;
+    clearTimeout(nudge.timer);
+    nudge.timer = null;
+  }
+  function clearNudge() {
+    stopCountdown();
+    C.ai?.classList.remove('is-nudge');
+    C.ai?.parentElement?.querySelector('.pc-nudge')?.remove();
+  }
+  function armNudge() {
+    stopCountdown();
+    const id = askId;
+    nudge = nudge && nudge.ask === id ? nudge : { ask: id, shown: false };
+    if (nudge.shown) return; // once per ask: a second nudge is nagging
+    nudge.timer = setTimeout(() => {
+      if (id !== askId || current !== 'launch' || document.hidden || !C.ai || C.ai.disabled) return;
+      nudge.shown = true;
+      C.ai.classList.add('is-nudge');
+      const line = document.createElement('p');
+      line.className = 'pc-nudge';
+      line.textContent = 'הכול מוכן. לחיצה אחת ואני מתחיל לבנות 👆';
+      C.ai.insertAdjacentElement('afterend', line);
+      TRIPMAKER.track?.('build_nudge_shown', { days: PlanWizard.snapshot().days });
+    }, NUDGE_MS);
+  }
+  // any sign of life restarts the wait (until the nudge has been shown once)
+  ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach((ev) =>
+    addEventListener(ev, () => { if (current === 'launch' && nudge && !nudge.shown) armNudge(); }, { capture: true, passive: true }));
+  addEventListener('scroll', () => { if (current === 'launch' && nudge && !nudge.shown) armNudge(); }, { passive: true });
+  C.ai?.addEventListener('click', () => {
+    if (current !== 'launch') return;
+    const nudged = !!(nudge && nudge.shown);
+    TRIPMAKER.track?.('build_started', { source: nudged ? 'nudge-tap' : 'tap', days: PlanWizard.snapshot().days });
+    clearNudge();
+  });
 
   const DAY_CHOICES = [3, 4, 5, 7, 10, 14];
 
@@ -328,6 +375,10 @@ const PlanChat = (() => {
           };
         });
         w.append(C.status, C.ai);
+        clearNudge();
+        nudge = null;
+        TRIPMAKER.track?.('build_button_shown', { days: PlanWizard.snapshot().days });
+        requestAnimationFrame(armNudge);
         const row = document.createElement('div');
         row.className = 'pc-launch-more';
         row.insertAdjacentHTML('beforeend', '<button type="button" class="pc-skip pc-more">＋ רגע, עוד יעד</button>');
@@ -360,7 +411,9 @@ const PlanChat = (() => {
   }
   function next(lead = [], { reask = false } = {}) {
     const phase = done.dest ? 'launch' : 'dest';
-    ask(phase, { lead, again: !reask && phase === 'dest' && phase === current && lead.length > 0 });
+    // the same question again after a reply that answered it (or part of it): only the
+    // reply and the widget, never the same bubble twice
+    ask(phase, { lead, again: !reask && phase === current && lead.length > 0 });
   }
 
   // ---------------------------------------------------------------- answering
@@ -389,6 +442,18 @@ const PlanChat = (() => {
   // that's being built in view; a tap goes back up to the full card.
   const live = chat.querySelector('.pc-live');
   const liveImg = live.querySelector('.pc-live-img');
+  // It floats under the header (fixed — so it lives on <body>: the chat's glass
+  // backdrop would pin a fixed child to the chat) and only while the preview card it
+  // stands for is out of sight: with both on screen it was the same card twice, and in
+  // the chat's flow it pushed the conversation down (Ofir, Dec 14).
+  if (!matchMedia('(min-width: 1000px)').matches) {
+    document.body.append(live);
+    const card = document.querySelector('.mg-preview');
+    if (card && 'IntersectionObserver' in window) {
+      live.classList.add('is-tucked');
+      new IntersectionObserver(([e]) => live.classList.toggle('is-tucked', e.isIntersecting), { rootMargin: '-80px 0px 0px 0px' }).observe(card);
+    }
+  }
   const ICON_OF = Object.fromEntries((PlanWizard.interests || []).map((x) => { const i = x.indexOf(' '); return [x.slice(i + 1), x.slice(0, i)]; }));
   let liveSig = '';
   function renderLive() {
@@ -417,6 +482,70 @@ const PlanChat = (() => {
     card?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
   });
   document.addEventListener('plan:state', () => requestAnimationFrame(renderLive));
+
+  // ---------------------------------------------------------------- once a place is chosen
+  // Tzafi's hello and "where to?" have done their job once there is a destination: they
+  // fold away (smoothly — they are above the reader, nothing jumps) and the chat starts
+  // at the traveller's own choice (Ofir, Dec 14).
+  const greet = [...(log.querySelector('.pc-row.pc-tz')?.querySelectorAll(':scope .pc-msgs > .pc-b') || [])].slice(0, 2);
+  let greetGone = false;
+  function foldGreeting(animate) {
+    if (greetGone || !greet.length) return;
+    greetGone = true;
+    const row = greet[0].closest('.pc-row');
+    const targets = () => {
+      const rest = [...row.querySelector('.pc-msgs').children].filter((c) => !greet.includes(c));
+      return rest.length ? greet : [row];
+    };
+    const fold = (els) => els.forEach((el) => {
+      if (!animate || REDUCED) { el.hidden = true; return; }
+      el.style.height = `${el.offsetHeight}px`;
+      el.style.overflow = 'hidden';
+      void el.offsetHeight;
+      el.classList.add('pc-fold');
+      el.addEventListener('transitionend', () => { el.hidden = true; el.classList.remove('pc-fold'); el.style.height = ''; }, { once: true });
+      setTimeout(() => { el.hidden = true; }, 700);
+    });
+    fold(targets());
+  }
+
+  // On a phone the globe is up above the chat: a destination chosen down here would
+  // draw its route out of sight. So the page goes up to watch the line fly from home to
+  // the place, then back down to Tzafi's next question (Ofir, Dec 14: "שיעלה כדי להציג את
+  // האפקט… וירד חזרה לצ'אט"). A touch, a key or a scroll on the way cancels the return
+  // and leaves the page where it is; the same places never take the trip twice.
+  const keyOf = (snap) => snap.destinations.map((d) => d.name).join('|');
+  let lastKey = keyOf(PlanWizard.snapshot());
+  if (lastKey) foldGreeting(false);
+  let toured = new Set(lastKey ? [lastKey] : []);
+  function tourGlobe() {
+    if (matchMedia('(min-width: 1000px)').matches || REDUCED) return;
+    if (document.querySelector('.mg-stage.is-flat')) return; // no globe, no route to watch
+    touring = true;
+    pending = null;
+    const stop = () => { touring = false; kinds.forEach((k) => removeEventListener(k, cancel, true)); };
+    const kinds = ['pointerdown', 'touchstart', 'keydown', 'wheel'];
+    const cancel = () => { stop(); pending = null; clearTimeout(back); };
+    setTimeout(() => kinds.forEach((k) => addEventListener(k, cancel, { capture: true, passive: true })), 200);
+    if (scrollY > 40) window.scrollTo({ top: 0, behavior: 'smooth' });
+    // the camera flies for ~2.6s and the route draws on the way (plan-magic.js)
+    const back = setTimeout(() => {
+      const p = pending;
+      stop();
+      handsOn = true;
+      const target = p?.[0] && p[0].isConnected ? p : [log.lastElementChild, null];
+      reveal(...target);
+      pending = null;
+    }, 3300);
+  }
+  document.addEventListener('plan:state', (e) => {
+    const key = keyOf(e.detail);
+    if (!key || key === lastKey) { lastKey = key; return; }
+    const grew = e.detail.destinations.length > (lastKey ? lastKey.split('|').length : 0);
+    lastKey = key;
+    foldGreeting(true);
+    if (grew && !toured.has(key)) { toured.add(key); tourGlobe(); }
+  });
 
   // plan.js's own signals: a place picked while "where?" is open answers it (the chip
   // shows for a beat first), and so does step 2 — the build button's own checks passed
@@ -453,14 +582,19 @@ const PlanChat = (() => {
     const s = ` ${text.toLowerCase().replace(/[״"]/g, '"')} `;
     const out = { interests: [] };
     let m;
-    if ((m = /(\d{1,2})\s*(ימים|יום|לילות|לילה|days?|nights?)/.exec(s))) out.days = +m[1] + (/לילו?ת|לילה|night/.test(m[2]) ? 1 : 0);
+    if ((m = /(\d{1,3})\s*(ימים|יום|לילות|לילה|days?|nights?)/.exec(s))) out.days = +m[1] + (/לילו?ת|לילה|night/.test(m[2]) ? 1 : 0);
     else if ((m = new RegExp(`(${Object.keys(NUM).join('|')})\\s+(ימים|לילות)`).exec(s))) out.days = NUM[m[1]] + (m[2] === 'לילות' ? 1 : 0);
     else if (/סופ"ש|סוף שבוע|weekend/.test(s)) out.days = 3;
-    else if (/(3|שלושה) שבועות|three weeks|3 weeks/.test(s)) out.days = 21;
-    else if (/שבועיים|two weeks|2 weeks|fortnight/.test(s)) out.days = 14;
-    else if (/(\sל?חודש שלם|\sל?חודש ימים|\sלחודש\s|a month|one month)/.test(s)) out.days = 30;
+    else if (/חצי שנה|half a year|six months|6 months/.test(s)) out.days = 180;
+    else if (/חודש וחצי|month and a half/.test(s)) out.days = 45;
+    else if (/חודשיים|two months/.test(s)) out.days = 60;
+    else if ((m = new RegExp(`(\\d{1,2}|${Object.keys(NUM).join('|')})\\s*(חודשים|months)`).exec(s))) out.days = 30 * (+m[1] || NUM[m[1]]);
+    else if ((m = new RegExp(`(\\d{1,2}|${Object.keys(NUM).join('|')})\\s*(שבועות|weeks)`).exec(s))) out.days = 7 * (+m[1] || NUM[m[1]]);
+    else if (/שבועיים|two weeks|fortnight/.test(s)) out.days = 14;
+    else if (/(\sל?חודש שלם|\sל?חודש ימים|\sלחודש\s|\sחודש(\s|$)|a month|one month)/.test(s)) out.days = 30;
     else if (/\sל?שבוע(\s|$)|a week|one week/.test(s)) out.days = 7;
-    if (out.days) out.days = Math.min(Math.max(out.days, 1), 60);
+    // a trip is up to 60 days (routes/trips.js): a longer wish is kept to say so
+    if (out.days) { out.asked = out.days; out.days = Math.min(Math.max(out.days, 1), 60); }
 
     if (/משפח|ילד|הילדים|תינוק|kids|family|children|toddler/.test(s)) out.who = 'משפחה עם ילדים';
     else if (/קבוצ|group/.test(s)) out.who = 'קבוצה גדולה';
@@ -558,6 +692,7 @@ const PlanChat = (() => {
     if (!ai) return local;
     const out = { ...local };
     ['days', 'month', 'who', 'budget', 'pace'].forEach((k) => { out[k] = ai[k] || (k === 'days' ? local.days : null) || null; });
+    if (out.days) { out.asked = Math.max(+out.days, local.asked || 0); out.days = Math.min(Math.max(+out.days, 1), 60); }
     out.interests = Array.isArray(ai.interests) ? ai.interests.slice() : local.interests;
     if (out.who === 'משפחה עם ילדים' && !out.interests.includes('מתאים לילדים')) out.interests.push('מתאים לילדים');
     return out;
@@ -584,7 +719,10 @@ const PlanChat = (() => {
     places.forEach((d) => PlanWizard.add({ ...d }));
     if (places.length) got.push(places.map((d) => place(d.name)).join(' · '));
     const p = merged(parse(text), ai);
-    if (p.days) { PlanWizard.setDays(p.days); done.days = true; got.push(daysLabel(p.days)); }
+    if (p.days) {
+      PlanWizard.setDays(p.days); done.days = true;
+      got.push(p.asked > p.days ? `${daysLabel(p.days)} (המקסימום כרגע, ביקשתם ${p.asked})` : daysLabel(p.days));
+    }
     if (p.month) whenWord = p.month;
     if (p.month && !done.when) { done.when = true; got.push(p.month); }
     if (p.who) { pref.who = p.who; done.who = true; got.push(p.who); }

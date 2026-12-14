@@ -70,6 +70,7 @@ const CHECKS = [
   'tools/stop-photos-check.js',
   'tools/swipe-check.js',
   'tools/generic-photos-check.js',
+  'tools/place-near-check.js',
   'tools/ui-build-check.js',
 ];
 for (const script of CHECKS) {

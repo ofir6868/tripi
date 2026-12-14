@@ -38,8 +38,13 @@
     });
   }
 
-  function start(host, code) {
-    if (!host || !code) return { stop() {} };
+  // opts.worth(): asked once, when the first cards are ready — false keeps the deck off
+  // the screen. A stack that shows for two seconds and vanishes reads as a glitch (Ofir,
+  // 2026-12-14: "מפחיד אותי שזה יופיע לשניה או שתיים או שלוש ואז ... יתבאסו"), so the
+  // page shows it only while the build still has a while to go — and once it is up, it
+  // stays until the traveller taps "המסלול מוכן" (ready()).
+  function start(host, code, opts = {}) {
+    if (!host || !code) return { stop() {}, shown: () => false, ready: () => Promise.resolve() };
     const overlay = host.closest('.ai-overlay');
     let stopped = false;
     let queue = [];
@@ -49,6 +54,8 @@
     let timer = null;
     let pausedUntil = 0;
     let root = null;
+    let dragging = false;
+    let touchedAt = 0; // the traveller's last swipe or tap on the deck
 
     const take = (cards) => {
       for (const c of cards || []) {
@@ -152,7 +159,7 @@
       clearInterval(timer);
     }
 
-    function hold() { pausedUntil = Date.now() + PAUSE_MS; }
+    function hold() { pausedUntil = Date.now() + PAUSE_MS; touchedAt = Date.now(); }
 
     function wire() {
       root.addEventListener('click', (e) => {
@@ -161,39 +168,57 @@
         hold();
         leave(b.classList.contains('bs-yes') ? 'yes' : 'no');
       });
-      // a drag of the top card: past a third of its width it is decided, short of that it
-      // springs back. Right is ♥, as everywhere else people swipe.
+      // a drag of the top card follows the finger 1:1. It is decided past a quarter of the
+      // card's width, or by a quick flick (0.4 px/ms) of any length past 30 px; short of
+      // both it springs back. Right is ♥, as everywhere else people swipe.
+      // It took two or three tries to fling a card (Ofir, 2026-12-14): the stack let the
+      // browser take a vertical pan (touch-action: pan-y), so a swipe that started a little
+      // off the horizontal was cancelled half way and sprang back; a third of the width with
+      // no flick counted was far; and the deck's own timer could move the card on mid-drag.
       const stack = root.querySelector('.bs-stack');
       let drag = null;
+      const at = (e) => ({ x: e.clientX, t: e.timeStamp || performance.now() });
       stack.addEventListener('pointerdown', (e) => {
         const el = e.target.closest('.bs-card.top');
-        if (!el) return;
-        drag = { el, x: e.clientX, w: el.offsetWidth, id: e.pointerId };
-        el.setPointerCapture?.(e.pointerId);
+        if (!el || drag) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        drag = { el, x: e.clientX, w: el.offsetWidth, id: e.pointerId, dx: 0, last: at(e), prev: at(e) };
+        dragging = true;
+        try { el.setPointerCapture(e.pointerId); } catch { /* an old browser: the stack still gets the moves */ }
         el.classList.add('drag');
         hold();
       });
       stack.addEventListener('pointermove', (e) => {
         if (!drag || e.pointerId !== drag.id) return;
+        e.preventDefault();
         const dx = e.clientX - drag.x;
         drag.dx = dx;
+        drag.prev = drag.last;
+        drag.last = at(e);
+        const reach = drag.w / 4;
         drag.el.style.setProperty('--dx', dx + 'px');
         drag.el.style.setProperty('--dr', (dx / 16).toFixed(2) + 'deg');
-        drag.el.style.setProperty('--yes', Math.max(0, Math.min(1, dx / (drag.w / 3))));
-        drag.el.style.setProperty('--no', Math.max(0, Math.min(1, -dx / (drag.w / 3))));
+        drag.el.style.setProperty('--yes', Math.max(0, Math.min(1, dx / reach)).toFixed(3));
+        drag.el.style.setProperty('--no', Math.max(0, Math.min(1, -dx / reach)).toFixed(3));
       });
       const end = (e) => {
         if (!drag || (e && e.pointerId !== drag.id)) return;
-        const { el, dx = 0, w } = drag;
+        const { el, dx, w, last, prev } = drag;
         drag = null;
+        dragging = false;
+        hold();
+        const dt = Math.max(1, last.t - prev.t);
+        const v = (last.x - prev.x) / dt; // px per ms, over the last move
         el.classList.remove('drag');
         el.style.removeProperty('--yes');
         el.style.removeProperty('--no');
-        if (Math.abs(dx) > w / 3) leave(dx > 0 ? 'yes' : 'no');
+        const flick = Math.abs(v) >= 0.4 && Math.abs(dx) > 30 && Math.sign(v) === Math.sign(dx);
+        if (Math.abs(dx) > w / 4 || flick) leave(dx > 0 ? 'yes' : 'no');
         else { el.style.removeProperty('--dx'); el.style.removeProperty('--dr'); }
       };
       stack.addEventListener('pointerup', end);
       stack.addEventListener('pointercancel', end);
+      stack.addEventListener('lostpointercapture', end);
       root.addEventListener('keydown', (e) => {
         if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
         e.preventDefault();
@@ -204,6 +229,7 @@
 
     function mount() {
       if (stopped || root || !queue.length) return;
+      if (opts.worth && !opts.worth()) { stopped = true; return; }
       root = document.createElement('div');
       root.className = 'bs';
       root.tabIndex = 0;
@@ -226,7 +252,7 @@
       // once open, a card may fly past the edges of the room it grew in
       setTimeout(() => root && root.classList.add('bs-open'), 750);
       timer = setInterval(() => {
-        if (document.hidden || Date.now() < pausedUntil) return;
+        if (document.hidden || dragging || Date.now() < pausedUntil) return;
         leave('pass');
       }, AUTO_MS);
     }
@@ -252,11 +278,42 @@
     }
     load(false);
 
+    // the trip is ready. A traveller who is in the middle of the deck (touched it in the
+    // last few seconds) gets a button and leaves when they choose; one who was only
+    // watching it go by is taken to the route, as without the deck — a button they never
+    // asked for was in the way (Ofir, 2026-12-14: "הכפתור מוצג כשלא צריך").
+    // The button lives on <body>, above the overlay, in a layer of its own: inside the
+    // overlay, under its backdrop blur, every card that moved (the auto-advance tucks one
+    // under the pile at z-index 20) repainted it, and it seemed to come in again.
+    const ENGAGED_MS = 12000;
+    let button = null;
+    function ready() {
+      if (!root || !overlay) return Promise.resolve();
+      if (!(touchedAt && Date.now() - touchedAt < ENGAGED_MS) && !dragging) return Promise.resolve();
+      if (button) return button.wait;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bs-ready';
+      b.setAttribute('data-no-i18n', '');
+      b.innerHTML = `${L('המסלול מוכן', 'Your route is ready')} <span aria-hidden="true">‹</span>`;
+      const wait = new Promise((done) => {
+        b.addEventListener('click', () => { b.disabled = true; done(); }, { once: true });
+      });
+      button = { el: b, wait };
+      document.body.appendChild(b);
+      requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('in')));
+      TRIPMAKER.track?.('plan_swipe_ready', { code, liked: likes.length });
+      return wait;
+    }
+
     return {
       stop() {
         stopped = true;
         clearInterval(timer);
+        if (button) button.el.remove();
       },
+      shown: () => !!root,
+      ready,
     };
   }
 

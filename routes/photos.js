@@ -9,6 +9,22 @@ const express = require('express');
 const { pool } = require('../lib/db');
 const { stopPhoto } = require('../lib/stop-photos');
 const { genericPhotos } = require('../lib/generic-photos');
+const { DESTINATIONS } = require('../lib/seo');
+const GUIDE_PHOTOS = require('../lib/seo-guide-photos');
+
+// The destination's own photos (its card image and its guide's two section photos), sized
+// for a stop: what a sight shows "להמחשה" when its own photo was not found.
+const BY_NAME = [...DESTINATIONS].sort((a, b) => b.dest.length - a.dest.length);
+const sized = (src, w, h) => `${String(src).split('?')[0]}?${/unsplash/.test(src) ? 'auto=format&q=70' : 'auto=compress&cs=tinysrgb'}&w=${w}&h=${h}&fit=crop`;
+function cityPhotos(trip) {
+  const names = [trip.destination, ...(Array.isArray(trip.destinations) ? trip.destinations.map((d) => d && d.name) : [])].filter(Boolean).join(' ');
+  const d = BY_NAME.find((x) => names.includes(x.dest));
+  if (!d) return [];
+  const srcs = [...Object.values(GUIDE_PHOTOS[d.slug] || {}).map((g) => g.src), d.image].filter(Boolean);
+  return srcs.filter((x) => /images\.(pexels|unsplash)\.com/.test(x)).map((src) => ({
+    url: sized(src, 330, 248), large: sized(src, 960, 600), link: null,
+  }));
+}
 const { rateLimiter, codeMissLimit, CODE_MISS_ERROR } = require('../lib/rate-limit');
 
 const router = express.Router();
@@ -48,7 +64,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
   try {
     // another door onto "does this code exist" — it shares the enumeration bucket
     if (codeMissLimit.blocked(req.ip)) return res.status(429).json({ error: CODE_MISS_ERROR });
-    const { rows: trips } = await pool.query('SELECT id FROM trips WHERE share_code = $1', [req.params.code]);
+    const { rows: trips } = await pool.query('SELECT id, destination, destinations FROM trips WHERE share_code = $1', [req.params.code]);
     const trip = trips[0];
     if (!trip) { codeMissLimit.hit(req.ip); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
 
@@ -59,7 +75,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     // of the cards it has on screen (`?ids=`), a few dozen at a time.
     const ids = String(req.query.ids || '').split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0).slice(0, MAX_IDS);
     const { rows: fetched } = await pool.query(
-      `SELECT id, title, time_label, category, osm_type, osm_id, google_place_id, place_query, lat, lon
+      `SELECT id, day_number, title, time_label, category, osm_type, osm_id, google_place_id, place_query, lat, lon
        FROM trip_items
        WHERE trip_id = $1 AND category IS DISTINCT FROM 'נסיעה' AND category IS DISTINCT FROM 'לינה'
          ${ids.length ? 'AND id = ANY($2::int[])' : ''}
@@ -77,9 +93,10 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
       const want = every.filter((it) => !stops[it.id] && (settled || !items.includes(it)));
       if (!want.length) return stops;
       const used = new Set(Object.values(stops).map((p) => p.url));
-      const gen = await genericPhotos(want.map((it) => ({ id: it.id, title: it.title, category: it.category, time: it.time_label }))).catch(() => ({}));
+      const gen = await genericPhotos(want.map((it) => ({ id: it.id, title: it.title, category: it.category, time: it.time_label, day: it.day_number })), { city: cityPhotos(trip) }).catch(() => ({}));
       const out = { ...stops };
-      for (const [id, p] of Object.entries(gen)) if (!used.has(p.url)) { used.add(p.url); out[id] = p; }
+      // a generic picture never repeats a real one on the page; it may repeat across days
+      for (const [id, p] of Object.entries(gen)) if (!used.has(p.url)) out[id] = p;
       return out;
     };
     if (!every.length) return answer({ stops: {} });
@@ -97,7 +114,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     const all = Promise.all(items.map(async (it) => {
       const p = await stopPhoto({
         osmType: it.osm_type, osmId: it.osm_id, googlePlaceId: it.google_place_id, placeQuery: it.place_query,
-        lat: it.lat, lon: it.lon,
+        title: it.title, lat: it.lat, lon: it.lon,
       }).catch(() => null);
       pending--;
       if (p && p.url) found[it.id] = { url: p.url, large: p.large || p.url, credit: p.credit || null, link: p.link || null, w: p.w || null, source: p.source };
