@@ -90,6 +90,9 @@ body::after { opacity: .025; }
 
 /* the hero: a photo you can see, a bold name, facts as quiet chips */
 .trip-hero { min-height: 52vh; padding-bottom: 28px; }
+/* on a phone the action bar is docked at the bottom, so the description follows the
+   chips directly: one caption gap, like the gaps below it (trip.css) */
+@media (max-width: 640px) { .trip-hero { padding-bottom: 12px; } }
 .trip-hero .crumb { color: rgb(var(--paper-rgb) / .82); letter-spacing: 0; font-weight: 500; }
 .trip-meta { gap: 8px; }
 

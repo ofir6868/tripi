@@ -58,20 +58,22 @@
 /* the description is intro text, not a card — no glass container, and clamped to
    three lines so the itinerary starts near the top of the page. "הצג עוד" (below)
    appears only when there's more text than the clamp shows */
-.trip-desc { padding: 0 2px; color: var(--paper-dim); line-height: 1.6; font-size: .95rem; font-weight: 300; }
+/* the trip's subtitle: a size under body text, clearer than the faint gray it used
+   to be, and spaced for two lines. trip.js cuts a long one so that "… הצג עוד" ends
+   its last line; the clamp here only holds the first paint until it does */
+.trip-desc { padding: 0 2px; color: rgb(var(--paper-rgb) / .8); line-height: 1.5; font-size: .92rem; font-weight: 400; }
 .trip-desc strong { color: var(--paper); }
-.trip-desc-text {
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-}
-.trip-desc-text.expanded { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.trip-desc-text { max-height: 4.5em; overflow: hidden; }
+.trip-desc-text:has(.trip-desc-toggle) { max-height: none; }
+.trip-desc-text .td-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* whatever opens the itinerary — the list/calendar switch, or the first day /
    calendar when a long trip hides it — follows at caption distance, not the card
    gap the glass container used to earn */
 .trip-desc + .view-toggle { margin-top: 12px; }
 #days-container > :first-child { margin-top: 12px; }
 .trip-desc-toggle {
-  display: none; margin: 4px 0 0; padding: 0; background: none; border: none;
-  color: var(--mint); font-family: var(--font-body); font-weight: 700; font-size: .85rem; cursor: pointer;
+  display: inline; margin: 0; padding: 0; background: none; border: none; white-space: nowrap;
+  color: var(--mint); font-family: var(--font-body); font-weight: 600; font-size: inherit; line-height: inherit; cursor: pointer;
 }
 
 
@@ -1535,7 +1537,9 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   .sc-map { display: none; }
   .sc-media { background: #f3f3f3; border-color: #ddd; }
   /* on paper the whole description prints — there's no toggle to reveal the rest */
-  .trip-desc-text { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
+  .trip-desc-text { max-height: none !important; overflow: visible !important; }
+  .trip-desc-text .td-cut, .trip-desc-toggle { display: none !important; }
+  .trip-desc-text .td-full { position: static !important; width: auto !important; height: auto !important; clip-path: none !important; white-space: normal !important; }
   .day-badge { background: #111 !important; color: #fff !important; }
   .item-time { color: #666; }
   .item-cat { background: #f3f3f3; color: #555; border-color: #ddd; }
@@ -1549,12 +1553,14 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   .action-btn { padding: 9px 8px; font-size: .84rem; gap: 6px; }
 }
 @media (max-width: 640px) {
-  .trip-hero { min-height: 48vh; padding: 100px 16px 20px; }
-  .trip-layout { width: calc(100% - 24px); margin-top: 8px; }
+  .trip-hero { min-height: 48vh; padding: 100px 16px 12px; }
+  /* the action bar sits at the foot of the screen here, so what follows the chips is
+     the description itself: one caption gap after them, like every other gap below */
+  .trip-layout { width: calc(100% - 24px); margin-top: 0; }
   /* one line tighter than the desktop clamp, so the itinerary below it is visible
      without scrolling on first paint — "הצג עוד" reveals the rest on demand */
-  .trip-desc { padding: 0; font-size: .9rem; line-height: 1.55; }
-  .trip-desc-text { -webkit-line-clamp: 2; }
+  .trip-desc { padding: 0; font-size: .86rem; line-height: 1.5; }
+  .trip-desc-text { max-height: 3em; }
   .day-weather { margin-inline-start: 0; }
   .timeline { padding-right: 20px; }
   .item-mini-map { height: 180px; }
@@ -5881,16 +5887,16 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 /* the hero is as tall as the band and the title, no more: its min-height would push the
    title down (flex-end) and leave a dead stretch of photo under the globe. The default
    top clears the floating header with the notch until the measured one is set. */
-.trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 78px); --g-h: min(86vw, 340px); min-height: 0; padding-top: calc(var(--g-top, var(--g-top0)) + var(--g-h)); }
+.trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 78px); --g-h: min(64vw, 255px); min-height: 0; padding-top: calc(var(--g-top, var(--g-top0)) + var(--g-h)); }
 @media (min-width: 641px) { .trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 92px); --g-h: 380px; } }
 .trip-hero.has-route > .hero-globe { inset: auto; top: var(--g-top, var(--g-top0)); left: 0; right: 0; height: var(--g-h); }
-/* only its lower edge fades, into the hero under it; the globe itself stays bright */
+/* its lower edge fades softly into the hero under it, so a sphere taller than the band
+   never ends on a hard line; the globe itself stays bright */
 .hero-globe::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0) 78%, rgb(var(--ink-rgb) / .5) 100%);
+  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0) 86%, rgb(var(--ink-rgb) / .7) 100%);
 }
-/* a soft atmosphere that follows the globe's own edge */
-.trip-hero > .hero-globe .maplibregl-canvas { filter: drop-shadow(0 0 14px rgb(120 190 255 / .42)); }
+
 /* the flat route (no WebGL): amber arcs drawn one after another, dots lighting up */
 .hero-arcs svg { position: absolute; inset: 0; overflow: visible; }
 .hero-arcs .ha-line, .hero-arcs .ha-glow {
@@ -5913,7 +5919,52 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 }
 .hero-globe.is-ready { opacity: 1; }
 .hero-globe .maplibregl-canvas { outline: none; }
-.trip-hero .hero-bg { transition: filter 1.2s ease; }
+.trip-hero .hero-bg { transition: filter 1.2s ease, opacity 1.2s ease; }
 .trip-hero.has-globe .hero-bg { filter: saturate(.7) brightness(.45) blur(3px); }
+/* With the globe drawn, a faint layer of /plan's stars (plan-magic.css .mg-sky) twinkles
+   over the dimmed, blurred cover photo — the photo stays the hero's own backdrop. */
+.trip-hero.has-globe:not(.is-flat) .hero-clip::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(1.2px 1.2px at 60px 70px, #fff9, transparent), radial-gradient(1px 1px at 300px 180px, #cfeee6aa, transparent),
+    radial-gradient(1.6px 1.6px at 200px 40px, #ffffffcc, transparent), radial-gradient(1px 1px at 140px 230px, #fff6, transparent);
+  background-size: 360px 300px;
+  opacity: .5;
+  animation: hg-twinkle 6s ease-in-out infinite;
+}
+@keyframes hg-twinkle { 0%, 100% { opacity: .5; } 50% { opacity: .18; } }
+@media (prefers-reduced-motion: reduce) { .trip-hero.has-globe .hero-clip::after { animation: none; } }
+
+/* it can be played with: a drag turns it (js: playable). Only sideways on a touch
+   screen — pan-y leaves every vertical swipe to the page's scroll, and the script
+   takes a sideways one for the globe */
+.trip-hero > .hero-globe.is-playable { pointer-events: auto; touch-action: pan-y; cursor: grab; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.trip-hero > .hero-globe.is-dragging { cursor: grabbing; }
+
+/* /plan's pins (plan-magic.css .mg-pin), a size smaller for the band */
+.hg-pin { position: relative; width: 0; height: 0; --c: var(--amber); }
+.hg-pin[hidden] { display: none; }
+.hg-pin-dot {
+  position: absolute; width: 10px; height: 10px; left: -5px; top: -5px; border-radius: 50%;
+  background: var(--c); box-shadow: 0 0 0 3px rgb(var(--ink-rgb) / .75), 0 0 16px var(--c);
+}
+.hg-pin-ring {
+  position: absolute; width: 40px; height: 40px; left: -20px; top: -20px; border-radius: 50%;
+  border: 2px solid var(--c); opacity: 0; animation: hg-ring 2.4s ease-out infinite;
+}
+@keyframes hg-ring { 0% { transform: scale(.2); opacity: .9; } 100% { transform: scale(1.4); opacity: 0; } }
+.hg-pin-label {
+  position: absolute; bottom: 11px; left: 0; transform: translateX(-50%); transform-origin: 50% 100%;
+  display: flex; align-items: center; gap: 5px; white-space: nowrap;
+  padding: 4px 9px; border-radius: 999px;
+  background: rgb(var(--ink-rgb) / .84); border: 1px solid color-mix(in srgb, var(--c) 65%, transparent);
+  color: var(--paper); font: 700 .74rem/1.2 var(--font-body);
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, .7);
+  animation: hg-pin-in .8s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+.hg-pin-label img, .hg-pin-label .flag-img { width: 16px; height: auto; border-radius: 2px; }
+@keyframes hg-pin-in { from { opacity: 0; transform: translateX(-50%) translateY(12px) scale(.4); } to { opacity: 1; transform: translateX(-50%); } }
+.hg-pin-home { --c: var(--mint); }
+.hg-pin-home .hg-pin-dot { width: 8px; height: 8px; left: -4px; top: -4px; }
 .trip-hero.has-globe.is-flat .hero-bg { filter: saturate(.8) brightness(.55); }
 @media print { .hero-globe { display: none; } .trip-hero.has-route { padding-top: 20px; } }
