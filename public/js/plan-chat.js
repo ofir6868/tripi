@@ -416,8 +416,12 @@ const PlanChat = (() => {
     current = phase;
     const id = ++askId;
     const step = STEP_OF[phase];
-    if (PlanWizard.snapshot().step !== step && !(phase === 'dest' && PlanWizard.snapshot().step === 1)) PlanWizard.goStep(step);
+    // what's already picked is set aside BEFORE the step changes: goStep announces the
+    // state at once, and with the old count still here the places already chosen read
+    // as a new pick and were answered again on their own (Ofir, Dec 14: "רגע, עוד יעד"
+    // replayed the same three countries)
     if (phase === 'dest') destBase = PlanWizard.snapshot().destinations.length;
+    if (PlanWizard.snapshot().step !== step && !(phase === 'dest' && PlanWizard.snapshot().step === 1)) PlanWizard.goStep(step);
     // the same question after a message that didn't answer it: the widget comes back
     // under the reply, without asking it all over again
     const shown = phase === 'dest' && paintedQ && !again;
