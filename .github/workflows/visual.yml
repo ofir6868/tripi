@@ -1,0 +1,93 @@
+name: visual-check
+
+# Every main screen of two versions of the site, phone and desktop, compared pixel by
+# pixel on one machine (tools/visual/shoot.js + compare.js). Run it before a change that
+# must not show — the move of a page to React, a refactor — lands on main:
+#   Actions → visual-check → Run workflow → head: <branch>   (base defaults to main)
+# The pictures and the report land on the `visual-status` branch (base/, head/, diff/,
+# report.md), replaced on every run, so they can be opened from GitHub or a clone.
+# Not run on push: a branch that changes the UI on purpose would fail it every time.
+on:
+  workflow_dispatch:
+    inputs:
+      head:
+        description: 'branch or commit to check'
+        required: true
+      base:
+        description: 'what it must look identical to'
+        required: false
+        default: 'main'
+      only:
+        description: 'only scenes whose name contains this (empty = all)'
+        required: false
+        default: ''
+
+concurrency:
+  group: visual-check
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vis
+          POSTGRES_PASSWORD: vis
+          POSTGRES_DB: vis
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U vis" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.head }}', path: head }
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.base }}', path: base }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: install both versions
+        run: |
+          (cd base && npm ci --no-audit --no-fund)
+          (cd head && npm ci --no-audit --no-fund)
+          # the harness always comes from the head: the base may predate it
+          (cd head/tools/visual && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
+      - name: databases
+        env: { PGPASSWORD: vis }
+        run: |
+          psql -h localhost -U vis -d vis -c 'CREATE DATABASE vis_base' -c 'CREATE DATABASE vis_head'
+      - name: shoot base
+        run: node head/tools/visual/shoot.js --root base --out shots/base --db postgres://vis:vis@localhost:5432/vis_base --only "${{ inputs.only }}"
+      - name: shoot head
+        run: node head/tools/visual/shoot.js --root head --out shots/head --db postgres://vis:vis@localhost:5432/vis_head --only "${{ inputs.only }}"
+      - name: compare
+        id: cmp
+        continue-on-error: true
+        run: |
+          node head/tools/visual/compare.js shots/base shots/head shots/diff
+          cat shots/diff/report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: publish pictures to visual-status
+        if: always()
+        run: |
+          [ -f shots/diff/report.md ] || exit 0
+          cd shots
+          {
+            echo "head: ${{ inputs.head }} ($(git -C ../head rev-parse --short HEAD))  ·  base: ${{ inputs.base }} ($(git -C ../base rev-parse --short HEAD))"
+            echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo
+            cat diff/report.md
+          } > README.md
+          git init -q -b visual-status
+          git config user.name "visual-check"
+          git config user.email "visual-check@users.noreply.github.com"
+          git add -A
+          git commit -qm "visual check: ${{ inputs.head }} vs ${{ inputs.base }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" visual-status
+      - name: verdict
+        if: steps.cmp.outcome == 'failure'
+        run: |
+          echo "screens differ — see the visual-status branch" && exit 1
