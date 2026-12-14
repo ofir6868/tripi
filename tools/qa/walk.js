@@ -188,7 +188,7 @@ async function runScene(browser, sc, own) {
     for (const ms of sc.frames || []) { await sleep(Math.max(0, ms - (Date.now() - t0))); await shot(`t${ms}ms`); }
     // R11 self-scroll: nobody touched the page during the timed frames, so the page must not move
     const moved = res.shots.filter((x) => /^t\d+ms$/.test(x.tag) && x.probe && x.probe.scrollY > 40);
-    if (moved.length) res.findings.push({ rule: 'R11', kind: 'self-scroll', detail: `the page scrolled itself to ${moved.map((x) => `${x.probe.scrollY}px at ${x.tag}`).join(', ')}` });
+    if (moved.length) res.findings.push({ rule: 'R11', kind: 'self-scroll', where: sc.name, detail: `the page scrolled itself to ${moved.map((x) => `${x.probe.scrollY}px at ${x.tag}`).join(', ')}` });
     await nav;
     await page.waitForLoadState('networkidle', { timeout: 12_000 }).catch(() => {});
     await sleep(1200);
