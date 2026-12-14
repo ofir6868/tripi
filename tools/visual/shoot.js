@@ -204,7 +204,10 @@ async function shootScene(browser, scene, vpName, auth) {
       png = again;
     }
     fs.writeFileSync(file, png);
-    return { scene: scene.name, viewport: vpName, file: path.relative(OUT, file), stepsFailed, errors };
+    // where the page stood when it was shot: a difference in these explains a picture
+    // that moved without the code changing it
+    const at = await page.evaluate(() => ({ scrollY: Math.round(scrollY), height: document.documentElement.scrollHeight })).catch(() => null);
+    return { scene: scene.name, viewport: vpName, file: path.relative(OUT, file), stepsFailed, errors, at };
   } catch (e) {
     return { scene: scene.name, viewport: vpName, failed: String(e.message).split('\n')[0], stepsFailed, errors };
   } finally {
