@@ -4,6 +4,7 @@ const { authRequired, authOptional, isAdmin } = require('../lib/auth');
 const {
   uniqueShareCode, tripFields, newInviteToken, isParticipant, tripWithEditAuth,
   viewerSafeItems, viewerSafeHotels, numOrNull, moneyOrNull, cleanDestinations, cleanPlanState,
+  isJunkStopTitle, JUNK_STOP_ERROR,
 } = require('../lib/trips');
 const { rateLimiter, codeMissLimit, CODE_MISS_ERROR } = require('../lib/rate-limit');
 const { notifyTripAsync } = require('../lib/push');
@@ -435,6 +436,7 @@ router.post('/api/trips/code/:code/items', authOptional, async (req, res) => {
     if (!trip) return;
     const it = req.body || {};
     if (!it.title || !String(it.title).trim()) return res.status(400).json({ error: 'חסרה כותרת לתחנה' });
+    if (isJunkStopTitle(it.title)) return res.status(400).json({ error: JUNK_STOP_ERROR });
     const { rows } = await pool.query(
       `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, sort_order)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14, COALESCE((SELECT MAX(sort_order)+1 FROM trip_items WHERE trip_id=$1), 0))
@@ -468,6 +470,7 @@ router.patch('/api/trips/code/:code/items/:itemId', authOptional, async (req, re
     if ('title' in body) {
       const title = String(body.title || '').trim();
       if (!title) return res.status(400).json({ error: 'חסרה כותרת לתחנה' });
+      if (isJunkStopTitle(title)) return res.status(400).json({ error: JUNK_STOP_ERROR });
       add('title', title.slice(0, 200));
     }
     if ('day_number' in body) add('day_number', Math.min(Math.max(parseInt(body.day_number, 10) || 1, 1), trip.days));
