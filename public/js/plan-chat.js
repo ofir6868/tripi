@@ -108,7 +108,7 @@ const PlanChat = (() => {
     if (on) cur.add(label); else cur.delete(label);
     PlanWizard.setInterests([...cur]);
   }
-  const daysLabel = (n) => (n === 1 ? 'יום אחד' : `${n} ימים`);
+  const daysLabel = (n) => (n === 1 ? 'יום אחד' : n > 10 ? `${n} יום` : `${n} ימים`); // Hebrew: "21 יום", not "21 ימים"
   function fmtDay(iso) {
     const d = typeof DATEPICKER !== 'undefined' ? DATEPICKER.parse(iso) : new Date(iso);
     return d ? d.toLocaleDateString(EN() ? 'en-GB' : 'he-IL', { day: 'numeric', month: 'short' }) : iso;
