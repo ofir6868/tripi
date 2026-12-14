@@ -39,6 +39,7 @@ const AI_MODEL_STRONG = process.env.AI_MODEL_STRONG || 'gpt-4o'; // used where t
 // with a 400, so it is only ever sent to models outside the gpt-4 family — a mixed setup
 // (luna weak, gpt-4o strong) stays safe.
 const AI_REASONING_EFFORT = process.env.AI_REASONING_EFFORT || '';
+const OUTLINE_EFFORT = process.env.AI_OUTLINE_EFFORT || 'low';
 const takesReasoningEffort = (model) => !!AI_REASONING_EFFORT && !/^gpt-4/.test(model);
 // from this many days on, a single broad destination is asked which regions to
 // COMBINE (multi-select) rather than which one to focus on
@@ -1267,11 +1268,15 @@ async function aiBlockOutline({ dests, area, from, to, interestList, freeText, a
       'כל יום: בוקר, צהריים, אחר צהריים ולפעמים ערב. בלי מלון או "חזרה למלון" כתחנה.',
     user: userMsg,
     schemaName: 'outline',
-    maxTokens: 2000,
+    maxTokens: 3500,
     timeoutMs: 30000,
     model: (evalOpts && evalOpts.model) || AI_MODEL_STRONG,
     ph,
-    ...(evalOpts && { effort: evalOpts.effort || null, serviceTier: evalOpts.serviceTier || null, usage: evalOpts.usage }),
+    // the outline is where the route is decided; a little thinking here (2026-12 eval:
+    // ~+3.7s on a block) removed the zigzags and the impossible day that `none` left,
+    // while the days themselves stay on the fast default
+    effort: (evalOpts && evalOpts.effort) || (takesReasoningEffort(AI_MODEL_STRONG) ? OUTLINE_EFFORT : null),
+    ...(evalOpts && { serviceTier: evalOpts.serviceTier || null, usage: evalOpts.usage }),
     required: true,
     schema: {
       type: 'object',
