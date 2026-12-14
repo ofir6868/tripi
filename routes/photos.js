@@ -14,6 +14,7 @@ const { rateLimiter, codeMissLimit, CODE_MISS_ERROR } = require('../lib/rate-lim
 const router = express.Router();
 
 const MAX_STOPS = 120;
+const MAX_IDS = 60; // one ?ids= ask: about a screen of days
 // the pacing (four lookups in flight across the process) lives in lib/stop-photos.js, so
 // every stop can be asked at once here: cache hits answer at once, the rest queue there
 const DEADLINE_MS = 8000;
@@ -51,13 +52,23 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     const trip = trips[0];
     if (!trip) { codeMissLimit.hit(req.ip); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
 
-    const { rows: every } = await pool.query(
+    // A long trip has more stops than one answer looks up (a 60-day trip: 130+), and the
+    // first MAX_STOPS in day order used to be all it ever got — day 41 of a China trip
+    // never had a photo on its list while its stop sheet found one (Ofir, 2026-12-14). So
+    // the answer says when it stopped short (`more`), and the page asks again with the ids
+    // of the cards it has on screen (`?ids=`), a few dozen at a time.
+    const ids = String(req.query.ids || '').split(',').map((x) => parseInt(x, 10)).filter((x) => x > 0).slice(0, MAX_IDS);
+    const { rows: fetched } = await pool.query(
       `SELECT id, title, time_label, category, osm_type, osm_id, google_place_id, place_query, lat, lon
        FROM trip_items
        WHERE trip_id = $1 AND category IS DISTINCT FROM 'נסיעה' AND category IS DISTINCT FROM 'לינה'
+         ${ids.length ? 'AND id = ANY($2::int[])' : ''}
        ORDER BY day_number, time_label NULLS LAST
-       LIMIT ${MAX_STOPS}`, [trip.id]
+       LIMIT ${MAX_STOPS + 1}`, ids.length ? [trip.id, ids] : [trip.id]
     );
+    const more = !ids.length && fetched.length > MAX_STOPS;
+    const every = fetched.slice(0, MAX_STOPS);
+    const answer = (body) => res.json(more ? { ...body, more: true } : body);
     // a photo of the place itself is looked up only for a stop that carries the place
     const items = every.filter((it) => it.osm_id || it.google_place_id || (it.lat != null && it.lon != null && it.place_query));
     // the rest — and, once every lookup is in, a place that found nothing — get a picture of
@@ -71,8 +82,8 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
       for (const [id, p] of Object.entries(gen)) if (!used.has(p.url)) { used.add(p.url); out[id] = p; }
       return out;
     };
-    if (!every.length) return res.json({ stops: {} });
-    if (!items.length) return res.json({ stops: await withGeneric({}, true) });
+    if (!every.length) return answer({ stops: {} });
+    if (!items.length) return answer({ stops: await withGeneric({}, true) });
 
     if (lookupLimit.blocked(req.ip)) return res.status(429).json({ error: 'יותר מדי בקשות תמונה — נסו שוב בעוד כמה דקות' });
     lookupLimit.hit(req.ip);
@@ -93,8 +104,8 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     }));
     await Promise.race([all, new Promise((done) => { setTimeout(done, DEADLINE_MS); })]);
     const stops = await withGeneric(onePerPhoto(items, found), pending === 0);
-    if (pending > 0) return res.json({ stops, pending });
-    res.json({ stops });
+    if (pending > 0) return answer({ stops, pending });
+    answer({ stops });
   } catch (err) {
     console.error('stop photos failed', err.message);
     // never a 500 to the page: the itinerary is complete without pictures
