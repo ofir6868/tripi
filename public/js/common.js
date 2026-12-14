@@ -55,6 +55,14 @@ const TRIPMAKER = {
     renderHeader();
     return this.user;
   },
+  // run `fn` with someone to own what it makes: the signed-in user, this browser's
+  // guest, or a guest minted now. Copying a trip is not one of the two doors that need
+  // a person (PLAYBOOK §1), so it no longer opens the sign-up first; only when even a
+  // guest can't be minted does the old register-then-continue path come back.
+  withIdentity(fn, reason) {
+    if (this.user) return fn();
+    this.ensureIdentity().then(() => fn(), () => openAuthModal(fn, 'register', reason));
+  },
   // a friend's ?ref= link, kept from whichever page it landed on and handed to the
   // server on the first sign-in after it. The server accepts it only for a brand-new
   // account, so calling this after a plain login is harmless — and the code is dropped
