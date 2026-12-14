@@ -144,9 +144,22 @@ const PlanChat = (() => {
   const input = form.querySelector('input');
 
 
+  // On a phone the top of the page belongs to the globe (plan-magic.js): Tzafi's opening
+  // lines must not scroll it away before the traveller has even looked at it. Nothing
+  // here moves the page until they do something themselves — a touch, a key, a scroll;
+  // the composer is pinned in sight below the greeting, so they can start right away.
+  // (2026-12-14: on a slow phone the page slid down to the chat while the globe was
+  // still loading, and the globe was never seen.)
+  let handsOn = matchMedia('(min-width: 1000px)').matches;
+  if (!handsOn) {
+    const kinds = ['pointerdown', 'touchstart', 'keydown', 'wheel'];
+    const on = () => { handsOn = true; kinds.forEach((k) => removeEventListener(k, on, true)); };
+    kinds.forEach((k) => addEventListener(k, on, { capture: true, passive: true }));
+  }
+
   // keep what's new in view, above the composer — never past the question it answers
   function reveal(el, top = null) {
-    if (!el || !el.isConnected) return;
+    if (!el || !el.isConnected || !handsOn) return;
     const r = el.getBoundingClientRect();
     const t = (top && top.isConnected ? top : el).getBoundingClientRect().top;
     const bottomGap = form.getBoundingClientRect().height + 18;
