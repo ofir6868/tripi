@@ -19,16 +19,36 @@
   // header instead of staying put. Reparenting to <body> escapes that stacking
   // context; position: fixed + tracking the input's rect on scroll/resize keeps it
   // glued to the input and visible above the header the whole time it's open.
+  //
+  // It sits 6px under the input as its own sheet, and its height is what is left of
+  // the visible screen: on a phone the keyboard takes the bottom half, and
+  // visualViewport is the only measure of the part above it.
   function positionResults() {
     const r = input.getBoundingClientRect();
-    results.style.top = `${r.bottom - 1}px`;
+    const vv = window.visualViewport;
+    const top = r.bottom + 6;
+    const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    results.style.top = `${top}px`;
     results.style.left = `${r.left}px`;
     results.style.width = `${r.width}px`;
+    results.style.maxHeight = `${Math.max(150, Math.min(420, bottom - top - 10))}px`;
+  }
+  // a phone's keyboard pushes the input low on the screen: bring it up under the
+  // header once, so the list has room above the keyboard
+  function makeRoom() {
+    const r = input.getBoundingClientRect();
+    const vv = window.visualViewport;
+    const bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    if (bottom - r.bottom < 260 && r.top > 90 && matchMedia('(max-width: 760px)').matches) {
+      window.scrollBy({ top: r.top - 84, behavior: 'smooth' });
+    }
   }
   function openResults() {
     if (results.parentElement !== document.body) document.body.appendChild(results);
+    const wasOpen = results.classList.contains('open');
     positionResults();
     results.classList.add('open');
+    if (!wasOpen) makeRoom();
     box.classList.add('dd-open');
     input.setAttribute('aria-expanded', 'true');
   }
@@ -42,6 +62,12 @@
     if (results.classList.contains('open')) positionResults();
   }, { passive: true });
   window.addEventListener('resize', () => {
+    if (results.classList.contains('open')) positionResults();
+  });
+  window.visualViewport?.addEventListener('resize', () => {
+    if (results.classList.contains('open')) positionResults();
+  });
+  window.visualViewport?.addEventListener('scroll', () => {
     if (results.classList.contains('open')) positionResults();
   });
 
@@ -239,13 +265,28 @@
 
   promptSubmit.addEventListener('click', () => goPrompt(input.value.trim()));
 
-  // a trip started and left half-planned comes back here, under the search box —
-  // the first place anyone returning looks (public/js/draft-nudge.js)
-  DraftNudge.offer(box, { via: 'home' });
+  // someone returning came back for THEIR trips, not for the pitch: above the headline,
+  // the trip ahead (or under way) first and the draft left half-planned under it, both
+  // in one card look (public/js/draft-nudge.js). The slots hold the order whichever
+  // answer comes back first.
+  const kickerEl = document.querySelector('.hero-kicker');
+  const tripsSlot = document.createElement('div');
+  tripsSlot.className = 'home-trips';
+  tripsSlot.innerHTML = '<span class="ht-next"></span><span class="ht-draft"></span>';
+  if (kickerEl && TRIPMAKER.token) kickerEl.before(tripsSlot);
+  DraftNudge.offer(tripsSlot.querySelector('.ht-draft'), { via: 'home', card: true, place: 'beforeend' });
 
-  // someone with a trip ahead (or under way) came back for THAT trip, not for the
-  // pitch: it sits above the headline, one tap from its days. A draft is left to
-  // the nudge under the search box — that card already says where it stopped.
+  // the line under the title says only what the title doesn't: a title that already
+  // names the places ("תאילנד · סין · יפן — הטיול הגדול") gets the dates alone
+  function nextTripWhere(t) {
+    const where = String(t.destination || t.country || '').trim();
+    if (!where) return '';
+    const title = String(t.title || '');
+    const parts = where.split(/\s*[·,]\s*/).filter(Boolean);
+    const named = parts.filter((p) => title.includes(p.replace(/^ל/, ''))).length;
+    return named >= Math.ceil(parts.length / 2) ? '' : where + ' · ';
+  }
+
   (async () => {
     if (!TRIPMAKER.token || typeof TripWhen === 'undefined') return;
     let trips;
@@ -255,8 +296,7 @@
       .map((x) => Object.assign(x, { when: TripWhen.of(x) }))
       .filter((x) => x.when.phase === 'now' || x.when.phase === 'next')
       .sort((a, b) => (a.when.phase === 'now' ? -1 : 0) - (b.when.phase === 'now' ? -1 : 0) || a.when.start - b.when.start)[0];
-    const kicker = document.querySelector('.hero-kicker');
-    if (!t || !kicker) return;
+    if (!t || !tripsSlot.isConnected) return;
     const esc = TRIPMAKER.esc;
     const w = t.when;
     const now = w.phase === 'now';
@@ -268,12 +308,12 @@
       <span class="nt-text">
         <small>${now ? '<i class="nt-dot" aria-hidden="true"></i>עכשיו בטיול' : 'הטיול הבא שלכם'}</small>
         <b>${esc(t.title)}</b>
-        <span>${esc(t.destination || t.country || '')} · ${TripWhen.range(w)}</span>
+        <span>${esc(nextTripWhere(t))}${TripWhen.range(w)}</span>
       </span>
       <span class="nt-when"><b>${now ? w.dayNo : w.inDays}</b><small>${now ? `מתוך ${w.total}` : w.inDays === 1 ? 'יום' : 'ימים'}</small></span>`;
     if (!now && w.inDays === 0) el.querySelector('.nt-when').innerHTML = '<b>🛫</b><small>היום</small>';
     el.addEventListener('click', () => TRIPMAKER.trackNow?.('home_next_trip_click', { phase: w.phase }));
-    kicker.before(el);
+    tripsSlot.querySelector('.ht-next').append(el);
     TRIPMAKER.track?.('home_next_trip_shown', { phase: w.phase });
   })();
 
@@ -295,23 +335,38 @@
 
   function renderDestinations(q) {
     const [plan, insp] = sections();
-    plan.innerHTML = planCtaHtml(q);
-    if (!insp.innerHTML) insp.innerHTML = INSPIRATION_SKELETON;
+    const html = planCtaHtml(q);
+    if (plan.dataset.q !== html) { plan.innerHTML = html; plan.dataset.q = html; }
+    if (!insp.innerHTML) { insp.innerHTML = INSPIRATION_SKELETON; delete insp.dataset.sig; }
     activeIdx = -1;
     openResults();
   }
 
+  // answers already fetched this visit: typing back over a word costs nothing
+  const tripsCache = new Map();
   async function autocomplete(q) {
     const mySeq = ++seq;
     renderDestinations(q);
     try {
-      const rows = await TRIPMAKER.api('/api/trips/search?q=' + encodeURIComponent(q));
+      const key = q.toLowerCase();
+      let rows = tripsCache.get(key);
+      if (!rows) {
+        // a plain request, no sign-in header: the answer is public and the edge can keep it
+        const res = await fetch('/api/trips/search?q=' + encodeURIComponent(q));
+        if (!res.ok) throw new Error('החיפוש לא עבד הפעם, נסו שוב');
+        rows = (await res.json()).slice(0, 3);
+        tripsCache.set(key, rows);
+      }
       if (mySeq !== seq) return; // a newer keystroke already took over
       const [, box] = sections();
+      // the same trips as on screen: leave the rows (and their photos) where they are
+      const sig = rows.length ? rows.map((t) => t.share_code).join(',') : 'none:' + key;
+      if (box.dataset.sig === sig) return;
+      box.dataset.sig = sig;
       box.innerHTML = rows.length
         ? `<div class="sr-group-label">מקבלים השראה מטיולים של אחרים</div>` + rows.map((t) => `
           <a class="search-result" href="/trip/${t.share_code}" role="option">
-            <img src="${TRIPMAKER.esc(t.cover_image || '')}" alt="" loading="lazy" onerror="this.style.display='none'">
+            <img src="${TRIPMAKER.esc(t.cover_image || '')}" alt="" decoding="async" onerror="this.style.visibility='hidden'">
             <div>
               <div class="sr-title">${t.emoji || '🧭'} ${TRIPMAKER.esc(t.title)}</div>
               <div class="sr-meta">${TRIPMAKER.esc(TRIPMAKER.destLine(t, ' · '))} · ${t.days} ימים</div>
@@ -324,6 +379,7 @@
       // the destination rows stand on their own — a failed trips lookup just empties
       // the inspiration section instead of taking the whole dropdown down with it
       sections()[1].innerHTML = '';
+      delete sections()[1].dataset.sig;
       hint.innerHTML = `<span class="err">${TRIPMAKER.esc(err.message)}</span>`;
     }
   }
@@ -346,7 +402,7 @@
       return;
     }
     renderDestinations(q); // local index — no reason to make anyone wait for it
-    debounceTimer = setTimeout(() => autocomplete(q), 250);
+    debounceTimer = setTimeout(() => autocomplete(q), tripsCache.has(q.toLowerCase()) ? 0 : 220);
   });
 
   input.addEventListener('keydown', (e) => {

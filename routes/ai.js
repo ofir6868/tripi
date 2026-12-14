@@ -103,7 +103,9 @@ const isConnectionError = (err) => err && err.name !== 'AbortError'
 // hit rate up under traffic. If the endpoint refuses the parameter it is dropped.
 let cacheKeyOk = process.env.AI_PROMPT_CACHE_KEY !== 'off';
 
-async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_MODEL_WEAK, timeoutMs = 30000, required = false, ph = null, images = [], tools = null, toolCtx = null, progress = null }) {
+// `effort` / `serviceTier`: per-call overrides of AI_REASONING_EFFORT and the default
+// service tier — only the model comparison (GET /api/ai/model-eval) sets them today.
+async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_MODEL_WEAK, timeoutMs = 30000, required = false, ph = null, images = [], tools = null, toolCtx = null, progress = null, effort = null, serviceTier = null, usage = null }) {
   // the English version: one line at the END of the system prompt, so the cached prefix
   // (PLAYBOOK §3, prompt caching below) stays the same in both languages
   const langNote = i18n.aiNote();
@@ -155,7 +157,8 @@ async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_
           model,
           max_completion_tokens: maxTokens,
           ...(cacheKeyOk && { prompt_cache_key: `tripmaker:${schemaName}` }),
-          ...(takesReasoningEffort(model) && { reasoning_effort: AI_REASONING_EFFORT }),
+          ...(effort ? { reasoning_effort: effort } : takesReasoningEffort(model) && { reasoning_effort: AI_REASONING_EFFORT }),
+          ...(serviceTier && { service_tier: serviceTier }),
           messages: thread,
           // the tool definitions stay on every round (a tool message in the thread needs
           // them); the last round forbids calling any, so the model answers
@@ -182,6 +185,13 @@ async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_
       const data = await aiRes.json();
       const choice = data.choices[0];
       const content = choice.message.content;
+      if (usage && data.usage) {
+        usage.input = (usage.input || 0) + (data.usage.prompt_tokens || 0);
+        usage.cached = (usage.cached || 0) + (data.usage.prompt_tokens_details?.cached_tokens || 0);
+        usage.output = (usage.output || 0) + (data.usage.completion_tokens || 0);
+        usage.reasoning = (usage.reasoning || 0) + (data.usage.completion_tokens_details?.reasoning_tokens || 0);
+        usage.tier = data.service_tier || null;
+      }
       const toolCalls = Array.isArray(choice.message.tool_calls) ? choice.message.tool_calls : [];
       aiEvent(started, {
         $ai_http_status: aiRes.status,
@@ -1199,13 +1209,101 @@ function foreignCountryStops(entries, dests, areaName = null) {
 }
 
 // one OpenAI call for ONE area and a fixed day range — the shape that stays coherent
-async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], timing = null, ph }) {
+// a block of two days or more is written as an outline plus one call per day, all days
+// at once: measured 2026-12-14 on eight fixed requests (GET /api/ai/model-eval), the
+// one-call block took 10.5s on average and 15.9s for six days, the outline route 6.3s
+// and 7.1s, with no place repeated across days (one call per day WITHOUT the outline
+// repeated the Colosseum four days running). Any failure on the way falls back to the
+// one-call block, so the new route can only cost time, never a build.
+async function aiWriteBlock(args) {
+  const { from, to, timing = null, ph } = args;
+  if (to <= from || process.env.AI_BLOCK_OUTLINE === 'off') return aiGenerateBlock(args);
   const began = Date.now();
-  // every block gets the strong model: the 2026-08 places audit put weak-model blocks
-  // at 19-38% unfound places against 4-11% on the strong one — short trips were the
-  // worst offenders, not the safe case. The itinerary is the product; the weak model
-  // stays for the cheap structured calls around it.
-  const model = AI_MODEL_STRONG;
+  try {
+    const outline = await aiBlockOutline(args);
+    if (!outline) throw new Error('outline missed a day');
+    const outlineMs = Date.now() - began;
+    const avoid = args.avoid || [];
+    const days = await Promise.all(outline.map(async (plan) => {
+      const tm = {};
+      const others = outline.filter((x) => x !== plan).flatMap((x) => x.places);
+      const items = await aiGenerateBlock({
+        ...args,
+        from: plan.day_number,
+        to: plan.day_number,
+        // the transfer stop belongs to the block's first day only
+        transferFrom: plan.day_number === from ? args.transferFrom : null,
+        dayPlan: `${plan.focus}: ${plan.places.join(' → ')}`,
+        avoid: [...avoid, ...others].slice(0, 80),
+        timing: tm,
+      });
+      return { items, tm };
+    }));
+    if (timing) {
+      timing.outline = Math.max(timing.outline || 0, outlineMs);
+      timing.ai = Math.max(timing.ai || 0, outlineMs + Math.max(...days.map((d) => d.tm.ai || 0)));
+      timing.places = Math.max(timing.places || 0, ...days.map((d) => d.tm.places || 0));
+    }
+    return days.flatMap((d) => d.items);
+  } catch (err) {
+    console.error(`block outline: ${err.message} — writing ${args.area} ${from}-${to} in one call`);
+    return aiGenerateBlock(args);
+  }
+}
+
+// the outline: the whole block planned at once in a few words a day (which part of
+// town, which places, in visiting order), so the days can then be written in parallel
+// without repeating each other — the slow part of a block is writing ~1,400 tokens of
+// detail, and that part splits cleanly once the plan is fixed
+async function aiBlockOutline({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], ph, evalOpts = null }) {
+  const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
+  const userMsg = blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors, avoid }) +
+    `\nבשלב הזה רק מתכננים את השלד: לכל יום מ-${from} עד ${to} החזר focus (האזור או השכונה והנושא של היום, עד 8 מילים בעברית) ` +
+    `ו-places: 4 מקומות אמיתיים לפי סדר הביקור, מהבוקר עד אחר הצהריים או הערב (3 רק ביום של נסיעה בין ערים או של אטרקציה שלוקחת חצי יום; שם באנגלית כפי שמחפשים בגוגל מפות). ` +
+    `כל מקום מופיע פעם אחת בלבד בכל הימים, גם לא בשם אחר (שוק או מתחם שיש לו שני שמות הוא מקום אחד), בכל יום יש לפחות מקום אוכל אחד (צהריים או ערב) אם המטיילים לא ביקשו אחרת, וימים רצופים זזים בסדר גאוגרפי הגיוני בלי קפיצות הלוך ושוב` +
+    (transferFrom ? `, והמקום הראשון ביום ${from} הוא הנסיעה מ${transferFrom}` : '') + '.';
+  const parsed = await aiJson({
+    system: 'אתה מתכנן טיולים ישראלי מנוסה. מתכננים את כל הימים יחד כדי שלא יחזרו על עצמם ויזרמו גאוגרפית. ' +
+      'כל יום: בוקר, צהריים, אחר צהריים ולפעמים ערב. בלי מלון או "חזרה למלון" כתחנה.',
+    user: userMsg,
+    schemaName: 'outline',
+    maxTokens: 2000,
+    timeoutMs: 30000,
+    model: (evalOpts && evalOpts.model) || AI_MODEL_STRONG,
+    ph,
+    ...(evalOpts && { effort: evalOpts.effort || null, serviceTier: evalOpts.serviceTier || null, usage: evalOpts.usage }),
+    required: true,
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['days'],
+      properties: {
+        days: {
+          type: 'array',
+          items: {
+            type: 'object',
+            additionalProperties: false,
+            required: ['day_number', 'focus', 'places'],
+            properties: {
+              day_number: { type: 'integer' },
+              focus: { type: 'string' },
+              places: { type: 'array', items: { type: 'string' } },
+            },
+          },
+        },
+      },
+    },
+  });
+  const days = (parsed.days || []).filter((d) => d && d.day_number >= from && d.day_number <= to && Array.isArray(d.places));
+  // a day the outline skipped makes the whole outline untrustworthy — the caller then
+  // falls back to the one-call block
+  for (let d = from; d <= to; d++) if (!days.some((x) => x.day_number === d)) return null;
+  return days;
+}
+
+// the block brief: one text for the outline call and the day calls, so both plan
+// from exactly the same facts about the traveller
+function blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors = [], avoid = [] }) {
   let userMsg =
     `בנה מסלול טיול מפורט לימים ${from} עד ${to} (כולל) באזור "${area}" בלבד, מתוך טיול שכולל את: ${destDescFull(dests)}. ` +
     `כל התחנות חייבות להיות באזור "${area}" ובשדה area לכתוב בדיוק "${area}". ` +
@@ -1241,7 +1339,6 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
   // the planning chat settles one or two anchors a day with the traveller and then
   // asks for "the rest": those anchors are the day's spine — the block is built
   // around them, never over them, and only the complement comes back
-  const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
   if (anchors.length) {
     userMsg += `\nתחנות שהמטיילים כבר קבעו בימים האלה (הן נשארות בדיוק כמו שהן — אל תחזיר אותן ואל תציע כפילות שלהן): ` +
       anchors.map((it) => `יום ${it.day_number}${it.time_label ? ' ' + it.time_label : ''}: ${it.title}${it.category === 'נסיעה' ? ' (נסיעה)' : ''}`).join(' | ') +
@@ -1252,6 +1349,22 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
   // send the traveller back to a place an earlier week of the same area already visits
   if (avoid.length) {
     userMsg += `\nמקומות שכבר נמצאים במסלול בימים אחרים של הטיול (אל תחזור עליהם ואל תציע כפילות שלהם): ${avoid.join(' | ')}.`;
+  }
+
+  return userMsg;
+}
+
+async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], dayPlan = null, timing = null, ph, evalOpts = null }) {
+  const began = Date.now();
+  // every block gets the strong model: the 2026-08 places audit put weak-model blocks
+  // at 19-38% unfound places against 4-11% on the strong one — short trips were the
+  // worst offenders, not the safe case. The itinerary is the product; the weak model
+  // stays for the cheap structured calls around it.
+  const model = (evalOpts && evalOpts.model) || AI_MODEL_STRONG;
+  const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
+  let userMsg = blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors, avoid });
+  if (dayPlan) {
+    userMsg += `\nהתוכנית ליום הזה כבר נקבעה יחד עם שאר ימי הטיול (היצמד אליה — אלה המקומות, ואתה כותב להם שעה, כותרת, טיפ ומחיר; מותר להחליף מקום רק אם הוא לא קיים או סגור): ${dayPlan}`;
   }
 
   const parsed = await aiJson({
@@ -1268,6 +1381,7 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
     timeoutMs: 90000,
     model,
     ph,
+    ...(evalOpts && { effort: evalOpts.effort || null, serviceTier: evalOpts.serviceTier || null, usage: evalOpts.usage }),
     required: true, // the itinerary is the product — a failed block fails the build
     schema: {
       type: 'object',
@@ -1345,6 +1459,7 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
       cost: null,
     });
   }
+  if (evalOpts && evalOpts.onRaw) evalOpts.onRaw(cleaned.map((it) => ({ ...it })));
   // both flaggers, foreign second: a stop that is BOTH far from its day and in the
   // wrong country is the wrong-country one — that reason is the one worth telling the
   // corrector, and the one that decides what happens if the correction fails
@@ -1525,7 +1640,7 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
   const geo0 = geoStats();
   const [results, meta] = await Promise.all([
     Promise.all(jobs.map((j) =>
-      aiGenerateBlock({
+      aiWriteBlock({
         dests: buildDests,
         area: j.area,
         from: j.from,
@@ -2872,6 +2987,127 @@ router.post('/api/trips/code/:code/recs', authRequired, async (req, res) => {
 
 // what a turn is doing right now — the tool calls so far — for the chat that is waiting
 // on it. The id is the client's own (sent with the turn), and the row is theirs alone.
+// ---------- model comparison (2026-12): the real block prompt on candidate models ----------
+// A GET carrying the token runs
+// the fixed Hebrew trip requests below through aiGenerateBlock — same prompt, schema and
+// cleaning as a real build, nothing written anywhere — on one model / effort / tier, all
+// cases side by side, and returns what each produced with its time, tokens and how many
+// of its places the geocoder vouched for BEFORE repair. Scored offline (tools/ai-eval).
+const EVAL_CASES = [
+  { id: 'hk-couple-5', dests: [{ name: 'הונג קונג', country: 'הונג קונג', lat: 22.3193, lon: 114.1694 }], area: 'הונג קונג', from: 1, to: 5,
+    freeText: 'תכנן לאשתי ולי בני 48 ו-50 טיול של 5 ימים בהונג קונג. אנחנו אוהבים אוכל טוב והליכות, לא מועדונים', interests: ['אוכל ומסעדות', 'נקודות צילום'] },
+  { id: 'india-ooty-en', dests: [{ name: 'אוטי', country: 'הודו', lat: 11.4102, lon: 76.695 }, { name: 'מייסור', country: 'הודו', lat: 12.2958, lon: 76.6394 }], area: 'אוטי', from: 1, to: 3,
+    freeText: 'i want a plan to live hotel travel all details food', interests: ['אוכל ומסעדות'] },
+  { id: 'mysore-transfer', dests: [{ name: 'אוטי', country: 'הודו', lat: 11.4102, lon: 76.695 }, { name: 'מייסור', country: 'הודו', lat: 12.2958, lon: 76.6394 }], area: 'מייסור', from: 4, to: 6, transferFrom: 'אוטי',
+    freeText: 'זוג, תקציב חסכוני', interests: ['היסטוריה ותרבות'] },
+  { id: 'rome-family-4', dests: [{ name: 'רומא', country: 'איטליה', lat: 41.9028, lon: 12.4964 }], area: 'רומא', from: 1, to: 4,
+    freeText: 'משפחה עם שני ילדים בני 7 ו-10, בלי ריצות', interests: ['מתאים לילדים', 'היסטוריה ותרבות'] },
+  { id: 'tokyo-6', dests: [{ name: 'טוקיו', country: 'יפן', lat: 35.6762, lon: 139.6503 }], area: 'טוקיו', from: 1, to: 6,
+    freeText: 'חברים בני 25, אוכל רחוב, אנימה וחיי לילה', interests: ['אוכל ומסעדות', 'חיי לילה', 'קניות'] },
+  { id: 'tbilisi-3-budget', dests: [{ name: 'טביליסי', country: 'גאורגיה', lat: 41.7151, lon: 44.8271 }], area: 'טביליסי', from: 1, to: 3,
+    freeText: 'סופ"ש ארוך, תקציב נמוך', interests: ['אוכל ומסעדות', 'טבע והליכות'] },
+  { id: 'crete-transfer', dests: [{ name: 'אתונה', country: 'יוון', lat: 37.9838, lon: 23.7275 }, { name: 'כרתים', country: 'יוון', lat: 35.2401, lon: 24.8093 }], area: 'כרתים', from: 4, to: 8, transferFrom: 'אתונה',
+    freeText: 'משפחה, טבע וחופים, רכב שכור', interests: ['חופים וים', 'טבע והליכות'] },
+  { id: 'lisbon-3-calm', dests: [{ name: 'ליסבון', country: 'פורטוגל', lat: 38.7223, lon: -9.1393 }], area: 'ליסבון', from: 1, to: 3,
+    freeText: 'קצב רגוע, בתי קפה ונופים', interests: ['בתי קפה', 'נקודות צילום'] },
+];
+// Locked by the SHA-256 of a one-off token (the repo is public, so only the hash lives
+// here), and it switches itself off after EVAL_UNTIL — the route then answers 404 like
+// any unknown path. One run at a time: a second call while one runs is refused.
+const EVAL_TOKEN_SHA256 = '04601035b405a332d4ca5ca14fce7b6651636859aa4f0c62f04eb6b63110e33c';
+const EVAL_UNTIL = Date.parse('2026-12-17T00:00:00Z');
+let evalRunning = false;
+router.get('/api/ai/model-eval', async (req, res) => {
+  const given = require('crypto').createHash('sha256').update(String(req.query.token || '')).digest('hex');
+  if (Date.now() > EVAL_UNTIL || given !== EVAL_TOKEN_SHA256 || !process.env.OPENAI_API_KEY) return res.status(404).json({ error: 'not found' });
+  if (evalRunning) return res.status(429).json({ error: 'busy' });
+  evalRunning = true;
+  try {
+  const model = String(req.query.model || AI_MODEL_STRONG).slice(0, 60);
+  const effort = req.query.effort ? String(req.query.effort).slice(0, 10) : null;
+  const serviceTier = req.query.tier ? String(req.query.tier).slice(0, 12) : null;
+  const ids = req.query.cases ? String(req.query.cases).split(',') : null;
+  const splitMode = req.query.split === 'outline' ? 'outline' : req.query.split === '1' ? 'day' : null;
+  const split = !!splitMode;
+  const brief = req.query.brief === '1';
+  const cases = EVAL_CASES.filter((c) => !ids || ids.includes(c.id));
+  const out = await Promise.all(cases.map(async (c) => {
+    const usage = {};
+    const timing = {};
+    let raw = [];
+    const began = Date.now();
+    try {
+      // split=1: one call per day, all in parallel (the speed experiment) — wall time is
+      // the slowest day, and the dup check below shows what the days lose by not seeing
+      // each other
+      const spans = split ? Array.from({ length: c.to - c.from + 1 }, (_, i) => [c.from + i, c.from + i]) : [[c.from, c.to]];
+      // split=outline: the whole block planned in a few words a day first, then the
+      // days written in parallel from that plan
+      let outline = null;
+      let outlineMs = 0;
+      if (splitMode === 'outline') {
+        const o0 = Date.now();
+        outline = await aiBlockOutline({
+          dests: c.dests, area: c.area, from: c.from, to: c.to, interestList: c.interests || [], freeText: c.freeText,
+          answers: [], transferFrom: c.transferFrom || null, evalOpts: { model, effort, serviceTier, usage },
+        });
+        outlineMs = Date.now() - o0;
+        if (!outline) throw new Error('outline missed a day');
+      }
+      const planOf = (d) => outline && outline.find((x) => x.day_number === d);
+      const parts = await Promise.all(spans.map(async ([f, t], i) => {
+        const tm = {};
+        let r = [];
+        const mine = planOf(f);
+        const its = await aiGenerateBlock({
+          dests: c.dests, area: c.area, from: f, to: t, interestList: c.interests || [], freeText: c.freeText,
+          answers: [], transferFrom: i === 0 ? (c.transferFrom || null) : null, timing: tm,
+          dayPlan: mine ? `${mine.focus}: ${mine.places.join(' → ')}` : null,
+          avoid: outline ? outline.filter((x) => x.day_number !== f).flatMap((x) => x.places) : [],
+          evalOpts: { model, effort, serviceTier, usage, onRaw: (x) => { r = x; } },
+        });
+        return { its, r, ms: tm.ai };
+      }));
+      const items = parts.flatMap((x) => x.its);
+      raw = parts.flatMap((x) => x.r);
+      timing.ai = outlineMs + Math.max(...parts.map((x) => x.ms || 0));
+      timing.firstDay = outlineMs + parts[0].ms;
+      timing.outline = outlineMs;
+      const qs = [...new Set(raw.map((it) => it.place_query).filter(Boolean))];
+      const verdicts = qs.length ? await verifyPlaces(qs) : new Map();
+      const tally = {};
+      for (const q of qs) { const v = (verdicts.get(q) || {}).verdict || 'none'; tally[v] = (tally[v] || 0) + 1; }
+      if (brief) {
+        const heb = (x) => /[\u0590-\u05FF]/.test(x || '');
+        const perDay = {};
+        for (const it of raw) perDay[it.day_number] = (perDay[it.day_number] || 0) + 1;
+        const norm = (x) => String(x || '').toLowerCase().split(',')[0].trim();
+        const seen = new Map();
+        let dupQ = 0;
+        for (const it of raw) { const k = norm(it.place_query); if (!k) continue; if (seen.has(k)) dupQ++; else seen.set(k, 1); }
+        const first = raw.filter((it) => it.day_number === c.from).sort((a, b) => String(a.time_label).localeCompare(String(b.time_label)))[0];
+        return {
+          id: c.id, ok: true, aiMs: timing.ai, firstDayMs: timing.firstDay, outlineMs: timing.outline, totalMs: Date.now() - began, usage, places: tally,
+          perDay, nonHeb: raw.filter((it) => !heb(it.title) || !heb(it.note)).length, dupQ,
+          transferFirst: c.transferFrom ? !!(first && /נסיע|טיס|רכבת|אוטובוס|מעבר|הסע/.test(first.title + ' ' + (first.category || ''))) : null,
+          titles: raw.map((it) => `${it.day_number}|${it.title}|${norm(it.place_query)}`),
+        };
+      }
+      return {
+        id: c.id, ok: true, aiMs: timing.ai, totalMs: Date.now() - began, usage, places: tally,
+        raw: raw.map((it) => ({ d: it.day_number, t: it.time_label, title: it.title, note: it.note, q: it.place_query, cat: it.category, cost: it.cost, cur: it.cost_currency })),
+        finalCount: items.length,
+      };
+    } catch (err) {
+      return { id: c.id, ok: false, error: String(err && (err.message || err)).slice(0, 200), totalMs: Date.now() - began, usage };
+    }
+  }));
+  res.json({ model, effort, serviceTier, split: splitMode, cases: out });
+  } finally {
+    evalRunning = false;
+  }
+});
+
 router.get('/api/ai/progress/:id', authRequired, async (req, res) => {
   const steps = await aiTools.readProgress(req.params.id, req.user.id);
   res.json({ steps: steps || [] });

@@ -77,7 +77,19 @@ html.aaa-motion .search-box {
 .nt-when small { font-size: .68rem; font-weight: 700; color: var(--paper-dim); }
 .next-trip.is-now .nt-when { background: rgb(var(--mint-rgb) / .12); border-color: rgb(var(--mint-rgb) / .35); }
 .next-trip.is-now .nt-when b { color: var(--mint); }
-@media (max-width: 640px) { .next-trip { margin-top: 30px; } }  /* clears the fixed share flag at the left edge */
+/* the trip ahead and the draft, one stack under the header */
+.home-trips { display: flex; flex-direction: column; gap: 10px; width: min(520px, 100%); margin: 0 auto 22px; }
+.home-trips:not(:has(a)) { display: none; }
+.home-trips > span:empty { display: none; }
+.home-trips > span { display: block; }
+.home-trips .next-trip { margin: 0; }
+.next-trip.is-draft { position: relative; border-color: rgb(var(--paper-rgb, 255 255 255) / .14); }
+.next-trip.is-draft .nt-text small { color: var(--paper-dim); }
+.next-trip.is-draft .nt-when { background: rgb(var(--paper-rgb, 255 255 255) / .06); border-color: rgb(var(--paper-rgb, 255 255 255) / .14); }
+.next-trip.is-draft .nt-when b { color: var(--paper); }
+.next-trip .nt-x { position: absolute; top: -7px; inset-inline-end: -7px; width: 26px; height: 26px; font-size: .72rem;
+  background: rgb(var(--ink-rgb) / .92); border: 1px solid var(--line); color: var(--paper-dim); }
+@media (max-width: 640px) { .home-trips { margin-top: 30px; } .next-trip { margin-top: 30px; } .home-trips .next-trip { margin-top: 0; } }  /* clears the fixed share flag at the left edge */
 @media (prefers-reduced-motion: reduce) { .next-trip, .nt-dot { animation: none; } }
 
 /* ---------- search widget ---------- */
@@ -132,72 +144,59 @@ html.aaa-motion .search-box {
    header keeps it visible and glued to the input as the page scrolls. */
 .search-results {
   position: fixed; z-index: 150;
-  display: none; text-align: right;
-  max-height: 320px; overflow-y: auto; overscroll-behavior: contain;
-  background: rgb(var(--ink-0-rgb) / .97);
-  border: 1px solid var(--amber); border-top: none;
-  border-radius: 0 0 18px 18px;
-  box-shadow: 0 24px 48px -18px rgba(0, 0, 0, .65);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  display: block; visibility: hidden; opacity: 0; transform: translateY(-6px) scale(.985); transform-origin: top center;
+  transition: opacity .16s ease, transform .22s cubic-bezier(.32, .72, 0, 1), visibility 0s linear .22s;
+  text-align: right; max-height: 320px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  /* one solid sheet: nothing of the page behind may show through it */
+  background: rgb(var(--ink-0-rgb)); border: 1px solid rgb(var(--paper-rgb) / .1); border-radius: 16px;
+  box-shadow: 0 18px 44px -12px rgba(0, 0, 0, .7), 0 2px 8px rgba(0, 0, 0, .35);
+  contain: layout paint;
 }
-/* while the dropdown is open the input fuses into it: flat bottom, shared border */
-.search-box.dd-open .search-input {
-  border-radius: 18px 18px 0 0;
-  border-color: var(--amber); box-shadow: none;
+.search-results.open {
+  visibility: visible; opacity: 1; transform: none;
+  transition: opacity .16s ease, transform .22s cubic-bezier(.32, .72, 0, 1), visibility 0s;
 }
+.search-box.dd-open .search-input { border-color: rgb(var(--accent-rgb) / .55); }
 .search-result {
-  display: flex; align-items: center; gap: 12px; padding: 10px 14px;
-  text-decoration: none; color: var(--paper); transition: background .12s ease;
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 14px;
+  text-decoration: none; color: var(--paper); -webkit-tap-highlight-color: transparent;
 }
-.search-result + .search-result { border-top: 1px solid rgb(var(--paper-rgb) / .06); }
-.search-result:hover, .search-result.sr-active { background: var(--glass-strong); }
-.search-result .sr-go {
-  margin-inline-start: auto; color: var(--paper-dim);
-  opacity: 0; transform: translateX(4px); transition: opacity .15s ease, transform .15s ease;
+/* hairline seams, inset past the thumb the way iOS lists do */
+.search-result + .search-result::before {
+  content: ''; position: absolute; top: 0; inset-inline-start: 66px; inset-inline-end: 0;
+  height: 1px; background: rgb(var(--paper-rgb) / .08); transform: scaleY(.6);
 }
-.search-result:hover .sr-go, .search-result.sr-active .sr-go { opacity: 1; transform: none; }
-/* the "plan a new trip" options lead the list: an amber wash and a heavier title
-   mark them as the recommended path without saying so out loud. Country matches
-   stack up to 3 such rows — thin amber seams between them, one dashed seam after */
-.search-result.plan-cta {
-  padding: 13px 14px;
-  background: linear-gradient(135deg, rgb(var(--accent-rgb) / .17), rgb(var(--accent-rgb) / .05));
-}
-.search-result.plan-cta + .search-result.plan-cta { border-top: 1px solid rgb(var(--accent-rgb) / .16); }
-.search-result.plan-cta:hover, .search-result.plan-cta.sr-active {
-  background: linear-gradient(135deg, rgb(var(--accent-rgb) / .26), rgb(var(--accent-rgb) / .1));
-}
-.search-result.plan-cta .sr-title { color: var(--amber); font-size: 1.02rem; }
-.search-result.plan-cta .sr-go { color: var(--amber); }
+.search-result:active, .search-result.sr-active { background: rgb(var(--paper-rgb) / .07); }
+@media (hover: hover) { .search-result:hover { background: rgb(var(--paper-rgb) / .06); } }
+.search-result > div { flex: 1; min-width: 0; }
+.search-result .sr-title, .search-result .sr-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.search-result .sr-title { font-weight: 700; font-size: .98rem; line-height: 1.3; }
+.search-result .sr-meta { font-size: .8rem; color: var(--paper-dim); margin-top: 1px; }
+.search-result .sr-go { flex: none; width: 16px; height: 16px; margin-inline-start: auto; color: rgb(var(--paper-rgb) / .3); }
+/* the "plan a new trip" rows lead: the same row, a warmer title, nothing louder */
+.search-result.plan-cta .sr-title { color: var(--amber); }
+.search-result.plan-cta .sr-go { color: rgb(var(--accent-rgb) / .8); }
 .search-result.plan-cta .pc-icon {
-  width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center;
-  background: rgb(var(--accent-rgb) / .14); border-radius: 12px;
-  border: 1px solid rgb(var(--accent-rgb) / .4); color: var(--amber);
-  box-shadow: 0 0 18px -4px rgb(var(--accent-rgb) / .45);
+  width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center;
+  background: rgb(var(--accent-rgb) / .14); border-radius: 10px; color: var(--amber);
 }
-/* country flag in the thumb square (emoji on mobile, SVG image on desktop) */
 .search-result .sr-flag {
-  width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center;
-  background: rgb(var(--accent-rgb) / .1); border-radius: 12px; overflow: hidden;
-  border: 1px solid rgb(var(--accent-rgb) / .35);
+  width: 40px; height: 40px; flex-shrink: 0; display: grid; place-items: center;
+  background: rgb(var(--paper-rgb) / .06); border-radius: 10px; overflow: hidden;
 }
-/* quiet section label above the existing-trip results; the dashed amber seam
-   closes the creation section above it */
+.search-results .search-result img, .search-results .skl-thumb { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+/* a quiet section header between the two groups, like a grouped iOS list */
 .search-results .sr-group-label {
-  padding: 10px 14px 4px; font-size: .74rem; font-weight: 600;
-  letter-spacing: .12em; color: rgb(var(--paper-rgb) / .42);
-  border-top: 1px dashed rgb(var(--accent-rgb) / .35);
+  padding: 9px 14px 5px; font-size: .74rem; font-weight: 700; color: rgb(var(--paper-rgb) / .45);
+  background: rgb(var(--paper-rgb) / .035);
+  border-top: 1px solid rgb(var(--paper-rgb) / .06);
 }
-.search-results .sr-group-label + .search-result { border-top: none; }
-.search-results .sr-empty { border-top: 1px dashed rgb(var(--accent-rgb) / .35); }
-.search-results .skl-thumb { width: 44px; height: 44px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
-.search-result .sr-title { font-weight: 700; font-size: .98rem; }
-.search-result .sr-meta { font-size: .82rem; color: var(--paper-dim); margin-top: 1px; }
-.search-results .search-result { border-radius: 0; }
 .search-results .sr-empty {
-  padding: 12px 14px 10px; font-size: .85rem; color: var(--paper-dim);
+  padding: 12px 14px; font-size: .84rem; color: var(--paper-dim);
+  border-top: 1px solid rgb(var(--paper-rgb) / .06);
 }
-.search-results .skl-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+.search-results .skl-row { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 14px; }
+@media (prefers-reduced-motion: reduce) { .search-results, .search-results.open { transition: none; transform: none; } }
 
 .scroll-cue {
   position: absolute; bottom: 26px; right: 50%; transform: translateX(50%);

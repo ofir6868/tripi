@@ -49,6 +49,9 @@ router.get('/api/trips/search', async (req, res) => {
        ORDER BY id LIMIT 12`,
       [`%${q}%`]
     );
+    // public trips only, the same for everyone: the edge keeps each answer for a few
+    // minutes, so the home search answers as you type instead of waiting on the database
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=600, stale-while-revalidate=86400');
     res.json(rows);
   } catch (err) {
     console.error(err);
@@ -1141,7 +1144,7 @@ router.get('/api/my-drafts/waiting', authRequired, async (req, res) => {
     if (!d) return res.json({ draft: null });
     const copy = draftNudge.nudgeCopy(d);
     res.json({ draft: {
-      share_code: d.share_code, title: d.title, destination: d.destination, cover_image: d.cover_image,
+      share_code: d.share_code, title: d.title, destination: d.destination, cover_image: d.cover_image, emoji: d.emoji,
       days: d.days, filled_days: d.filled_days, last_active: d.last_active, headline: copy.title, line: copy.body, path: copy.path,
     } });
   } catch (err) {
