@@ -13,7 +13,7 @@ const DraftNudge = (() => {
     try { return JSON.parse(localStorage.getItem(HIDE_KEY) || '{}'); } catch { return {}; }
   };
 
-  async function offer(anchor, { via, place = 'afterend', lead = '' } = {}) {
+  async function offer(anchor, { via, place = 'afterend', lead = '', card = false } = {}) {
     if (!anchor || !TRIPMAKER.token) return;
     let r;
     try { r = await TRIPMAKER.api('/api/my-drafts/waiting'); } catch { return; }
@@ -23,13 +23,30 @@ const DraftNudge = (() => {
     if (h && h.until > Date.now() && h.active === d.last_active) return;
     const esc = TRIPMAKER.esc;
     const el = document.createElement('a');
-    el.className = 'draft-waiting glass';
     el.href = `/trip/${encodeURIComponent(d.share_code)}${d.filled_days ? '' : '#plan'}`;
-    el.innerHTML = `
+    if (card) {
+      // the homepage shows it in the same card as the next trip (css/home.css .next-trip),
+      // right under it: one look for "your trips", not a second kind of box further down
+      const days = Math.max(+d.days || 1, 1);
+      const filled = Math.min(+d.filled_days || 0, days);
+      el.className = 'next-trip is-draft glass';
+      el.innerHTML = `
+        <span class="nt-thumb">${d.cover_image ? `<img src="${esc(d.cover_image)}" alt="" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${esc(d.emoji || '✍️')}</span></span>
+        <span class="nt-text">
+          <small>טיוטה</small>
+          <b>${esc(d.title || d.headline)}</b>
+          <span>${!filled ? 'עוד לא נבנו ימים · להמשיך לתכנן' : filled < days ? `${filled} מתוך ${days} ימים במסלול` : 'המסלול מוכן · לפתוח'}</span>
+        </span>
+        <span class="nt-when"><b>${days}</b><small>${days === 1 ? 'יום' : 'ימים'}</small></span>
+        <button type="button" class="dw-x nt-x" aria-label="לא עכשיו">✕</button>`;
+    } else {
+      el.className = 'draft-waiting glass';
+      el.innerHTML = `
       <span class="dw-ic" aria-hidden="true">✍️</span>
       <span class="dw-text"><b>${esc((typeof lead === 'function' ? lead(d) : lead) || d.headline)}</b><small>${esc(d.line)}</small></span>
       <span class="dw-go">${d.filled_days ? 'לפתוח את המסלול' : 'להמשיך לתכנן'} ›</span>
       <button type="button" class="dw-x" aria-label="לא עכשיו">✕</button>`;
+    }
     el.querySelector('.dw-x').addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();

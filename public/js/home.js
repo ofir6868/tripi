@@ -239,13 +239,28 @@
 
   promptSubmit.addEventListener('click', () => goPrompt(input.value.trim()));
 
-  // a trip started and left half-planned comes back here, under the search box —
-  // the first place anyone returning looks (public/js/draft-nudge.js)
-  DraftNudge.offer(box, { via: 'home' });
+  // someone returning came back for THEIR trips, not for the pitch: above the headline,
+  // the trip ahead (or under way) first and the draft left half-planned under it, both
+  // in one card look (public/js/draft-nudge.js). The slots hold the order whichever
+  // answer comes back first.
+  const kickerEl = document.querySelector('.hero-kicker');
+  const tripsSlot = document.createElement('div');
+  tripsSlot.className = 'home-trips';
+  tripsSlot.innerHTML = '<span class="ht-next"></span><span class="ht-draft"></span>';
+  if (kickerEl && TRIPMAKER.token) kickerEl.before(tripsSlot);
+  DraftNudge.offer(tripsSlot.querySelector('.ht-draft'), { via: 'home', card: true, place: 'beforeend' });
 
-  // someone with a trip ahead (or under way) came back for THAT trip, not for the
-  // pitch: it sits above the headline, one tap from its days. A draft is left to
-  // the nudge under the search box — that card already says where it stopped.
+  // the line under the title says only what the title doesn't: a title that already
+  // names the places ("תאילנד · סין · יפן — הטיול הגדול") gets the dates alone
+  function nextTripWhere(t) {
+    const where = String(t.destination || t.country || '').trim();
+    if (!where) return '';
+    const title = String(t.title || '');
+    const parts = where.split(/\s*[·,]\s*/).filter(Boolean);
+    const named = parts.filter((p) => title.includes(p.replace(/^ל/, ''))).length;
+    return named >= Math.ceil(parts.length / 2) ? '' : where + ' · ';
+  }
+
   (async () => {
     if (!TRIPMAKER.token || typeof TripWhen === 'undefined') return;
     let trips;
@@ -255,8 +270,7 @@
       .map((x) => Object.assign(x, { when: TripWhen.of(x) }))
       .filter((x) => x.when.phase === 'now' || x.when.phase === 'next')
       .sort((a, b) => (a.when.phase === 'now' ? -1 : 0) - (b.when.phase === 'now' ? -1 : 0) || a.when.start - b.when.start)[0];
-    const kicker = document.querySelector('.hero-kicker');
-    if (!t || !kicker) return;
+    if (!t || !tripsSlot.isConnected) return;
     const esc = TRIPMAKER.esc;
     const w = t.when;
     const now = w.phase === 'now';
@@ -268,12 +282,12 @@
       <span class="nt-text">
         <small>${now ? '<i class="nt-dot" aria-hidden="true"></i>עכשיו בטיול' : 'הטיול הבא שלכם'}</small>
         <b>${esc(t.title)}</b>
-        <span>${esc(t.destination || t.country || '')} · ${TripWhen.range(w)}</span>
+        <span>${esc(nextTripWhere(t))}${TripWhen.range(w)}</span>
       </span>
       <span class="nt-when"><b>${now ? w.dayNo : w.inDays}</b><small>${now ? `מתוך ${w.total}` : w.inDays === 1 ? 'יום' : 'ימים'}</small></span>`;
     if (!now && w.inDays === 0) el.querySelector('.nt-when').innerHTML = '<b>🛫</b><small>היום</small>';
     el.addEventListener('click', () => TRIPMAKER.trackNow?.('home_next_trip_click', { phase: w.phase }));
-    kicker.before(el);
+    tripsSlot.querySelector('.ht-next').append(el);
     TRIPMAKER.track?.('home_next_trip_shown', { phase: w.phase });
   })();
 
