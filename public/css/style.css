@@ -461,7 +461,6 @@ html.aaa-motion .trip-card {
 .search-tab:hover:not(.active) { color: var(--paper); }
 .search-input::placeholder { color: rgb(var(--paper-rgb) / .38); }
 .search-hint .err { color: var(--danger); }
-.search-results.open { display: block; }
 .search-result.plan-cta .pc-icon .ic { width: 22px; height: 22px; fill: currentColor; stroke: none; }
 .search-result .sr-flag .flag-img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
 .search-result .sr-flag .flag-emoji { font-size: 1.55rem; line-height: 1; }
