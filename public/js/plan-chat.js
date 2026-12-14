@@ -186,16 +186,22 @@ const PlanChat = (() => {
     after(7000);
   }
 
+  // While the page is up at the globe watching a route being drawn (tourGlobe below),
+  // nothing scrolls it back down; what would have been revealed waits for the way back.
+  let touring = false;
+  let pending = null;
+
   // keep what's new in view, above the composer — never past the question it answers
   function reveal(el, top = null) {
+    if (touring) { if (el) pending = [el, top]; return; }
     if (!el || !el.isConnected || !handsOn) return;
     const r = el.getBoundingClientRect();
     const t = (top && top.isConnected ? top : el).getBoundingClientRect().top;
     const bottomGap = form.getBoundingClientRect().height + 18;
     // on phones the trip strip is pinned under the header: the question has to stop
     // below it, or Tzafi's "who's coming?" sits hidden behind the strip
-    const strip = chat.querySelector('.pc-live');
-    const stripH = strip && !strip.hidden ? strip.getBoundingClientRect().height : 0;
+    const strip = document.querySelector('.pc-live');
+    const stripH = strip && !strip.hidden && !strip.classList.contains('is-tucked') ? strip.getBoundingClientRect().height : 0;
     const clearTop = stripH ? 74 + stripH + 14 : 86;
     const by = Math.min(r.bottom - (innerHeight - bottomGap), t - clearTop);
     if (by > 4) window.scrollBy({ top: by, behavior: REDUCED ? 'auto' : 'smooth' });
@@ -436,6 +442,18 @@ const PlanChat = (() => {
   // that's being built in view; a tap goes back up to the full card.
   const live = chat.querySelector('.pc-live');
   const liveImg = live.querySelector('.pc-live-img');
+  // It floats under the header (fixed — so it lives on <body>: the chat's glass
+  // backdrop would pin a fixed child to the chat) and only while the preview card it
+  // stands for is out of sight: with both on screen it was the same card twice, and in
+  // the chat's flow it pushed the conversation down (Ofir, Dec 14).
+  if (!matchMedia('(min-width: 1000px)').matches) {
+    document.body.append(live);
+    const card = document.querySelector('.mg-preview');
+    if (card && 'IntersectionObserver' in window) {
+      live.classList.add('is-tucked');
+      new IntersectionObserver(([e]) => live.classList.toggle('is-tucked', e.isIntersecting), { rootMargin: '-80px 0px 0px 0px' }).observe(card);
+    }
+  }
   const ICON_OF = Object.fromEntries((PlanWizard.interests || []).map((x) => { const i = x.indexOf(' '); return [x.slice(i + 1), x.slice(0, i)]; }));
   let liveSig = '';
   function renderLive() {
@@ -464,6 +482,70 @@ const PlanChat = (() => {
     card?.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
   });
   document.addEventListener('plan:state', () => requestAnimationFrame(renderLive));
+
+  // ---------------------------------------------------------------- once a place is chosen
+  // Tzafi's hello and "where to?" have done their job once there is a destination: they
+  // fold away (smoothly — they are above the reader, nothing jumps) and the chat starts
+  // at the traveller's own choice (Ofir, Dec 14).
+  const greet = [...(log.querySelector('.pc-row.pc-tz')?.querySelectorAll(':scope .pc-msgs > .pc-b') || [])].slice(0, 2);
+  let greetGone = false;
+  function foldGreeting(animate) {
+    if (greetGone || !greet.length) return;
+    greetGone = true;
+    const row = greet[0].closest('.pc-row');
+    const targets = () => {
+      const rest = [...row.querySelector('.pc-msgs').children].filter((c) => !greet.includes(c));
+      return rest.length ? greet : [row];
+    };
+    const fold = (els) => els.forEach((el) => {
+      if (!animate || REDUCED) { el.hidden = true; return; }
+      el.style.height = `${el.offsetHeight}px`;
+      el.style.overflow = 'hidden';
+      void el.offsetHeight;
+      el.classList.add('pc-fold');
+      el.addEventListener('transitionend', () => { el.hidden = true; el.classList.remove('pc-fold'); el.style.height = ''; }, { once: true });
+      setTimeout(() => { el.hidden = true; }, 700);
+    });
+    fold(targets());
+  }
+
+  // On a phone the globe is up above the chat: a destination chosen down here would
+  // draw its route out of sight. So the page goes up to watch the line fly from home to
+  // the place, then back down to Tzafi's next question (Ofir, Dec 14: "שיעלה כדי להציג את
+  // האפקט… וירד חזרה לצ'אט"). A touch, a key or a scroll on the way cancels the return
+  // and leaves the page where it is; the same places never take the trip twice.
+  const keyOf = (snap) => snap.destinations.map((d) => d.name).join('|');
+  let lastKey = keyOf(PlanWizard.snapshot());
+  if (lastKey) foldGreeting(false);
+  let toured = new Set(lastKey ? [lastKey] : []);
+  function tourGlobe() {
+    if (matchMedia('(min-width: 1000px)').matches || REDUCED) return;
+    if (document.querySelector('.mg-stage.is-flat')) return; // no globe, no route to watch
+    touring = true;
+    pending = null;
+    const stop = () => { touring = false; kinds.forEach((k) => removeEventListener(k, cancel, true)); };
+    const kinds = ['pointerdown', 'touchstart', 'keydown', 'wheel'];
+    const cancel = () => { stop(); pending = null; clearTimeout(back); };
+    setTimeout(() => kinds.forEach((k) => addEventListener(k, cancel, { capture: true, passive: true })), 200);
+    if (scrollY > 40) window.scrollTo({ top: 0, behavior: 'smooth' });
+    // the camera flies for ~2.6s and the route draws on the way (plan-magic.js)
+    const back = setTimeout(() => {
+      const p = pending;
+      stop();
+      handsOn = true;
+      const target = p?.[0] && p[0].isConnected ? p : [log.lastElementChild, null];
+      reveal(...target);
+      pending = null;
+    }, 3300);
+  }
+  document.addEventListener('plan:state', (e) => {
+    const key = keyOf(e.detail);
+    if (!key || key === lastKey) { lastKey = key; return; }
+    const grew = e.detail.destinations.length > (lastKey ? lastKey.split('|').length : 0);
+    lastKey = key;
+    foldGreeting(true);
+    if (grew && !toured.has(key)) { toured.add(key); tourGlobe(); }
+  });
 
   // plan.js's own signals: a place picked while "where?" is open answers it (the chip
   // shows for a beat first), and so does step 2 — the build button's own checks passed
