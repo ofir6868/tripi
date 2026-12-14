@@ -124,6 +124,15 @@ global.fetch = async (url) => {
     assert.ok(!calls.slice(before).some((c) => c.startsWith('places.googleapis.com')));
   });
 
+  console.log('one photo per trip');
+  await check('a meal pinned to a sight leaves the photo to the sight', async () => {
+    const { onePerPhoto } = require('../routes/photos')._test;
+    const crater = { url: 'c.jpg' };
+    const items = [{ id: 1, category: 'אוכל' }, { id: 2, category: 'טבע' }, { id: 3, category: 'אוכל' }];
+    const out = onePerPhoto(items, { 1: crater, 2: crater, 3: { url: 'noodles.jpg' } });
+    assert.deepStrictEqual(Object.keys(out).sort(), ['2', '3']);
+  });
+
   console.log(failed ? `${failed} failed` : 'stop photos: all checks pass');
   process.exit(failed ? 1 : 0);
 })();
