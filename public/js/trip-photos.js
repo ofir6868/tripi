@@ -122,7 +122,7 @@ const TripPhotos = (() => {
     img.referrerPolicy = 'no-referrer';
     const wide = (!photo.w || photo.w >= WIDE_MIN) && !!tile.closest('.tm-route');
     if (!wide) tile.classList.add('photo-sm');
-    else if (known) tile.classList.add('ph-box');
+    else if (known) { tile.classList.add('ph-box'); tile.closest('.stop-card')?.classList.add('ph-card'); }
     else img.loading = 'lazy';
     // a stop with a photo opens on it across the whole card (ds.css), up to ~560px wide on a
     // 3x phone — the 330px thumb is the tile's, the 960px copy is the card's
@@ -139,12 +139,13 @@ const TripPhotos = (() => {
       if (wide && !tile.classList.contains('ph-box')) {
         tile.style.setProperty('--ph-from', tile.offsetHeight + 'px');
         tile.classList.add('ph-box', 'ph-open');
+        tile.closest('.stop-card')?.classList.add('ph-card');
         tile.addEventListener('animationend', () => tile.classList.remove('ph-open'), { once: true });
       }
       tile.classList.add('has-photo');
     };
     img.onload = () => { (img.decode ? img.decode() : Promise.resolve()).then(show, show); };
-    img.onerror = () => { img.remove(); tile.querySelector('.ph-note')?.remove(); tile.classList.remove('photo-sm', 'ph-box', 'ph-generic'); };
+    img.onerror = () => { img.remove(); tile.querySelector('.ph-note')?.remove(); tile.classList.remove('photo-sm', 'ph-box', 'ph-generic'); tile.closest('.stop-card')?.classList.remove('ph-card'); };
     img.src = photo.url;
     tile.appendChild(img);
     // a picture of the activity, not of this very place (lib/generic-photos.js): it says so
