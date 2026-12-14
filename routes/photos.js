@@ -100,7 +100,6 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
       return out;
     };
     if (!every.length) return answer({ stops: {} });
-    if (!items.length) return answer({ stops: await withGeneric({}, true) });
 
     if (lookupLimit.blocked(req.ip)) return res.status(429).json({ error: 'יותר מדי בקשות תמונה — נסו שוב בעוד כמה דקות' });
     lookupLimit.hit(req.ip);
@@ -121,7 +120,9 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     }));
     // a stop with no pin at all is asked by its Hebrew name, near the pins of its own day
     // (or the closest day that has one: a 60-day trip crosses a country, its mean is nowhere)
-    const pinned = every.filter((it) => it.lat != null && it.lon != null);
+    // the pins of the whole trip, not only of the cards asked about (?ids= holds few)
+    const { rows: pinned } = await pool.query(
+      'SELECT day_number, lat, lon FROM trip_items WHERE trip_id = $1 AND lat IS NOT NULL AND lon IS NOT NULL', [trip.id]);
     const areaOf = (it) => {
       if (!pinned.length) return null;
       const gap = (x) => Math.abs((x.day_number || 0) - (it.day_number || 0));
