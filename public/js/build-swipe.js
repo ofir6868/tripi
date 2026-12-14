@@ -49,7 +49,6 @@
     let timer = null;
     let pausedUntil = 0;
     let root = null;
-    let busy = false;
 
     const take = (cards) => {
       for (const c of cards || []) {
@@ -65,7 +64,9 @@
       let h = 2166136261;
       for (const ch of String(q)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
       const u = (k) => (((h >>> (k * 5)) & 31) / 31) * 2 - 1;
-      return `--r:${(u(0) * 7).toFixed(1)}deg;--x:${(u(1) * 14).toFixed(0)}px;--y:${(u(2) * 6).toFixed(0)}px;--tr:${(u(3) * 6).toFixed(1)}deg;--kx:${(50 + u(4) * 30).toFixed(0)}%`;
+      const sgn = (k) => (u(k) < 0 ? -1 : 1);
+      const r = sgn(0) * (3.5 + Math.abs(u(5)) * 5);
+      return `--r:${r.toFixed(1)}deg;--x:${(sgn(1) * (6 + Math.abs(u(1)) * 12)).toFixed(0)}px;--y:${(u(2) * 6).toFixed(0)}px;--tr:${(u(3) * 6).toFixed(1)}deg;--kx:${(50 + u(4) * 30).toFixed(0)}%`;
     }
 
     function cardHtml(c) {
@@ -110,7 +111,7 @@
     // a card leaves: ♥ to the right, ✕ to the left, or, when the deck moves on by
     // itself, it fades back and the next one comes forward — it is not counted as either
     function leave(kind) {
-      if (busy || stopped || !queue.length) return;
+      if (stopped || !queue.length) return;
       const stack = root.querySelector('.bs-stack');
       const el = stack.querySelector('.bs-card.top');
       const c = queue.shift();
@@ -127,10 +128,9 @@
       if (el) {
         el.classList.add('out', 'out-' + kind);
         el.classList.remove('top');
-        busy = true;
         // a decided photo flies off; one nobody decided on slides out and is tucked back
         // under the pile, the way a stack of prints is leafed through
-        setTimeout(() => { el.remove(); busy = false; }, reduced() ? 0 : kind === 'pass' ? 900 : 620);
+        setTimeout(() => el.remove(), reduced() ? 0 : kind === 'pass' ? 900 : 620);
       }
       if (!queue.length) { finish(); return; }
       paint();
@@ -167,7 +167,7 @@
       let drag = null;
       stack.addEventListener('pointerdown', (e) => {
         const el = e.target.closest('.bs-card.top');
-        if (!el || busy) return;
+        if (!el) return;
         drag = { el, x: e.clientX, w: el.offsetWidth, id: e.pointerId };
         el.setPointerCapture?.(e.pointerId);
         el.classList.add('drag');
