@@ -246,3 +246,5 @@ html.pc-on .site-footer { display: none; }
 /* Tzafi's opening lines fold away once a destination is chosen (plan-chat.js) */
 .pc-fold { height: 0 !important; margin-block: 0 !important; padding-block: 0 !important; opacity: 0; border-width: 0 !important;
   transition: height .45s ease, opacity .3s ease, margin .45s ease, padding .45s ease; }
+/* no "empty trip" way out of the chat (Ofir, Dec 14) — Tzafi builds the trip */
+html.pc-on #go-manual { display: none; }
