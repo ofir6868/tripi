@@ -1425,11 +1425,19 @@
         label.innerHTML = prevLabel;
       }
     }
-    cloneBtn.onclick = () => {
-      // cloning needs an account to own the copy — register, then clone right away
-      if (!TRIPMAKER.user) { openAuthModal(doClone, 'register', 'clone_trip'); return; }
-      doClone();
-    };
+    // the copy lands in whoever this browser is — a guest if nobody signed up — so
+    // "take this trip" is one tap; the sign-up waits for saving it, like any other trip
+    cloneBtn.onclick = () => TRIPMAKER.withIdentity(() => doClone(), 'clone_trip');
+    // "להעתיק את המסלול" on a public itinerary page (/itineraries/:id/open?copy=1) means
+    // exactly that: it lands here and copies, instead of showing the trip and making the
+    // visitor find the same button again
+    if (new URLSearchParams(location.search).get('copy') === '1') {
+      history.replaceState(null, '', location.pathname + location.hash);
+      if (!canEdit && !trip.is_draft) {
+        TRIPMAKER.track?.('itinerary_copy_landed', { code: trip.share_code });
+        cloneBtn.onclick();
+      }
+    }
 
     // ---- אהבתי ----
     const likedTrips = JSON.parse(localStorage.getItem('tripmaker_likes') || '{}');
@@ -1448,7 +1456,7 @@
     // for a viewer it's the takeaway, so it says so
     if (!canEdit) {
       document.getElementById('clone-label').textContent = 'העתקה לעצמי';
-      cloneBtn.title = 'יוצר עותק אישי בחשבון שלכם — אפשר לשנות בו הכל';
+      cloneBtn.title = 'יוצר עותק משלכם — אפשר לשנות בו הכל';
     }
     syncPublicUI();
 
@@ -1524,23 +1532,19 @@
       endcap.innerHTML = `
         <span class="te-emoji">🧳</span>
         <h3 class="te-title">אהבתם את המסלול?</h3>
-        <p class="te-sub">קחו אותו לעצמכם — התחנות, המלונות והתאריכים עוברים לחשבון שלכם,
+        <p class="te-sub">קחו אותו לעצמכם בלחיצה — התחנות, המלונות והתאריכים עוברים אליכם,
           ומשם אפשר לשנות הכל ולתכנן אותו עם מי שנוסע איתכם.</p>
         <button type="button" class="btn btn-amber btn-lg te-cta">
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
           העתקת הטיול אליי
         </button>
         <span class="te-note">חינם · נשמר ב"הטיולים שלי" · אפשר לשתף הלאה</span>
-        <a class="te-alt" href="${planHref}">או לבנות מסלול משלי ליעד אחר, בלי הרשמה ›</a>`;
-      // copying needs an account; building a route doesn't. A friend who doesn't want
-      // to sign up (or is going somewhere else) used to have nowhere to go from here.
+        <a class="te-alt" href="${planHref}">או לבנות מסלול משלי ליעד אחר ›</a>`;
+      // neither copying nor building needs an account; this is for the friend who is
+      // going somewhere else.
       endcap.querySelector('.te-alt').onclick = () => TRIPMAKER.trackNow?.('shared_trip_cta', { code: trip.share_code, kind: 'plan_alt' });
       const teCta = endcap.querySelector('.te-cta');
-      teCta.onclick = () => {
-        // no account yet? register first — that signup is the whole point of this card
-        if (!TRIPMAKER.user) { openAuthModal(() => doClone(teCta), 'register', 'clone_trip_endcap'); return; }
-        doClone(teCta);
-      };
+      teCta.onclick = () => TRIPMAKER.withIdentity(() => doClone(teCta), 'clone_trip_endcap');
     }
     paintEndcap();
 

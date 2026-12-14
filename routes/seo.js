@@ -146,7 +146,7 @@ router.get('/itineraries/:id/open', async (req, res, next) => {
   let t;
   try { t = await publicTrip(req.params.id); } catch (err) { return next(err); }
   if (!t) return next();
-  res.set('Cache-Control', 'no-store').set('X-Robots-Tag', 'noindex').redirect(302, `/trip/${encodeURIComponent(t.share_code)}`);
+  res.set('Cache-Control', 'no-store').set('X-Robots-Tag', 'noindex').redirect(302, `/trip/${encodeURIComponent(t.share_code)}${req.query.copy === '1' ? '?copy=1' : ''}`);
 });
 
 // Israeli-holiday pages (lib/seo-holidays.js): /holidays and /holidays/pesach and so on.

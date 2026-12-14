@@ -421,10 +421,9 @@ const TripRecs = (() => {
       if (msgEl && e.target.closest('.ca-btn') && ChatUI.handleActionClick(e, msgs[+msgEl.dataset.i]?.text)) return;
       const unlockBtn = e.target.closest('.pc-unlock-cta');
       if (unlockBtn) {
-        // the copy needs an account to land in — register first, and it runs on from
-        // there without the visitor having to find this card again
-        if (!TRIPMAKER.user) { openAuthModal(() => unlockFlow(unlockBtn), 'register', 'recs_unlock'); return; }
-        unlockFlow(unlockBtn);
+        // the copy lands in this browser's guest when nobody signed up — the chat goes on
+        // in place, and the sign-up waits for saving the trip
+        TRIPMAKER.withIdentity(() => unlockFlow(unlockBtn), 'recs_unlock');
         return;
       }
       if (e.target.closest('.pc-unlock-join')) { ctx.requireSignup(); return; }
