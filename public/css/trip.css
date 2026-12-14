@@ -5659,3 +5659,48 @@ body.share-ask-up .ai-ask-cta { opacity: 0; pointer-events: none; }
   .tune-card { padding: 11px 12px 12px; }
   .tune-chip, .tune-opt { padding: 8px 12px; font-size: .88rem; }
 }
+
+/* "לפני הטיול", "מזג אוויר" and "מפה" are one row of tabs (Dec 14): each panel lends its
+   head to the row and its body to the box under it, which joins the open tab's corner.
+   The panels are display:contents, so the head and the body are laid out by the set. */
+.tt-tabset {
+  position: relative; display: grid; grid-template-columns: repeat(var(--tabs, 3), minmax(0, 1fr));
+  column-gap: 6px; align-items: stretch;
+}
+.tt-tabset > .tt-panel { display: contents; }
+.tt-tabset > .tt-panel:has(> .tt-body > [hidden]:only-child),
+.tt-tabset > .tt-panel:has(> .tt-body > [style*="display: none"]:only-child) { display: none; }
+.tt-tabset > .tt-panel > .tt-head {
+  grid-row: 1; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 10px 6px 9px; text-align: center; min-width: 0; position: relative;
+  border-radius: 18px; background: var(--glass); border: 1px solid var(--glass-border);
+  transition: background .25s ease, border-color .25s ease, border-radius .25s ease;
+}
+.tt-tabset > .tt-panel > .tt-head .tt-ic { width: 32px; height: 32px; border-radius: 10px; }
+.tt-tabset > .tt-panel > .tt-head .tt-ic .ic { width: 18px; height: 18px; }
+.tt-tabset > .tt-panel > .tt-head .tt-titles { align-items: center; width: 100%; }
+.tt-tabset > .tt-panel > .tt-head .tt-titles b { font-size: .88rem; white-space: nowrap; }
+.tt-tabset > .tt-panel > .tt-head .tt-sum { font-size: .72rem; max-width: 100%; }
+.tt-tabset > .tt-panel > .tt-head .tt-chev { display: none; }
+/* the open tab: same surface as the box, no bottom edge, grown down into it */
+.tt-tabset > .tt-panel.is-open > .tt-head {
+  background: var(--glass-strong); border-color: rgb(var(--accent-rgb) / .35);
+  border-bottom-color: transparent; border-radius: 18px 18px 0 0;
+  margin-bottom: -1px; padding-bottom: 15px; z-index: 1;
+}
+.tt-tabset > .tt-panel.is-open > .tt-head .tt-ic { background: rgb(var(--accent-rgb) / .22); }
+.tt-tabset > .tt-panel > .tt-body {
+  grid-row: 2; grid-column: 1 / -1; padding: 14px;
+  background: var(--glass-strong); border: 1px solid rgb(var(--accent-rgb) / .35);
+  border-radius: 18px;
+}
+.tt-tabset[data-sel="first"] > .tt-panel > .tt-body { border-start-start-radius: 0; }
+.tt-tabset[data-sel="last"] > .tt-panel > .tt-body { border-start-end-radius: 0; }
+.tt-tabset > .tt-panel.is-open > .tt-body { animation: tt-swap .32s ease both; }
+@keyframes tt-swap { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tt-tabset > .tt-panel.is-open > .tt-body { animation: none; } .tt-tabset > .tt-panel > .tt-head { transition: none; } }
+/* the folded map keeps its size off to the side (see the rule above): here it hides
+   under the row, the full width of the set */
+.tt-tabset > .tt-panel[data-panel="map"]:not(.is-open) > .tt-body {
+  grid-row: 2; position: absolute; top: 0; inset-inline: 0; height: 0; padding: 0; border: 0;
+}

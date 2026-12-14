@@ -223,7 +223,7 @@ const PlanMagic = (() => {
       map.setPadding(padding());
       // the globe is shown as soon as its relief is drawn — the whole planet, coloured
       // by height — without waiting for the satellite imagery, which fades in over it
-      const reveal = () => el.classList.add('is-ready');
+      const reveal = () => { el.classList.add('is-ready'); document.dispatchEvent(new Event('plan:globe-ready')); };
       let reliefIn = false;
       map.on('sourcedata', (e) => {
         if (e.sourceId === 'sat' && e.tile && !satSeen) {
@@ -273,6 +273,7 @@ const PlanMagic = (() => {
       if (map) { try { map.remove(); } catch { /* already gone */ } map = null; }
       cancelAnimationFrame(raf);
       document.querySelector('.mg-stage')?.classList.add('is-flat');
+      document.dispatchEvent(new Event('plan:globe-ready')); // the photo sky is the intro then
     }
 
     // ---- the route: home → each stop, as great circles
