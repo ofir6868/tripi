@@ -1427,9 +1427,9 @@ const TripPlan = (() => {
       const url = `/trip/${ctx.trip.share_code}`;
       // from /trip/CODE (no hash) the same address is a reload the browser may sit on
       // without a sign; replace() always loads, and a stalled load gets one more push
-      if (location.pathname + location.search === url && !location.hash) location.reload();
-      else location.replace(url);
-      setTimeout(() => location.reload(), 6000);
+      const go = () => { if (location.pathname + location.search === url && !location.hash) location.reload(); else location.replace(url); };
+      go();
+      setTimeout(go, 8000); // still here: the load stalled — ask once more
     }
     let landing = false;
 
