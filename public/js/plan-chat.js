@@ -337,7 +337,10 @@ const PlanChat = (() => {
       },
     },
     launch: {
-      text: () => 'בונה לכם עכשיו מסלול שלם, יום אחרי יום ✨ תאריכים, מי נוסע ותקציב נכוונן אחר כך, על המסלול עצמו.',
+      // after a typed message nothing starts by itself, so Tzafi doesn't say it is building
+      text: () => (autoGo
+        ? 'בונה לכם עכשיו מסלול שלם, יום אחרי יום ✨ תאריכים, מי נוסע ותקציב נכוונן אחר כך, על המסלול עצמו.'
+        : 'מוכן לבנות לכם מסלול שלם, יום אחרי יום ✨ בוחרים כמה ימים ולוחצים על הכפתור. תאריכים, מי נוסע ותקציב נכוונן אחר כך, על המסלול עצמו.'),
       build(w) {
         const days = PlanWizard.snapshot().days;
         const list = [...new Set([...DAY_CHOICES, days])].sort((a, b) => a - b);
