@@ -12,8 +12,9 @@ const TripPhotos = (() => {
   let tries = 0;
   const painted = new Set(); // the containers apply() has drawn into, for a follow-up to redraw
 
-  function fetchPhotos(code) {
-    return fetch(`/api/trips/code/${encodeURIComponent(code)}/photos`)
+  function fetchPhotos(code, ids) {
+    const q = ids && ids.length ? `?ids=${ids.join(',')}` : '';
+    return fetch(`/api/trips/code/${encodeURIComponent(code)}/photos${q}`)
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null);
   }
@@ -47,7 +48,7 @@ const TripPhotos = (() => {
       pending = null;
       fresh = true;
       if (data && data.stops) {
-        cache = { stops: { ...((cache && cache.stops) || {}), ...data.stops }, pending: data.pending || 0 };
+        cache = { stops: { ...((cache && cache.stops) || {}), ...data.stops }, pending: data.pending || 0, more: !!data.more };
         if (!cache.pending) store(code, cache.stops);
       } else if (!cache) cache = data;
       followUp(code);
@@ -66,15 +67,42 @@ const TripPhotos = (() => {
       follow = null;
       const data = await fetchPhotos(code);
       if (!data || !data.stops || !cache) return;
-      cache = { stops: { ...cache.stops, ...data.stops }, pending: data.pending || 0 };
+      cache = { stops: { ...cache.stops, ...data.stops }, pending: data.pending || 0, more: cache.more };
       if (!cache.pending) store(code, cache.stops);
       painted.forEach((el) => { if (el.isConnected) draw(el); else painted.delete(el); });
       followUp(code);
     }, 1500 * tries);
   }
 
+  // A long trip: the trip-wide answer covers its first stops only (`more`, routes/photos.js).
+  // Cards past them are asked for by id, the ones on screen, once each — a stop the
+  // server is still looking up is asked again a little later, twice at most.
+  const asked = new Set();
+  async function fillRest(container, code, round = 0) {
+    if (!cache || !cache.more || round > 2) return;
+    const want = [];
+    container.querySelectorAll('.sc-media[data-photo-stop]').forEach((tile) => {
+      const id = tile.dataset.photoStop;
+      if (cache.stops[id] || (!round && asked.has(id)) || want.includes(id)) return;
+      if (round && !asked.has(id)) return;
+      want.push(id);
+    });
+    if (!want.length) return;
+    want.forEach((id) => asked.add(id));
+    let left = 0;
+    for (let i = 0; i < want.length; i += 60) {
+      const data = await fetchPhotos(code, want.slice(i, i + 60));
+      if (!data || !data.stops || !cache) return;
+      cache.stops = { ...cache.stops, ...data.stops };
+      left += data.pending || 0;
+      if (container.isConnected) draw(container);
+    }
+    if (!left) store(code, cache.stops);
+    else setTimeout(() => { if (container.isConnected) fillRest(container, code, round + 1); }, 2000 * (round + 1));
+  }
+
   // a stop was added or its place changed — ask again (the server answers from its cache)
-  function invalidate() { cache = null; fresh = false; tries = 0; if (follow) { clearTimeout(follow); follow = null; } }
+  function invalidate() { cache = null; fresh = false; tries = 0; asked.clear(); if (follow) { clearTimeout(follow); follow = null; } }
 
   // the photo we hold for a stop, if the answer is already in — for the stop sheet
   const get = (id) => (cache && cache.stops && cache.stops[id]) || null;
@@ -148,6 +176,7 @@ const TripPhotos = (() => {
     if (!data || !data.stops) return;
     painted.add(container);
     draw(container);
+    fillRest(container, code);
   }
 
   return { apply, invalidate, get, load };
