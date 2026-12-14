@@ -1897,7 +1897,7 @@
           openAgent(`${said} — תתאים את המסלול בהתאם`, 'tune-' + k);
         };
       });
-      document.getElementById('view-toggle').before(el);
+      (document.getElementById('tt-foldbar') || document.getElementById('view-toggle')).before(el); // the tabbed page moves the toggle into its fold row
       // the dates chip leaves once the calendar saved them (applyDates)
       tuneCard.datesSet = () => { el.querySelector('.tune-chip[data-k="when"]')?.remove(); gone(); };
     }
