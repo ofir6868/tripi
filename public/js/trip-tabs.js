@@ -407,7 +407,8 @@ const TripTabs = (() => {
 
   function refreshSums() {
     const set = (id, txt) => { const el = document.querySelector(`.tt-panel[data-panel="${id}"] .tt-sum`); if (el && txt != null) el.textContent = txt; };
-    if (typeof TripChecklist !== 'undefined') set('checklist', TripChecklist.moreDesc());
+    // the tab's line is short: the count once there is a list, a few words before it
+    if (typeof TripChecklist !== 'undefined') { const d = TripChecklist.moreDesc(); set('checklist', /בוצעו/.test(d) ? d : 'מה לסדר לפני היציאה'); }
     const ts = document.querySelector('.tt-tabset');
     if (ts) syncTabset(ts); // a tab can appear or go (the checklist loads late)
     const wx = document.getElementById('weather-row');
