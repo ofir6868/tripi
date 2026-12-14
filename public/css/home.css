@@ -77,7 +77,19 @@ html.aaa-motion .search-box {
 .nt-when small { font-size: .68rem; font-weight: 700; color: var(--paper-dim); }
 .next-trip.is-now .nt-when { background: rgb(var(--mint-rgb) / .12); border-color: rgb(var(--mint-rgb) / .35); }
 .next-trip.is-now .nt-when b { color: var(--mint); }
-@media (max-width: 640px) { .next-trip { margin-top: 30px; } }  /* clears the fixed share flag at the left edge */
+/* the trip ahead and the draft, one stack under the header */
+.home-trips { display: flex; flex-direction: column; gap: 10px; width: min(520px, 100%); margin: 0 auto 22px; }
+.home-trips:not(:has(a)) { display: none; }
+.home-trips > span:empty { display: none; }
+.home-trips > span { display: block; }
+.home-trips .next-trip { margin: 0; }
+.next-trip.is-draft { position: relative; border-color: rgb(var(--paper-rgb, 255 255 255) / .14); }
+.next-trip.is-draft .nt-text small { color: var(--paper-dim); }
+.next-trip.is-draft .nt-when { background: rgb(var(--paper-rgb, 255 255 255) / .06); border-color: rgb(var(--paper-rgb, 255 255 255) / .14); }
+.next-trip.is-draft .nt-when b { color: var(--paper); }
+.next-trip .nt-x { position: absolute; top: -7px; inset-inline-end: -7px; width: 26px; height: 26px; font-size: .72rem;
+  background: rgb(var(--ink-rgb) / .92); border: 1px solid var(--line); color: var(--paper-dim); }
+@media (max-width: 640px) { .home-trips { margin-top: 30px; } .next-trip { margin-top: 30px; } .home-trips .next-trip { margin-top: 0; } }  /* clears the fixed share flag at the left edge */
 @media (prefers-reduced-motion: reduce) { .next-trip, .nt-dot { animation: none; } }
 
 /* ---------- search widget ---------- */
