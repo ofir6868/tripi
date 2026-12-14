@@ -1477,19 +1477,18 @@
       return chips;
     }
     function openDayAdd(day) {
-      const page = agentPage();
       const prefix = `תוסיף ליום ${day} `;
+      const date = dayDate(day);
+      const stops = tripItems.filter((it) => it.day_number === day && it.category !== 'נסיעה');
+      const city = stops[stops.length - 1]?.area || (pageCtx.defaultArea ? pageCtx.defaultArea(day) : null) || '';
       dayAddWatch = { day, ids: new Set(tripItems.map((it) => it.id)), until: Date.now() + 15 * 60 * 1000 };
-      TRIPMAKER.track?.('ai_agent_open', { code: trip.share_code, page, from: 'day-add' });
-      TripPages.open(page);
-      (page === 'plan' ? TripPlan : TripRecs).draft({
+      TRIPMAKER.track?.('ai_agent_open', { code: trip.share_code, page: 'day-add', from: 'day-add' });
+      TripRecs.dayAdd(pageCtx, {
+        day, city,
+        dateText: date ? date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) : '',
         text: prefix,
         chips: dayAddChips(day).map((c) => ({ label: c.label, text: prefix + c.ask })),
-        manual: () => {
-          dayAddWatch = null;
-          TripPages.close();
-          setTimeout(() => TripCalendar.openNewStop(calCtx, day), 320);
-        },
+        manual: () => { dayAddWatch = null; TripCalendar.openNewStop(calCtx, day); },
       });
     }
     // called after every change to the list: a stop new to the watched day closes the
@@ -1501,7 +1500,7 @@
       const fresh = tripItems.find((it) => it.day_number === wch.day && !wch.ids.has(it.id));
       if (!fresh) return;
       dayAddWatch = null;
-      TripPages.close();
+      TripPages.closeSheet();
       setTimeout(() => {
         const sel = `[data-item-id="${fresh.id}"], .cal-devt[data-item="${fresh.id}"]`;
         const el = [...document.querySelectorAll(sel)].find((x) => x.offsetParent !== null)
