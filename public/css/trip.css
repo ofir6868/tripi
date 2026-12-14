@@ -1200,16 +1200,25 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
   transition: transform .6s cubic-bezier(.34, 1.45, .5, 1), opacity .35s ease;
 }
 .bs-ready.in { transform: translate(-50%, 0); opacity: 1; }
-.bs-ready span { font-size: 1.3em; line-height: 1; }
+.bs-ready { min-height: 52px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; pointer-events: auto; }
+.bs-ready b { font-weight: 800; }
+.bs-ready svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s ease; }
+.bs-ready.in:not(.busy) svg { animation: bs-nudge 1.6s ease-in-out 1s infinite; }
+@keyframes bs-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-4px); } }
+html[dir="ltr"] .bs-ready.in:not(.busy) svg { animation-name: bs-nudge-ltr; }
+@keyframes bs-nudge-ltr { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+.bs-ready.busy { cursor: progress; }
+.bs-ready.busy svg { animation: bs-spin .8s linear infinite; stroke-dasharray: 40 20; }
+@keyframes bs-spin { to { transform: rotate(-360deg); } }
+.bs.leaving { opacity: .35; filter: blur(2px); transition: opacity .35s ease, filter .35s ease; pointer-events: none; }
 .bs-ready:active { transform: translate(-50%, 0) scale(.95); }
 .bs-ready:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
-.bs-ready:disabled { opacity: .7; }
 /* room under the stack from the moment it opens, so the button lands in it later
    without covering ♥ and ✕ or moving anything */
 .ai-overlay { transition: padding-bottom .6s cubic-bezier(.2, .8, .2, 1); }
 .ai-overlay.has-deck { padding-bottom: 72px; }
 @media (prefers-reduced-motion: reduce) {
-  .bs-ready { transition: none; }
+  .bs-ready, .bs-ready svg { transition: none; animation: none !important; }
   .ai-tzafi, .bs, .bs-card, .bs-card.out, .bs-print, .bs-act button { transition: none; animation: none; }
   .bs-card.top .bs-photo img { animation: none; }
   .bs-card.out-pass { animation: none; opacity: 0; }

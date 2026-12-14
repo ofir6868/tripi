@@ -566,6 +566,9 @@
       if (show) await show.land(trip).catch(() => {});
       // the AI path lands in the conversation; the manual path asked for the opposite —
       // an empty trip to fill by hand — and gets the trip page itself
+      // the trip page keeps its loader up until the build screen is on (trip.js
+      // tmCurtainOff): the planning chat never shows for a split second first
+      if (plan_state && plan_state.autobuild) { try { sessionStorage.setItem('tm_build_curtain', trip.share_code); } catch { /* the chat may show for a moment */ } }
       location.href = '/trip/' + trip.share_code + (path === 'ai' ? '#plan' : '');
     } catch (e) {
       savingTrip = false;
