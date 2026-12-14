@@ -58,17 +58,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const s = await TRIPMAKER.api('/api/admin/stats');
       const tiles = [
-        ['משתמשים רשומים', s.users, `+${s.new_users} בשבוע`, s.new_guests != null ? `+${s.new_guests} אורחים בשבוע` : ''],
-        ['טיולים שמורים', s.trips, `+${s.new_trips} בשבוע`, s.new_drafts != null ? `+${s.new_drafts} טיוטות בשבוע` : ''],
+        ['משתמשים', s.users, `+${s.new_users} בשבוע`],
+        ['טיולים', s.trips, `+${s.new_trips} בשבוע`],
         ['טיולים ציבוריים', s.public_trips, 'מופיעים בדף הבית'],
         ['תחנות במסלולים', s.items, 'סה״כ באתר'],
       ];
-      statsEl.innerHTML = tiles.map(([label, n, sub, aside]) => `
+      statsEl.innerHTML = tiles.map(([label, n, sub]) => `
         <div class="adm-stat glass">
           <div class="adm-stat-n">${n}</div>
           <div class="adm-stat-label">${label}</div>
           <div class="adm-stat-sub">${TRIPMAKER.esc(sub)}</div>
-          ${aside ? `<div class="adm-stat-sub adm-stat-aside">${TRIPMAKER.esc(aside)}</div>` : ''}
         </div>`).join('');
     } catch (err) {
       statsEl.innerHTML = `<div class="form-error">${TRIPMAKER.esc(err.message)}</div>`;

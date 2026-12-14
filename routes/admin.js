@@ -149,17 +149,12 @@ router.delete('/api/admin/announcements/:id', authRequired, adminRequired, async
 router.get('/api/admin/stats', authRequired, adminRequired, async (_req, res) => {
   try {
     const { rows } = await pool.query(`
-      -- a guest row is a visitor who started planning without an account (one per
-      -- browser), and a draft is a trip nobody saved yet: both are counted on their own,
-      -- so "users" and "trips" mean registered accounts and saved trips
-      SELECT (SELECT count(*) FROM users WHERE NOT is_guest)::int   AS users,
-             (SELECT count(*) FROM trips WHERE NOT is_draft)::int   AS trips,
-             (SELECT count(*) FROM users WHERE is_guest AND created_at > now() - interval '7 days')::int AS new_guests,
-             (SELECT count(*) FROM trips WHERE is_draft AND created_at > now() - interval '7 days')::int AS new_drafts,
+      SELECT (SELECT count(*) FROM users)::int                      AS users,
+             (SELECT count(*) FROM trips)::int                      AS trips,
              (SELECT count(*) FROM trips WHERE is_public)::int      AS public_trips,
              (SELECT count(*) FROM trip_items)::int                 AS items,
-             (SELECT count(*) FROM users WHERE NOT is_guest AND created_at > now() - interval '7 days')::int AS new_users,
-             (SELECT count(*) FROM trips WHERE NOT is_draft AND created_at > now() - interval '7 days')::int AS new_trips`);
+             (SELECT count(*) FROM users WHERE created_at > now() - interval '7 days')::int AS new_users,
+             (SELECT count(*) FROM trips WHERE created_at > now() - interval '7 days')::int AS new_trips`);
     res.json(rows[0]);
   } catch (err) {
     console.error(err);
