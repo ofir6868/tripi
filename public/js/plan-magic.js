@@ -617,11 +617,14 @@ const PlanMagic = (() => {
   }
 
   function dressCopy() {
-    const h1 = document.querySelector('.wizard-shell > h1');
+    // the chat (plan-chat.js, class set in plan.html's head) owns the heading and the
+    // line under it; rewriting them here only flashed a second title before Tzafi's
+    const chatOwns = document.documentElement.classList.contains('pc-on');
+    const h1 = chatOwns ? null : document.querySelector('.wizard-shell > h1');
     const wave = '<img class="h-tzafi" src="/img/tzafi/hello-7b75352f.webp" alt="" width="40" height="40">';
     if (h1) h1.innerHTML = (window.TM_LANG === 'en' ? 'Plan a <span class="mg-shine">new trip</span>'
       : 'בונים <span class="mg-shine">טיול חדש</span>') + wave;
-    const sub = document.querySelector('.wizard-shell > .page-sub');
+    const sub = chatOwns ? null : document.querySelector('.wizard-shell > .page-sub');
     if (sub) sub.textContent = 'שלוש שאלות, וצופים בטיול שלכם נבנה מול העיניים.';
     const cta = document.getElementById('ai-full');
     if (cta) { cta.classList.add('mg-cta'); cta.insertAdjacentHTML('beforeend', '<span class="mg-cta-glint" aria-hidden="true"></span>'); }

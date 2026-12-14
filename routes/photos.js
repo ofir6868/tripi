@@ -23,6 +23,25 @@ const lookupLimit = rateLimiter({
   error: 'יותר מדי בקשות תמונה — נסו שוב בעוד כמה דקות',
 });
 
+// The model often pins a meal to the sight it sits beside ("lunch" with the place of the
+// crater it follows), so two cards would show the same crater, and the restaurant would
+// wear a landmark it isn't. One photo appears once per trip: on the first stop that is not
+// a meal, else on the first meal, in itinerary order.
+function onePerPhoto(items, found) {
+  const out = {};
+  const used = new Set();
+  const isMeal = (it) => it.category === 'אוכל';
+  for (const pass of [false, true]) {
+    for (const it of items) {
+      const p = found[it.id];
+      if (!p || isMeal(it) !== pass || used.has(p.url)) continue;
+      used.add(p.url);
+      out[it.id] = p;
+    }
+  }
+  return out;
+}
+
 router.get('/api/trips/code/:code/photos', async (req, res) => {
   try {
     // another door onto "does this code exist" — it shares the enumeration bucket
@@ -32,7 +51,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     if (!trip) { codeMissLimit.hit(req.ip); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
 
     const { rows: items } = await pool.query(
-      `SELECT id, osm_type, osm_id, google_place_id, place_query, lat, lon
+      `SELECT id, category, osm_type, osm_id, google_place_id, place_query, lat, lon
        FROM trip_items
        WHERE trip_id = $1 AND category IS DISTINCT FROM 'נסיעה'
          AND (osm_id IS NOT NULL OR google_place_id IS NOT NULL
@@ -49,7 +68,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     // each a few lookups on someone else's server. The page gets what is ready by the
     // deadline and `pending` for the rest; the lookups keep going and land in the cache,
     // so the page's one follow-up ask (trip-photos.js) is answered from Postgres.
-    const stops = {};
+    const found = {};
     let pending = items.length;
     const all = Promise.all(items.map(async (it) => {
       const p = await stopPhoto({
@@ -57,10 +76,11 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
         lat: it.lat, lon: it.lon,
       }).catch(() => null);
       pending--;
-      if (p && p.url) stops[it.id] = { url: p.url, large: p.large || p.url, credit: p.credit || null, link: p.link || null, w: p.w || null, source: p.source };
+      if (p && p.url) found[it.id] = { url: p.url, large: p.large || p.url, credit: p.credit || null, link: p.link || null, w: p.w || null, source: p.source };
     }));
     await Promise.race([all, new Promise((done) => { setTimeout(done, DEADLINE_MS); })]);
-    if (pending > 0) return res.json({ stops: { ...stops }, pending });
+    const stops = onePerPhoto(items, found);
+    if (pending > 0) return res.json({ stops, pending });
     res.json({ stops });
   } catch (err) {
     console.error('stop photos failed', err.message);
@@ -70,3 +90,4 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
 });
 
 module.exports = router;
+module.exports._test = { onePerPhoto };

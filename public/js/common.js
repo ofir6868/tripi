@@ -15,6 +15,30 @@
   } catch { /* storage blocked — nothing to carry over */ }
 })();
 
+// /plan opens ready (Dec 14): on any page that links to it, once the page itself has
+// settled, the planner's scripts, sheets, Tzafi's face and the globe's library are
+// fetched in the background. Their URLs carry the deploy's stamp (lib/asset-version)
+// and are served immutable, so the tap on "plan a trip" finds them in the browser's
+// cache and the chat is up with the page. fetch() rather than <link rel=prefetch>,
+// which Safari ignores. Skipped on Save-Data and on slow connections.
+(() => {
+  const me = document.currentScript && document.currentScript.src;
+  const v = me ? (/[?&]v=([^&]+)/.exec(me) || [])[1] : '';
+  if (!v || location.pathname.startsWith('/plan')) return;
+  const net = navigator.connection;
+  if (net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ''))) return;
+  const warm = () => {
+    if (!document.querySelector('a[href^="/plan"], [data-href^="/plan"]')) return;
+    ['/js/datepicker.js', '/js/plan.js', '/js/dest-photos.js', '/js/plan-magic.js', '/js/plan-chat.js',
+      '/css/plan.css', '/css/plan-magic.css', '/css/plan-chat.css',
+      '/vendor/maplibre/maplibre-gl.js', '/vendor/maplibre/maplibre-gl.css']
+      .forEach((u) => { fetch(`${u}?v=${v}`, { priority: 'low' }).catch(() => {}); });
+    fetch('/img/tzafi/face-c01502dd.webp', { priority: 'low' }).catch(() => {});
+  };
+  const later = () => (window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 4000 }) : setTimeout(warm, 1500));
+  if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true });
+})();
+
 // No pinch / double-tap zoom — in the browser and as a home-screen app.
 // iOS Safari ignores user-scalable=no in the browser; blocking the gesture
 // events is what actually stops a pinch there.

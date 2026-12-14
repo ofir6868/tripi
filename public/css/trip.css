@@ -3923,6 +3923,12 @@ body.budget-open { overflow: hidden; }
 }
 .cl-act .ic { width: 16px; height: 16px; }
 .cl-act:hover { background: var(--glass-strong); color: var(--amber); }
+/* the one list (Dec 14): the whole row is the tick, so it gets a finger-sized height;
+   ⋯ stays quiet until wanted */
+.cl-simple .cl-item { padding: 11px 8px; min-height: 48px; align-items: center; }
+.cl-simple .cl-item .cl-check { width: 28px; height: 28px; margin-top: 0; }
+.cl-simple .cl-main:active { opacity: .7; }
+.cl-simple .cl-more { opacity: .55; }
 
 /* generating / failed */
 .cl-gen { padding: 14px; border-radius: var(--radius-sm); margin-top: 10px; }
