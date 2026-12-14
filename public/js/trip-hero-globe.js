@@ -172,27 +172,79 @@
     return out.filter((p, i) => i === 0 || angle(p, out[i - 1]) > 0.15 * R);
   }
 
+  // The globe's own layer: a sibling of the photo's clip, never inside it. The clip carries
+  // a CSS mask (the photo's fade into the page), and Safari on iPhone draws nothing for a
+  // WebGL canvas under a masked, composited parent — so the globe got made, and stayed
+  // invisible. Its own fade to the page colour is a plain gradient on top of it.
+  function layer(hero, clip) {
+    const el = document.createElement('div');
+    el.className = 'hero-globe';
+    el.setAttribute('aria-hidden', 'true');
+    clip.after(el);
+    return el;
+  }
+
+  // The route without WebGL: the same amber arcs and dots, flat, over the dimmed photo.
+  // Places are laid out as on a plain world map, fitted into the window under the header.
+  function flat(hero, clip, stops) {
+    if (hero.querySelector('.hero-arcs')) return;
+    const win = windowOf(hero);
+    const pts = [HOME, ...stops];
+    const W = win.w; const H = win.h;
+    const bw = W - win.left - win.right; const bh = H - win.top - win.bottom;
+    const lons = pts.map((p) => p.lon); const lats = pts.map((p) => p.lat);
+    let x0 = Math.min(...lons); let x1 = Math.max(...lons);
+    let y0 = Math.min(...lats); let y1 = Math.max(...lats);
+    const pad = Math.max(4, (x1 - x0) * 0.12, (y1 - y0) * 0.12);
+    x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+    const k = Math.min(bw / (x1 - x0), bh / (y1 - y0));
+    const ox = win.left + (bw - (x1 - x0) * k) / 2; const oy = win.top + (bh - (y1 - y0) * k) / 2;
+    // the site is right to left, but a map isn't: east stays on the right
+    const xy = (p) => [ox + (p.lon - x0) * k, oy + (y1 - p.lat) * k];
+    const P = pts.map(xy);
+    let paths = ''; let dots = '';
+    for (let i = 1; i < P.length; i++) {
+      const [ax, ay] = P[i - 1]; const [bx, by] = P[i];
+      const mx = (ax + bx) / 2; const my = (ay + by) / 2;
+      const d = Math.hypot(bx - ax, by - ay);
+      const cy = my - Math.max(18, d * 0.28);
+      const path = `M${ax.toFixed(1)},${ay.toFixed(1)} Q${mx.toFixed(1)},${cy.toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}`;
+      const delay = ((i - 1) * 0.7).toFixed(2);
+      paths += `<path class="ha-glow" d="${path}" pathLength="1" style="animation-delay:${delay}s"/>`
+        + `<path class="ha-line" d="${path}" pathLength="1" style="animation-delay:${delay}s"/>`;
+    }
+    P.forEach(([x, y], i) => {
+      const delay = (i === 0 ? 0 : (i - 1) * 0.7 + 0.6).toFixed(2);
+      dots += `<circle class="ha-halo${i ? '' : ' is-home'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i ? 11 : 7}" style="animation-delay:${delay}s"/>`
+        + `<circle class="ha-dot${i ? '' : ' is-home'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i ? 4 : 3}" style="animation-delay:${delay}s"/>`;
+    });
+    const el = document.createElement('div');
+    el.className = 'hero-globe hero-arcs';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="100%" height="100%" preserveAspectRatio="none">${paths}${dots}</svg>`;
+    clip.after(el);
+    requestAnimationFrame(() => { el.classList.add('is-ready'); hero.classList.add('has-globe', 'is-flat'); });
+    trace('flat drawn');
+  }
+
   async function show(dests) {
     const hero = document.querySelector('.trip-hero');
     const clip = hero?.querySelector('.hero-clip');
     trace(`show: clip=${!!clip} dests=${dests && dests.length} ok=${affordable()}`);
-    if (!clip || !Array.isArray(dests) || !dests.length || !affordable()) return;
+    if (!clip || !Array.isArray(dests) || !dests.length) return;
     const stops = await locate(dests);
     trace(`stops=${stops.length}`);
     if (!stops.length) return;
     // a trip that never leaves the country has no route worth a globe
     if (stops.every((p) => angle(HOME, p) < 3.5 * R)) return;
-    const key = stops.map((p) => `${p.lon.toFixed(1)},${p.lat.toFixed(1)}`).join(';');
-    if (key === started) return;
     if (started) return; // one globe a visit; a re-routed trip keeps the first one until reload
-    started = key;
-    try { await loadLib(); } catch (e) { trace('lib failed ' + e.message); started = ''; return; }
+    started = 'y';
+    // a phone that can't draw the globe still gets the route: flat arcs over the photo
+    if (!affordable()) { trace('flat: not affordable'); flat(hero, clip, stops); return; }
+    try { await loadLib(); } catch (e) { trace('lib failed ' + e.message); flat(hero, clip, stops); return; }
     trace('lib ok');
 
-    const el = document.createElement('div');
-    el.className = 'hero-globe';
-    el.setAttribute('aria-hidden', 'true');
-    clip.querySelector('.hero-veil')?.before(el);
+    const el = layer(hero, clip);
 
     const pts = [HOME, ...stops];
     const segs = pts.slice(1).map((p, i) => gc(pts[i], p));
@@ -208,7 +260,7 @@
         zoom: REDUCED ? cam.zoom : Math.max(0, cam.zoom - 0.35),
         pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       });
-    } catch (e) { trace('map failed ' + e.message); el.remove(); return; }
+    } catch (e) { trace('map failed ' + e.message); el.remove(); flat(hero, clip, stops); return; }
     trace('map made');
     map.on('error', (e) => trace('err ' + (e && e.error && e.error.message || '').slice(0, 80)));
     map.setPadding(win);
@@ -261,10 +313,22 @@
     map.once('load', reveal);
     map.once('style.load', () => setTimeout(reveal, 2500));
     // a GPU that says yes and draws nothing: the photo stays alone
-    setTimeout(() => { if (!styled) { try { map.remove(); } catch { /* gone */ } el.remove(); } }, 12000);
+    // (or one that never draws at all): the flat arcs take its place
+    setTimeout(() => {
+      if (shown) return;
+      trace('timeout: flat');
+      try { map.remove(); } catch { /* gone */ }
+      map = null; el.remove(); flat(hero, clip, stops);
+    }, styled ? 9000 : 12000);
+    map.on('webglcontextlost', () => { if (!shown) { el.remove(); flat(hero, clip, stops); } });
 
     let rt = 0;
+    let lastW = window.innerWidth;
     window.addEventListener('resize', () => {
+      // iOS fires resize whenever its toolbar slides in or out on scroll: only a real
+      // width change re-frames, or the globe would jump in the middle of its turn
+      if (window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
       clearTimeout(rt);
       rt = setTimeout(() => {
         if (!map) return;
@@ -276,9 +340,13 @@
   }
 
   // after the page has painted and settled — the globe is the last thing to arrive
+  // (after the page's load, or 2.5s in, whichever comes first: on a phone a trip page full
+  // of pictures can take long to "load", and the globe shouldn't wait for every one)
   function later(fn) {
-    const go = () => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 300));
-    if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+    let done = false;
+    const go = () => { if (done) return; done = true; (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 800 }) : setTimeout(fn, 200)); };
+    if (document.readyState === 'complete') go();
+    else { addEventListener('load', go, { once: true }); setTimeout(go, 2500); }
   }
 
   window.HeroGlobe = { show: (dests) => { trace('called'); later(() => show(dests).catch((e) => trace('threw ' + e.message))); } };
