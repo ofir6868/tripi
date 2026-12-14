@@ -21,6 +21,10 @@ on:
         description: 'only scenes whose name contains this (empty = all)'
         required: false
         default: ''
+      harness:
+        description: 'take the harness (tools/visual) from this ref instead of the head; for a control run of one version against itself'
+        required: false
+        default: ''
 
 concurrency:
   group: visual-check
@@ -48,27 +52,29 @@ jobs:
         with: { ref: '${{ inputs.head }}', path: head }
       - uses: actions/checkout@v4
         with: { ref: '${{ inputs.base }}', path: base }
+      - uses: actions/checkout@v4
+        with: { ref: "${{ inputs.harness || inputs.head }}", path: harness, sparse-checkout: tools/visual }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: install both versions
         run: |
           (cd base && npm ci --no-audit --no-fund)
           (cd head && npm ci --no-audit --no-fund)
-          # the harness always comes from the head: the base may predate it
-          (cd head/tools/visual && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
+          # the harness comes from the head (or the ref named for it): the base may predate it
+          (cd harness/tools/visual && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium)
       - name: databases
         env: { PGPASSWORD: vis }
         run: |
           psql -h localhost -U vis -d vis -c 'CREATE DATABASE vis_base' -c 'CREATE DATABASE vis_head'
       - name: shoot base
-        run: node head/tools/visual/shoot.js --root base --out shots/base --db postgres://vis:vis@localhost:5432/vis_base --only "${{ inputs.only }}"
+        run: node harness/tools/visual/shoot.js --root base --out shots/base --db postgres://vis:vis@localhost:5432/vis_base --only "${{ inputs.only }}"
       - name: shoot head
-        run: node head/tools/visual/shoot.js --root head --out shots/head --db postgres://vis:vis@localhost:5432/vis_head --only "${{ inputs.only }}"
+        run: node harness/tools/visual/shoot.js --root head --out shots/head --db postgres://vis:vis@localhost:5432/vis_head --only "${{ inputs.only }}"
       - name: compare
         id: cmp
         continue-on-error: true
         run: |
-          node head/tools/visual/compare.js shots/base shots/head shots/diff
+          node harness/tools/visual/compare.js shots/base shots/head shots/diff
           cat shots/diff/report.md >> "$GITHUB_STEP_SUMMARY"
       - name: publish pictures to visual-status
         if: always()
