@@ -106,7 +106,7 @@ const TripCalendar = (() => {
     return `
       <div class="${cls}">
         <span class="day-badge">יום ${day}</span>
-        ${date ? `<span class="day-date">${date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })}</span>` : '<span class="day-date"></span>'}
+        ${date ? `<span class="day-date">${date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^יום /, '')}</span>` : '<span class="day-date"></span>'}
         ${routeUrl ? `<a class="day-route" target="_blank" rel="noopener" href="${esc(routeUrl)}"
           aria-label="המסלול של יום ${day} בגוגל מפות (נפתח בחלון חדש)" title="המסלול בגוגל מפות">${TRIPMAKER.routeIcon}</a>` : ''}
       </div>
