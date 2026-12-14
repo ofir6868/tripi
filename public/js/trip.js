@@ -198,13 +198,26 @@
     curtain = !!c && location.hash === '#plan' && location.pathname.replace(/\/+$/, '').endsWith('/' + c);
     if (!curtain && c) sessionStorage.removeItem('tm_build_curtain');
   } catch { /* storage off: no curtain */ }
+  // The page's first paint is the build screen itself (lib/build-boot.js: an inline
+  // script puts html.tm-boot on before anything draws, the same screen /plan held up
+  // through the move). It lifts off when the real build screen is on under it, or when
+  // no build is coming after all; the compass loader under it leaves without a show.
   window.tmCurtainOff = () => {
+    const boot = document.documentElement.classList.contains('tm-boot');
+    if (boot) {
+      const el = document.getElementById('build-boot');
+      if (el) el.classList.add('out');
+      setTimeout(() => { document.documentElement.classList.remove('tm-boot'); el?.remove(); }, 380);
+    }
     if (!curtain) return;
     curtain = false;
     try { sessionStorage.removeItem('tm_build_curtain'); } catch { /* gone with the tab */ }
-    if (loaderWanted) hideTripLoader();
+    if (loaderWanted) {
+      if (boot) document.getElementById('trip-loader')?.remove();
+      else hideTripLoader();
+    }
   };
-  if (curtain) setTimeout(() => window.tmCurtainOff(), 12000); // never a loader for good
+  if (curtain) setTimeout(() => window.tmCurtainOff(), 20000); // never a loader for good
   function hideTripLoader() {
     if (curtain) { loaderWanted = true; return; }
     const el = document.getElementById('trip-loader');
@@ -262,6 +275,7 @@
     try {
       data = await TRIPMAKER.api('/api/trips/code/' + encodeURIComponent(code));
     } catch {
+      window.tmCurtainOff(); // no trip, no build: nothing to hold the screen for
       hideTripLoader();
       document.querySelector('.trip-hero').style.display = 'none';
       document.querySelector('.action-bar').style.display = 'none';

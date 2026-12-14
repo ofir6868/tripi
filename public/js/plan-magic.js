@@ -437,7 +437,9 @@ const PlanMagic = (() => {
       if (!ready || failed) return;
       const dt = Math.min(64, ts - (lastFrame || ts));
       lastFrame = ts;
-      if (document.hidden) return;
+      // the build screen is up (lib/build-boot.js): the globe stops turning, so the frame
+      // that paints that screen is not held up by a render of a globe nobody sees
+      if (document.hidden || document.documentElement.classList.contains('tm-boot')) return;
       if (routeT < 1) { routeT = Math.min(1, routeT + dt / 1700); drawRoute(); }
       else if (route.length > 1 && !REDUCED) { cruise = (cruise + dt / 9000) % 1; drawRoute(); }
       if (REDUCED || map.isMoving()) return;

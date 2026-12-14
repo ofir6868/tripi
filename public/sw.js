@@ -2,7 +2,7 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v167'; // swipe deck: the photo decoder and the ready button had one name, so a swipe put the button up mid-build and no print was decoded before the deck rose
+const VERSION = 'v168'; // build screen painted from the HTML itself from the tap to the route: no glimpse of the planning chat
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first

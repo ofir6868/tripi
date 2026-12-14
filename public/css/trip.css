@@ -1020,6 +1020,17 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
   animation: breathe-b 3s ease-in-out infinite alternate;
 }
 
+/* the first build, under the screen the page opened with (lib/build-boot.js): the same
+   opaque backdrop as that screen and no fade-in, so the hand-over between them is not seen */
+.ai-overlay.solid {
+  background:
+    radial-gradient(52% 44% at 82% 6%, rgba(255, 104, 64, .16), transparent 70%),
+    radial-gradient(46% 40% at 8% 88%, rgba(92, 222, 200, .10), transparent 70%),
+    linear-gradient(180deg, #151a31 0%, #0c0e1c 60%, #07080f 100%);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.ai-overlay.boot-in { animation: none; }
+
 .ai-overlay-content { position: relative; padding: 20px; max-width: 90vw; }
 .ai-orb {
   font-size: 3.2rem; line-height: 1; margin-bottom: 18px;
