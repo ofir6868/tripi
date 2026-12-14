@@ -101,6 +101,44 @@ const TripPhotos = (() => {
     else setTimeout(() => { if (container.isConnected) fillRest(container, code, round + 1); }, 2000 * (round + 1));
   }
 
+  // Right after a build, before the route is first shown (trip-plan.js): ask for the
+  // photos of the stops the route opens on, and decode them here. The page that then
+  // opens draws them in its first pass — the answer from localStorage (stored()), the
+  // pictures from the browser's cache — so the first look at the route already has its
+  // photos (Ofir, 2026-12-14: "עדיף לטעון עוד כמה שניות ושיהיה במבט הראשון את התמונות").
+  // Never longer than `ms`: what isn't in by then fades in on the route, in its held room.
+  async function prewarm(code, ids, ms = 4000) {
+    const want = [...new Set((ids || []).map(String))].slice(0, 12);
+    if (!code || !want.length) return 0;
+    const until = Date.now() + ms;
+    const wait = (t) => new Promise((ok) => setTimeout(ok, Math.max(0, t)));
+    const got = {};
+    const decoding = [];
+    const decodeOne = (p) => new Promise((ok) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(ok);
+      img.onerror = ok;
+      // the copy the card will ask for: the wide one for a card-wide photo (paint())
+      img.src = p.large && (!p.w || p.w >= WIDE_MIN) ? p.large : p.url;
+    });
+    while (Date.now() < until) {
+      const data = await Promise.race([fetchPhotos(code, want), wait(until - Date.now()).then(() => null)]);
+      if (data && data.stops) {
+        for (const id of want) {
+          const p = data.stops[id];
+          if (p && p.url && !got[id]) { got[id] = p; decoding.push(decodeOne(p)); }
+        }
+      }
+      if (!data || !data.pending || want.every((id) => got[id])) break;
+      await wait(Math.min(1200, until - Date.now()));
+    }
+    if (Object.keys(got).length) store(code, { ...(stored(code) || {}), ...got });
+    await Promise.race([Promise.all(decoding), wait(until - Date.now())]);
+    return Object.keys(got).length;
+  }
+
   // a stop was added or its place changed — ask again (the server answers from its cache)
   function invalidate() { cache = null; fresh = false; tries = 0; asked.clear(); if (follow) { clearTimeout(follow); follow = null; } }
 
@@ -180,5 +218,5 @@ const TripPhotos = (() => {
     fillRest(container, code);
   }
 
-  return { apply, invalidate, get, load };
+  return { apply, invalidate, get, load, prewarm };
 })();

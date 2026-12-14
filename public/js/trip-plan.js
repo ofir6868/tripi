@@ -1336,7 +1336,13 @@ const TripPlan = (() => {
           if (!r) throw err;
         }
         overlay.done();
-        overlay.say('המסלול מוכן — פותחים אותו… ✈️');
+        // The route's first screen should open with its photos (Ofir, 2026-12-14: "עדיף
+        // לטעון עוד כמה שניות ושיהיה במבט הראשון את התמונות במסלול"): while the screen
+        // still stands, the first day's photos are asked for and decoded, and the trip
+        // and its cover are read once so the page that opens finds them warm. Four
+        // seconds at most; what is not in by then fades in on the route.
+        overlay.say('המסלול מוכן — מסדרים את התמונות של היום הראשון… ✈️');
+        const warm = warmRoute(r.items || []);
         if (document.visibilityState === 'hidden') document.title = '✓ המסלול מוכן · ' + title0;
         // (a build that found its days already written by another page answers with the
         // route alone: nothing of the thread changed here)
@@ -1354,8 +1360,10 @@ const TripPlan = (() => {
             onProgress: (snap) => { if (snap.ready) overlay.say(`מכינים המלצות לימים הפנויים… ${snap.ready} ימים מוכנים ✨`); },
           }).catch(() => { /* the itinerary asks again on open */ });
         }
+        await warm;
         // the itinerary is the point now: land on its days, the chat stays a tab away —
-        // after the traveller's tap when the deck of places is up (overlay.ready)
+        // after the traveller's tap when the deck of places is up (overlay.ready). The
+        // button comes only now, when everything is in: a tap on it leaves at once.
         const waiting = overlay.ready();
         if (overlay.deckShown()) overlay.say('המסלול מוכן ✈️');
         await waiting;
@@ -1415,6 +1423,27 @@ const TripPlan = (() => {
       autoMark(true);
       const ok = await build(false, { auto: true });
       if (!ok) autoMark(false);
+    }
+
+    // what the route opens on, made ready behind the build screen (see build())
+    function warmRoute(items) {
+      const code = ctx.trip.share_code;
+      const days = items.map((it) => +it.day_number).filter((d) => d > 0);
+      const first = days.length ? Math.min(...days) : 1;
+      const ids = items.filter((it) => +it.day_number === first).map((it) => it.id).filter(Boolean);
+      const photos = window.TripPhotos && TripPhotos.prewarm
+        ? TripPhotos.prewarm(code, ids, 4000).catch(() => 0) : Promise.resolve(0);
+      const deadline = new Promise((ok) => setTimeout(ok, 4000));
+      // the trip itself (the page asks for it first thing) and its cover, decoded
+      const trip = TRIPMAKER.api(`/api/trips/code/${encodeURIComponent(code)}`).then((t) => {
+        const src = t && t.trip ? t.trip.cover_image : t && t.cover_image;
+        if (!src) return;
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = src;
+        return img.decode ? img.decode().catch(() => {}) : null;
+      }).catch(() => {});
+      return Promise.race([Promise.all([photos, trip]), deadline]);
     }
 
     // A full load of the trip page, scrolled to the days (trip.js reads the mark). Not a

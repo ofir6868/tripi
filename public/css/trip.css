@@ -1056,11 +1056,16 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
 /* the deck of places while the trip builds (build-swipe.js). Tzafi steps back and the
    stack grows into the room, both as transitions, so nothing on the screen jumps. */
 .ai-tzafi { transition: width .5s ease, height .5s ease, margin .5s ease, opacity .4s ease; }
-.ai-overlay.has-deck .ai-tzafi { width: 0; height: 0; margin: 0; opacity: 0; }
-.ai-overlay.has-deck .ai-overlay-eta { display: none; }
+/* The deck comes in as one crossfade (build-swipe.js mount): .deck-swap fades the
+   loader out, the screen is rearranged while it is invisible (.has-deck), and the deck
+   rises in (.bs-in) as the title and the bar fade back over it. Nothing moves on screen. */
+.ai-overlay .ai-overlay-content > * { transition: opacity .26s ease; }
+.ai-overlay.deck-swap .ai-overlay-content > * { opacity: 0; }
+.ai-overlay.has-deck .ai-tzafi, .ai-overlay.has-deck .ai-overlay-eta { display: none; }
 .ai-overlay.has-deck .ai-overlay-title { font-size: clamp(1.25rem, 4.6vw, 1.8rem); }
-.bs { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .6s cubic-bezier(.2, .8, .2, 1), opacity .5s ease .1s; outline: none; }
-.ai-overlay.has-deck .bs { grid-template-rows: 1fr; opacity: 1; }
+.bs { opacity: 0; transform: translateY(14px) scale(.97); outline: none; }
+.bs.bs-in { opacity: 1; transform: none; transition: opacity .34s ease, transform .5s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .bs { transform: none; } .bs.bs-in { transition: opacity .2s linear; } }
 .bs-inner { overflow: hidden; }
 .bs.bs-open .bs-inner { overflow: visible; }
 .bs > .bs-inner { min-height: 0; }
