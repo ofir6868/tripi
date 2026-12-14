@@ -155,7 +155,7 @@ const SEED_RANDOM = `(() => { let a = 20270208; Math.random = () => { a |= 0; a 
 async function shootScene(browser, scene, vpName, auth) {
   const ctx = await browser.newContext({
     ...VIEWPORTS[vpName], locale: 'he-IL', timezoneId: 'Asia/Jerusalem',
-    serviceWorkers: 'block', colorScheme: 'dark',
+    serviceWorkers: 'block', reducedMotion: 'reduce', colorScheme: 'dark',
   });
   // only the server under test; a tile, a photo or an analytics beacon from outside
   // would arrive (or not) differently for each of the two runs
@@ -187,23 +187,23 @@ async function shootScene(browser, scene, vpName, auth) {
       try { await step(page); } catch (e) { stepsFailed.push(`step ${i + 1}: ${String(e.message).split('\n')[0]}`); }
     }
     await settle(page, 2);
-    // walk down the page and back, so whatever waits to be scrolled into view (lazy
-    // images, reveal-on-scroll) is in the same state on both runs
-    // (the page's clock is frozen, so each stop is waited out in real time)
-    const height = await page.evaluate(() => document.documentElement.scrollHeight).catch(() => 0);
-    const vh = page.viewportSize().height;
-    for (let y = 0; y < height; y += vh) {
-      await page.evaluate((top) => window.scrollTo(0, top), y).catch(() => {});
-      await page.waitForTimeout(60);
-    }
-    await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
-    await settle(page, 2);
     const file = path.join(OUT, vpName, `${scene.name}.png`);
-    await page.screenshot({
-      path: file, fullPage: true, animations: 'disabled', caret: 'hide',
+    // the same picture twice in a row, or it is still moving (a late image, a reflow):
+    // a frame caught half-way would read as a difference that isn't one
+    const shot = () => page.screenshot({
+      fullPage: true, animations: 'disabled', caret: 'hide',
       mask: [page.locator('canvas'), page.locator('video')], maskColor: '#ff00ff',
       timeout: 60_000,
     });
+    let png = await shot();
+    for (let i = 0; i < 4; i++) {
+      await page.waitForTimeout(400);
+      await page.clock.runFor(1000).catch(() => {});
+      const again = await shot();
+      if (again.equals(png)) break;
+      png = again;
+    }
+    fs.writeFileSync(file, png);
     return { scene: scene.name, viewport: vpName, file: path.relative(OUT, file), stepsFailed, errors };
   } catch (e) {
     return { scene: scene.name, viewport: vpName, failed: String(e.message).split('\n')[0], stepsFailed, errors };
