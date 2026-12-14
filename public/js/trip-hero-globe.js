@@ -212,8 +212,8 @@
   // never fight: a vertical swipe scrolls natively, a sideways one is never the browser's.
   // A mouse turns it both ways.
   const LOCK_PX = 8;
-  const FRICTION_MS = 650;   // the speed falls by e every this long after letting go
-  const REST_MS = 900;       // the pause before it heads home
+  const FRICTION_MS = 520;   // the speed falls by e every this long after letting go
+  const REST_MS = 700;       // the pause before it heads home
   const K = 26;              // the spring home: stiffness (1/s²)…
   const C = 2 * Math.sqrt(K) * 0.8; // …and damping, a little under critical: soft, one small overshoot
   function playable(el, home) {
@@ -241,7 +241,7 @@
         pos.lon += vel.lon * dt; pos.lat += vel.lat * dt;
         const f = Math.exp(-dt / FRICTION_MS);
         vel.lon *= f; vel.lat *= f;
-        if (Math.hypot(vel.lon, vel.lat) < 0.0006) { phase = 'rest'; restUntil = now + REST_MS; }
+        if (Math.hypot(vel.lon, vel.lat) < 0.004) { phase = 'rest'; restUntil = now + REST_MS; }
       } else if (phase === 'rest') {
         if (now >= restUntil) { phase = 'home'; springV.lon = 0; springV.lat = 0; }
       } else if (phase === 'home') {
