@@ -1091,6 +1091,9 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
 }
 .bs-card.top { transform: translate(var(--dx, 0px), 0) rotate(calc(var(--r) * .15 + var(--dr, 0deg))); }
 .bs-card.drag { transition: none; cursor: grabbing; }
+/* the top card owns the gesture: a swipe that starts a little off the horizontal is not
+   handed to the page as a scroll half way through */
+.bs-card.top { touch-action: none; }
 .bs-print {
   position: absolute; inset: 0; display: flex; flex-direction: column; padding: 10px 10px 0;
   border-radius: 3px; background: #f6efe2;
@@ -1187,7 +1190,7 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
 .bs-hint { min-width: 0; flex: 0 1 170px; color: var(--paper); font-size: .86rem; line-height: 1.35; opacity: .85; }
 /* the trip is ready: one clear way in, over the stack, the cards still live behind it */
 .bs-ready {
-  position: fixed; z-index: 5; left: 50%; bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
+  position: fixed; z-index: 510; will-change: transform; -webkit-backface-visibility: hidden; backface-visibility: hidden; left: 50%; bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
   transform: translate(-50%, 140%); opacity: 0;
   display: inline-flex; align-items: center; gap: 10px; white-space: nowrap;
   padding: 15px 30px; border: 0; border-radius: 999px; cursor: pointer;

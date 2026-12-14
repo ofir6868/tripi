@@ -1468,7 +1468,7 @@ const TripPlan = (() => {
     const BUILD_PACE = 'tm_build_pace';
     function typicalBuild(days) {
       const d = Math.min(days || 4, 14);
-      let per = 2.2;
+      let per = 1.5; // builds run ~7–11 s for a week now; 2.2 put the deck up for builds that were nearly done
       try { const v = +localStorage.getItem(BUILD_PACE); if (v > 0.3 && v < 30) per = v; } catch { /* first-visit pace */ }
       return 2 + per * d;
     }
