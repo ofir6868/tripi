@@ -32,6 +32,22 @@ const TripTabs = (() => {
   let ctx = null;
   let active = false;
 
+  // the days the strip shows → "קר" / "קריר" / "נעים" / "חם" / "חם מאוד", by the average
+  // high, and "וגשום" when rain is in most of them; mostly snow is "קר ומושלג". Read off
+  // the strip itself, so a forecast and a typical-weather estimate read the same way.
+  function weatherWords(row) {
+    const days = [...row.querySelectorAll('.weather-day')].map((d) => {
+      const hi = parseInt(d.querySelector('.wd-temp')?.firstChild?.textContent, 10);
+      return Number.isFinite(hi) ? { hi, what: d.getAttribute('title') || '' } : null;
+    }).filter(Boolean);
+    if (!days.length) return '';
+    const share = (re) => days.filter((d) => re.test(d.what)).length / days.length;
+    if (share(/שלג/) >= 0.34) return 'קר ומושלג';
+    const hi = days.reduce((a, d) => a + d.hi, 0) / days.length;
+    const feel = hi < 8 ? 'קר' : hi < 16 ? 'קריר' : hi < 24 ? 'נעים' : hi <= 30 ? 'חם' : 'חם מאוד';
+    return share(/גשום|טפטוף|ממטרים|סופות/) >= 0.4 ? `${feel} וגשום` : feel;
+  }
+
   const IC = {
     friends: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
     transport: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>',
@@ -431,12 +447,9 @@ const TripTabs = (() => {
     if (ts) syncTabset(ts); // a tab can appear or go (the checklist loads late)
     const wx = document.getElementById('weather-row');
     if (wx) {
-      // a tab holds one short line: the first days' highs, or what the forecast waits for
-      const highs = [...wx.querySelectorAll('.weather-day')].slice(0, 3).map((d) => {
-        const t = d.querySelector('.wd-temp')?.firstChild?.textContent?.trim();
-        return t ? `${d.querySelector('.wd-icon')?.textContent.trim() || ''}${t}` : '';
-      }).filter(Boolean);
-      set('weather', highs.length ? highs.join(' ') : ctx.state.trip.start_date ? 'תחזית לכל יום' : 'אחרי קביעת תאריכים');
+      // a tab holds one short line: a word or two on what the trip's weather is like
+      // ("קריר", "חם וגשום"), or what the forecast waits for
+      set('weather', weatherWords(wx) || (ctx.state.trip.start_date ? 'תחזית לכל יום' : 'אחרי קביעת תאריכים'));
     }
     // a stop the AI could not pin to one real place ("קפה בפיאצה דל פופולו") stays off the
     // map; say so, or the map's count and the planner's count disagree with no reason given
