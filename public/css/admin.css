@@ -313,3 +313,4 @@
 .cs-result.ok { color: var(--mint); border-color: rgb(var(--mint-rgb) / .5); }
 .cs-result.bad { color: var(--danger); border-color: rgb(var(--danger-rgb) / .5); }
 .cs-result[hidden] { display: none; }
+.adm-stat-aside { font-size: .74rem; opacity: .75; margin-top: 0; }
