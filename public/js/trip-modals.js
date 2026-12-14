@@ -489,7 +489,7 @@ const TripModals = (() => {
             <a class="st-act" target="_blank" rel="noopener" href="${esc(TRIPMAKER.mapsSearchUrl(h.name + (area ? ' ' + area : '')))}">${HP_ICON.nav}<span>ניווט</span></a>
             ${h.link
               ? `<a class="st-act" target="_blank" rel="noopener" data-book="${h.id}" data-kind="custom_link" href="${esc(tpWrap(state, h, h.link))}">${HP_ICON.ticket}<span>ההזמנה</span></a>`
-              : `<a class="st-act" target="_blank" rel="noopener" data-book="${h.id}" data-kind="google_hotels" href="${esc(hotelSearchUrl(h.name))}">${NC_ICON.search}<span>מחירים</span></a>`}
+              : `<a class="st-act" target="_blank" rel="noopener" data-book="${h.id}" data-kind="booking_search" href="${esc(bookingUrl(state, h))}">${HP_ICON.ticket}<span>בבוקינג</span></a>`}
             ${h.ref ? `<button type="button" class="st-act" data-detail="${h.id}">${HP_ICON.info}<span>פרטים</span></button>` : ''}
             ${state.canEdit ? `<button type="button" class="st-act" data-edit="${h.id}">${HICON.pencil}<span>עריכה</span></button>` : ''}
           </div>
@@ -525,7 +525,7 @@ const TripModals = (() => {
           ${state.canEdit ? `
             <div class="hg-actions">
               <button type="button" class="hg-have" data-add-from="${seg.from}" data-add-to="${seg.to}">${NC_ICON.check} כבר הזמנתי</button>
-              <a class="hg-search" target="_blank" rel="noopener" href="${esc(hotelSearchUrl(`מלונות ${area}`))}">${NC_ICON.search} חיפוש בגוגל</a>
+              <a class="hg-search" target="_blank" rel="noopener" data-gap-book="${seg.from}" href="${esc(bookingUrl(state, { name: '', night_start: seg.from, night_end: seg.to }))}">${HP_ICON.ticket} הזמנה בבוקינג</a>
             </div>` : ''}
         </article>`;
     }
@@ -589,6 +589,11 @@ const TripModals = (() => {
       body.querySelectorAll('[data-add-from]').forEach((b) => {
         b.onclick = () => openStaySheet(ctx, null, +b.dataset.addFrom, +b.dataset.addTo);
       });
+      body.querySelectorAll('[data-gap-book]').forEach((a) => {
+        a.addEventListener('click', () => TRIPMAKER.track('hotel_link_click', {
+          trip_id: state.trip.id, kind: 'booking_gap', affiliate: !!TP.marker, night_start: +a.dataset.gapBook,
+        }));
+      });
       // outbound booking clicks are the revenue funnel — count them from day one
       body.querySelectorAll('a[data-book]').forEach((a) => {
         a.addEventListener('click', () => {
@@ -622,7 +627,7 @@ const TripModals = (() => {
         }
         const picked = pickForRail(hotels || []);
         if (!picked.length) {
-          rail.outerHTML = '<div class="nc-empty">לא מצאנו מלונות בקרבת מקום — אפשר לחפש בגוגל או להוסיף ידנית</div>';
+          rail.outerHTML = '<div class="nc-empty">לא מצאנו מלונות בקרבת מקום — אפשר לחפש בבוקינג</div>';
           card.querySelector('.hg-sugg')?.remove();
           return;
         }
@@ -890,12 +895,6 @@ const TripModals = (() => {
 
   const dm = (iso) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}` : '');
 
-  // Where "להזמנה" goes. Booking.com search could not reliably find the hotel it
-  // was named after; Google's hotel search resolves a property by name and lists
-  // who sells it, so the traveler lands on their own choice of seller.
-  const hotelSearchUrl = (name) =>
-    'https://www.google.com/travel/hotels?q=' + encodeURIComponent(String(name || '').trim());
-
   // Where the night is really anchored: the last stop of that day carrying
   // coordinates. Only if the day has none do we fall back to the destination's
   // own centre, which is what a booking site would have guessed anyway.
@@ -966,6 +965,7 @@ const TripModals = (() => {
         ${anchor ? `<div class="nc-rail">${'<div class="nc-skel"></div>'.repeat(3)}</div>` : ''}
         ${state.canEdit ? `<div class="nc-foot">
           <button type="button" data-open-night="${night}">${NC_ICON.check} כבר הזמנתי</button>
+          <a class="nc-book" target="_blank" rel="noopener" data-night-book="${night}" href="${esc(bookingUrl(state, { name: '', night_start: night, night_end: night }))}">${HP_ICON.ticket} הזמנה בבוקינג</a>
         </div>` : ''}
       </div>`;
   }
@@ -1010,8 +1010,8 @@ const TripModals = (() => {
             <div class="nc-price" data-price-for="${esc(h.id || '')}"></div>
             <div class="nc-actions">
               <a class="nc-cta" target="_blank" rel="noopener" data-book-i="${i}"
-                 href="${esc(hotelSearchUrl(h.name))}"
-                 title="נפתח בגוגל, בחלון חדש">להזמנה</a>
+                 href="${esc(bookingUrl(state, { name: h.name, night_start: night, night_end: night }))}"
+                 title="נפתח בבוקינג, בחלון חדש">להזמנה</a>
               ${state.canEdit ? (alreadySaved(state, night, h.name)
                 ? `<button type="button" class="nc-save saved" disabled
                      aria-label="${esc(h.name)} כבר ברשימת המלונות"
@@ -1107,7 +1107,7 @@ const TripModals = (() => {
         <div class="hs-loading">טוען פרטים…</div>
         <div class="hd-foot">
           <a class="btn btn-amber hs-book" target="_blank" rel="noopener"
-             href="${esc(hotelSearchUrl(hotel.name))}" title="נפתח בגוגל, בחלון חדש">מחירים והזמנה ${TRIPMAKER.externalIcon}</a>
+             href="${esc(bookingUrl(state, { name: hotel.name, night_start: night, night_end: night }))}" title="נפתח בבוקינג, בחלון חדש">מחירים והזמנה ${TRIPMAKER.externalIcon}</a>
         </div>
       </div>`;
 
@@ -1227,6 +1227,11 @@ const TripModals = (() => {
 
     container.querySelectorAll('[data-open-night]').forEach((b) => {
       b.onclick = () => openHotels(ctx, { addNight: +b.dataset.openNight });
+    });
+    container.querySelectorAll('[data-night-book]').forEach((a) => {
+      a.addEventListener('click', () => TRIPMAKER.track('hotel_link_click', {
+        trip_id: state.trip.id, kind: 'booking_night', affiliate: !!TP.marker, night_start: +a.dataset.nightBook,
+      }));
     });
     container.querySelectorAll('[data-hotel-card]').forEach((el) => {
       const go = () => {

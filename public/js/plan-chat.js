@@ -23,11 +23,17 @@
 // The same rule as the wizard's autobuild (PLAYBOOK "המסלול קודם לשאלות"): first show,
 // then ask.
 const PlanChat = (() => {
-  if (typeof PlanWizard === 'undefined' || typeof TRIPMAKER === 'undefined') return null;
   const html = document.documentElement;
   const shell = document.querySelector('.wizard-shell');
   const panel1 = document.getElementById('panel-1');
-  if (!shell || !panel1) return null;
+  // plan.html paints the chat before any script runs (class pc-on and the section are in
+  // the markup); if the chat can't start, the plain wizard comes back instead of a chat
+  // that never answers
+  if (typeof PlanWizard === 'undefined' || typeof TRIPMAKER === 'undefined' || !shell || !panel1) {
+    html.classList.remove('pc-on');
+    document.querySelector('.pc-chat[data-static]')?.remove();
+    return null;
+  }
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -120,7 +126,11 @@ const PlanChat = (() => {
 
   // ---------------------------------------------------------------- the chat
 
-  const chat = document.createElement('section');
+  // the page's own copy (plan.html) is adopted as it is: the greeting and the first
+  // question are already on screen, so they are not typed out a second time
+  const painted = document.querySelector('.pc-chat[data-static]');
+  const chat = painted || document.createElement('section');
+  if (!painted) {
   chat.className = 'pc-chat';
   chat.setAttribute('aria-label', 'תכנון הטיול בשיחה עם צפי');
   chat.innerHTML = `
@@ -139,6 +149,7 @@ const PlanChat = (() => {
       <button type="submit" class="pc-send" aria-label="שליחה לצפי">${SEND_SVG}</button>
     </form>`;
   panel1.before(chat);
+  }
   const log = chat.querySelector('.pc-log');
   const form = chat.querySelector('.pc-compose');
   const input = form.querySelector('input');
@@ -273,9 +284,19 @@ const PlanChat = (() => {
     countdown.bar.classList.remove('is-run');
     countdown = null;
   }
+  // The clock runs only after a place was TAPPED (a search result, a photo, a chip) — a
+  // choice. A place Tzafi read out of a typed message is not one: on 2026-12-14 the owner
+  // was still writing to Tzafi when the build took off by itself. And it never runs while
+  // someone is typing: a key anywhere, or the composer in use, stops it.
+  let autoGo = false;
+  // a finger or a mouse on the place, not Enter in the search box (which takes the first
+  // suggestion of whatever was typed so far)
+  let lastTap = 0;
+  addEventListener('pointerdown', () => { lastTap = Date.now(); }, { capture: true, passive: true });
   function startCountdown() {
     stopCountdown();
-    if (current !== 'launch' || !C.ai || C.ai.disabled) return;
+    if (current !== 'launch' || !C.ai || C.ai.disabled || !autoGo) return;
+    if (document.activeElement === input || input.value.trim()) return;
     let bar = C.ai.querySelector('.pc-go-bar');
     if (!bar) { bar = document.createElement('i'); bar.className = 'pc-go-bar'; bar.setAttribute('aria-hidden', 'true'); C.ai.append(bar); }
     bar.classList.remove('is-run');
@@ -294,6 +315,7 @@ const PlanChat = (() => {
     };
   }
   input.addEventListener('focus', stopCountdown);
+  document.addEventListener('keydown', stopCountdown, true);
   input.addEventListener('input', stopCountdown);
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopCountdown(); });
 
@@ -345,6 +367,7 @@ const PlanChat = (() => {
   };
   const STEP_OF = { dest: 1, launch: 3 };
 
+  let paintedQ = false; // "לאן נוסעים?" is already on screen (plan.html) and not yet followed up
   function ask(phase, { lead = [], again = false } = {}) {
     dropWidget();
     current = phase;
@@ -354,7 +377,9 @@ const PlanChat = (() => {
     if (phase === 'dest') destBase = PlanWizard.snapshot().destinations.length;
     // the same question after a message that didn't answer it: the widget comes back
     // under the reply, without asking it all over again
-    say(...lead, ...(again ? [] : [Q[phase].text()]));
+    const shown = phase === 'dest' && paintedQ && !again;
+    paintedQ = false;
+    say(...lead, ...(again || shown ? [] : [Q[phase].text()]));
     later(() => { if (id === askId) mountWidget(Q[phase].build); });
   }
   function next(lead = [], { reask = false } = {}) {
@@ -370,6 +395,7 @@ const PlanChat = (() => {
     if (!snap.destinations.length) return;
     offerDone();
     done.dest = true;
+    autoGo = Date.now() - lastTap < 2000; // tapped: a choice, so the build may go by itself
     dropWidget();
     userSays(destLine(snap));
     next([reactDest(snap)]);
@@ -612,6 +638,7 @@ const PlanChat = (() => {
     const text = input.value.trim();
     if (!text || busy) return;
     busy = true;
+    autoGo = false; // typing to Tzafi: nothing is built until the button is pressed
     input.value = '';
     offerDone();
     userSays(esc(text));
@@ -661,14 +688,21 @@ const PlanChat = (() => {
   async function open() {
     park();
     const snap = deriveFromSnapshot();
-    say('היי, אני צפי 👋', 'ספרו לי לאן, ואני בונה לכם מסלול שלם, יום אחרי יום. את השאר נכוונן ביחד על המסלול.');
-    await queue;
-    started = true;
+    if (painted) {
+      // already on screen: they count as said, for the trip's own chat later
+      log.querySelectorAll('.pc-b').forEach((p) => record('ai', p.innerHTML));
+      paintedQ = true;
+    } else {
+      say('היי, אני צפי 👋', 'ספרו לי לאן, ואני בונה לכם מסלול שלם, יום אחרי יום. את השאר נכוונן ביחד על המסלול.');
+      await queue;
+    }
 
-    // a saved draft from last time: offered, never forced
+    // a saved draft from last time: offered, never forced — and shown at once, like the
+    // greeting above it (no typing dots on the way in)
     if (PlanWizard.hasDraft()) {
       const m = /\((.+)\)/.exec(PlanWizard.draftLabel() || '');
       await say(m ? `יש לכם טיוטה שמורה מהפעם הקודמת: ${esc(m[1])}. נמשיך ממנה?` : 'יש לכם טיוטה שמורה מהפעם הקודמת. נמשיך ממנה?');
+      started = true;
       offer = document.createElement('div');
       offer.className = 'pc-w';
       offer.innerHTML = chips([['✍️', 'ממשיכים מהטיוטה'], ['🆕', 'מתחילים מחדש']]);
@@ -689,6 +723,8 @@ const PlanChat = (() => {
       return;
     }
 
+    started = true;
+
     // the homepage sentence: shown as what the traveller said, and read for everything in it
     if (base && snap.destinations.length) {
       userSays(esc(base));
@@ -704,7 +740,9 @@ const PlanChat = (() => {
       next([`קלטתי: ${all.join(' · ')} 👍`]);
       return;
     }
-    if (done.dest) { next([reactDest(snap)]); return; }
+    // a place that came with the link answers the question already on screen
+    // (picked on the homepage: a choice already, so the build may go by itself as before)
+    if (done.dest) { autoGo = true; if (painted) userSays(destLine(snap)); next([reactDest(snap)]); return; }
     next();
   }
 

@@ -48,13 +48,13 @@
   <!-- The creation flow is told as a journey (js/plan-magic.js) for everyone. The class
        is set here, before the first paint, so the page never flashes the plain wizard
        first; plan-magic.js takes it back off if it cannot start. -->
-  <script>document.documentElement.classList.add('magic-on');</script>
+  <script>document.documentElement.classList.add('magic-on', 'pc-on');</script>
 </head>
 <body>
 
   <div class="page-shell wizard-shell">
-    <h1>מתכננים <span style="color:var(--amber)">טיול חדש</span><img class="h-tzafi" src="/img/tzafi/hello-7b75352f.webp" alt="" width="40" height="40"></h1>
-    <p class="page-sub">כמה שאלות קצרות — וה-AI בונה לכם מסלול שלם. תמיד אפשר לערוך אחר כך.</p>
+    <h1>מתכננים <span class="mg-shine">עם צפי</span></h1>
+    <p class="page-sub">בוחרים לאן, וצופים בטיול שלכם נבנה מול העיניים.</p>
 
     <div class="draft-banner" id="draft-banner" hidden>
       <span id="draft-banner-text">✍️ יש טיוטה שמורה מהפעם הקודמת — להמשיך ממנה?</span>
@@ -69,6 +69,33 @@
       <div class="wp-step" data-step="2"><span class="wp-n">2</span> תאריכים</div>
       <div class="wp-step" data-step="3"><span class="wp-n">3</span> סגנון</div>
     </div>
+
+    <!-- Tzafi's chat, already in the page (Dec 14): the greeting, the first question and
+         the composer paint with the page itself, so /plan never opens on an empty or
+         loading chat. js/plan-chat.js adopts this section as it is, records these lines
+         as said, and only adds the destination search under the question. -->
+    <section class="pc-chat" data-static aria-label="תכנון הטיול בשיחה עם צפי">
+      <header class="pc-head">
+        <span class="pc-av-wrap"><img class="pc-av" src="/img/tzafi/face-c01502dd.webp" alt="" width="46" height="46"><i class="pc-online" aria-hidden="true"></i></span>
+        <span class="pc-who"><b>צפי</b><small>מתכנן הטיולים שלכם</small></span>
+      </header>
+      <button type="button" class="pc-live" hidden aria-label="לתצוגת הטיול שנבנה">
+        <span class="pc-live-img" aria-hidden="true"></span>
+        <span class="pc-live-txt"><b></b><small></small></span>
+        <span class="pc-live-vibes" aria-hidden="true"></span>
+      </button>
+      <div class="pc-log" role="log" aria-live="polite" aria-relevant="additions">
+        <div class="pc-row pc-tz"><img class="pc-mini" src="/img/tzafi/face-c01502dd.webp" alt="" width="30" height="30"><div class="pc-msgs">
+          <p class="pc-b">היי, אני צפי 👋</p>
+          <p class="pc-b">ספרו לי לאן, ואני בונה לכם מסלול שלם, יום אחרי יום. את השאר נכוונן ביחד על המסלול.</p>
+          <p class="pc-b" data-q="dest">לאן נוסעים? חפשו יעד, בחרו תמונה, או פשוט כתבו לי למטה מה בא לכם.</p>
+        </div></div>
+      </div>
+      <form class="pc-compose" autocomplete="off">
+        <input type="text" maxlength="300" enterkeyhint="send" placeholder="כתבו לצפי… למשל: שבוע ביוון עם הילדים" aria-label="הודעה לצפי">
+        <button type="submit" class="pc-send" aria-label="שליחה לצפי"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7 2.5 2.5 7z"/><path d="m21 3-11 10"/></svg></button>
+      </form>
+    </section>
 
     <!-- step 1: destinations -->
     <div class="wizard-panel glass" id="panel-1">

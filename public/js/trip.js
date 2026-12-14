@@ -354,14 +354,19 @@
           </button>
         </div>`;
       viewToggle.style.display = '';
-      viewToggle.querySelectorAll('button').forEach((b) => {
-        b.onclick = () => {
-          viewMode = b.dataset.v;
-          savedViewModes[trip.share_code] = viewMode;
-          localStorage.setItem('tripmaker_view_modes', JSON.stringify(savedViewModes));
-          renderItinerary();
-        };
-      });
+      // one listener on the row, not one per button: the row moves (the tabbed page
+      // carries it into its fold bar) and the view must switch both ways whatever happens
+      // to the buttons. The view changes first and is remembered after — a full
+      // localStorage (a phone with many trips on it) used to throw before the repaint,
+      // so "רשימה" did nothing once the calendar was open (Dec 14)
+      viewToggle.onclick = (e) => {
+        const b = e.target.closest('button[data-v]');
+        if (!b || b.dataset.v === viewMode) return;
+        viewMode = b.dataset.v;
+        renderItinerary();
+        savedViewModes[trip.share_code] = viewMode;
+        try { localStorage.setItem('tripmaker_view_modes', JSON.stringify(savedViewModes)); } catch { /* this visit only */ }
+      };
     }
 
     // clocked HH:MM first (by minutes, so 9:00 beats 16:00), then a free-text
@@ -536,8 +541,8 @@
       }
       // the sidebar map lives outside #days-container, so this is its one repaint
       // hook — add/edit/delete/drag all pass through here (no-op before init)
-      TripMap.refresh();
-      scheduleLocate();
+      // a map hiccup must never keep the days from drawing
+      try { TripMap.refresh(); scheduleLocate(); } catch (e) { console.warn('map refresh', e); }
       if (viewMode === 'calendar') {
         TripCalendar.render(container, calCtx);
       } else {

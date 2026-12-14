@@ -427,7 +427,11 @@ const TripChecklist = (() => {
     let prefs = {};
     try { prefs = JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch { prefs = {}; }
     const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* fine */ } };
-    let tab = ['shared', 'personal', 'pro'].includes(prefs.tab) ? prefs.tab : 'shared';
+    // One list by default (Dec 14, the owner: "תשפר ותפשט את הצקליסט"): every item in
+    // its section, a tap on the row ticks it, ⋯ opens the details. The old tabs
+    // (משותף / אישי / פרו) are one view now, and the filters and views that were "פרו"
+    // wait behind "תצוגה מתקדמת" in the menu for whoever wants them.
+    let tab = prefs.tab === 'pro' ? 'pro' : 'all';
     let proView = PRO_VIEWS.some((v) => v.key === prefs.proView) ? prefs.proView : 'section';
     let hideDone = !!prefs.hideDone;
     const collapsed = new Set(prefs.collapsed || []);
@@ -492,21 +496,16 @@ const TripChecklist = (() => {
     function paintPage() {
       if (!data) return;
       const live = liveItems();
-      const shared = live.filter((it) => it.scope === 'shared');
-      const personal = live.filter((it) => it.scope === 'personal');
-      const openShared = shared.filter((it) => !it.done).length;
-      const openPersonal = personal.filter((it) => !it.done).length;
       const urgent = live.filter(isUrgent).length;
       body.innerHTML = `
-        <div class="tp-inner cl-page">
-          ${heroHtml(live, shared, personal)}
-          <div class="cl-tabs" role="tablist">
-            <button type="button" role="tab" class="cl-tab${tab === 'shared' ? ' on' : ''}" data-tab="shared" aria-selected="${tab === 'shared'}">${ICON.users} משותף${openShared ? `<b>${openShared}</b>` : ''}</button>
-            <button type="button" role="tab" class="cl-tab${tab === 'personal' ? ' on' : ''}" data-tab="personal" aria-selected="${tab === 'personal'}">${ICON.user} אישי${openPersonal ? `<b>${openPersonal}</b>` : ''}</button>
-            <button type="button" role="tab" class="cl-tab pro${tab === 'pro' ? ' on' : ''}" data-tab="pro" aria-selected="${tab === 'pro'}">${ICON.spark} פרו${urgent ? `<b class="hot">${urgent}</b>` : ''}</button>
-          </div>
-          <div class="cl-pane" role="tabpanel">
-            ${tab === 'pro' ? proHtml(live) : scopeHtml(tab === 'shared' ? shared : personal, tab)}
+        <div class="tp-inner cl-page${tab === 'pro' ? '' : ' cl-simple'}">
+          ${heroHtml(live)}
+          ${tab === 'pro' ? `<div class="cl-tabs" role="tablist">
+            <button type="button" role="tab" class="cl-tab" data-tab="all" aria-selected="false">${ICON.chev} לרשימה הפשוטה</button>
+            <button type="button" role="tab" class="cl-tab pro on" data-tab="pro" aria-selected="true">${ICON.spark} תצוגה מתקדמת${urgent ? `<b class="hot">${urgent}</b>` : ''}</button>
+          </div>` : ''}
+          <div class="cl-pane"${tab === 'pro' ? ' role="tabpanel"' : ''}>
+            ${tab === 'pro' ? proHtml(live) : simpleHtml(live)}
             ${generating ? generatingHtml() : ''}
             ${!generating && data.meta.status === 'failed' && !items().some((it) => it.source === 'ai') ? failedHtml() : ''}
             ${snoozedHtml(tab)}
@@ -519,18 +518,17 @@ const TripChecklist = (() => {
       return `<div class="cl-hero glass"><span class="skl" style="width:40%;height:1.2em"></span><div class="cl-prog"><i style="--w:0%"></i></div></div>`;
     }
 
-    function heroHtml(live, shared, personal) {
+    function heroHtml(live) {
       const p = progress(live);
       const pct = p.total ? Math.round(100 * p.done / p.total) : 0;
       const days = daysToTrip();
       const count = days === null ? '📅 עדיין בלי תאריכים — המועדים יופיעו כשתקבעו'
         : days > 1 ? `✈️ עוד ${days} ימים ליציאה` : days === 1 ? '✈️ יוצאים מחר!' : days === 0 ? '✈️ יוצאים היום!' : '🌴 הטיול כבר התחיל';
-      const ps = progress(shared), pp = progress(personal);
       return `
         <div class="cl-hero glass${pct === 100 && p.total ? ' complete' : ''}">
           <div class="cl-hero-row"><div class="cl-count">${count}</div><div class="cl-pct">${pct}%</div></div>
           <div class="cl-prog"><i style="--w:${pct}%"></i></div>
-          <div class="cl-hero-sub">${p.done} מתוך ${p.total} בוצעו · משותף ${ps.done}/${ps.total} · אישי ${pp.done}/${pp.total}</div>
+          <div class="cl-hero-sub">${p.total && p.done === p.total ? 'הכול מוכן. נסיעה טובה!' : `${p.done} מתוך ${p.total} בוצעו`}</div>
         </div>`;
     }
 
@@ -547,7 +545,14 @@ const TripChecklist = (() => {
       return `<div class="cl-failed glass"><div class="de-icons">🫠</div><h3>הרשימה המלאה לא נבנתה הפעם</h3><p>אפשר לנסות שוב, או להוסיף פריטים ידנית בשורה למעלה.</p><button type="button" class="btn btn-amber" id="cl-retry-gen">${ICON.refresh} לנסות שוב</button></div>`;
     }
 
-    function quickAddHtml(scope) {
+    function quickAddHtml(scope, simple = false) {
+      if (simple) {
+        return `
+        <form class="cl-add" data-scope="${scope}" autocomplete="off">
+          <input type="text" name="title" placeholder="להוסיף משהו לרשימה…" maxlength="120" aria-label="פריט חדש">
+          <button type="submit" class="btn btn-amber" aria-label="הוספה">${ICON.plus}</button>
+        </form>`;
+      }
       const ph = scope === 'personal' ? 'הוספה לרשימה שלי… (#לקנות, #לארוז, !דחוף)' : 'הוספה לרשימה המשותפת… (#להזמין, #אונליין, !דחוף)';
       return `
         <form class="cl-add" data-scope="${scope}" autocomplete="off">
@@ -555,6 +560,19 @@ const TripChecklist = (() => {
           <select name="section" aria-label="סעיף">${['', ...allSectionNames().filter((s) => !items().some((it) => it.section === s && it.source === 'core'))].map((s) => `<option value="${esc(s)}">${s ? esc(s) : 'סעיף…'}</option>`).join('')}<option value="__new">+ סעיף חדש</option></select>
           <button type="submit" class="btn btn-amber" aria-label="הוספה">${ICON.plus}</button>
         </form>`;
+    }
+
+    // ---- the one list ----
+
+    function simpleHtml(live) {
+      const shown = hideDone ? live.filter((it) => !it.done) : live;
+      const secs = sectionsOf(shown);
+      const emptyLine = live.length
+        ? `<div class="cl-empty-line">הכול כאן מסומן ✓${hideDone ? ' — "הצגת מה שבוצע" בתפריט מחזירה אותם' : ''}</div>`
+        : (data.meta.status === 'ready' ? '<div class="cl-empty-line">אין עדיין פריטים. הוסיפו משהו בשורה למעלה</div>' : '');
+      return `
+        ${quickAddHtml('personal', true)}
+        ${secs.length ? secs.map((sec) => sectionHtml(sec, { pro: false })).join('') : emptyLine}`;
     }
 
     // ---- משותף / אישי ----
@@ -587,7 +605,7 @@ const TripChecklist = (() => {
             </button>
             ${pro ? `<span class="cl-sec-bulk"><button type="button" class="cl-bulk" data-done="1" title="סימון כל הסעיף">✓ הכל</button><button type="button" class="cl-bulk" data-done="0" title="ניקוי הסימונים בסעיף">↺</button></span>` : ''}
           </header>
-          <div class="cl-sec-body">${sec.items.map((it) => rowHtml(it, { pro })).join('')}</div>
+          <div class="cl-sec-body">${(pro ? sec.items : sec.items.slice().sort((a, b) => a.done - b.done)).map((it) => rowHtml(it, { pro })).join('')}</div>
         </section>`;
     }
 
@@ -605,27 +623,28 @@ const TripChecklist = (() => {
         ? `<span class="cl-ticks" title="כמה מהמשתתפים סימנו">${ICON.users} ${it.tick_count}/${participants().length}</span>` : '';
       const assignee = it.scope === 'shared' && it.assignee_id
         ? `<span class="cl-avatar${it.assignee_id === me() ? ' me' : ''}" title="אחראי: ${esc(nameOf(it.assignee_id) || it.assignee_name || '')}">${esc(initials(nameOf(it.assignee_id) || it.assignee_name))}</span>` : '';
-      const stars = it.priority ? `<span class="cl-stars p${it.priority}" title="${it.priority === 2 ? 'קריטי' : 'חשוב'}">${'★'.repeat(it.priority)}</span>` : '';
+      const stars = it.priority && pro ? `<span class="cl-stars p${it.priority}" title="${it.priority === 2 ? 'קריטי' : 'חשוב'}">${'★'.repeat(it.priority)}</span>` : '';
       const scopeDot = pro ? `<span class="cl-scope ${it.scope}" title="${it.scope === 'shared' ? 'משותף — סימון אחד לכולם' : 'אישי — כל אחד מסמן לעצמו'}">${it.scope === 'shared' ? ICON.users : ICON.user}</span>` : '';
       // the row's search icon only when the AI wrote a query for an official page
       const online = !!it.search;
       return `
         <div class="cl-item${it.done ? ' is-done' : ''}${isUrgent(it) ? ' is-hot' : ''} p${it.priority}" data-id="${it.id}">
           <button type="button" class="cl-check" data-id="${it.id}" aria-pressed="${it.done}" aria-label="${it.done ? 'ביטול סימון' : 'סימון כבוצע'}: ${esc(it.title)}">${ICON.check}</button>
-          <button type="button" class="cl-main" data-id="${it.id}" aria-label="פרטי הפריט: ${esc(it.title)}">
+          <button type="button" class="cl-main" data-id="${it.id}" ${pro ? `aria-label="פרטי הפריט: ${esc(it.title)}"` : `data-tick="1" aria-pressed="${it.done}"`}>
             <span class="cl-title">${scopeDot}${esc(it.title)}${stars}${it.mine ? `<span class="cl-private" title="רק אתם רואים את זה">${ICON.lock}</span>` : ''}</span>
             ${(it.note || it.why) && !it.done ? `<span class="cl-notetext">${esc(it.note || it.why)}</span>` : ''}
             <span class="cl-meta">
               ${showSection ? `<span class="cl-secchip">${esc(it.section)}</span>` : ''}
-              ${tagChips(it, pro)}
-              ${due ? `<span class="cl-due ${due.cls}" title="${esc(due.label)}">${esc(due.text)}</span>` : ''}
+              ${pro ? tagChips(it, true) : ''}
+              ${due && (pro || ['overdue', 'today', 'soon'].includes(due.cls)) ? `<span class="cl-due ${due.cls}" title="${esc(due.label)}">${esc(due.text)}</span>` : ''}
               ${assignee}${who}${ticks}
             </span>
           </button>
           <span class="cl-acts">
             ${it.link ? `<a class="cl-act" href="${esc(outLink(it.link))}" target="_blank" rel="${relFor(outLink(it.link))}" title="פתיחת הקישור">${ICON.link}</a>` : ''}
             ${online && !it.link ? `<a class="cl-act" href="${esc(searchUrl(it))}" target="_blank" rel="noopener" title="חיפוש אונליין">${ICON.search}</a>` : ''}
-            ${pro ? `<button type="button" class="cl-act cl-snooze" data-id="${it.id}" title="${isSnoozed(it) ? 'החזרה לרשימה' : 'לדחות להמשך'}">⏳</button>` : ''}
+            ${pro ? `<button type="button" class="cl-act cl-snooze" data-id="${it.id}" title="${isSnoozed(it) ? 'החזרה לרשימה' : 'לדחות להמשך'}">⏳</button>`
+              : `<button type="button" class="cl-act cl-more" data-id="${it.id}" aria-label="פרטים ועריכה: ${esc(it.title)}">${ICON.more}</button>`}
           </span>
         </div>`;
     }
@@ -732,7 +751,9 @@ const TripChecklist = (() => {
     function wirePage() {
       body.querySelectorAll('.cl-tab').forEach((b) => { b.onclick = () => { tab = b.dataset.tab; prefs.tab = tab; savePrefs(); paintPage(); TRIPMAKER.track?.('checklist_tab', { code: ctx.trip.share_code, tab }); }; });
       body.querySelectorAll('.cl-check').forEach((b) => { b.onclick = () => { const it = items().find((x) => x.id === +b.dataset.id); if (it) toggle(it); }; });
-      body.querySelectorAll('.cl-main').forEach((b) => { b.onclick = () => { const it = items().find((x) => x.id === +b.dataset.id); if (it) openItem(it); }; });
+      // in the one list a tap on the row ticks it; the details are behind ⋯
+      body.querySelectorAll('.cl-main').forEach((b) => { b.onclick = () => { const it = items().find((x) => x.id === +b.dataset.id); if (!it) return; if (b.dataset.tick) toggle(it); else openItem(it); }; });
+      body.querySelectorAll('.cl-more').forEach((b) => { b.onclick = () => { const it = items().find((x) => x.id === +b.dataset.id); if (it) openItem(it); }; });
       body.querySelectorAll('.cl-snooze').forEach((b) => {
         b.onclick = async () => {
           const it = items().find((x) => x.id === +b.dataset.id); if (!it) return;
@@ -757,7 +778,7 @@ const TripChecklist = (() => {
       });
       body.querySelectorAll('.cl-add').forEach((f) => {
         const sel = f.querySelector('select');
-        sel.onchange = () => {
+        if (sel) sel.onchange = () => {
           if (sel.value !== '__new') return;
           const name = prompt('שם הסעיף החדש:');
           if (name && name.trim()) { const o = document.createElement('option'); o.value = o.textContent = name.trim().slice(0, 60); sel.insertBefore(o, sel.lastElementChild); sel.value = o.value; } else sel.value = '';
@@ -768,7 +789,7 @@ const TripChecklist = (() => {
           const { title, tags } = T.parseQuickAdd(input.value);
           if (!title) return;
           const scope = f.dataset.scope;
-          const section = sel.value && sel.value !== '__new' ? sel.value : (scope === 'personal' ? 'שלי' : 'שונות');
+          const section = sel && sel.value && sel.value !== '__new' ? sel.value : (scope === 'personal' ? 'שלי' : 'שונות');
           input.value = '';
           if (await add({ title, tags, scope, section })) {
             TripPages.toast(`נוסף${tags.length ? ` עם ${tags.map((k) => T.byKey[k].emoji).join('')}` : ''} ✓`, 'ok');
@@ -883,7 +904,8 @@ const TripChecklist = (() => {
     function openMenu() {
       const rows = [
         { id: 'regen', ic: ICON.refresh, t: 'רענון מה-AI', d: 'בונה את הרשימה מחדש לפי המסלול הנוכחי — מה שהוספתם וסימנתם ידנית נשאר' },
-        { id: 'hide', ic: ICON.eye, t: hideDone ? 'הצגת מה שבוצע' : 'הסתרת מה שבוצע', d: 'בכל הטאבים, במכשיר הזה' },
+        { id: 'hide', ic: ICON.eye, t: hideDone ? 'הצגת מה שבוצע' : 'הסתרת מה שבוצע', d: 'במכשיר הזה' },
+        { id: 'pro', ic: ICON.spark, t: tab === 'pro' ? 'חזרה לרשימה הפשוטה' : 'תצוגה מתקדמת', d: tab === 'pro' ? 'רשימה אחת, נגיעה בשורה מסמנת' : 'משותף ואישי, מועדים, אחראים, סינון ורשימת קניות' },
         { id: 'copy', ic: ICON.copy, t: 'העתקה כטקסט', d: 'כל הרשימה, להדבקה בכל מקום' },
         { id: 'wa', ic: TRIPMAKER.waIcon, t: 'שיתוף בוואטסאפ', d: 'הרשימה הפתוחה — למי שצריך לזכור' },
         { id: 'expand', ic: ICON.chev, t: collapsed.size ? 'פתיחת כל הסעיפים' : 'קיפול כל הסעיפים', d: 'תצוגה בלבד' },
@@ -905,7 +927,8 @@ const TripChecklist = (() => {
       if (id === 'regen') {
         if (!confirm('לבנות את הרשימה מחדש? הפריטים שה-AI הציע יוחלפו; מה שהוספתם ידנית, שלושת החשובים והסימונים עליהם נשארים.')) return;
         generate(true);
-      } else if (id === 'hide') { hideDone = !hideDone; prefs.hideDone = hideDone; savePrefs(); paintPage(); }
+      } else if (id === 'pro') { tab = tab === 'pro' ? 'all' : 'pro'; prefs.tab = tab; savePrefs(); paintPage(); TRIPMAKER.track?.('checklist_tab', { code: ctx.trip.share_code, tab }); }
+      else if (id === 'hide') { hideDone = !hideDone; prefs.hideDone = hideDone; savePrefs(); paintPage(); }
       else if (id === 'copy') copyText(items(), null);
       else if (id === 'wa') shareWa(items().filter((it) => !it.done), null);
       else if (id === 'expand') {
