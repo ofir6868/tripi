@@ -162,7 +162,9 @@
         root.classList.remove('bs-in');
         root.hidden = true;
         if (overlay) overlay.classList.remove('has-deck');
-        requestAnimationFrame(() => overlay && overlay.classList.remove('deck-swap'));
+        const back = () => overlay && overlay.classList.remove('deck-swap');
+        requestAnimationFrame(back);
+        setTimeout(back, 80);
       }, reduced() ? 0 : 260);
     }
 
@@ -255,7 +257,7 @@
       const swapMs = reduced() ? 0 : 260;
       if (overlay) overlay.classList.add('deck-swap');
       setTimeout(() => {
-        if (stopped) return;
+        if (stopped) { if (overlay) overlay.classList.remove('deck-swap'); return; }
         const title = host.querySelector('.ai-overlay-title');
         (title || host.firstChild).after(root);
         wire();
@@ -263,10 +265,17 @@
         count();
         if (overlay) overlay.classList.add('has-deck');
         root.getBoundingClientRect(); // the start pose lands before the rise
-        requestAnimationFrame(() => {
+        // a frame, or a short timer where frames are held back (a tab in the
+        // background, a slow phone): the deck never stays laid out and unseen
+        let shown = false;
+        const rise = () => {
+          if (shown || !root) return;
+          shown = true;
           root.classList.add('bs-in');
           if (overlay) overlay.classList.remove('deck-swap');
-        });
+        };
+        requestAnimationFrame(rise);
+        setTimeout(rise, 80);
         // once in, a card may fly past the edges of the room it rose in
         setTimeout(() => root && root.classList.add('bs-open'), 450);
       }, swapMs);
