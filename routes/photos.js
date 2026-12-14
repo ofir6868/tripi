@@ -7,7 +7,7 @@
 // Postgres afterwards, for every viewer.
 const express = require('express');
 const { pool } = require('../lib/db');
-const { stopPhoto } = require('../lib/stop-photos');
+const { stopPhoto, namePhoto } = require('../lib/stop-photos');
 const { genericPhotos } = require('../lib/generic-photos');
 const { DESTINATIONS } = require('../lib/seo');
 const GUIDE_PHOTOS = require('../lib/seo-guide-photos');
@@ -90,7 +90,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     // the rest — and, once every lookup is in, a place that found nothing — get a picture of
     // what the stop is (lib/generic-photos.js: cycling, a dinner, a boat), marked as such
     const withGeneric = async (stops, settled) => {
-      const want = every.filter((it) => !stops[it.id] && (settled || !items.includes(it)));
+      const want = every.filter((it) => !stops[it.id] && (settled || (!items.includes(it) && !center)));
       if (!want.length) return stops;
       const used = new Set(Object.values(stops).map((p) => p.url));
       const gen = await genericPhotos(want.map((it) => ({ id: it.id, title: it.title, category: it.category, time: it.time_label, day: it.day_number })), { city: cityPhotos(trip) }).catch(() => ({}));
@@ -119,8 +119,26 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
       pending--;
       if (p && p.url) found[it.id] = { url: p.url, large: p.large || p.url, credit: p.credit || null, link: p.link || null, w: p.w || null, source: p.source };
     }));
-    await Promise.race([all, new Promise((done) => { setTimeout(done, DEADLINE_MS); })]);
-    const stops = await withGeneric(onePerPhoto(items, found), pending === 0);
+    // a stop with no pin at all is asked by its Hebrew name, near the pins of its own day
+    // (or the closest day that has one: a 60-day trip crosses a country, its mean is nowhere)
+    const pinned = every.filter((it) => it.lat != null && it.lon != null);
+    const areaOf = (it) => {
+      if (!pinned.length) return null;
+      const gap = (x) => Math.abs((x.day_number || 0) - (it.day_number || 0));
+      const best = Math.min(...pinned.map(gap));
+      const near = pinned.filter((x) => gap(x) === best);
+      return { lat: near.reduce((a, x) => a + Number(x.lat), 0) / near.length, lon: near.reduce((a, x) => a + Number(x.lon), 0) / near.length };
+    };
+    const center = pinned.length ? true : null;
+    const loose = center ? every.filter((it) => !items.includes(it)) : [];
+    pending += loose.length;
+    const byName = Promise.all(loose.map(async (it) => {
+      const p = await namePhoto(it.title, areaOf(it)).catch(() => null);
+      pending--;
+      if (p && p.url) found[it.id] = { url: p.url, large: p.large || p.url, credit: p.credit || null, link: p.link || null, w: p.w || null, source: p.source };
+    }));
+    await Promise.race([Promise.all([all, byName]), new Promise((done) => { setTimeout(done, DEADLINE_MS); })]);
+    const stops = await withGeneric(onePerPhoto(every, found), pending === 0);
     if (pending > 0) return answer({ stops, pending });
     answer({ stops });
   } catch (err) {
