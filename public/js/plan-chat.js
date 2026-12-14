@@ -403,13 +403,14 @@ const PlanChat = (() => {
         row.querySelector('.pc-more').onclick = () => {
           done.dest = false;
           userSays('רגע, עוד יעד');
-          ask('dest', { lead: ['בטח, לאן עוד? 👇'] });
+          ask('dest', { lead: ['בטח, לאן עוד? 👇'], again: true });
         };
       },
     },
   };
   const STEP_OF = { dest: 1, launch: 3 };
 
+  let launchSaid = false; // "מוכן לבנות…" was said once: after "רגע, עוד יעד" only the reaction and the card come back
   let paintedQ = false; // "לאן נוסעים?" is already on screen (plan.html) and not yet followed up
   function ask(phase, { lead = [], again = false } = {}) {
     dropWidget();
@@ -426,7 +427,9 @@ const PlanChat = (() => {
     // under the reply, without asking it all over again
     const shown = phase === 'dest' && paintedQ && !again;
     paintedQ = false;
-    say(...lead, ...(again || shown ? [] : [Q[phase].text()]));
+    const told = phase === 'launch' && launchSaid;
+    if (phase === 'launch') launchSaid = true;
+    say(...lead, ...(again || shown || told ? [] : [Q[phase].text()]));
     later(() => { if (id === askId) mountWidget(Q[phase].build); });
   }
   function next(lead = [], { reask = false } = {}) {
