@@ -91,19 +91,25 @@
     return out;
   }
 
-  // The part of the hero the route lives in: under the floating header, above the
-  // title. The globe itself may run on behind the title (the veil darkens it there);
-  // the route and its dots never do.
-  function windowOf(hero) {
-    const h = hero.getBoundingClientRect();
-    const head = document.querySelector('.site-header');
-    const inner = hero.querySelector('.trip-hero-inner');
-    let top = head ? Math.max(0, head.getBoundingClientRect().bottom - h.top) + 10 : 90;
-    let bottom = inner ? inner.getBoundingClientRect().top - h.top - 8 : h.height * 0.6;
-    if (bottom - top < 120) bottom = Math.min(h.height - 40, top + 120);
-    const side = h.width > 900 ? Math.round(h.width * 0.18) : 18;
-    return { top: Math.round(top), bottom: Math.round(h.height - bottom), left: side, right: side, w: h.width, h: h.height };
+  // The globe has its own band at the top of the hero, between the floating header and
+  // the title (css: .trip-hero.has-route). The route is framed inside that band, with a
+  // small margin all round.
+  function bandOf(el) {
+    const r = el.getBoundingClientRect();
+    const m = Math.round(Math.min(r.width, r.height) * 0.06) + 6;
+    return { top: m, bottom: m, left: m, right: m, w: r.width, h: r.height };
   }
+
+  // Reserve the band as soon as the trip is known to go abroad, in the same frame the
+  // title is drawn, so the page doesn't move when the globe lands later.
+  function reserve(hero) {
+    if (!hero || hero.classList.contains('has-route')) return;
+    const head = document.querySelector('.site-header');
+    const top = head ? Math.max(56, Math.round(head.getBoundingClientRect().bottom - hero.getBoundingClientRect().top) + 6) : 96;
+    hero.style.setProperty('--g-top', `${top}px`);
+    hero.classList.add('has-route');
+  }
+  function abroad(pts) { return pts.some((p) => angle(HOME, p) >= 3.5 * R); }
 
   // the camera that shows every point, worked out on the sphere (as /plan does — a flat
   // Mercator fit lands far too close on a globe): the centre is the mean of the points
@@ -116,7 +122,7 @@
       z += Math.sin(p.lat * R);
     });
     const c = { lon: Math.atan2(y, x) / R, lat: Math.atan2(z, Math.sqrt(x * x + y * y)) / R };
-    const spread = Math.max(...pts.map((p) => angle(c, p)), 3 * R);
+    const spread = Math.max(...pts.map((p) => angle(c, p)), 4 * R);
     const free = Math.max(110, Math.min(win.w - win.left - win.right, win.h - win.top - win.bottom));
     const chord = 2 * Math.sin(Math.min(spread, Math.PI / 2)) * 1.18;
     const zoom = Math.log2((free * 2 * Math.PI * Math.cos(c.lat * R)) / (512 * chord));
@@ -143,17 +149,17 @@
         { id: 'shade', type: 'hillshade', source: 'dem', paint: {
           'hillshade-exaggeration': 0.5, 'hillshade-shadow-color': '#03121a', 'hillshade-highlight-color': '#fff3da', 'hillshade-accent-color': '#0c0e1c',
         } },
-        { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.05 } },
+        { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.12, 'raster-brightness-min': 0.06, 'raster-contrast': 0.08 } },
         { id: 'route-glow', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': '#ff964a', 'line-width': 9, 'line-opacity': 0.32, 'line-blur': 5 } },
+          paint: { 'line-color': '#ff8a3d', 'line-width': 16, 'line-opacity': 0.5, 'line-blur': 8 } },
         { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': '#ffd59c', 'line-width': 2.2, 'line-dasharray': [2, 1.5] } },
+          paint: { 'line-color': '#ffc98a', 'line-width': 3.6 } },
         { id: 'dot-glow', type: 'circle', source: 'dots', paint: {
-          'circle-radius': ['case', ['get', 'home'], 7, 12], 'circle-color': ['case', ['get', 'home'], '#ffffff', '#ff964a'],
-          'circle-opacity': ['*', ['get', 'on'], 0.35], 'circle-blur': 0.9, 'circle-opacity-transition': { duration: 500 } } },
+          'circle-radius': ['case', ['get', 'home'], 11, 18], 'circle-color': ['case', ['get', 'home'], '#ffffff', '#ff964a'],
+          'circle-opacity': ['*', ['get', 'on'], 0.55], 'circle-blur': 0.9, 'circle-opacity-transition': { duration: 500 } } },
         { id: 'dot', type: 'circle', source: 'dots', paint: {
-          'circle-radius': ['case', ['get', 'home'], 2.6, 3.6], 'circle-color': '#fffaf0',
-          'circle-stroke-color': ['case', ['get', 'home'], '#cfe8e3', '#ff964a'], 'circle-stroke-width': 1.8,
+          'circle-radius': ['case', ['get', 'home'], 3.6, 5], 'circle-color': '#fffaf0',
+          'circle-stroke-color': ['case', ['get', 'home'], '#cfe8e3', '#ff8a3d'], 'circle-stroke-width': 2.4,
           'circle-opacity': ['get', 'on'], 'circle-stroke-opacity': ['get', 'on'] } },
       ],
     };
@@ -192,7 +198,12 @@
   // Places are laid out as on a plain world map, fitted into the window under the header.
   function flat(hero, clip, stops) {
     if (hero.querySelector('.hero-arcs')) return;
-    const win = windowOf(hero);
+    reserve(hero);
+    const el = document.createElement('div');
+    el.className = 'hero-globe hero-arcs';
+    el.setAttribute('aria-hidden', 'true');
+    clip.after(el);
+    const win = bandOf(el);
     const pts = [HOME, ...stops];
     const W = win.w; const H = win.h;
     const bw = W - win.left - win.right; const bh = H - win.top - win.bottom;
@@ -219,14 +230,10 @@
     }
     P.forEach(([x, y], i) => {
       const delay = (i === 0 ? 0 : (i - 1) * 0.7 + 0.6).toFixed(2);
-      dots += `<circle class="ha-halo${i ? '' : ' is-home'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i ? 11 : 7}" style="animation-delay:${delay}s"/>`
-        + `<circle class="ha-dot${i ? '' : ' is-home'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i ? 4 : 3}" style="animation-delay:${delay}s"/>`;
+      dots += `<circle class="ha-halo${i ? '' : ' is-home'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i ? 15 : 9}" style="animation-delay:${delay}s"/>`
+        + `<circle class="ha-dot${i ? '' : ' is-home'}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i ? 5 : 3.6}" style="animation-delay:${delay}s"/>`;
     });
-    const el = document.createElement('div');
-    el.className = 'hero-globe hero-arcs';
-    el.setAttribute('aria-hidden', 'true');
     el.innerHTML = `<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" width="100%" height="100%" preserveAspectRatio="none">${paths}${dots}</svg>`;
-    clip.after(el);
     requestAnimationFrame(() => { el.classList.add('is-ready'); hero.classList.add('has-globe', 'is-flat'); });
     trace('flat drawn');
   }
@@ -240,7 +247,8 @@
     trace(`stops=${stops.length}`);
     if (!stops.length) return;
     // a trip that never leaves the country has no route worth a globe
-    if (stops.every((p) => angle(HOME, p) < 3.5 * R)) return;
+    if (!abroad(stops)) return;
+    reserve(hero);
     if (started) return; // one globe a visit; a re-routed trip keeps the first one until reload
     started = 'y';
     // a phone that can't draw the globe still gets the route: flat arcs over the photo
@@ -255,7 +263,7 @@
     const lens = segs.map((s, i) => Math.max(angle(pts[i], pts[i + 1]), 2 * R));
     const total = lens.reduce((a, b) => a + b, 0);
 
-    let win = windowOf(hero);
+    let win = bandOf(el);
     let cam = frame(pts, win);
     try {
       map = new maplibregl.Map({
@@ -343,7 +351,7 @@
       clearTimeout(rt);
       rt = setTimeout(() => {
         if (!map) return;
-        win = windowOf(hero); cam = frame(pts, win);
+        win = bandOf(el); cam = frame(pts, win);
         map.setPadding(win);
         map.jumpTo({ center: cam.center, zoom: cam.zoom });
       }, 150);
@@ -360,5 +368,12 @@
     else { addEventListener('load', go, { once: true }); setTimeout(go, 2500); }
   }
 
-  window.HeroGlobe = { show: (dests) => { trace('called'); later(() => show(dests).catch((e) => trace('threw ' + e.message))); } };
+  window.HeroGlobe = { show: (dests) => {
+    trace('called');
+    // most trips carry their stops' coordinates: the band is reserved right away
+    const known = (Array.isArray(dests) ? dests : []).filter((d) => d && Number.isFinite(+d.lat) && Number.isFinite(+d.lon) && d.lat != null && d.lon != null)
+      .map((d) => ({ lat: +d.lat, lon: +d.lon }));
+    if (known.length && abroad(known)) reserve(document.querySelector('.trip-hero'));
+    later(() => show(dests).catch((e) => trace('threw ' + e.message)));
+  } };
 })();

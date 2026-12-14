@@ -5858,29 +5858,35 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
   position: absolute; inset: 0; z-index: -1; pointer-events: none;
   opacity: 0; transition: opacity 1.1s ease;
 }
-/* it lives outside the photo's masked clip (Safari on iPhone drew nothing inside it),
-   so it brings its own dark top under the header and its own fade into the page */
+/* A trip abroad gets its own band for the globe at the top of the hero, under the
+   floating header and above the title (js/trip-hero-globe.js reserves it in the frame
+   the title is drawn, and sets --g-top to the header's bottom). The title, flags and
+   chips sit below the band, on the hero's own veil — never on top of the globe. */
+.trip-hero.has-route { --g-h: min(86vw, 340px); padding-top: calc(var(--g-top, 96px) + var(--g-h)); }
+@media (min-width: 641px) { .trip-hero.has-route { --g-h: 380px; } }
+.trip-hero.has-route > .hero-globe { inset: auto; top: var(--g-top, 96px); left: 0; right: 0; height: var(--g-h); }
+/* only its lower edge fades, into the hero under it; the globe itself stays bright */
 .hero-globe::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg,
-    rgb(var(--ink-rgb) / .45) 0%, rgb(var(--ink-rgb) / 0) 22%,
-    rgb(var(--ink-rgb) / 0) 50%, rgb(var(--ink-rgb) / .78) 80%, var(--ink) 100%);
+  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0) 78%, rgb(var(--ink-rgb) / .5) 100%);
 }
+/* a soft atmosphere that follows the globe's own edge */
+.trip-hero > .hero-globe .maplibregl-canvas { filter: drop-shadow(0 0 14px rgb(120 190 255 / .42)); }
 /* the flat route (no WebGL): amber arcs drawn one after another, dots lighting up */
 .hero-arcs svg { position: absolute; inset: 0; overflow: visible; }
 .hero-arcs .ha-line, .hero-arcs .ha-glow {
   fill: none; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
   animation: ha-draw .9s cubic-bezier(.3, .6, .3, 1) forwards;
 }
-.hero-arcs .ha-line { stroke: #ffd59c; stroke-width: 2.2; }
-.hero-arcs .ha-glow { stroke: #ff964a; stroke-width: 8; opacity: .3; filter: blur(3px); }
+.hero-arcs .ha-line { stroke: #ffc98a; stroke-width: 3.4; }
+.hero-arcs .ha-glow { stroke: #ff8a3d; stroke-width: 13; opacity: .45; filter: blur(4px); }
 .hero-arcs .ha-dot { fill: #fffaf0; stroke: #ff964a; stroke-width: 1.8; opacity: 0; animation: ha-on .4s ease forwards; }
-.hero-arcs .ha-halo { fill: #ff964a; opacity: 0; filter: blur(4px); animation: ha-halo .5s ease forwards; }
+.hero-arcs .ha-halo { fill: #ff8a3d; opacity: 0; filter: blur(5px); animation: ha-halo .5s ease forwards; }
 .hero-arcs .is-home.ha-dot { stroke: #cfe8e3; }
 .hero-arcs .is-home.ha-halo { fill: #fff; }
 @keyframes ha-draw { to { stroke-dashoffset: 0; } }
 @keyframes ha-on { to { opacity: 1; } }
-@keyframes ha-halo { to { opacity: .4; } }
+@keyframes ha-halo { to { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) {
   .hero-arcs .ha-line, .hero-arcs .ha-glow { animation: none; stroke-dashoffset: 0; }
   .hero-arcs .ha-dot { animation: none; opacity: 1; }
@@ -5889,6 +5895,6 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 .hero-globe.is-ready { opacity: 1; }
 .hero-globe .maplibregl-canvas { outline: none; }
 .trip-hero .hero-bg { transition: filter 1.2s ease; }
-.trip-hero.has-globe .hero-bg { filter: saturate(.7) brightness(.42) blur(2px); }
+.trip-hero.has-globe .hero-bg { filter: saturate(.7) brightness(.45) blur(3px); }
 .trip-hero.has-globe.is-flat .hero-bg { filter: saturate(.8) brightness(.55); }
-@media print { .hero-globe { display: none; } }
+@media print { .hero-globe { display: none; } .trip-hero.has-route { padding-top: 20px; } }
