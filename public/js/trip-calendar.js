@@ -11,7 +11,9 @@ const TripCalendar = (() => {
   };
 
   // anchor = the trip day the day/week views center on; survives re-renders
-  const view = { mode: 'month', anchor: 0, full: false };
+  // two views (Dec 14, Ofir): the day, which is the trip's list, and the month grid.
+  // The page's own switch picks between them (trip.js), so this file draws no switch.
+  const view = { mode: 'day', anchor: 0, full: false };
   let lastContainer = null;
   let lastCtx = null;
 
@@ -43,7 +45,6 @@ const TripCalendar = (() => {
 
   // a short trip fits on one screen — no month grid, and no fullscreen on a phone,
   // where the calendar already fills the viewport and the button only steals room
-  const isLongTrip = (ctx) => ctx.trip.days > 7;
   const phoneMq = window.matchMedia('(max-width: 640px)');
 
   // fullscreen: the calendar covers the page (own scroll), Esc brings it back
@@ -125,19 +126,13 @@ const TripCalendar = (() => {
     lastCtx = ctx;
     if (!view.anchor) view.anchor = currentTripDay(ctx) || 1;
     view.anchor = Math.min(Math.max(view.anchor, 1), ctx.trip.days);
-    const long = isLongTrip(ctx);
-    if (!long && view.mode === 'month') view.mode = 'week';
+    if (view.mode !== 'month') view.mode = 'day';
     const showFull = !phoneMq.matches;
     if (!showFull && view.full) { view.full = false; document.body.classList.remove('cal-full-open'); }
 
     container.innerHTML = `
       <div class="cal-wrap${view.full ? ' cal-full' : ''}${view.fullEntering ? ' cal-full-in' : ''}">
         <div class="cal-toolbar">
-          <div class="seg cal-seg">
-            <button type="button" data-v="day" class="${view.mode === 'day' ? 'active' : ''}">יומי</button>
-            <button type="button" data-v="week" class="${view.mode === 'week' ? 'active' : ''}">שבועי</button>
-            ${long ? `<button type="button" data-v="month" class="${view.mode === 'month' ? 'active' : ''}">חודשי</button>` : ''}
-          </div>
           <div class="cal-title">${calTitle(ctx)}</div>
           ${showFull ? `<button type="button" class="cal-fs-btn" aria-pressed="${view.full}"
             title="${view.full ? 'יציאה ממסך מלא (Esc)' : 'הגדלה למסך מלא'}"
@@ -149,9 +144,6 @@ const TripCalendar = (() => {
         <div class="cal-body"></div>
       </div>`;
     view.fullEntering = false;
-    container.querySelectorAll('.cal-seg button').forEach((b) => {
-      b.onclick = () => { view.mode = b.dataset.v; render(container, ctx); };
-    });
     if (showFull) container.querySelector('.cal-fs-btn').onclick = () => setFull(!view.full);
     // rotating a phone into landscape (or back) re-decides whether fullscreen exists
     render.wasPhone = phoneMq.matches;
@@ -173,7 +165,6 @@ const TripCalendar = (() => {
 
     const body = container.querySelector('.cal-body');
     if (view.mode === 'month') renderMonth(body, ctx);
-    else if (view.mode === 'week') renderWeek(body, ctx);
     else renderDay(body, ctx);
   }
 
@@ -245,89 +236,11 @@ const TripCalendar = (() => {
         if (evt) { openStop(ctx, +evt.dataset.item); return; }
         view.mode = 'day';
         view.anchor = +c.dataset.day;
+        ctx.onMode?.('day'); // the page's switch follows (trip.js)
         render(lastContainer, ctx);
       };
       c.onclick = open;
       c.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e); } };
-    });
-  }
-
-  // ---------- week: 7-day chunk; columns on desktop, stacked rows on phones ----------
-
-  function renderWeek(body, ctx) {
-    const { trip } = ctx;
-    const byDay = itemsByDay(ctx);
-    const today = currentTripDay(ctx);
-    const weeks = Math.ceil(trip.days / 7);
-    const w = Math.ceil(view.anchor / 7);
-    const from = (w - 1) * 7 + 1;
-    const to = Math.min(w * 7, trip.days);
-
-    const cols = [];
-    for (let d = from; d <= to; d++) {
-      const date = ctx.dayDate(d);
-      const wf = weatherOf(ctx, d);
-      const items = byDay.get(d) || [];
-      cols.push(`
-        <div class="cal-wday" data-day="${d}">
-          <button type="button" class="cal-wday-head${d === today ? ' today' : ''}" data-day="${d}" title="לתצוגה היומית">
-            <span class="wd-num">יום ${d}</span>
-            ${date ? `<span class="wd-date">${DOW[date.getDay()]} ${date.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</span>` : ''}
-            ${wf ? `<span class="wd-weather">${GEO.weatherIcon(wf.code)} ${wf.max}°</span>` : ''}
-          </button>
-          <div class="cal-wday-evts">
-            ${items.map((it) => `
-              <button type="button" class="cal-wevt${it.category === 'נסיעה' ? ' travel' : ''}" data-item="${it.id}">
-                ${it.time_label ? `<span class="we-time">${esc(it.time_label)}</span>` : ''}
-                <span class="we-title">${stopEmoji(it)} ${esc(it.title)}</span>
-                ${ctx.votes?.tally(it) || ''}
-              </button>`).join('') || '<span class="wd-free">יום פנוי</span>'}
-          </div>
-        </div>`);
-    }
-
-    body.innerHTML = `
-      <div class="cal-nav">
-        <button type="button" class="cal-nav-btn" data-d="-1" aria-label="השבוע הקודם" ${w <= 1 ? 'disabled' : ''}>${chevPrev}</button>
-        <span class="cal-nav-label">שבוע ${w} מתוך ${weeks} · ימים ${from}–${to}</span>
-        <button type="button" class="cal-nav-btn" data-d="1" aria-label="השבוע הבא" ${w >= weeks ? 'disabled' : ''}>${chevNext}</button>
-      </div>
-      <div class="cal-week">${cols.join('')}</div>`;
-
-    body.querySelectorAll('.cal-nav-btn').forEach((b) => {
-      b.onclick = () => {
-        view.anchor = Math.min(Math.max((w + +b.dataset.d - 1) * 7 + 1, 1), trip.days);
-        render(lastContainer, ctx);
-      };
-    });
-    body.querySelectorAll('.cal-wday-head').forEach((b) => {
-      b.onclick = () => { view.mode = 'day'; view.anchor = +b.dataset.day; render(lastContainer, ctx); };
-    });
-    slideIn(body);
-    attachSwipe(body, (step) => {
-      const next = w + step;
-      if (next < 1 || next > weeks) return;
-      view.anchor = (next - 1) * 7 + 1;
-      view.swiped = step;
-      render(lastContainer, ctx);
-    });
-    TripHours.apply(body, ctx.state.trip.share_code);
-    body.querySelectorAll('.cal-wevt').forEach((b) => {
-      b.onclick = () => openStop(ctx, +b.dataset.item);
-    });
-    // long-press a stop → jiggle & live drag; each column's stop list is a preview
-    // surface, the column header still takes a plain drop (→ end of that day)
-    if (ctx.canEdit && ctx.arrangeCommit) TripArrange.attach(body, {
-      canEdit: true,
-      cards: '.cal-wevt',
-      idOf: (el) => +el.dataset.item,
-      containers: '.cal-wday-evts',
-      dayOf: (el) => +(el.closest('.cal-wday')?.dataset.day),
-      commit: ctx.arrangeCommit,
-      dayTargets: [{ selector: '.cal-wday', getDay: (el) => +el.dataset.day }],
-      moveToDay: ctx.moveItemToDay,
-      deleteStop: (id) => ctx.deleteItem(ctx.state.items.find((x) => x.id === id)),
-      rerender: () => render(lastContainer, lastCtx),
     });
   }
 
@@ -367,7 +280,7 @@ const TripCalendar = (() => {
     const dir = view.swiped;
     view.swiped = 0;
     if (!dir) return;
-    body.querySelectorAll('.cal-day-head, .cal-day-list, .cal-week').forEach((el) => {
+    body.querySelectorAll('.cal-day-head, .cal-day-list').forEach((el) => {
       el.classList.add(dir > 0 ? 'cal-slide-next' : 'cal-slide-prev');
     });
   }
@@ -413,7 +326,8 @@ const TripCalendar = (() => {
         ${items.map((it) => stopCardHtml(ctx, it, {
           cls: 'cal-devt',
           attrs: `data-item="${it.id}"${it.category === 'נסיעה' && TripModals.travelIcon ? ` data-ticon="${TripModals.travelIcon(it)}"` : ''}`,
-          votes: ctx.votes?.tally(it) || '',
+          // the day view is the trip's list now: the votes to cast, the delete, the area
+          votes: ctx.votes?.html(it) || '', del: ctx.canEdit, area: !!ctx.multiDest?.(),
         })).join('')}
         ${ctx.canEdit ? TripDayRecs.blockHtml(d) : (items.length ? '' : '<div class="empty-day" style="border-radius:var(--radius-sm)">יום פנוי — זמן לאלתורים 🌴</div>')}
       </div>
@@ -440,8 +354,29 @@ const TripCalendar = (() => {
     // the road between them, and the stops it puts out of reach (public/js/trip-travel.js)
     TripTravel.apply(body, { items: ctx.state.items, canEdit: ctx.canEdit, saveItem: ctx.saveItem });
 
+    // what a delay on each flight is worth, once its day has come (flight-rights.js)
+    if (window.FlightRights) FlightRights.apply(body, { trip: ctx.state.trip, items: ctx.state.items });
+    body.querySelectorAll('.cal-devt .vote-btn').forEach((b) => {
+      b.onclick = async () => {
+        if (b.disabled) return;
+        b.disabled = true;
+        try { await ctx.votes.cast(+b.dataset.id, +b.dataset.v); ctx.refresh?.(); }
+        catch (err) { alert(err.message); b.disabled = false; }
+      };
+    });
+    body.querySelectorAll('.cal-devt .item-del').forEach((b) => {
+      b.onclick = async () => {
+        if (b.disabled || !confirm('למחוק את התחנה?')) return;
+        b.disabled = true;
+        try { await ctx.deleteItem(ctx.state.items.find((x) => x.id === +b.dataset.id)); }
+        catch (err) { alert(err.message); b.disabled = false; }
+      };
+    });
     body.querySelectorAll('.cal-devt').forEach((b) => {
-      b.onclick = (e) => { if (!e.target.closest('a')) openStop(ctx, +b.dataset.item); };
+      b.onclick = (e) => {
+        if (e.target.closest('a, .item-del, .stop-votes, .flight-rights')) return;
+        openStop(ctx, +b.dataset.item);
+      };
       b.onkeydown = (e) => {
         if (e.target === b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openStop(ctx, +b.dataset.item); }
       };
@@ -956,5 +891,16 @@ const TripCalendar = (() => {
 
   // openStop/openNewStop are shared with the list view — the stop sheet is the ONE
   // details/edit surface for a stop, whichever view it was tapped in
-  return { render, exitFull, openStop, openNewStop, stopCardHtml };
+  // the page's switch sets the view; a leg on the overview page jumps to its stop's day
+  const setMode = (m) => { view.mode = m === 'month' ? 'month' : 'day'; };
+  function focusItem(id) {
+    const it = lastCtx?.state.items.find((x) => x.id === +id);
+    if (!it || !lastContainer) return;
+    view.mode = 'day';
+    view.anchor = it.day_number;
+    lastCtx.onMode?.('day');
+    render(lastContainer, lastCtx);
+    openStop(lastCtx, it.id);
+  }
+  return { render, exitFull, openStop, openNewStop, stopCardHtml, setMode, focusItem };
 })();

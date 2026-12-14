@@ -334,21 +334,24 @@
       return d;
     };
 
-    // ---- view mode: a long trip is always a calendar, no toggle. A short trip is a
-    // list, with a toggle over to the calendar. The choice can't ride on editMode —
+    // ---- view mode: two views for every trip (Dec 14, Ofir) — "רשימה" is the day view
+    // (one day at a time, a strip of days on top, a swipe to the next), the default;
+    // "לוח שנה" is the month grid. The old all-days list and the week view are gone;
+    // the all-days list is drawn only for print. The choice can't ride on editMode —
     // participants are always in edit mode, so that would pin them to one view. ----
-    const savedViewModes = JSON.parse(localStorage.getItem('tripmaker_view_modes') || '{}');
-    const longTrip = trip.days > 7;
-    let viewMode = longTrip ? 'calendar' : (savedViewModes[trip.share_code] || 'list');
+    let savedViewModes = {};
+    try { savedViewModes = JSON.parse(localStorage.getItem('tripmaker_view_modes') || '{}') || {}; } catch { /* a fresh start */ }
+    // older saves said 'list' / 'calendar'; both open on the day now
+    let viewMode = savedViewModes[trip.share_code] === 'month' ? 'month' : 'day';
     const viewToggle = document.getElementById('view-toggle');
-    if (!longTrip) {
+    {
       viewToggle.innerHTML = `
         <div class="seg view-seg">
-          <button type="button" data-v="list">
+          <button type="button" data-v="day">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
             רשימה
           </button>
-          <button type="button" data-v="calendar">
+          <button type="button" data-v="month">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
             לוח שנה
           </button>
@@ -532,23 +535,23 @@
         tally: (it) => voteTallyHtml(it),
         cast: (id, v) => castVote(id, v),
       },
+      multiDest: () => multiDest(),
+      // a day opened from the month grid: the page's switch moves to "רשימה" with it
+      onMode: (m) => {
+        viewMode = m;
+        viewToggle.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.v === viewMode));
+      },
     };
 
     // every existing call site funnels through here, so both views stay fresh
     function renderItinerary() {
-      if (!longTrip) {
-        viewToggle.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.v === viewMode));
-      }
+      viewToggle.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.v === viewMode));
       // the sidebar map lives outside #days-container, so this is its one repaint
       // hook — add/edit/delete/drag all pass through here (no-op before init)
       // a map hiccup must never keep the days from drawing
       try { TripMap.refresh(); scheduleLocate(); } catch (e) { console.warn('map refresh', e); }
-      if (viewMode === 'calendar') {
-        TripCalendar.render(container, calCtx);
-      } else {
-        TripCalendar.exitFull(); // the list can't live inside the fullscreen calendar
-        renderListView();
-      }
+      TripCalendar.setMode(viewMode);
+      TripCalendar.render(container, calCtx);
       // a stop added, moved, edited or deleted by hand arrives here exactly like one
       // the AI wrote — this is the funnel. The free days' picks are chosen around the
       // neighbouring days, so the server hears about the change from here too
@@ -1967,7 +1970,7 @@
     }
     printHooks = {
       before: () => {
-        if (viewMode !== 'calendar') return;
+        // print is the whole trip on paper: the all-days list, whichever view is open
         printSwapped = true;
         TripCalendar.exitFull();
         renderListView();
