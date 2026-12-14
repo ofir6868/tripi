@@ -44,5 +44,25 @@ check('no photo stands for two kinds', () => {
   }
 });
 
-if (failed) { console.log(`\n${failed} generic photo check(s) failed`); process.exit(1); }
-console.log('generic photos: all checks passed');
+// every stop gets a picture: seven lunches over a week, a sight with no photo of its own
+(async () => {
+  global.fetch = async () => ({ ok: true }); // every Pexels id answers as .jpeg
+  const { genericPhotos } = require('../lib/generic-photos');
+  const week = Array.from({ length: 7 }, (_, d) => ({ id: d + 1, title: 'ארוחת צהריים', category: 'אוכל', time: '13:00', day: d + 1 }));
+  const city = [{ url: 'rome1.jpg', large: 'rome1L.jpg' }, { url: 'rome2.jpg', large: 'rome2L.jpg' }];
+  const out = await genericPhotos([...week,
+    { id: 20, title: 'ארוחת צהריים', category: 'אוכל', time: '12:00', day: 1 },
+    { id: 21, title: 'בזיליקת סנטה מריה', category: 'היסטוריה', day: 1 },
+    { id: 22, title: 'קפלה קטנה', category: 'היסטוריה', day: 1 },
+  ], { city });
+  for (let id = 1; id <= 7; id++) assert.ok(out[id] && out[id].generic, `lunch on day ${id}`);
+  assert.notStrictEqual(out[1].url, out[20].url, 'two lunches on one day');
+  assert.strictEqual(out[21].url, 'rome1.jpg');
+  assert.ok(out[22] && out[22].url !== 'rome1.jpg', 'second sight of the day');
+  const none = await genericPhotos([{ id: 1, title: 'מגדל אייפל', category: 'אטרקציה', day: 1 }]);
+  assert.ok(none[1], 'no city photos: still a picture');
+  console.log('  ✓ every stop gets a picture, none twice in a day');
+})().catch((err) => { failed++; console.log(`  ✗ every stop gets a picture\n    ${err.message}`); }).finally(() => {
+  if (failed) { console.log(`\n${failed} generic photo check(s) failed`); process.exit(1); }
+  console.log('generic photos: all checks passed');
+});
