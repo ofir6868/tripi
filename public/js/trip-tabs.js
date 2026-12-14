@@ -213,7 +213,8 @@ const TripTabs = (() => {
       b.onclick = () => {
         if (it && isFlight(it) && flightsOn()) { openFlights(it); return; }
         TripPages.close();
-        setTimeout(() => document.querySelector(`#days-container .item-card[data-item-id="${b.dataset.item}"]`)?.click(), 320);
+        // the itinerary is the day view now: it moves to the stop's day and opens it
+        setTimeout(() => TripCalendar.focusItem(b.dataset.item), 320);
       };
     });
     slots.body.querySelector('[data-flights]')?.addEventListener('click', () => openFlights(null));
