@@ -852,7 +852,7 @@ const PlanChat = (() => {
         deriveFromSnapshot();
         next(['מעולה, ממשיכים מאיפה שעצרנו 👇']);
       };
-      fresh.onclick = () => { offerDone(); userSays('מתחילים מחדש'); PlanWizard.dropDraft(); next(); };
+      fresh.onclick = () => { offerDone(); userSays('מתחילים מחדש'); PlanWizard.dropDraft(); ask('dest', { again: true }); };
       // the destination question still waits underneath — typing or picking skips the offer
       ask('dest');
       return;
