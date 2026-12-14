@@ -20,24 +20,59 @@
   // this browser has added to it
   const HEART_ICON = '<svg class="ic ic-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.51 4.04 3 5.5l7 7Z"/></svg>';
 
-  // the description clamps to 3 lines (2 on a phone) so the itinerary is visible
-  // without scrolling on first paint; the toggle only appears if text actually overflows
+  // the description reads as the trip's subtitle: two lines on a phone, three on a
+  // wide screen. When it runs longer, it is cut at a word so that "… הצג עוד" ends the
+  // last line itself, instead of taking a row of its own under the text. The whole
+  // text stays in the page for print and for screen readers (.td-full).
   function setupDescToggle() {
-    const textEl = document.getElementById('trip-desc-text');
-    const toggleEl = document.getElementById('trip-desc-toggle');
-    if (!textEl || !toggleEl) return;
-    const sync = () => {
-      textEl.classList.remove('expanded');
-      toggleEl.textContent = 'הצג עוד';
-      const overflows = textEl.scrollHeight > textEl.clientHeight + 1;
-      toggleEl.classList.toggle('show', overflows);
+    const box = document.getElementById('trip-desc-text');
+    if (!box) return;
+    const full = box.dataset.full || box.textContent;
+    box.dataset.full = full;
+    const esc = TRIPMAKER.esc;
+    let open = false;
+    const lines = () => (window.matchMedia('(max-width: 640px)').matches ? 2 : 3);
+    const draw = () => {
+      box.innerHTML = '';
+      const lh = parseFloat(getComputedStyle(box).lineHeight) || 22;
+      const max = lh * lines() + 2;
+      box.textContent = full;
+      if (box.scrollHeight <= max) return; // fits: no toggle at all
+      if (open) {
+        box.innerHTML = `${esc(full)} <button type="button" class="trip-desc-toggle">הצג פחות</button>`;
+      } else {
+        const shown = document.createElement('span');
+        shown.setAttribute('aria-hidden', 'true');
+        shown.className = 'td-cut';
+        const btn = '<button type="button" class="trip-desc-toggle" aria-expanded="false">הצג עוד</button>';
+        // the longest word-boundary cut whose "… הצג עוד" still fits the lines
+        let lo = 0, hi = full.length;
+        while (lo < hi) {
+          const mid = Math.ceil((lo + hi) / 2);
+          box.innerHTML = `<span>${esc(full.slice(0, mid).trimEnd())}…</span> ${btn}`;
+          if (box.scrollHeight <= max) lo = mid; else hi = mid - 1;
+        }
+        let cut = full.slice(0, lo);
+        const sp = cut.lastIndexOf(' ');
+        if (sp > lo * 0.6) cut = cut.slice(0, sp);
+        cut = cut.replace(/[\s,.;:–—-]+$/, '');
+        shown.textContent = `${cut}…`;
+        box.innerHTML = `<span class="td-full">${esc(full)}</span>`;
+        box.prepend(shown);
+        box.insertAdjacentHTML('beforeend', ` ${btn}`);
+      }
+      box.querySelector('.trip-desc-toggle').onclick = () => { open = !open; draw(); };
     };
-    toggleEl.onclick = () => {
-      const expanded = textEl.classList.toggle('expanded');
-      toggleEl.textContent = expanded ? 'הצג פחות' : 'הצג עוד';
-    };
-    sync();
-    window.addEventListener('resize', sync);
+    draw();
+    if (!box.dataset.wired) {
+      box.dataset.wired = '1';
+      let w = window.innerWidth;
+      window.addEventListener('resize', () => {
+        if (window.innerWidth === w) return; // a phone's toolbar hiding is not a new width
+        w = window.innerWidth;
+        if (document.getElementById('trip-desc-text') === box) draw();
+      });
+    }
   }
 
   // edit rights: trip participants (owner included). A ?join=TOKEN invite link makes
@@ -297,8 +332,7 @@
       if (!trip.description) { el.innerHTML = ''; el.style.display = 'none'; return; }
       el.style.display = '';
       el.innerHTML =
-        `<div class="trip-desc-text" id="trip-desc-text">${TRIPMAKER.esc(trip.description)}</div>` +
-        `<button type="button" class="trip-desc-toggle" id="trip-desc-toggle" hidden>הצג עוד</button>`;
+        `<div class="trip-desc-text" id="trip-desc-text">${TRIPMAKER.esc(trip.description)}</div>`;
       setupDescToggle();
     }
     renderDesc();

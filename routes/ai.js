@@ -774,12 +774,25 @@ function coverForDests(currentUrl, dests) {
   return (COVER_OPTIONS.find((c) => c.name === name) || COVER_OPTIONS[0]).url;
 }
 
-async function aiTripMeta({ dests, from, to, interestList, freeText, answers, ph }) {
+// `route`: the areas in the order the trip runs them, each with its cities; `stops`:
+// a few real stop titles per area. With them the description is about this route —
+// where it goes, in what order, and two or three things that are actually in it —
+// and not a sentence that repeats the chips above it (day count, country list).
+async function aiTripMeta({ dests, from, to, interestList, freeText, answers, route, stops, ph }) {
+  const routeText = Array.isArray(route) && route.length
+    ? `\nסדר המסלול: ${route.map((r) => r.cities && r.cities.length ? `${r.area} (${r.cities.slice(0, 4).join(', ')})` : r.area).join(' ← ')}.`
+    : '';
+  const stopsText = Array.isArray(stops) && stops.length
+    ? `\nתחנות אמיתיות מהמסלול: ${stops.join(' · ')}.`
+    : '';
   const meta = await aiJson({
     system: 'אתה קופירייטר של טיולים. אתה מחזיר אך ורק JSON תקין לפי הסכמה.',
     user:
-      `טיול של ${to - from + 1} ימים ב: ${destDescFull(dests)}.` + tripPrefsText({ interestList, freeText, answers }) +
-      `\n1. כתוב תיאור קצר וממוקד (1-2 משפטים, עברית) שמסביר בפועל מה יש בטיול הזה — אילו יעדים, ואיזה סוג חוויות (הליכות, אוכל, ים, טבע, ערים, וכו'). ` +
+      `טיול של ${to - from + 1} ימים ב: ${destDescFull(dests)}.` + routeText + stopsText + tripPrefsText({ interestList, freeText, answers }) +
+      `\n1. כתוב תיאור למסלול הזה: משפט אחד או שניים קצרים, עד כ-150 תווים בסך הכול (שתי שורות בטלפון). ` +
+      `ספר לאן המסלול הולך ובאיזה סדר (לפי ערים או אזורים), ושלוש-ארבע נקודות מוחשיות מהתחנות שלמעלה, בשמן. ` +
+      `אל תכתוב את מספר הימים ואל תמנה את רשימת המדינות — הם כבר מופיעים מעל התיאור. ` +
+      `בלי מילים כלליות שמתאימות לכל טיול ("תרבות מקומית", "אתרים היסטוריים", "חוויות", "שילוב של", "זמן לערים"). ` +
       `תיאור מציאותי ולא פרסומת: בלי סופרלטיבים ומילים נפוחות ("קסום", "מרהיב", "בלתי נשכח", "חלומי" וכדומה), בלי אמוג'ים, ובלי לועזית מוטמעת בעברית.` +
       `\n2. בחר אימוג'י אחד שהכי מתאים לאופי הטיול.` +
       `\n3. בחר את תמונת הנושא שהכי מתאימה מתוך הרשימה (לפי השם בלבד). ` +
@@ -1631,10 +1644,6 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
       || allocateDays(orderByProximity(buildDests), from, to);
   }
 
-  const descPromise = wantMeta
-    ? aiTripMeta({ dests, from, to, interestList, freeText, answers: answerList, ph })
-    : Promise.resolve(null);
-
   // `only` {from, to}: a long trip is planned whole — the areas above cover every day —
   // but written a week at a time (routes/plan.js), because thirty days in one request
   // is a request that outlives the server. Each block is clipped to the window; the
@@ -1650,7 +1659,7 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
   // page can report it with its own plan_build event (public/js/trip-plan.js)
   const timing = {};
   const geo0 = geoStats();
-  const [results, meta] = await Promise.all([
+  const [results] = await Promise.all([
     Promise.all(jobs.map((j) =>
       aiWriteBlock({
         dests: buildDests,
@@ -1670,11 +1679,22 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
         ph,
       })
     )),
-    descPromise,
   ]);
   const items = results.flat()
     .sort((a, b) => a.day_number - b.day_number || String(a.time_label || '').localeCompare(String(b.time_label || '')))
     .slice(0, 200);
+
+  // the description is written from the route as built, so it can name real stops; it
+  // runs alongside the road and hours passes below, so the build waits no longer for it
+  const descPromise = wantMeta
+    ? aiTripMeta({
+      dests, from, to, interestList, freeText, answers: answerList, ph,
+      route: blocks.map((b) => ({ area: b.dest.name, cities: regionCities.get(b.dest.name) || [] })),
+      stops: blocks.flatMap((b) => items
+        .filter((it) => it.area === b.dest.name && it.category !== 'נסיעה' && it.category !== 'לינה' && it.title)
+        .slice(0, 5).map((it) => String(it.title).slice(0, 60))).slice(0, 24),
+    }).catch(() => null)
+    : Promise.resolve(null);
 
   // The places are verified; now the road is. The model writes an hour for each stop with
   // no idea how far the previous one is, so a stop that cannot be reached by its hour
@@ -1733,6 +1753,7 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
   console.log(`build timing: ${items.length} stops — model ${timing.ai}s, places ${timing.places}s, road ${timing.road}s, hours ${timing.hours}s; ` +
     `photon ${geo.photon} calls ${geo.photonMs}ms (${geo.photonTimeout} failed, ${geo.photonHttp} refused, queued ${geo.queueMs}ms), google ${geo.google} calls ${geo.googleMs}ms (${geo.googleMiss} not vouched)`);
 
+  const meta = await descPromise;
   return {
     items,
     timing,

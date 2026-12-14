@@ -58,20 +58,22 @@
 /* the description is intro text, not a card — no glass container, and clamped to
    three lines so the itinerary starts near the top of the page. "הצג עוד" (below)
    appears only when there's more text than the clamp shows */
-.trip-desc { padding: 0 2px; color: var(--paper-dim); line-height: 1.6; font-size: .95rem; font-weight: 300; }
+/* the trip's subtitle: a size under body text, clearer than the faint gray it used
+   to be, and spaced for two lines. trip.js cuts a long one so that "… הצג עוד" ends
+   its last line; the clamp here only holds the first paint until it does */
+.trip-desc { padding: 0 2px; color: rgb(var(--paper-rgb) / .8); line-height: 1.5; font-size: .92rem; font-weight: 400; }
 .trip-desc strong { color: var(--paper); }
-.trip-desc-text {
-  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
-}
-.trip-desc-text.expanded { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.trip-desc-text { max-height: 4.5em; overflow: hidden; }
+.trip-desc-text:has(.trip-desc-toggle) { max-height: none; }
+.trip-desc-text .td-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* whatever opens the itinerary — the list/calendar switch, or the first day /
    calendar when a long trip hides it — follows at caption distance, not the card
    gap the glass container used to earn */
 .trip-desc + .view-toggle { margin-top: 12px; }
 #days-container > :first-child { margin-top: 12px; }
 .trip-desc-toggle {
-  display: none; margin: 4px 0 0; padding: 0; background: none; border: none;
-  color: var(--mint); font-family: var(--font-body); font-weight: 700; font-size: .85rem; cursor: pointer;
+  display: inline; margin: 0; padding: 0; background: none; border: none; white-space: nowrap;
+  color: var(--mint); font-family: var(--font-body); font-weight: 600; font-size: inherit; line-height: inherit; cursor: pointer;
 }
 
 
@@ -1524,7 +1526,9 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   .sc-map { display: none; }
   .sc-media { background: #f3f3f3; border-color: #ddd; }
   /* on paper the whole description prints — there's no toggle to reveal the rest */
-  .trip-desc-text { display: block !important; -webkit-line-clamp: unset !important; overflow: visible !important; }
+  .trip-desc-text { max-height: none !important; overflow: visible !important; }
+  .trip-desc-text .td-cut, .trip-desc-toggle { display: none !important; }
+  .trip-desc-text .td-full { position: static !important; width: auto !important; height: auto !important; clip-path: none !important; white-space: normal !important; }
   .day-badge { background: #111 !important; color: #fff !important; }
   .item-time { color: #666; }
   .item-cat { background: #f3f3f3; color: #555; border-color: #ddd; }
@@ -1538,12 +1542,14 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   .action-btn { padding: 9px 8px; font-size: .84rem; gap: 6px; }
 }
 @media (max-width: 640px) {
-  .trip-hero { min-height: 48vh; padding: 100px 16px 20px; }
-  .trip-layout { width: calc(100% - 24px); margin-top: 8px; }
+  .trip-hero { min-height: 48vh; padding: 100px 16px 12px; }
+  /* the action bar sits at the foot of the screen here, so what follows the chips is
+     the description itself: one caption gap after them, like every other gap below */
+  .trip-layout { width: calc(100% - 24px); margin-top: 0; }
   /* one line tighter than the desktop clamp, so the itinerary below it is visible
      without scrolling on first paint — "הצג עוד" reveals the rest on demand */
-  .trip-desc { padding: 0; font-size: .9rem; line-height: 1.55; }
-  .trip-desc-text { -webkit-line-clamp: 2; }
+  .trip-desc { padding: 0; font-size: .86rem; line-height: 1.5; }
+  .trip-desc-text { max-height: 3em; }
   .day-weather { margin-inline-start: 0; }
   .timeline { padding-right: 20px; }
   .item-mini-map { height: 180px; }
@@ -5877,7 +5883,7 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
    never ends on a hard line; the globe itself stays bright */
 .hero-globe::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0) 62%, rgb(var(--ink-rgb) / .85) 100%);
+  background: linear-gradient(180deg, rgb(var(--ink-rgb) / 0) 86%, rgb(var(--ink-rgb) / .7) 100%);
 }
 
 /* the flat route (no WebGL): amber arcs drawn one after another, dots lighting up */
