@@ -59,21 +59,39 @@
       }
     };
 
+    // every photo lies on the pile at its own small angle, the same each time it comes
+    // round (a hash of its name), so the pile looks dropped by hand, not stacked by a machine
+    function pose(q) {
+      let h = 2166136261;
+      for (const ch of String(q)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+      const u = (k) => (((h >>> (k * 5)) & 31) / 31) * 2 - 1;
+      return `--r:${(u(0) * 7).toFixed(1)}deg;--x:${(u(1) * 14).toFixed(0)}px;--y:${(u(2) * 6).toFixed(0)}px;--tr:${(u(3) * 6).toFixed(1)}deg;--kx:${(50 + u(4) * 30).toFixed(0)}%`;
+    }
+
     function cardHtml(c) {
       const name = en() ? String(c.q || '').split(',')[0] : c.t;
-      return `<div class="bs-card" data-q="${esc(c.q)}">
-        <img alt="" decoding="async" draggable="false" src="${esc(c.img)}">
-        <span class="bs-stamp yes" aria-hidden="true" data-no-i18n>${L('בא לי', 'Yes')}</span>
-        <span class="bs-stamp no" aria-hidden="true" data-no-i18n>${L('פחות', 'Skip')}</span>
-        <div class="bs-cap" data-no-i18n><b dir="auto">${esc(name)}</b>${en() ? '' : `<span>${esc(c.line || '')}</span>`}</div>
-        ${c.credit ? `<small class="bs-credit" data-no-i18n dir="ltr">${esc(c.credit)}</small>` : ''}
+      return `<div class="bs-card" data-q="${esc(c.q)}" style="${pose(c.q)}">
+        <div class="bs-print">
+          <div class="bs-photo">
+            <img alt="" decoding="async" draggable="false" src="${esc(c.img)}">
+            <i class="bs-grain" aria-hidden="true"></i>
+            <span class="bs-stamp yes" aria-hidden="true" data-no-i18n>${L('בא לי', 'Yes')}</span>
+            <span class="bs-stamp no" aria-hidden="true" data-no-i18n>${L('פחות', 'Skip')}</span>
+          </div>
+          <div class="bs-cap" data-no-i18n>
+            <b dir="auto">${esc(name)}</b>
+            ${!en() && c.line ? `<span class="bs-hand">${esc(c.line)}</span>` : ''}
+            ${c.credit ? `<small class="bs-credit" dir="ltr">${esc(c.credit)}</small>` : ''}
+          </div>
+        </div>
+        <i class="bs-tape" aria-hidden="true"></i>
       </div>`;
     }
 
-    // the top three cards are in the page; the rest wait in the queue
+    // the top four photos are on the pile; the rest wait in the queue
     function paint() {
       const stack = root.querySelector('.bs-stack');
-      const want = queue.slice(0, 3);
+      const want = queue.slice(0, 4);
       const have = [...stack.children].filter((el) => !el.classList.contains('out'));
       have.forEach((el, i) => { if (!want[i] || el.dataset.q !== want[i].q) el.remove(); });
       const now = [...stack.children].filter((el) => !el.classList.contains('out'));
@@ -86,7 +104,7 @@
         el.classList.toggle('is-liked', liked.has(el.dataset.q));
       });
       // the next one waits decoded too
-      if (queue[3]) ready(queue[3].img);
+      if (queue[4]) ready(queue[4].img);
     }
 
     // a card leaves: ♥ to the right, ✕ to the left, or, when the deck moves on by
@@ -109,9 +127,10 @@
       if (el) {
         el.classList.add('out', 'out-' + kind);
         el.classList.remove('top');
-        el.style.transform = '';
         busy = true;
-        setTimeout(() => { el.remove(); busy = false; }, reduced() ? 0 : 520);
+        // a decided photo flies off; one nobody decided on slides out and is tucked back
+        // under the pile, the way a stack of prints is leafed through
+        setTimeout(() => { el.remove(); busy = false; }, reduced() ? 0 : kind === 'pass' ? 900 : 620);
       }
       if (!queue.length) { finish(); return; }
       paint();
@@ -158,7 +177,8 @@
         if (!drag || e.pointerId !== drag.id) return;
         const dx = e.clientX - drag.x;
         drag.dx = dx;
-        drag.el.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+        drag.el.style.setProperty('--dx', dx + 'px');
+        drag.el.style.setProperty('--dr', (dx / 16).toFixed(2) + 'deg');
         drag.el.style.setProperty('--yes', Math.max(0, Math.min(1, dx / (drag.w / 3))));
         drag.el.style.setProperty('--no', Math.max(0, Math.min(1, -dx / (drag.w / 3))));
       });
@@ -170,7 +190,7 @@
         el.style.removeProperty('--yes');
         el.style.removeProperty('--no');
         if (Math.abs(dx) > w / 3) leave(dx > 0 ? 'yes' : 'no');
-        else el.style.transform = '';
+        else { el.style.removeProperty('--dx'); el.style.removeProperty('--dr'); }
       };
       stack.addEventListener('pointerup', end);
       stack.addEventListener('pointercancel', end);
@@ -192,9 +212,9 @@
       root.innerHTML = `<div class="bs-inner">
         <div class="bs-stack"></div>
         <div class="bs-act">
-          <button type="button" class="bs-yes" aria-label="${L('בא לי, לשלב במסלול', 'Add to my route')}">♥</button>
+          <button type="button" class="bs-yes" aria-label="${L('בא לי, לשלב במסלול', 'Add to my route')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-9.2-9.4C1.6 7.3 3.9 4 7.3 4c2 0 3.6 1.1 4.7 2.7C13.1 5.1 14.7 4 16.7 4c3.4 0 5.7 3.3 4.5 6.9-1.6 4.8-9.2 9.4-9.2 9.4z"/></svg></button>
           <span class="bs-hint" aria-live="polite"></span>
-          <button type="button" class="bs-no" aria-label="${L('פחות בשבילי', 'Skip')}">✕</button>
+          <button type="button" class="bs-no" aria-label="${L('פחות בשבילי', 'Skip')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div></div>`;
       const title = host.querySelector('.ai-overlay-title');
       (title || host.firstChild).after(root);
