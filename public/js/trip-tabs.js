@@ -75,11 +75,45 @@ const TripTabs = (() => {
       h.addEventListener('click', () => {
         const p = h.parentElement;
         const on = !p.classList.contains('is-open');
+        const set = p.parentElement.classList.contains('tt-tabset') ? p.parentElement : null;
+        // in the tab row one tab is open at a time; the box under it grows or shrinks
+        // to its new content instead of jumping (a second tap on the open tab folds it)
+        const from = set ? set.getBoundingClientRect().height : 0;
+        if (set) {
+          set.querySelectorAll(':scope > .tt-panel.is-open').forEach((o) => {
+            if (o === p) return;
+            o.classList.remove('is-open');
+            o.querySelector('.tt-head').setAttribute('aria-expanded', false);
+            remember(o.dataset.panel, false);
+          });
+        }
         p.classList.toggle('is-open', on);
         h.setAttribute('aria-expanded', on);
         remember(p.dataset.panel, on);
+        if (set) { syncTabset(set); glide(set, from); }
       });
     });
+  }
+  // the tab row: which tab is open, so the box under it joins that tab's corner
+  function syncTabset(set) {
+    const tabs = [...set.querySelectorAll(':scope > .tt-panel')].filter((p) => p.querySelector('.tt-head').offsetParent !== null);
+    set.style.setProperty('--tabs', Math.max(tabs.length, 1));
+    const i = tabs.findIndex((p) => p.classList.contains('is-open'));
+    set.dataset.sel = i < 0 ? '' : i === 0 ? 'first' : i === tabs.length - 1 ? 'last' : 'mid';
+  }
+  function glide(set, from) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = set.getBoundingClientRect().height;
+    if (Math.abs(to - from) < 2) return;
+    set.style.height = from + 'px';
+    set.style.overflow = 'hidden';
+    set.getBoundingClientRect(); // the start height lands before the move
+    set.style.transition = 'height .3s cubic-bezier(.2,.7,.2,1)';
+    set.style.height = to + 'px';
+    let t = 0;
+    const done = () => { clearTimeout(t); set.style.height = ''; set.style.overflow = ''; set.style.transition = ''; set.removeEventListener('transitionend', done); };
+    set.addEventListener('transitionend', done);
+    t = setTimeout(done, 450);
   }
 
   // an existing element of the page, moved into a panel (its owner keeps painting it)
@@ -254,20 +288,36 @@ const TripTabs = (() => {
     // first screen belongs to the route itself, and the list waits folded above it
     const start = ctx.state.trip.start_date ? new Date(String(ctx.state.trip.start_date).slice(0, 10) + 'T12:00:00') : null;
     const soon = !!start && (start - Date.now()) < 60 * 864e5;
+    // the three of them are one row of tabs (Dec 14, Ofir): a tab opens its content in the
+    // box joined under it, the next tab swaps it in, a second tap folds the box away
+    let tabset = rail.querySelector(':scope > .tt-tabset');
+    if (!tabset) {
+      tabset = document.createElement('div');
+      tabset.className = 'tt-tabset';
+      rail.appendChild(tabset);
+    }
+    const slot = () => tabset.appendChild(document.createElement('i'));
     const cl = document.getElementById('checklist-widget');
-    if (cl) wrapExisting(cl, { id: 'checklist', ic: IC.check, title: 'לפני הטיול', sum: typeof TripChecklist !== 'undefined' ? esc(TripChecklist.moreDesc()) : '', open: soon }, rail.appendChild(document.createElement('i')));
+    if (cl) wrapExisting(cl, { id: 'checklist', ic: IC.check, title: 'לפני הטיול', sum: typeof TripChecklist !== 'undefined' ? esc(TripChecklist.moreDesc()) : '', open: soon }, slot());
     const wx = document.getElementById('weather-card');
     // a visitor can't set the dates, so an undated trip's "set dates for a forecast" is a dead end for them
     if (wx && !ctx.privileged && !ctx.state.trip.start_date) wx.style.display = 'none';
-    else if (wx) wrapExisting(wx, { id: 'weather', ic: IC.sun, title: 'מזג אוויר', sum: '', open: false }, rail.appendChild(document.createElement('i')));
+    else if (wx) wrapExisting(wx, { id: 'weather', ic: IC.sun, title: 'מזג אוויר', sum: '', open: false }, slot());
     const map = document.querySelector('.map-card');
-    if (map) wrapExisting(map, { id: 'map', ic: IC.map, title: 'מפה', sum: 'כל התחנות, יום אחרי יום', open: false }, rail.appendChild(document.createElement('i')));
-    rail.querySelectorAll(':scope > i').forEach((i) => i.remove());
+    if (map) wrapExisting(map, { id: 'map', ic: IC.map, title: 'מפה', sum: 'כל התחנות', open: false }, slot());
+    rail.querySelectorAll('.tt-rail > i, .tt-tabset > i').forEach((i) => i.remove());
+    // one tab open at most, whatever the memory of the old folds says
+    let seen = false;
+    tabset.querySelectorAll(':scope > .tt-panel').forEach((p) => {
+      if (p.classList.contains('is-open') && seen) { p.classList.remove('is-open'); p.querySelector('.tt-head').setAttribute('aria-expanded', false); }
+      if (p.classList.contains('is-open')) seen = true;
+    });
     // the rest of the side column (the share ticket lives in חברים now)
     const nudge = document.getElementById('nudge-slot');
     if (nudge) main.appendChild(nudge);
     wirePanels(rail);
     refreshSums();
+    syncTabset(tabset);
 
     // the days: a chevron on each header, and the stops fold under it
     let foldBar = document.getElementById('tt-foldbar');
@@ -358,19 +408,23 @@ const TripTabs = (() => {
   function refreshSums() {
     const set = (id, txt) => { const el = document.querySelector(`.tt-panel[data-panel="${id}"] .tt-sum`); if (el && txt != null) el.textContent = txt; };
     if (typeof TripChecklist !== 'undefined') set('checklist', TripChecklist.moreDesc());
+    const ts = document.querySelector('.tt-tabset');
+    if (ts) syncTabset(ts); // a tab can appear or go (the checklist loads late)
     const wx = document.getElementById('weather-row');
     if (wx) {
-      const first = [...wx.children].slice(0, 4).map((d) => d.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean);
-      set('weather', document.getElementById('weather-sub')?.textContent?.trim() || (first.length ? first.join(' · ') : (ctx.state.trip.start_date ? 'התחזית לימי הטיול' : 'כשתקבעו תאריכים — תחזית לכל יום')));
+      // a tab holds one short line: the first days' highs, or what the forecast waits for
+      const highs = [...wx.querySelectorAll('.weather-day')].slice(0, 3).map((d) => {
+        const t = d.querySelector('.wd-temp')?.firstChild?.textContent?.trim();
+        return t ? `${d.querySelector('.wd-icon')?.textContent.trim() || ''}${t}` : '';
+      }).filter(Boolean);
+      set('weather', highs.length ? highs.join(' ') : ctx.state.trip.start_date ? 'תחזית לכל יום' : 'אחרי קביעת תאריכים');
     }
     // a stop the AI could not pin to one real place ("קפה בפיאצה דל פופולו") stays off the
     // map; say so, or the map's count and the planner's count disagree with no reason given
     const all = ctx.state.items.length;
     const pins = ctx.state.items.filter((it) => it.lat != null).length || all;
     const what = pins === 1 ? 'תחנה אחת' : `${pins} תחנות`;
-    set('map', !pins ? 'התחנות יופיעו כאן כשיתווספו למסלול'
-      : pins < all ? `${pins} מתוך ${all} תחנות על המפה · ${all - pins === 1 ? 'אחת' : all - pins} בלי מיקום מדויק`
-      : `${what} על המפה · יום אחרי יום`);
+    set('map', !pins ? 'עוד אין תחנות' : pins < all ? `${pins}/${all} על המפה` : what);
   }
 
   // ---------- the gear ----------
