@@ -351,7 +351,10 @@
       const key = q.toLowerCase();
       let rows = tripsCache.get(key);
       if (!rows) {
-        rows = (await TRIPMAKER.api('/api/trips/search?q=' + encodeURIComponent(q))).slice(0, 3);
+        // a plain request, no sign-in header: the answer is public and the edge can keep it
+        const res = await fetch('/api/trips/search?q=' + encodeURIComponent(q));
+        if (!res.ok) throw new Error('החיפוש לא עבד הפעם, נסו שוב');
+        rows = (await res.json()).slice(0, 3);
         tripsCache.set(key, rows);
       }
       if (mySeq !== seq) return; // a newer keystroke already took over

@@ -49,6 +49,9 @@ router.get('/api/trips/search', async (req, res) => {
        ORDER BY id LIMIT 12`,
       [`%${q}%`]
     );
+    // public trips only, the same for everyone: the edge keeps each answer for a few
+    // minutes, so the home search answers as you type instead of waiting on the database
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=600, stale-while-revalidate=86400');
     res.json(rows);
   } catch (err) {
     console.error(err);
