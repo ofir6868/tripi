@@ -133,7 +133,7 @@ const TripCalendar = (() => {
     container.innerHTML = `
       <div class="cal-wrap${view.full ? ' cal-full' : ''}${view.fullEntering ? ' cal-full-in' : ''}">
         <div class="cal-toolbar">
-          <div class="cal-title">${calTitle(ctx)}</div>
+          ${view.mode === 'month' ? `<div class="cal-title">${calTitle(ctx)}</div>` : ''}
           ${showFull ? `<button type="button" class="cal-fs-btn" aria-pressed="${view.full}"
             title="${view.full ? 'יציאה ממסך מלא (Esc)' : 'הגדלה למסך מלא'}"
             aria-label="${view.full ? 'יציאה ממסך מלא' : 'הגדלה למסך מלא'}">
@@ -299,13 +299,20 @@ const TripCalendar = (() => {
     const dayCost = ctx.canEdit && TripModals.plannedByDay(ctx.state)[d];
     const hotelLines = TripModals.dayHotelLines(ctx.state, d);
     const routeUrl = TRIPMAKER.mapsRouteUrl(items);
+    const d1 = ctx.dayDate(1), dN = ctx.dayDate(trip.days);
+    const spansMonths = !!(d1 && dN && (d1.getMonth() !== dN.getMonth() || d1.getFullYear() !== dN.getFullYear()));
 
     body.innerHTML = `
       <div class="cal-day-strip">
         ${Array.from({ length: trip.days }, (_, i) => i + 1).map((n) => {
           const dt = ctx.dayDate(n);
+          // the month shows only where it changes, and only on a trip that crosses one
+          const prev = n > 1 && ctx.dayDate(n - 1);
+          const mon = dt && spansMonths && (n === 1 || (prev && prev.getMonth() !== dt.getMonth()))
+            ? dt.toLocaleDateString('he-IL', { month: 'short' }) : '';
           return `
-          <button type="button" class="cds-btn${n === d ? ' active' : ''}${n === today ? ' now' : ''}" data-day="${n}">
+          <button type="button" class="cds-btn${n === d ? ' active' : ''}${n === today ? ' now' : ''}${mon ? ' has-mon' : ''}" data-day="${n}">
+            ${mon ? `<span class="cds-mon">${mon}</span>` : ''}
             ${dt ? `<span class="cds-dow">${DOW[dt.getDay()]}</span>` : ''}
             <span class="cds-num">${n}</span>
           </button>`;
