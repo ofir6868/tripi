@@ -12,30 +12,32 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
 const PUB = path.join(ROOT, 'public');
-const TYPES = { '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const TYPES = { '.jpg': 'image/jpeg', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 
 const on = () => process.env.LOCAL_ASSETS === '1';
 
-function tripHtml() {
+function pageHtml(file) {
   const buildBoot = require(path.join(ROOT, 'lib', 'build-boot'));
   const i18n = require(path.join(ROOT, 'lib', 'i18n'));
   const { stampAssets } = require(path.join(ROOT, 'lib', 'asset-version'));
-  const raw = buildBoot.inject(fs.readFileSync(path.join(PUB, 'trip.html'), 'utf8'), { trip: true });
+  const raw = buildBoot.inject(fs.readFileSync(path.join(PUB, file), 'utf8'), { trip: file === 'trip.html' });
   return stampAssets(i18n.localizePage(raw, 'he', {}));
 }
+// the pages this checkout answers for: a trip, and the planning page (its globe)
+const PAGE_OF = (pathname) => (/^\/trip\/[\w-]+\/?$/.test(pathname) ? 'trip.html' : /^\/plan\/?$/.test(pathname) ? 'plan.html' : null);
 
 // options for browser.newContext, merged into what the caller passes
 const contextOptions = () => (on() ? { serviceWorkers: 'block' } : {});
 
 async function install(ctx, base) {
   if (!on()) return;
-  const html = tripHtml();
   const origin = new URL(base).origin;
-  await ctx.route((url) => url.origin === origin && /^\/trip\/[\w-]+\/?$/.test(url.pathname), (route) => {
+  await ctx.route((url) => url.origin === origin && !!PAGE_OF(url.pathname), (route) => {
     if (route.request().resourceType() !== 'document') return route.continue();
+    const html = pageHtml(PAGE_OF(new URL(route.request().url()).pathname));
     return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html });
   });
-  await ctx.route((url) => url.origin === origin && /^\/(js|css|vendor)\//.test(url.pathname), (route) => {
+  await ctx.route((url) => url.origin === origin && /^\/(js|css|vendor|img)\//.test(url.pathname), (route) => {
     const rel = decodeURIComponent(new URL(route.request().url()).pathname);
     const file = path.join(PUB, rel);
     if (!file.startsWith(PUB + path.sep) || !fs.existsSync(file)) return route.continue();
@@ -53,7 +55,7 @@ function body(u, base) {
   if (!on()) return null;
   const url = new URL(u);
   if (url.origin !== new URL(base).origin) return null;
-  if (/^\/trip\/[\w-]+\/?$/.test(url.pathname)) return tripHtml();
+  if (PAGE_OF(url.pathname)) return pageHtml(PAGE_OF(url.pathname));
   if (!/^\/(js|css|vendor)\//.test(url.pathname)) return null;
   const file = path.join(PUB, decodeURIComponent(url.pathname));
   if (!file.startsWith(PUB + path.sep) || !fs.existsSync(file)) return null;
