@@ -307,6 +307,21 @@ async function migrate(pool, log = console.log) {
   await pool.query(`ALTER TABLE trip_items ADD COLUMN IF NOT EXISTS osm_id TEXT`);
   // a flight / train / bus / ferry leg's own details (lib/transit.js) — null on a stop
   await pool.query(`ALTER TABLE trip_items ADD COLUMN IF NOT EXISTS transit JSONB`);
+  // a leg's ticket, kept for the trip's own people (routes/trip-files.js). Left out of the
+  // escrow dump on purpose (lib/db-restore.js TABLE_ORDER): bytes, and each phone that
+  // opened a ticket keeps its own copy
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_files (
+    id SERIAL PRIMARY KEY,
+    trip_id INT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    size INT NOT NULL,
+    sha TEXT NOT NULL,
+    data BYTEA NOT NULL,
+    created_by INT,
+    created_at TIMESTAMPTZ DEFAULT now(),
+    UNIQUE (trip_id, sha)
+  )`);
 
   log('Migration 26: every Google call leaves a daily record of what became of it...');
   // api_usage is the gate — one atomic count per SKU per month. This is the record beside

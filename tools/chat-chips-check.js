@@ -24,3 +24,14 @@ eq(editChips({ trip: { days: 12 }, items: day(6, 3), hotels: [], areas }), ['א�
 eq(editChips({ trip: { days: 8 }, items: day(2, 3), hotels: [{}] }), ['מסעדות טובות ליד המלון', 'יום רגוע באמצע הטיול'], 'a week in one place');
 eq(editChips({ trip: { days: 15 }, items: [], hotels: [], areas: [{ area: 'שיאן ומרכז סין', from: 1, to: 5, cities: ['שיאן'] }, { area: 'שנגחאי ודלתת היאנגצה', from: 6, to: 15, cities: ['שנגחאי'] }] }), ['עוד יום בשנגחאי'], 'Hebrew city');
 console.log('chat chips: cleaning and trip edits hold');
+
+// the model's answer with a second one after it (routes/ai.js aiJson, Dec 15)
+const { parseFirstJson } = require('../lib/first-json');
+eq(parseFirstJson('{"text":"a}"}\n{"text":"b"}'), { text: 'a}' }, 'second answer after the first');
+eq(parseFirstJson(' {"text":"a"} '), { text: 'a' }, 'a plain answer');
+assert.throws(() => parseFirstJson('{"text":'), 'a cut answer still fails');
+
+// a yes beside a proposal card that has its own אישור (routes/plan.js planTurn)
+const { APPROVE } = require('../lib/chat-chips');
+for (const c of ['מאשרים', 'מאשרים את הצמצום', 'כן, ביום 4', 'סבבה', 'לאשר את הפחתת העומס', 'אשרו הפחתת עומס']) assert(APPROVE.test(c), `approves: ${c}`);
+for (const c of ['רק את יום 3', 'להשאיר את בנגקוק', 'כנרת ביום 2', 'משהו רגוע יותר']) assert(!APPROVE.test(c), `not a yes: ${c}`);

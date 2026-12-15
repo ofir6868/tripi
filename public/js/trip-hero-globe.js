@@ -238,6 +238,16 @@
     let pinch = null;
     let lastTap = null;
     const zoomedIn = () => map && map.getZoom() > home().zoom + 0.25;
+    // once the sphere is bigger than its band, the band is a map window, not a globe on
+    // the night sky: it gets a clean rounded edge (trip.css .is-close) in place of the
+    // soft fade that suits the sphere's glow and smears a map
+    if (map) {
+      const close = () => {
+        const d = (512 * Math.pow(2, map.getZoom())) / Math.PI; // the globe's diameter, px
+        el.classList.toggle('is-close', d > el.clientHeight * 0.98);
+      };
+      map.on('zoom', close); close();
+    }
     const ease = (opts) => {
       phase = 'idle'; if (raf) { cancelAnimationFrame(raf); raf = 0; }
       map.easeTo({ duration: REDUCED ? 0 : 700, easing: (x) => 1 - Math.pow(1 - x, 3), essential: true, ...opts });

@@ -127,6 +127,20 @@ CREATE TABLE IF NOT EXISTS trip_items (
   sort_order INT DEFAULT 0
 );
 
+-- a leg's ticket, for the trip's own people (routes/trip-files.js)
+CREATE TABLE IF NOT EXISTS trip_files (
+  id SERIAL PRIMARY KEY,
+  trip_id INT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL,
+  size INT NOT NULL,
+  sha TEXT NOT NULL,
+  data BYTEA NOT NULL,
+  created_by INT,
+  created_at TIMESTAMPTZ DEFAULT now(),
+  UNIQUE (trip_id, sha)
+);
+
 -- one shared budget per trip; NULL total = "sum only" mode (no cap, no alerts)
 CREATE TABLE IF NOT EXISTS trip_budgets (
   trip_id INT PRIMARY KEY REFERENCES trips(id) ON DELETE CASCADE,

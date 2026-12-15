@@ -23,6 +23,7 @@ const clock = require('../lib/trip-clock');
 const moments = require('../lib/moments');
 const attachments = require('../lib/attachments');
 const aiTools = require('../lib/ai-tools');
+const { parseFirstJson } = require('../lib/first-json');
 const connectors = require('../lib/connectors');
 
 const i18n = require('../lib/i18n');
@@ -215,7 +216,7 @@ async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_
           `max=${maxTokens}`, `reasoning_tokens=${reasoning ?? 'n/a'}`, `content_chars=${content ? content.length : 0}`);
         return { failed: true };
       }
-      return { value: JSON.parse(content) };
+      return { value: parseFirstJson(content) };
     } catch (err) {
       // a silent null here is hard to tell apart from "the AI had nothing to say" —
       // a transient `fetch failed` once cost an hour of blaming the prompt

@@ -2478,7 +2478,10 @@ body.cal-full-open { overflow: hidden; }
    glows fade in. */
 html:not(.tl-on) .trip-loader { background: var(--ink); }
 html:not(.tl-on) .trip-loader > * { opacity: 0; }
-.trip-loader > * { transition: opacity .2s ease; }
+/* the compass draws from its first frame once it shows — ring and needle together, the
+   needle never alone on a dark screen */
+html:not(.tl-on) .trip-loader * { animation-play-state: paused; }
+.trip-loader > * { transition: opacity .3s ease; }
 
 .trip-loader svg { filter: drop-shadow(0 0 30px rgb(var(--accent-rgb) / .35)); }
 .es-ring { animation: ring-draw 4.2s ease-in-out forwards; }
@@ -3830,7 +3833,7 @@ body.budget-open { overflow: hidden; }
 
 @keyframes ring-draw { 0% { stroke-dashoffset: 942; opacity: 0; } 12% { opacity: 1; } 55%, 100% { stroke-dashoffset: 0; } }
 @keyframes needle-settle {
-  0% { transform: rotate(-120deg); } 42% { transform: rotate(26deg); }
+  0% { transform: rotate(-120deg); opacity: 0; } 12% { opacity: 1; } 42% { transform: rotate(26deg); }
   62% { transform: rotate(-9deg); } 78% { transform: rotate(4deg); }
   88%, 100% { transform: rotate(0deg); }
 }
@@ -5928,6 +5931,14 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 .trip-hero.has-route > .hero-globe {
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 91%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+  clip-path: inset(0 round 0);
+  transition: opacity 1.1s ease, clip-path .35s ease;
+}
+/* zoomed in past the sphere: a map window with a clean rounded edge, inset from the
+   screen's sides like the cards below it — no blurred band at the top and bottom */
+.trip-hero.has-route > .hero-globe.is-close {
+  -webkit-mask-image: none; mask-image: none;
+  clip-path: inset(4px 12px round 22px);
 }
 
 /* the flat route (no WebGL): amber arcs drawn one after another, dots lighting up */
