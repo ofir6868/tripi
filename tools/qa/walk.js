@@ -102,7 +102,7 @@ function scenes(own) {
     // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)
     S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),
     S('plan-type-dest', '/plan', { steps: [typeInPlan('רומא')], full: false }),
-    S('trip-owner', T, { owner: true, frames: [300, 900, 2000, 4000, 7000], full: true, scrollShots: true }),
+    S('trip-owner', T, { owner: true, globe: true, frames: [300, 900, 2000, 4000, 7000], full: true, scrollShots: true }),
     S('trip-owner-tabs', T, { owner: true, steps: [eachTab] }),
     S('trip-owner-add-stop', T, { owner: true, steps: [openAddStop] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
@@ -110,7 +110,7 @@ function scenes(own) {
     S('trip-owner-fast-recs', T, { owner: true, early: true, steps: [fastTab(/✨|צפי|המלצ/)] }),
     S('trip-owner-fast-add', T, { owner: true, early: true, steps: [fastAddStop] }),
     S('trip-owner-hash-recs', T + '#recs', { owner: true, frames: [300, 1000, 3000] }),
-    S('trip-visitor', `/trip/${VISITOR_TRIP}`, { frames: [300, 1000, 3000], full: true }),
+    S('trip-visitor', `/trip/${VISITOR_TRIP}`, { globe: true, frames: [300, 1000, 3000], full: true }),
     // frame by frame from the tap: once from a blank tab, once from a phone-width page
     // (what a person taps from), since a blank tab starts at the 980px desktop zoom
     S('trip-visitor-film', `/trip/${VISITOR_TRIP}`, { frames: [100, 200, 300, 450, 600, 800, 1100, 1500, 2200, 3000] }),
@@ -124,6 +124,9 @@ function scenes(own) {
     S('app-plan', '/plan', { notch: true, frames: [1500] }),
     S('app-destinations', '/destinations', { notch: true, frames: [1500] }),
     S('destinations', '/destinations', { frames: [300, 1500], full: true, scrollShots: true }),
+    // the photo deck shown while a trip builds, dragged by a finger, frame times measured
+    // on a 4× slower CPU in Chromium (Ofir, Dec 15: "באייפון זה טיפה תקוע כאילו fps נמוך")
+    S('swipe-drag', T, { owner: true, steps: [swipeDrag(own.trip.share_code)] }),
   ];
 }
 
@@ -186,6 +189,55 @@ async function fastAddStop(page, shot) {
   await sleep(300); await shot('0.3s', { label: `tapped while ${state}` });
   await sleep(1700); await shot('2s', { check: true });
   await sleep(3000); await shot('5s', { check: true });
+}
+
+// mounts the real deck (BuildSwipe, the trip's own /swipe cards) in a loader overlay
+// as trip-plan.js does, then drags the top print right, left and back, slowly enough not
+// to throw it, three times; every frame's length while the finger is down is kept
+function swipeDrag(code) {
+  return async function swipeDragStep(page, shot) {
+    await page.evaluate(async (c) => {
+      if (window.TripLate) await window.TripLate.start();
+      const o = document.createElement('div');
+      o.className = 'ai-overlay solid';
+      o.innerHTML = '<div class="ai-overlay-content"><h2 class="ai-overlay-title">בונים את הטיול</h2></div>';
+      document.body.appendChild(o);
+      window.__qaDeck = window.BuildSwipe.start(o.querySelector('.ai-overlay-content'), c, { worth: () => true });
+    }, code);
+    await page.waitForSelector('.bs-card.top', { timeout: 20_000 });
+    await sleep(1200);
+    await shot('deck');
+    const cdp = ENGINE === 'chromium' ? await page.context().newCDPSession(page).catch(() => null) : null;
+    if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }).catch(() => {});
+    const box = await page.locator('.bs-card.top').boundingBox();
+    const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    const all = [];
+    for (let k = 0; k < 3; k++) {
+      await page.evaluate(() => {
+        window.__qaFrames = []; let last = performance.now();
+        const tick = (t) => { window.__qaFrames.push(t - last); last = t; if (window.__qaFrames.length < 400 && !window.__qaStop) requestAnimationFrame(tick); };
+        window.__qaStop = false; requestAnimationFrame(tick);
+      });
+      await page.mouse.move(cx, cy);
+      await page.mouse.down();
+      const path = [];
+      for (let i = 1; i <= 15; i++) path.push(i * 5);
+      for (let i = 14; i >= -15; i--) path.push(i * 5);
+      for (let i = -14; i <= 0; i++) path.push(i * 5);
+      for (const dx of path) { await page.mouse.move(cx + dx, cy); await sleep(16); }
+      await sleep(250);
+      await page.mouse.up();
+      const f = await page.evaluate(() => { window.__qaStop = true; return window.__qaFrames.slice(1); });
+      all.push(...f);
+      await sleep(1200);
+    }
+    if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => {});
+    const sorted = [...all].sort((a, b) => a - b);
+    const q = (p) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] * 10) / 10;
+    const label = `frames ${all.length}, median ${q(0.5)}ms, p90 ${q(0.9)}ms, max ${q(1)}ms, over 20ms ${all.filter((x) => x > 20).length}, over 34ms ${all.filter((x) => x > 34).length}`;
+    await page.evaluate(() => { try { window.__qaDeck.stop(); } catch { /* */ } });
+    await shot('after-drags', { label });
+  };
 }
 
 async function openShare(page, shot) {
@@ -280,6 +332,14 @@ async function runScene(browser, sc, own) {
     await sleep(1200);
     res.webgl = await page.evaluate(() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } });
     res.findings.push(...(await runChecks(page, sc.name)));
+    if (sc.globe) {
+      // a trip abroad opens on its route on a whole globe (R13): where the browser can draw
+      // WebGL, the flat arcs or nothing at all is a regression
+      res.globe = await page.waitForSelector('.trip-hero .hero-globe.is-ready', { timeout: 9000 })
+        .then(() => page.evaluate(() => (document.querySelector('.trip-hero .hero-globe.is-ready canvas.maplibregl-canvas') ? 'globe' : 'flat')))
+        .catch(() => 'none');
+      if (res.webgl && res.globe !== 'globe') res.findings.push({ where: sc.name, rule: 'R13', kind: 'no-globe', detail: `the hero shows ${res.globe === 'flat' ? 'the flat route' : 'no route'} though WebGL works` });
+    }
     if (sc.full) await shot('full', { full: true });
     if (sc.scrollShots) {
       const h = await page.evaluate(() => document.documentElement.scrollHeight);

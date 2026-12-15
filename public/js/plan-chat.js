@@ -382,14 +382,36 @@ const PlanChat = (() => {
         const days = PlanWizard.snapshot().days;
         const list = [...new Set([...scale.list, days])].sort((a, b) => a - b);
         w.insertAdjacentHTML('beforeend', `<div class="pc-sub">כמה ימים?</div>
-          <div class="pc-chips pc-days">${list.map((n) => `<button type="button" class="pc-chip${n === days ? ' is-on' : ''}" data-n="${n}">${esc(daysLabel(n))}</button>`).join('')}</div>`);
-        w.querySelectorAll('.pc-days .pc-chip').forEach((b) => {
+          <div class="pc-chips pc-days">${list.map((n) => `<button type="button" class="pc-chip${n === days ? ' is-on' : ''}" data-n="${n}">${esc(daysLabel(n))}</button>`).join('')}<label class="pc-chip pc-days-other"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" enterkeyhint="done" placeholder="אחר" aria-label="מספר ימים אחר (עד 60)"><span class="pc-days-unit" aria-hidden="true">ימים</span></label></div>`);
+        const chips = [...w.querySelectorAll('.pc-days .pc-chip')];
+        const other = w.querySelector('.pc-days-other');
+        const box = other.querySelector('input');
+        const pick = (el) => chips.forEach((x) => x.classList.toggle('is-on', x === el));
+        chips.filter((b) => b.dataset.n).forEach((b) => {
           b.onclick = () => {
             PlanWizard.setDays(+b.dataset.n);
             daysChosen = true;
-            w.querySelectorAll('.pc-days .pc-chip').forEach((x) => x.classList.toggle('is-on', x === b));
+            box.value = ''; other.classList.remove('has-n');
+            pick(b);
           };
         });
+        // any number of days, typed in place of the last chip (Ofir, Dec 15): the same
+        // row, the phone's number pad, up to 60 like the server's own limit
+        box.oninput = () => {
+          box.value = box.value.replace(/\D/g, '').slice(0, 2);
+          const n = Math.min(parseInt(box.value, 10) || 0, 60);
+          other.classList.toggle('has-n', n > 0);
+          if (!n) return;
+          PlanWizard.setDays(n);
+          daysChosen = true;
+          pick(other);
+        };
+        box.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); box.blur(); } };
+        box.onblur = () => {
+          const n = parseInt(box.value, 10) || 0;
+          if (n > 60) box.value = '60';
+          if (!n) { box.value = ''; other.classList.remove('has-n'); }
+        };
         w.append(C.status, C.ai);
         clearNudge();
         nudge = null;

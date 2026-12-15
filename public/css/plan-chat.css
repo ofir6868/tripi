@@ -140,6 +140,16 @@ html.pc-on .interest-chip.pc-hide { display: none !important; }
 }
 .pc-go-bar.is-run { width: 100%; transition: width var(--pc-count, 3400ms) linear; }
 .pc-days .pc-chip { min-width: 72px; justify-content: center; }
+/* "אחר": a chip you type into, the same size as its neighbours (js: launch) */
+.pc-days-other { cursor: text; gap: 4px; }
+.pc-days-other input {
+  width: 3.2ch; min-width: 0; padding: 0; border: 0; outline: none; background: none; text-align: center;
+  font: inherit; font-size: 16px; color: var(--paper); /* 16px: Safari zooms the page into a smaller field */
+}
+.pc-days-other input::placeholder { color: var(--paper-dim); opacity: 1; }
+.pc-days-other .pc-days-unit { display: none; }
+.pc-days-other.has-n .pc-days-unit { display: inline; font-size: .95rem; }
+.pc-days-other:focus-within { border-color: rgb(var(--accent-rgb) / .8); }
 .pc-launch-more { display: flex; justify-content: space-between; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
 .pc-launch-more .pc-skip, .pc-w .pc-launch-more #go-manual { margin: 0; }
 

@@ -191,7 +191,16 @@
         const el = e.target.closest('.bs-card.top');
         if (!el || drag) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
-        drag = { el, x: e.clientX, w: el.offsetWidth, id: e.pointerId, dx: 0, last: at(e), prev: at(e) };
+        // the card's own small angle, read once: every move after this writes one
+        // transform and two opacities and nothing else (Ofir, 2026-12-15: the drag felt
+        // stuck on an iPhone, "כאילו fps נמוך" — each move used to set four custom
+        // properties on the card, and every element in it had its style worked out again)
+        const r0 = parseFloat(getComputedStyle(el).getPropertyValue('--r')) || 0;
+        drag = {
+          el, x: e.clientX, w: el.offsetWidth, id: e.pointerId, dx: 0, last: at(e), prev: at(e), r0, raf: 0,
+          yes: el.classList.contains('is-liked') ? null : el.querySelector('.bs-stamp.yes'),
+          no: el.querySelector('.bs-stamp.no'),
+        };
         dragging = true;
         try { el.setPointerCapture(e.pointerId); } catch { /* an old browser: the stack still gets the moves */ }
         el.classList.add('drag');
@@ -204,26 +213,34 @@
         drag.dx = dx;
         drag.prev = drag.last;
         drag.last = at(e);
-        const reach = drag.w / 4;
-        drag.el.style.setProperty('--dx', dx + 'px');
-        drag.el.style.setProperty('--dr', (dx / 16).toFixed(2) + 'deg');
-        drag.el.style.setProperty('--yes', Math.max(0, Math.min(1, dx / reach)).toFixed(3));
-        drag.el.style.setProperty('--no', Math.max(0, Math.min(1, -dx / reach)).toFixed(3));
+        // one write a frame, however many moves the finger sends in it
+        if (!drag.raf) drag.raf = requestAnimationFrame(() => paintDrag(drag));
       });
+      const paintDrag = (d) => {
+        if (!d) return;
+        d.raf = 0;
+        const reach = d.w / 4;
+        d.el.style.transform = `translate3d(${d.dx}px, 0, 0) rotate(${(d.r0 * 0.15 + d.dx / 16).toFixed(2)}deg)`;
+        if (d.yes) d.yes.style.opacity = Math.max(0, Math.min(1, d.dx / reach)).toFixed(3);
+        if (d.no) d.no.style.opacity = Math.max(0, Math.min(1, -d.dx / reach)).toFixed(3);
+      };
       const end = (e) => {
         if (!drag || (e && e.pointerId !== drag.id)) return;
-        const { el, dx, w, last, prev } = drag;
+        const { el, dx, w, last, prev, raf, yes, no } = drag;
+        if (raf) cancelAnimationFrame(raf);
         drag = null;
         dragging = false;
         hold();
         const dt = Math.max(1, last.t - prev.t);
         const v = (last.x - prev.x) / dt; // px per ms, over the last move
         el.classList.remove('drag');
-        el.style.removeProperty('--yes');
-        el.style.removeProperty('--no');
+        if (yes) yes.style.opacity = '';
+        if (no) no.style.opacity = '';
+        // the card flies off or springs back from where the finger left it: the
+        // stylesheet's transition takes it from this last inline transform
+        el.style.transform = '';
         const flick = Math.abs(v) >= 0.4 && Math.abs(dx) > 30 && Math.sign(v) === Math.sign(dx);
         if (Math.abs(dx) > w / 4 || flick) leave(dx > 0 ? 'yes' : 'no');
-        else { el.style.removeProperty('--dx'); el.style.removeProperty('--dr'); }
       };
       stack.addEventListener('pointerup', end);
       stack.addEventListener('pointercancel', end);
