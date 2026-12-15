@@ -1,0 +1,80 @@
+name: qa-globe
+
+# The /plan globe on a phone (tools/qa/globe.js): how soon it shows, whether it is ever out
+# of shape, and whether it holds still while the page scrolls with Safari's toolbar folding
+# away and back. Run by hand before and after a change to the planning page's globe;
+# results go to the qa-reports branch under globe/<time>-<engine>-<label>/.
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        description: 'a name for this run (e.g. before, after)'
+        required: false
+        default: ''
+      runs:
+        description: 'timed loads per engine'
+        required: false
+        default: '3'
+      local:
+        description: 'this branch’s page and scripts against the live data (tools/qa/local-assets.js): 1 = yes'
+        required: false
+        default: ''
+
+concurrency:
+  group: qa-walk
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  globe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: install the browser (tools/visual's pinned Playwright)
+        run: |
+          cd tools/visual && npm ci --no-audit --no-fund
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - name: time the globe
+        env: { NODE_PATH: tools/visual/node_modules, LOCAL_ASSETS: "${{ inputs.local }}" }
+        run: node tools/qa/globe.js --out globe-out --engine ${{ matrix.engine }} --runs "${{ inputs.runs }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-globe-${{ matrix.engine }}
+          path: globe-out
+          retention-days: 7
+
+  publish:
+    needs: globe
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: qa-globe-*, path: got }
+      - name: publish to qa-reports
+        run: |
+          stamp=$(date -u +%Y-%m-%dT%H%M)
+          label="${{ inputs.label }}"
+          git clone -q --depth 1 -b qa-reports "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub
+          mkdir -p pub/globe
+          ls -1d pub/globe/*/ 2>/dev/null | sort | head -n -20 | xargs -r rm -rf
+          for d in got/qa-globe-*; do
+            [ -f "$d/globe.json" ] || continue
+            engine=${d##*qa-globe-}
+            dst="pub/globe/${stamp}-${engine}${label:+-$label}"; mkdir -p "$dst"
+            cp -r "$d"/* "$dst"/
+            echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > "$dst/RUN.txt"
+          done
+          cd pub && rm -rf .git && git init -q -b qa-reports
+          git config user.name "qa-walk"; git config user.email "qa-walk@users.noreply.github.com"
+          git add -A && git commit -qm "qa globe $stamp${label:+ $label}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-reports
