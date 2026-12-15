@@ -291,7 +291,8 @@
       // the request trip.html made before the scripts (see there), when it is for this
       // trip and this login; any failure of it is answered by asking again
       const early = window.__tripFirst;
-      window.__tripFirst = null;
+      // the photos' early answer stays for trip-photos.js to take
+      window.__tripFirst = early && early.photos ? { code: early.code, photos: early.photos } : null;
       if (early && early.code === code && early.token === TRIPMAKER.token && !inviteToken) {
         data = await early.res.then(async (res) => {
           const d = await res.json();
@@ -315,6 +316,9 @@
     // flashes on the way to the screen the visitor was sent to. Every other visit paints
     // now and fetches it behind the itinerary (the end of this function).
     if (TripLate.eager || (data.canEdit && !data.trip.is_draft && tripDayNow(data.trip))) await TripLate.start();
+    // the stops' photos, asked for beside the trip (trip.html): a short wait for them, so
+    // the first itinerary already has its photo cards at their final size
+    if (window.TripPhotos && TripPhotos.ready) await TripPhotos.ready(code, 400).catch(() => {});
     hideTripLoader();
     // what needs the late code: in place when it is already here (the landings above,
     // and every load after the first), else as soon as it arrives — in the same order

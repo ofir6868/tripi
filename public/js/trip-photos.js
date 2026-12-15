@@ -44,7 +44,10 @@ const TripPhotos = (() => {
   async function load(code) {
     if (cache && fresh) return cache;
     if (pending) return pending;
-    pending = fetchPhotos(code).then((data) => {
+    // the answer trip.html asked for before the scripts, taken once
+    const first = window.__tripFirst && window.__tripFirst.code === code && window.__tripFirst.photos;
+    if (first) window.__tripFirst.photos = null;
+    pending = (first || fetchPhotos(code)).then((data) => {
       pending = null;
       fresh = true;
       if (data && data.stops) {
@@ -218,5 +221,15 @@ const TripPhotos = (() => {
     fillRest(container, code);
   }
 
-  return { apply, invalidate, get, load, prewarm };
+  // Before the itinerary's first paint (trip.js): give the photos' answer up to `ms` to
+  // arrive, so each card that has a photo is drawn at its photo's size from the start —
+  // a quiet box the picture fades into — instead of a row that grows when it lands.
+  // A trip whose answer this browser already keeps (stored()) doesn't wait at all.
+  const pause = (t) => new Promise((ok) => setTimeout(ok, Math.max(0, t)));
+  function ready(code, ms = 400) {
+    if (!code || (cache && cache.stops) || stored(code)) return Promise.resolve();
+    return Promise.race([load(code).catch(() => null), pause(ms)]);
+  }
+
+  return { apply, invalidate, get, load, prewarm, ready };
 })();

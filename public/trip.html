@@ -90,6 +90,11 @@
         const headers = token ? { Authorization: 'Bearer ' + token } : {};
         window.__tripFirst = { code, token, res: fetch('/api/trips/code/' + encodeURIComponent(code), { headers }) };
         window.__tripFirst.res.catch(() => {}); // a dropped request is retried by trip.js
+        // and the stops' photos beside it, so the first painted itinerary already has each
+        // photo card at its final size (trip-photos.js takes this answer, trip.js waits a
+        // moment for it) instead of a small row that grows into a photo card
+        window.__tripFirst.photos = fetch('/api/trips/code/' + encodeURIComponent(code) + '/photos')
+          .then((r) => (r.ok ? r.json() : null)).catch(() => null);
       } catch { /* no storage, no fetch: trip.js asks the usual way */ }
     })();
     // The code of the screens behind the tabs (the <template id="trip-late"> at the end
