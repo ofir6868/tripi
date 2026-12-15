@@ -5932,7 +5932,7 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 91%, transparent 100%);
   mask-image: linear-gradient(180deg, transparent 0, #000 9%, #000 91%, transparent 100%);
   clip-path: inset(0 round 0);
-  transition: opacity 1.1s ease, clip-path .35s ease;
+  transition: opacity .7s ease, clip-path .35s ease;
 }
 /* zoomed in past the sphere: a map window with a clean rounded edge, inset from the
    screen's sides like the cards below it — no blurred band at the top and bottom */
@@ -5964,7 +5964,10 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 .hero-globe.is-ready { opacity: 1; }
 .hero-globe .maplibregl-canvas { outline: none; }
 .trip-hero .hero-bg { transition: filter 1.2s ease, opacity 1.2s ease; }
-.trip-hero.has-globe .hero-bg { filter: saturate(.7) brightness(.45) blur(3px); }
+/* dimmed from the first painted frame of a trip abroad (the band is reserved then), not
+   when the globe lands: a bright cover photo that darkens a moment later read as a swap */
+.trip-hero.has-route .hero-bg, .trip-hero.has-globe .hero-bg { filter: saturate(.7) brightness(.45) blur(3px); }
+.trip-hero.has-route:not(.has-globe) .hero-bg { transition: none; }
 /* With the globe drawn, a faint layer of /plan's stars (plan-magic.css .mg-sky) twinkles
    over the dimmed, blurred cover photo — the photo stays the hero's own backdrop. */
 .trip-hero.has-globe:not(.is-flat) .hero-clip::after {
