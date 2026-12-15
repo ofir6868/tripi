@@ -24,6 +24,7 @@
 // Run:  npm ci (here, once) && npx playwright install --with-deps chromium webkit
 //       node tools/qa/walk.js --out qa-out [--engine chromium|webkit] [--base https://tripmaker.co.il] [--only trip]
 const fs = require('fs');
+const localAssets = require('./local-assets');
 const path = require('path');
 const pw = require('playwright');
 const { runChecks } = require('./checks');
@@ -105,6 +106,10 @@ function scenes(own) {
     S('trip-owner-tabs', T, { owner: true, steps: [eachTab] }),
     S('trip-owner-add-stop', T, { owner: true, steps: [openAddStop] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
+    // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
+    S('trip-owner-fast-recs', T, { owner: true, early: true, steps: [fastTab(/✨|צפי|המלצ/)] }),
+    S('trip-owner-fast-add', T, { owner: true, early: true, steps: [fastAddStop] }),
+    S('trip-owner-hash-recs', T + '#recs', { owner: true, frames: [300, 1000, 3000] }),
     S('trip-visitor', `/trip/${VISITOR_TRIP}`, { frames: [300, 1000, 3000], full: true }),
     S('my-trips', '/my', { owner: true, frames: [300, 1500], full: true }),
     S('where-to-fly', '/where-to-fly', { full: true }),
@@ -146,6 +151,33 @@ async function openAddStop(page, shot) {
   await sleep(1500); await shot('1.8s', { check: true });
 }
 
+const lateState = (page) => page.evaluate(() => (window.TripLate ? (TripLate.done ? 'loaded' : 'not loaded yet') : 'no TripLate')).catch(() => '?');
+
+function fastTab(re) {
+  return async function fastRecs(page, shot) {
+    const tabs = page.locator('#action-row .tab-btn:visible, #action-row .tt-tab:visible');
+    await tabs.first().waitFor({ timeout: 20_000 });
+    const t = tabs.filter({ hasText: re }).first();
+    const which = (await t.count()) ? t : tabs.last();
+    const state = await lateState(page);
+    await which.click({ timeout: 4000 });
+    await sleep(300); await shot('0.3s', { label: `tapped while ${state}` });
+    await sleep(1700); await shot('2s', { check: true });
+    await sleep(3000); await shot('5s', { check: true });
+  };
+}
+
+async function fastAddStop(page, shot) {
+  const b = page.locator('.day-add-stop:visible').first();
+  await b.waitFor({ timeout: 20_000 });
+  const state = await lateState(page);
+  await b.scrollIntoViewIfNeeded({ timeout: 6000 });
+  await b.click({ timeout: 4000 });
+  await sleep(300); await shot('0.3s', { label: `tapped while ${state}` });
+  await sleep(1700); await shot('2s', { check: true });
+  await sleep(3000); await shot('5s', { check: true });
+}
+
 async function openShare(page, shot) {
   const b = page.locator('button:visible, a:visible').filter({ hasText: /שיתוף|שתפו|לשתף/ }).first();
   if (!(await b.count())) throw new Error('no share button visible');
@@ -156,7 +188,8 @@ async function openShare(page, shot) {
 
 // ---- running one scene -----------------------------------------------------------------
 async function runScene(browser, sc, own) {
-  const ctx = await browser.newContext({ ...PHONE, recordVideo: { dir: path.join(OUT, 'video', sc.name), size: { width: 390, height: 844 } } });
+  const ctx = await browser.newContext({ ...PHONE, ...localAssets.contextOptions(), recordVideo: { dir: path.join(OUT, 'video', sc.name), size: { width: 390, height: 844 } } });
+  await localAssets.install(ctx, BASE); // LOCAL_ASSETS=1: this checkout's page and scripts (local-assets.js)
   await ctx.addInitScript(([auth]) => {
     try {
       localStorage.setItem('tm_analytics_optout', '1');
@@ -198,6 +231,14 @@ async function runScene(browser, sc, own) {
     // R11 self-scroll: nobody touched the page during the timed frames, so the page must not move
     const moved = res.shots.filter((x) => /^t\d+ms$/.test(x.tag) && x.probe && x.probe.scrollY > 40);
     if (moved.length && !sc.glides) res.findings.push({ rule: 'R11', kind: 'self-scroll', where: sc.name, detail: `the page scrolled itself to ${moved.map((x) => `${x.probe.scrollY}px at ${x.tag}`).join(', ')}` });
+    if (sc.early) {
+      // no waiting for the network to settle: the steps start the moment their element shows
+      for (const step of sc.steps || []) {
+        try { await step(page, shot); } catch (e) { res.steps.push(`${step.name}: ${String(e.message).split('\n')[0]}`); }
+      }
+      await nav.catch(() => {});
+      return res;
+    }
     await nav;
     await page.waitForLoadState('networkidle', { timeout: 12_000 }).catch(() => {});
     await sleep(1200);

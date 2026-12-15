@@ -22,6 +22,10 @@ on:
         description: 'a name for this run folder (e.g. before-fix, after-fix)'
         required: false
         default: ''
+      local:
+        description: 'walk this branch’s trip page and scripts against the live data (tools/qa/local-assets.js): 1 = yes'
+        required: false
+        default: ''
 
 concurrency:
   group: qa-walk
@@ -48,7 +52,7 @@ jobs:
           npx playwright install --with-deps ${{ matrix.engine }}
           sudo apt-get install -y -qq ffmpeg > /dev/null
       - name: walk
-        env: { NODE_PATH: tools/visual/node_modules }
+        env: { NODE_PATH: tools/visual/node_modules, LOCAL_ASSETS: "${{ inputs.local }}" }
         run: node tools/qa/walk.js --out qa-out --engine ${{ matrix.engine }} --only "${{ inputs.only }}"
       - name: frame strips (the first seconds of every scene, 8 frames a second)
         if: always()

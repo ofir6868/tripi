@@ -18,6 +18,7 @@
 // Run:  node tools/qa/load.js --out load-out [--engine chromium|webkit] [--runs 5]
 //                            [--base https://tripmaker.co.il] [--trip 731502] [--film]
 const fs = require('fs');
+const localAssets = require('./local-assets');
 const path = require('path');
 const pw = require('playwright');
 
@@ -57,7 +58,8 @@ async function throttle(page) {
 }
 
 async function once(browser, i, film) {
-  const ctx = await browser.newContext(PHONE);
+  const ctx = await browser.newContext({ ...PHONE, ...localAssets.contextOptions() });
+  await localAssets.install(ctx, BASE); // LOCAL_ASSETS=1: this checkout's page and scripts (local-assets.js)
   // the site's own analytics opt-out, so these loads never count as visitors
   await ctx.addInitScript(() => { try { localStorage.setItem('tm_analytics_optout', '1'); } catch { /* none */ } });
   const page = await ctx.newPage();

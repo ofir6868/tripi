@@ -15,6 +15,10 @@ on:
         description: 'timed loads per engine'
         required: false
         default: '7'
+      local:
+        description: 'walk this branch’s trip page and scripts against the live data (tools/qa/local-assets.js): 1 = yes'
+        required: false
+        default: ''
 
 concurrency:
   group: qa-walk
@@ -40,7 +44,7 @@ jobs:
           cd tools/visual && npm ci --no-audit --no-fund
           npx playwright install --with-deps ${{ matrix.engine }}
       - name: time the loads
-        env: { NODE_PATH: tools/visual/node_modules }
+        env: { NODE_PATH: tools/visual/node_modules, LOCAL_ASSETS: "${{ inputs.local }}" }
         run: node tools/qa/load.js --out load-out --engine ${{ matrix.engine }} --runs "${{ inputs.runs }}" --film
       - uses: actions/upload-artifact@v4
         if: always()

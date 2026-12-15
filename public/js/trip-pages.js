@@ -111,7 +111,14 @@ const TripPages = (() => {
   const here = () => current || (budgetOpen() ? 'budget' : '');
 
   // `still`: no slide — a page landed on from the address bar has no tab it came from
+  // The screens whose code arrives after the itinerary (TripLate, trip.html): a tap on
+  // one in the moment before it has arrived waits for it and then opens — never a page
+  // drawn by code that isn't there yet, and never a tap that does nothing.
+  const LATE = new Set(['plan', 'recs', 'docs', 'moments', 'nearby']);
+  const lateWait = (name) => !!(window.TripLate && !TripLate.done && LATE.has(name));
+
   function open(name, { still = false } = {}) {
+    if (lateWait(name)) { TripLate.start().then(() => open(name, { still })); return; }
     if (!pages[name] || current === name) return;
     const go = () => {
       const state = { tripmakerPage: name };
@@ -137,6 +144,7 @@ const TripPages = (() => {
 
   window.addEventListener('popstate', () => {
     const name = location.hash.slice(1);
+    if (lateWait(name)) { TripLate.start().then(() => { if (location.hash.slice(1) === name && pages[name]) move(here(), name, () => show(name)); }); return; }
     if (pages[name]) { move(here(), name, () => show(name)); return; }
     // the budget page stacks on top of ours with its own hash and its own listener —
     // a page underneath stays put until the hash comes back to us or goes away entirely

@@ -79,6 +79,47 @@
         window.__tripFirst.res.catch(() => {}); // a dropped request is retried by trip.js
       } catch { /* no storage, no fetch: trip.js asks the usual way */ }
     })();
+    // The code of the screens behind the tabs (the <template id="trip-late"> at the end
+    // of the body) arrives after the itinerary: start() adds those scripts in order and
+    // resolves once all have run (or failed: a page then stays shut, it never half-opens);
+    // preload() only downloads them, for a visit that lands on one of those screens and
+    // so needs them before the first paint. `eager` is that case: one of those pages in
+    // the hash, or the return from Google's consent screen (chat-ui.js says what it did).
+    window.TripLate = (() => {
+      const srcs = () => [...(document.getElementById('trip-late')?.content.querySelectorAll('script[src]') || [])].map((s) => s.getAttribute('src'));
+      let started = null;
+      const api = {
+        done: false,
+        eager: /^#(plan|recs|docs|moments|nearby|moment-\d+)$/.test(location.hash)
+          || /[?&](connected|refused|connectors_error)=/.test(location.search),
+        preload() {
+          for (const src of srcs()) {
+            const l = document.createElement('link');
+            l.rel = 'preload'; l.as = 'script'; l.href = src;
+            document.head.appendChild(l);
+          }
+        },
+        start() {
+          if (started) return started;
+          started = new Promise((resolve) => {
+            const list = srcs();
+            let left = list.length;
+            const one = () => { if (--left <= 0) { api.done = true; resolve(); } };
+            if (!left) { api.done = true; resolve(); return; }
+            for (const src of list) {
+              const el = document.createElement('script');
+              el.src = src;
+              el.async = false; // run in the written order, like the deferred ones above them
+              el.onload = one;
+              el.onerror = one;
+              document.body.appendChild(el);
+            }
+          });
+          return started;
+        },
+      };
+      return api;
+    })();
     // wordmark rises at 1.2s showing TRIP MAKER and crossfades to Hebrew at 2.6s
     // if the trip is still loading — trip.js owns the fade-out
     setTimeout(() => {
@@ -407,7 +448,6 @@
   <script defer src="/js/webmcp.js"></script>
   <script defer src="/js/webmcp-tools.js"></script>
   <script defer src="/js/trip-pages.js"></script>
-  <script defer src="/js/chat-ui.js"></script>
   <script defer src="/js/dest-photos.js"></script>
   <script defer src="/js/trip-recs.js"></script>
   <script defer src="/js/trip-dayrecs.js"></script>
@@ -415,15 +455,6 @@
   <script defer src="/js/travel-rules.js"></script>
   <script defer src="/js/trip-travel.js"></script>
   <script defer src="/js/trip-photos.js"></script>
-  <script defer src="/js/build-swipe.js"></script>
-  <script defer src="/js/trip-plan.js"></script>
-  <script defer src="/js/nearby-kinds.js"></script>
-  <script defer src="/js/trip-nearby.js"></script>
-  <script defer src="/js/doc-classify.js"></script>
-  <script defer src="/js/doc-text.js"></script>
-  <script defer src="/js/trip-docs.js"></script>
-  <script defer src="/js/moment-kinds.js"></script>
-  <script defer src="/js/trip-moments.js"></script>
   <script defer src="/js/checklist-tags.js"></script>
   <script defer src="/js/affiliate.js"></script>
   <script defer src="/js/flight-rights.js"></script>
@@ -440,5 +471,25 @@
   <script defer src="/js/trip-tabs.js"></script>
   <script defer src="/js/trip-hero-globe.js"></script>
   <script defer src="/js/trip.js"></script>
+  <!-- The screens no one sees on arrival: the chat with צפי, "what's around", the
+       documents and the reminders — 10 files, about a quarter of the page's script.
+       A template, so the browser neither runs nor downloads them while the page loads;
+       TripLate (the inline script near the top) adds them, in this order, once the
+       itinerary is on screen — or at once, before it, when the address already points
+       at one of them (#plan, #docs, a reminder's push, a return from Google). Anything
+       that opens one of them waits for TripLate.start() first (trip-pages.js open()). -->
+  <template id="trip-late">
+    <script src="/js/chat-ui.js"></script>
+    <script src="/js/build-swipe.js"></script>
+    <script src="/js/trip-plan.js"></script>
+    <script src="/js/nearby-kinds.js"></script>
+    <script src="/js/trip-nearby.js"></script>
+    <script src="/js/doc-classify.js"></script>
+    <script src="/js/doc-text.js"></script>
+    <script src="/js/trip-docs.js"></script>
+    <script src="/js/moment-kinds.js"></script>
+    <script src="/js/trip-moments.js"></script>
+  </template>
+  <script>if (window.TripLate && TripLate.eager) TripLate.preload();</script>
 </body>
 </html>

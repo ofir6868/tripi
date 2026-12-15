@@ -184,6 +184,22 @@
   // the 43 scripts below it have downloaded, and load() picks that answer up.
   const loaderT0 = Date.now();
   const loaderHold = 0;
+  // the late scripts (trip.html, TripLate) begin once the itinerary has been painted:
+  // a frame for the paint, then a task after it (or a second, in a tab not on screen,
+  // where frames don't run). A tap that needs them sooner starts
+  // them itself (TripLate.start() is one promise however many ask).
+  let lateKick = null;
+  const lateAfterPaint = () => lateKick || (lateKick = new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 1000); }).then(() => TripLate.start()));
+  // today falls inside the trip's dates — the same test as trip-nearby.js liveDay(),
+  // which is one of the late scripts and so not here yet when this has to be decided
+  function tripDayNow(t) {
+    if (!t || !t.start_date) return false;
+    const day0 = (v) => { const d = new Date(v); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    const start = day0(t.start_date);
+    const end = t.end_date ? day0(t.end_date) : start + Math.max((t.days || 1) - 1, 0) * 86400000;
+    const today = day0(Date.now());
+    return today >= start && today <= end;
+  }
   // A trip the wizard just made opens straight on its build screen. Between this page's
   // first paint and that screen, the planning chat used to show for a split second
   // (Ofir, 2026-12-14: "זה פותח את דף התכנון לשבריר שניה ואז משתלט על המסך"). So when
@@ -266,7 +282,8 @@
     // a page opened straight into the planning chat (the wizard lands here, on #plan)
     // asks for the thread now, beside the trip — on a fresh trip that request mints the
     // opening, which can take a model call, and it should not queue behind this one
-    if (location.hash === '#plan' && TRIPMAKER.token && !inviteToken) TripPlan.prefetch(code);
+    // (trip-plan.js is one of the late scripts — on #plan they were fetched with the page)
+    if (location.hash === '#plan' && TRIPMAKER.token && !inviteToken) TripLate.start().then(() => TripPlan.prefetch(code));
     // an invite link + a logged-in user = redeem first, so the page arrives unlocked
     if (TRIPMAKER.account() && inviteToken) await redeemInvite();
     let data;
@@ -292,7 +309,19 @@
       document.getElementById('not-found').style.display = '';
       return;
     }
+    // A visit that lands on a screen whose code comes late (#plan, #docs, a reminder's
+    // push, the return from Google) or on a trip day, when the "what's around" screen
+    // opens by itself: that code is here before the first paint, so the itinerary never
+    // flashes on the way to the screen the visitor was sent to. Every other visit paints
+    // now and fetches it behind the itinerary (the end of this function).
+    if (TripLate.eager || (data.canEdit && !data.trip.is_draft && tripDayNow(data.trip))) await TripLate.start();
     hideTripLoader();
+    // what needs the late code: in place when it is already here (the landings above,
+    // and every load after the first), else as soon as it arrives — in the same order
+    const lateRun = (fn) => {
+      const run = () => { try { fn(); } catch (e) { console.warn('late', e); } };
+      if (TripLate.done) run(); else lateAfterPaint().then(run);
+    };
     const { trip, items, isOwner } = data;
     const isAdmin = !!data.isAdmin; // admins edit any trip
     const canEdit = !!data.canEdit;
@@ -1457,6 +1486,7 @@
       TRIPMAKER.track?.('ai_agent_open', { code: trip.share_code, page, from, with_message: !!message });
       // open first, say second: the page paints fresh on open, and only the chat that
       // is on screen may take the handover
+      await TripLate.start(); // the chat's code (trip-plan.js, chat-ui.js) comes after the itinerary
       TripPages.open(page);
       if (message) (page === 'plan' ? TripPlan : TripRecs).say(message);
     }
@@ -1485,7 +1515,8 @@
         : { label: 'פינה פחות תיירותית', ask: `פינה פחות תיירותית${inCity}` });
       return chips;
     }
-    function openDayAdd(day) {
+    async function openDayAdd(day) {
+      await TripLate.start(); // the sheet is a chat with צפי: chat-ui.js and trip-plan.js come after the itinerary
       const prefix = `תוסיף ליום ${day} `;
       const date = dayDate(day);
       const stops = tripItems.filter((it) => it.day_number === day && it.category !== 'נסיעה');
@@ -1946,14 +1977,14 @@
         render: (slots) => TripDocs.render(slots, pageCtx),
         onClose: () => pageCtx.onDocsClose?.(),
       });
-      TripDocs.count(pageCtx).then((n) => TripPages.badge('docs', n));
+      lateRun(() => TripDocs.count(pageCtx).then((n) => TripPages.badge('docs', n)));
     }
     // the moments (trip-moments.js): the page, the sheet a push lands on (#moment-ID), and
     // the badge for proposals the Gmail scan left waiting. Participants only — a moment
     // carries booking codes. The invite holder sees the tab and meets the sign-up at it.
     if (canEdit) {
       pageCtx.reload = () => loadTripInPlace(code);
-      TripMoments.init(pageCtx);
+      lateRun(() => TripMoments.init(pageCtx));
     } else if (privileged) {
       TripPages.register('moments', {
         title: '⏰ תזכורות', sub: 'כרטיסים, טיסות וצ׳ק-אין — הטלפון מצלצל לפני, והמסמך נפתח בלחיצה',
@@ -1964,7 +1995,7 @@
     // restaurants. Participants of a saved trip only — they are the ones travelling, and
     // the lookups behind it are paid for per question (routes/nearby.js).
     const nearbyOn = canEdit && !trip.is_draft;
-    if (nearbyOn) TripNearby.init(pageCtx);
+    if (nearbyOn) lateRun(() => TripNearby.init(pageCtx));
     else document.getElementById('nearby-banner')?.remove();
     TripPages.initDock({
       onItinerary: () => {
@@ -1977,7 +2008,7 @@
     if (typeof TripTabs !== 'undefined') TripTabs.init({ state, privileged, canEdit, saveItem });
     // on a trip day the screen is the first thing the traveller sees — once per visit to
     // the page, not again when the page swaps in a copy of the trip
-    if (nearbyOn && !nearbyAutoTried) { nearbyAutoTried = true; TripNearby.autoOpen(); }
+    if (nearbyOn && !nearbyAutoTried) { nearbyAutoTried = true; lateRun(() => TripNearby.autoOpen()); }
 
     // A trip that was just created lands straight in the planning chat (the wizard sends
     // it to #plan), and until that conversation settles the basics there is nothing here
@@ -2086,10 +2117,11 @@
 
     // the places the traveller marked ♥ in the deck while the build ran (build-swipe.js)
     // join the route once it is in — quietly, after the page has settled
-    if (canEdit && tripItems.length && window.BuildSwipe) {
+    if (canEdit && tripItems.length) lateRun(() => {
+      if (!window.BuildSwipe) return;
       const go = () => BuildSwipe.merge({ code: trip.share_code, items: tripItems, days: trip.days, addItem, toast: (m, k) => TripPages.toast?.(m, k) });
       (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(go, { timeout: 3000 });
-    }
+    });
 
     // The rest of a long trip builds itself. It used to wait for a tap on the bar above
     // the days, and of five long trips the first two tapped it and the next three (18,
