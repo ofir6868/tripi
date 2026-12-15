@@ -161,7 +161,16 @@ const TripPhotos = (() => {
     img.alt = '';
     img.decoding = 'async';
     img.referrerPolicy = 'no-referrer';
-    const wide = (!photo.w || photo.w >= WIDE_MIN) && !!tile.closest('.tm-route');
+    let wide = (!photo.w || photo.w >= WIDE_MIN) && !!tile.closest('.tm-route');
+    // A photo that lands after its card is already on screen stays in the card's small
+    // tile for this visit: a row that grows into a photo card under the reader's eyes is
+    // a swap (Ofir, 2026-12-15), and one above the screen would push the page. Below the
+    // screen it may still open the card — nobody sees it, and nothing above the reader moves. The next visit has the answer stored and draws
+    // the photo card from its first frame.
+    if (wide && !known) {
+      const r = tile.getBoundingClientRect();
+      if (r.top < window.innerHeight) wide = false;
+    }
     if (!wide) tile.classList.add('photo-sm');
     else if (known) { tile.classList.add('ph-box'); tile.closest('.stop-card')?.classList.add('ph-card'); }
     else img.loading = 'lazy';
@@ -226,7 +235,7 @@ const TripPhotos = (() => {
   // a quiet box the picture fades into — instead of a row that grows when it lands.
   // A trip whose answer this browser already keeps (stored()) doesn't wait at all.
   const pause = (t) => new Promise((ok) => setTimeout(ok, Math.max(0, t)));
-  function ready(code, ms = 400) {
+  function ready(code, ms = 900) {
     if (!code || (cache && cache.stops) || stored(code)) return Promise.resolve();
     return Promise.race([load(code).catch(() => null), pause(ms)]);
   }
