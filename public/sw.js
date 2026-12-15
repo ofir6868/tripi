@@ -2,7 +2,7 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v198'; // ask ear inside the dock + Safari 26 floor/band + beam glow; English trip page mirrored CSS; home title carries TripMaker
+const VERSION = 'v199'; // English: trip title and description stay as written, a quiet עב in a phone's header
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first

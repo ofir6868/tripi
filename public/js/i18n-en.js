@@ -2740,6 +2740,7 @@ const I18N_EN = {
   "לא הצלחתי להעביר — נסו שוב": "Couldn't move it — try again",
   "להוסיף ידנית, בלי צפי": "Add by hand, without Tzafi",
   "קר ומושלג": "Cold and snowy",
+  "הזמנה בבוקינג": "Book on Booking.com",
   "קר": "Cold",
   "קריר": "Cool",
   "נעים": "Pleasant",
