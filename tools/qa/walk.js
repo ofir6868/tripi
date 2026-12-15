@@ -66,6 +66,7 @@ async function api(pathname, { method = 'GET', token, body } = {}) {
   return json;
 }
 
+let OWN = null; // the walk's own trip, for a step that changes it (rainDay)
 async function makeOwnerTrip() {
   const guest = await api('/api/auth/guest', { method: 'POST' });
   const src = await api(`/api/trips/code/${SOURCE_TRIP}`);
@@ -116,6 +117,9 @@ function scenes(own) {
     S('trip-owner-globe-zoom', T, { owner: true, globe: true, steps: [globeZoom] }),
     // a flight opens its own sheet (two ends, the clock, the ticket); saved, its row reads as the route
     S('trip-owner-transit', T, { owner: true, steps: [openLeg] }),
+    // a wet day with a park on it (the forecast is the walker's own, rain on day 2):
+    // "צפוי גשם · להחליף עם יום N", the swap, and its undo (public/js/trip-rain.js)
+    S('trip-owner-rain', T, { owner: true, steps: [rainDay] }),
     S('trip-owner-add-stop', T, { owner: true, steps: [openAddStop] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
     // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
@@ -283,6 +287,52 @@ async function globeZoom(page, shot) {
   await sleep(1200); await shot('zoomed-in', { check: true });
   await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
   await sleep(1200); await shot('back-out');
+}
+
+async function rainDay(page, shot) {
+  const code = OWN.trip.share_code;
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const start = new Date(Date.now() + 86400e3);
+  const startIso = iso(start);
+  const oldStart = OWN.trip.start_date ? String(OWN.trip.start_date).slice(0, 10) : null;
+  // dates the 16-day forecast reaches, and a park on day 2 — both put back after
+  await api(`/api/trips/code/${code}/dates`, { method: 'PUT', token: OWN.token, body: { start_date: startIso } });
+  const park = await api(`/api/trips/code/${code}/items`, {
+    method: 'POST', token: OWN.token,
+    body: { day_number: 2, time_label: '16:00', title: 'פארק וילה בורגזה', category: 'טבע' },
+  });
+  try {
+    await page.route('https://api.open-meteo.com/v1/forecast**', (route) => {
+      const time = [], code = [], max = [], min = [], pp = [];
+      for (let i = 0; i < 16; i++) {
+        const d = iso(new Date(Date.now() + i * 86400e3));
+        const wet = d === iso(new Date(start.getTime() + 86400e3)); // the trip's day 2
+        time.push(d); code.push(wet ? 63 : 1); max.push(wet ? 12 : 16); min.push(wet ? 8 : 9); pp.push(wet ? 90 : 5);
+      }
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ daily: { time, weather_code: code, temperature_2m_max: max, temperature_2m_min: min, precipitation_probability_max: pp } }) });
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    const line = page.locator('.rain-line').first();
+    await line.waitFor({ timeout: 15_000 });
+    const head = line.locator('xpath=..');
+    await head.scrollIntoViewIfNeeded();
+    await sleep(800);
+    // before: the same day as it was until today — the chip, and no line under it
+    await page.evaluate(() => document.querySelectorAll('.rain-line').forEach((el) => { el.style.display = 'none'; }));
+    await shot('before');
+    await page.evaluate(() => document.querySelectorAll('.rain-line').forEach((el) => { el.style.display = ''; }));
+    await sleep(200); await shot('line', { check: true });
+    await line.locator('.rain-act').click();
+    await page.locator('.rain-line.is-done').first().waitFor({ timeout: 12_000 });
+    await sleep(600); await shot('swapped');
+    await page.locator('.rain-line.is-done .rain-act').click();
+    await page.locator('.rain-line:not(.is-done)').first().waitFor({ timeout: 12_000 });
+    await sleep(600); await shot('undone');
+  } finally {
+    await api(`/api/trips/code/${code}/items/${park.id}`, { method: 'DELETE', token: OWN.token }).catch(() => {});
+    await api(`/api/trips/code/${code}/dates`, { method: 'PUT', token: OWN.token, body: { start_date: oldStart } }).catch(() => {});
+    await page.unroute('https://api.open-meteo.com/v1/forecast**').catch(() => {});
+  }
 }
 
 async function openLeg(page, shot) {
@@ -453,6 +503,7 @@ async function runScene(browser, sc, own) {
   const results = [];
   try {
     own = await makeOwnerTrip();
+    OWN = own;
     console.log(`owner trip ${own.trip.share_code} (id ${own.trip.id})`);
     const browser = await pw[ENGINE].launch(LAUNCH);
     const only = ONLY.split(',').map((x) => x.trim()).filter(Boolean);
