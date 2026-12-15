@@ -69,7 +69,10 @@
       const de = document.documentElement; const t0 = performance.now(); let n = 0;
       const tick = () => {
         const vv = window.visualViewport;
-        if ((++n >= 2 && (!vv || Math.abs(vv.scale - 1) < 0.05)) || performance.now() - t0 > 450) de.classList.add('tl-on');
+        // …and not before 400ms: a trip that lands sooner goes from the plain page colour
+        // straight to the trip, never through a compass caught mid-draw (a lone needle)
+        const t = performance.now() - t0;
+        if ((++n >= 2 && t >= 400 && (!vv || Math.abs(vv.scale - 1) < 0.05)) || t > 650) de.classList.add('tl-on');
         else requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
