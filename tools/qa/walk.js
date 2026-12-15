@@ -111,6 +111,10 @@ function scenes(own) {
     S('trip-owner-fast-add', T, { owner: true, early: true, steps: [fastAddStop] }),
     S('trip-owner-hash-recs', T + '#recs', { owner: true, frames: [300, 1000, 3000] }),
     S('trip-visitor', `/trip/${VISITOR_TRIP}`, { frames: [300, 1000, 3000], full: true }),
+    // frame by frame from the tap: once from a blank tab, once from a phone-width page
+    // (what a person taps from), since a blank tab starts at the 980px desktop zoom
+    S('trip-visitor-film', `/trip/${VISITOR_TRIP}`, { frames: [100, 200, 300, 450, 600, 800, 1100, 1500, 2200, 3000] }),
+    S('trip-visitor-film-warm', `/trip/${VISITOR_TRIP}`, { warm: true, frames: [100, 200, 300, 450, 600, 800, 1100, 1500, 2200, 3000] }),
     S('my-trips', '/my', { owner: true, frames: [300, 1500], full: true }),
     S('where-to-fly', '/where-to-fly', { full: true }),
     S('destinations', '/destinations', { frames: [300, 1500], full: true, scrollShots: true }),
@@ -224,6 +228,7 @@ async function runScene(browser, sc, own) {
     res.shots.push({ tag, file, label: o.label, probe });
     if (o.check) res.findings.push(...(await runChecks(page, `${sc.name}/${tag}`)));
   };
+  if (sc.warm) await page.setContent('<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0;background:#f4f1ea">').catch(() => {});
   const t0 = Date.now();
   try {
     const nav = page.goto(BASE + sc.path, { waitUntil: 'load', timeout: 45_000 });
