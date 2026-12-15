@@ -133,6 +133,8 @@ function scenes(own) {
     S('trip-owner-days', T, { owner: true, steps: [daysWalk] }),
     S('trip-owner-build', '/', { owner: true, steps: [buildWalk] }),
     S('trip-owner-dayask', T, { owner: true, steps: [dayAskWalk] }),
+    S('trip-owner-rename', T, { owner: true, steps: [renameWalk] }),
+    S('trip-owner-toggle', T, { owner: true, steps: [toggleWalk] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
     // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
     S('trip-owner-fast-recs', T, { owner: true, early: true, steps: [fastTab(/✨|צפי|המלצ/)] }),
@@ -418,6 +420,76 @@ async function dayAskWalk(page, shot) {
     await sleep(900);
     await shot('add-sheet', { check: true });
   }
+}
+
+// a day's name read for what it means: one that still says the same day changes nothing;
+// one about another place brings צפי's proposal under the line, applied only on a tap,
+// with the undo after it (Ofir, Dec 15)
+async function renameWalk(page, shot) {
+  await page.locator('.cal-day-list').first().waitFor({ timeout: 20_000 });
+  await page.locator('#view-toggle button[data-v="days"]').click();
+  await page.locator('.dv-row input.dv-name').first().waitFor({ timeout: 8000 });
+  await sleep(2500);
+  await shot('hint', { check: true });
+  // same meaning: day 2's own name with a few words around it (the model reads it)
+  const in2 = page.locator('.dv-row[data-day="2"] input.dv-name');
+  const own = `${(await in2.inputValue()).trim()} והסביבה`;
+  await in2.click(); await in2.fill(own.slice(0, 40)); await page.keyboard.press('Enter');
+  await sleep(7000);
+  const p2 = await page.locator('.dv-row[data-day="2"] .dv-prop').count();
+  await shot(`same-meaning-${p2 ? 'PROPOSAL' : 'nothing'}`, { check: true });
+  if (p2) throw new Error(`a name that is one of the day's own stops ("${own}") brought a proposal`);
+  // another place: day 3 becomes Disneyland
+  const stops3 = await page.locator('.dv-row[data-day="3"] .dv-meta').innerText();
+  const in3 = page.locator('.dv-row[data-day="3"] input.dv-name');
+  await in3.click(); await in3.fill('דיסנילנד'); await page.keyboard.press('Enter');
+  await page.locator('.dv-row[data-day="3"] .dv-prop').waitFor({ timeout: 15_000 });
+  await sleep(400);
+  await shot('thinking');
+  await page.locator('.dv-row[data-day="3"] .dv-prop-go').waitFor({ timeout: 90_000 });
+  await page.locator('.dv-row[data-day="3"]').scrollIntoViewIfNeeded();
+  await sleep(500);
+  await shot('proposal', { check: true });
+  await page.locator('.dv-row[data-day="3"] .dv-prop-go').click();
+  await page.locator('.tm-undo').waitFor({ timeout: 20_000 });
+  await sleep(600);
+  const after3 = await page.locator('.dv-row[data-day="3"] .dv-meta').innerText();
+  await shot('updated', { check: true });
+  console.log(`rename: day 3 "${stops3}" → "${after3}"`);
+  await page.locator('.tm-undo .tu-act').click();
+  await sleep(2500);
+  const back3 = await page.locator('.dv-row[data-day="3"] .dv-meta').innerText();
+  await shot('undone', { check: true });
+  console.log(`rename undo: day 3 → "${back3}"`);
+}
+
+// the view toggle: how long the tap holds the page, and how soon the highlight and the
+// new view show (Ofir, Dec 15: "יש דיליי כשמחליפים ביניהם")
+async function toggleWalk(page, shot) {
+  await page.locator('.cal-day-list').first().waitFor({ timeout: 20_000 });
+  await sleep(1500);
+  const out = [];
+  for (const v of ['days', 'month', 'day', 'days', 'day']) {
+    const r = await page.evaluate((v) => new Promise((done) => {
+      const b = document.querySelector(`#view-toggle button[data-v="${v}"]`);
+      const t0 = performance.now();
+      b.click();
+      const tap = performance.now() - t0;
+      const lit = b.classList.contains('active');
+      const want = { days: '.dv-row', month: '.cal-grid', day: '.cal-day-list' }[v];
+      const look = () => {
+        if (document.querySelector(`#days-container ${want}`)) return done({ v, tap: Math.round(tap), lit, shown: Math.round(performance.now() - t0) });
+        if (performance.now() - t0 > 5000) return done({ v, tap: Math.round(tap), lit, shown: -1 });
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }), v);
+    out.push(r);
+    await sleep(700);
+  }
+  console.log('toggle timing: ' + JSON.stringify(out));
+  const worst = Math.max(...out.map((x) => x.tap));
+  await shot(`toggle-tap-max-${worst}ms_lit-${out.every((x) => x.lit) ? 'at-once' : 'late'}`, { check: true });
 }
 
 async function openAddStop(page, shot) {

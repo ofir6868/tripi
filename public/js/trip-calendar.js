@@ -16,6 +16,9 @@ const TripCalendar = (() => {
   const view = { mode: 'day', anchor: 0, full: false };
   let lastContainer = null;
   let lastCtx = null;
+  // a day's name that asks for another day ("דיסנילנד" on a day of museums): צפי's
+  // proposal waits under that day's line until the traveller taps (renderDays, proposeFor)
+  const props = new Map(); // day → { state: 'thinking' | 'ready' | 'applying', focus, payload, token }
 
   const AREA_COLORS = ['#ff964a', '#5cdec8', '#c9a7ff', '#7fb8ff', '#ff9db1', '#ffd166'];
 
@@ -398,6 +401,7 @@ const TripCalendar = (() => {
     const today = currentTripDay(ctx);
     const edit = !!ctx.canEdit;
     body.innerHTML = `
+      ${edit && ctx.judgeDayTitle ? '<p class="dv-hint">כתבו ליום שם של מקום אחר, וצפי יציע לבנות את היום סביבו</p>' : ''}
       <div class="dv-list" role="list">
         ${Array.from({ length: trip.days }, (_, i) => i + 1).map((d) => {
           const items = byDay.get(d) || [];
@@ -416,6 +420,7 @@ const TripCalendar = (() => {
             </span>
             ${edit ? `<button type="button" class="dv-ask" aria-label="לשנות את יום ${d} עם צפי" title="לשנות עם צפי">${icSpark}</button>` : ''}
             <button type="button" class="dv-open" aria-label="לפתוח את יום ${d}">${chevNext}</button>
+            ${edit ? propHtml(d) : ''}
           </div>`;
         }).join('')}
       </div>`;
@@ -429,7 +434,7 @@ const TripCalendar = (() => {
     body.querySelectorAll('.dv-row').forEach((row) => {
       const d = +row.dataset.day;
       row.addEventListener('click', (e) => {
-        if (e.target.closest('input, .dv-grip, .dv-ask') || row.classList.contains('dv-dragging')) return;
+        if (e.target.closest('input, .dv-grip, .dv-ask, .dv-prop') || row.classList.contains('dv-dragging')) return;
         open(d);
       });
       row.querySelector('.dv-ask')?.addEventListener('click', () => ctx.askDay?.(d));
@@ -444,6 +449,7 @@ const TripCalendar = (() => {
           if (v === input.dataset.shown) return;
           const own = trip.day_titles && trip.day_titles[d];
           if (!v && !own) { input.value = input.dataset.shown; return; }
+          const prev = input.dataset.shown;
           try {
             await ctx.saveDayTitle?.(d, v);
             const n = dayName(ctx, d, byDay.get(d) || []);
@@ -451,11 +457,113 @@ const TripCalendar = (() => {
           } catch (err) {
             input.value = input.dataset.shown;
             if (err && err.message) alert(err.message);
+            return;
           }
+          if (v && ctx.judgeDayTitle) proposeFor(d, v, prev, ctx);
+          else if (props.delete(d)) paintProp(d, ctx);
         });
       }
+      bindProp(row, d, ctx);
     });
     if (edit) dragDays(body, ctx);
+  }
+
+  // ---------- a name that asks for another day ----------
+  // Ofir, Dec 15: "אם שיניתי שם של יום לדיסנילנד ... שזה יעדכן את היום ... אם שיניתי שם
+  // אבל המשמעות נשארה ... אין מה לעשות שינויים". The name is saved at once; the server
+  // reads it against the day's stops, and only a name about something else brings צפי's
+  // proposal up under the line. Nothing on the day moves until "לעדכן את היום".
+  async function proposeFor(d, title, prev, ctx) {
+    const token = {};
+    if (props.delete(d)) paintProp(d, ctx);
+    props.set(d, { state: 'judging', token });
+    let j = null;
+    try { j = await ctx.judgeDayTitle(d, title, prev); } catch { j = null; }
+    if (props.get(d)?.token !== token) return;
+    if (!j || !j.changes || (ctx.trip.day_titles || {})[d] !== title) { props.delete(d); return; }
+    props.set(d, { state: 'thinking', focus: j.focus, token });
+    paintProp(d, ctx);
+    let p = null, why = '';
+    try { p = await ctx.proposeDay(j.ask); } catch (err) { why = (err && err.message) || ''; }
+    if (props.get(d)?.token !== token) return;
+    if (!p) {
+      props.delete(d);
+      paintProp(d, ctx);
+      toast(why ? `השם נשמר. ${why}` : `השם נשמר. צפי לא מצא מה לשנות ביום ${d}`);
+      return;
+    }
+    props.set(d, { state: 'ready', focus: j.focus, payload: p, token });
+    paintProp(d, ctx);
+  }
+
+  const toast = (t) => { if (typeof TripPages !== 'undefined') TripPages.toast(t); };
+  const few = (list) => list.length > 3 ? `${list.slice(0, 2).join(', ')} ועוד ${list.length - 2}` : list.join(', ');
+
+  function propHtml(d) {
+    const p = props.get(d);
+    if (!p || p.state === 'judging') return '';
+    const focus = esc(p.focus || '');
+    if (p.state === 'thinking') {
+      return `<div class="dv-prop busy" role="status"><span class="chat-typing" aria-hidden="true"><i></i><i></i><i></i></span>צפי מכין את יום ${d} סביב ${focus}…</div>`;
+    }
+    const ch = (p.payload && p.payload.changes) || [];
+    const ins = ch.filter((c) => c.kind === 'add').map((c) => c.title).filter(Boolean);
+    const outs = ch.filter((c) => c.kind === 'delete').map((c) => c.title).filter(Boolean);
+    const other = ch.filter((c) => c.kind !== 'add' && c.kind !== 'delete').map((c) => c.title).filter(Boolean);
+    const sum = [
+      ins.length ? `<span><b>נכנס</b> ${esc(few(ins))}</span>` : '',
+      outs.length ? `<span><b>יוצא</b> ${esc(few(outs))}</span>` : '',
+      other.length ? `<span><b>משתנה</b> ${esc(few(other))}</span>` : '',
+    ].join('');
+    const acts = p.state === 'applying'
+      ? `<div class="dv-prop-acts busy"><span class="chat-typing" aria-hidden="true"><i></i><i></i><i></i></span>מעדכנים את היום…</div>`
+      : `<div class="dv-prop-acts">
+          <button type="button" class="btn btn-amber dv-prop-go">לעדכן את היום</button>
+          <button type="button" class="btn btn-ghost dv-prop-no">רק השם</button>
+        </div>`;
+    return `<div class="dv-prop" role="group" aria-label="הצעה ליום ${d}">
+      <div class="dv-prop-q">לבנות את יום ${d} סביב ${focus}?</div>
+      ${sum ? `<div class="dv-prop-sum">${sum}</div>` : ''}
+      ${acts}
+    </div>`;
+  }
+
+  function paintProp(d, ctx) {
+    if (view.mode !== 'days' || !lastContainer) return;
+    const row = lastContainer.querySelector(`.dv-row[data-day="${d}"]`);
+    if (!row) return;
+    row.querySelector('.dv-prop')?.remove();
+    const html = propHtml(d);
+    if (html) {
+      row.insertAdjacentHTML('beforeend', html);
+      const el = row.querySelector('.dv-prop');
+      if (typeof TMMotion !== 'undefined' && TMMotion.run) TMMotion.run(el, [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 220 });
+    }
+    bindProp(row, d, ctx);
+  }
+
+  function bindProp(row, d, ctx) {
+    const go = row.querySelector('.dv-prop-go');
+    const no = row.querySelector('.dv-prop-no');
+    no?.addEventListener('click', () => {
+      props.delete(d);
+      paintProp(d, ctx);
+      if (typeof TRIPMAKER !== 'undefined') TRIPMAKER.track?.('day_title_rebuild_skip', { trip_id: ctx.trip.id, day: d });
+    });
+    go?.addEventListener('click', async () => {
+      const p = props.get(d);
+      if (!p || p.state !== 'ready') return;
+      p.state = 'applying';
+      paintProp(d, ctx);
+      try {
+        await ctx.applyDayPlan(d, p.focus, p.payload);
+        props.delete(d);
+        paintProp(d, ctx);
+      } catch (err) {
+        if (props.get(d) === p) { p.state = 'ready'; paintProp(d, ctx); }
+        toast((err && err.message) || 'העדכון לא הצליח — נסו שוב');
+      }
+    });
   }
 
   // a day by its grip: the line follows the finger, the others make room, and the new
@@ -495,6 +603,7 @@ const TripCalendar = (() => {
           rows.forEach((r) => { r.style.transform = ''; r.style.transition = ''; });
           setTimeout(() => row.classList.remove('dv-dragging'), 0);
           if (to === from) return;
+          props.clear(); // a proposal hangs on a day number that is about to change
           const order = rows.map((r) => +r.dataset.day);
           const [moved] = order.splice(from, 1);
           order.splice(to, 0, moved);

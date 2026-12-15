@@ -6164,4 +6164,20 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
 .dv-ask { border-color: var(--glass-border); }
 .dv-ask .ic, .dv-open .ic { width: 17px; height: 17px; }
 @media (hover: hover) { .dv-row:hover { border-color: var(--line-strong, var(--glass-border)); } .dv-ask:hover { color: var(--paper); } }
-@media print { .dv-grip, .dv-ask, .dv-open { display: none !important; } }
+@media print { .dv-grip, .dv-ask, .dv-open, .dv-hint, .dv-prop { display: none !important; } }
+/* a name that asks for another day: צפי's proposal sits under the line it belongs to,
+   inside the same card, and is the only thing on it with the accent */
+.dv-row { flex-wrap: wrap; }
+.dv-hint { margin: 0 4px 10px; font-family: var(--font-body); font-size: .82rem; color: var(--paper-dim); }
+.dv-prop {
+  flex-basis: 100%; margin: 4px 0 2px; padding: 10px 12px; border-radius: 12px; cursor: default;
+  background: rgb(0 0 0 / .18); border: 1px solid rgb(var(--accent-rgb) / .35);
+  display: flex; flex-direction: column; gap: 6px; font-family: var(--font-body);
+}
+.dv-prop.busy, .dv-prop-acts.busy { flex-direction: row; align-items: center; gap: 8px; font-size: .88rem; color: var(--paper-dim); }
+.dv-prop .chat-typing { min-height: 0; }
+.dv-prop-q { font-weight: 700; font-size: .95rem; color: var(--paper); }
+.dv-prop-sum { display: flex; flex-direction: column; gap: 2px; font-size: .84rem; color: var(--paper-dim); }
+.dv-prop-sum b { font-weight: 600; color: var(--paper); margin-inline-end: 4px; }
+.dv-prop-acts { display: flex; gap: 8px; margin-top: 2px; }
+.dv-prop-acts .btn { min-height: 40px; padding: 8px 14px; font-size: .9rem; }

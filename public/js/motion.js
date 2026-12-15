@@ -169,7 +169,14 @@ const TMMotion = (() => {
     box.classList.add('tm-gliding');
     toEl.classList.add('tm-glide-to');
     box.appendChild(pill);
-    const a = run(pill, [
+    // Choices of (nearly) one width glide by transform alone, which the compositor runs
+    // even while the page is busy drawing what the tap asked for; a width keyframe would
+    // hold the whole glide on the main thread and it would stall with the page.
+    const same = Math.abs(f.width - t.width) <= t.width * 0.15;
+    const a = run(pill, same ? [
+      { transform: `translate(${f.left - t.left}px, ${f.top - t.top}px)` },
+      { transform: 'translate(0, 0)' },
+    ] : [
       { transform: `translate(${f.left - t.left}px, ${f.top - t.top}px)`, width: `${f.width}px` },
       { transform: 'translate(0, 0)', width: `${t.width}px` },
     ], { duration: opts.duration || DUR.base + 20, easing: EASE.move });

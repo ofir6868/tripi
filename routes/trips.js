@@ -714,6 +714,26 @@ router.put('/api/trips/code/:code/day-titles', authOptional, async (req, res) =>
   }
 });
 
+// a typed name read for what it means (lib/day-names.js judge): { changes:false } when it
+// still describes the day's stops, or { changes:true, focus, ask } — the words the page
+// hands צפי for a day built around it. Nothing is written here.
+router.post('/api/trips/code/:code/day-titles/judge', authOptional, async (req, res) => {
+  try {
+    const trip = await tripWithEditAuth(req, res);
+    if (!trip) return;
+    const b = req.body || {};
+    const day = parseInt(b.day, 10);
+    if (!Number.isInteger(day) || day < 1 || day > (trip.days || 0)) return res.status(400).json({ error: 'יום לא תקין' });
+    const title = String(b.title || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const prev = String(b.prev || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!process.env.OPENAI_API_KEY) return res.json({ changes: false });
+    res.json(await require('../lib/day-names').judge(trip, day, title, prev));
+  } catch (err) {
+    console.error('day-title judge', err.message);
+    res.json({ changes: false });
+  }
+});
+
 // the model's short names for the days that have none, or whose stop has left them
 // (lib/day-names.js). Asked by the page after it has drawn; any viewer may ask, since
 // the names are for reading, and the library holds a trip to one call per 45 seconds.
