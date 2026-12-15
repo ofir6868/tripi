@@ -216,7 +216,11 @@ function swipeDrag(code, old) {
     await sleep(1200);
     await shot('deck');
     const cdp = ENGINE === 'chromium' ? await page.context().newCDPSession(page).catch(() => null) : null;
-    if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }).catch(() => {});
+    // headless engines draw without a GPU, so frame lengths here say little about an iPhone;
+    // what the drag itself costs the page (style, layout, script per move) is what says it
+    if (cdp) await cdp.send('Performance.enable').catch(() => {});
+    const metrics = async () => (cdp ? Object.fromEntries(((await cdp.send('Performance.getMetrics').catch(() => ({ metrics: [] }))).metrics).map((m) => [m.name, m.value])) : {});
+    const m0 = await metrics();
     const box = await page.locator('.bs-card.top').boundingBox();
     const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
     const all = [];
@@ -239,10 +243,12 @@ function swipeDrag(code, old) {
       all.push(...f);
       await sleep(1200);
     }
-    if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }).catch(() => {});
+    const m1 = await metrics();
+    const dm = (k) => Math.round(((m1[k] || 0) - (m0[k] || 0)) * 1000);
+    const cost = cdp ? `, style ${dm('RecalcStyleDuration')}ms in ${Math.round((m1.RecalcStyleCount || 0) - (m0.RecalcStyleCount || 0))} recalcs, layout ${dm('LayoutDuration')}ms in ${Math.round((m1.LayoutCount || 0) - (m0.LayoutCount || 0))}, script ${dm('ScriptDuration')}ms, all tasks ${dm('TaskDuration')}ms` : '';
     const sorted = [...all].sort((a, b) => a - b);
     const q = (p) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] * 10) / 10;
-    const label = `frames ${all.length}, median ${q(0.5)}ms, p90 ${q(0.9)}ms, max ${q(1)}ms, over 20ms ${all.filter((x) => x > 20).length}, over 34ms ${all.filter((x) => x > 34).length}`;
+    const label = `frames ${all.length}, median ${q(0.5)}ms, p90 ${q(0.9)}ms, max ${q(1)}ms, over 20ms ${all.filter((x) => x > 20).length}, over 34ms ${all.filter((x) => x > 34).length}${cost}`;
     await page.evaluate(() => { try { window.__qaDeck.stop(); } catch { /* */ } });
     await shot('after-drags', { label });
   };
