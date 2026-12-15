@@ -378,6 +378,14 @@
       draftCode = decodeURIComponent(m[1]);
       rail.querySelector(`.ht-tile[data-code="${CSS.escape(draftCode)}"]`)?.remove();
       rail.hidden = !rail.children.length;
+      // "לא עכשיו" on the card hides the nudge, not the trip: it goes back on the rail
+      new MutationObserver((_, obs) => {
+        if (draftSlot.querySelector('a')) return;
+        obs.disconnect();
+        draftCode = '';
+        drawnSig = '';
+        drawTrips(TRIPMAKER.cachedTrips() || []);
+      }).observe(draftSlot, { childList: true });
     });
   } else {
     document.documentElement.classList.remove('tm-mine');
