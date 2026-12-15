@@ -459,6 +459,26 @@ async function renameWalk(page, shot) {
   if (await page.locator('.dv-row[data-day="4"] .dv-prop-go').count()) throw new Error('a far place brought a rebuilt day');
   if (!far) console.log('rename far: no "far" answer for מגדל אייפל in this trip');
   await page.locator('.dv-row[data-day="4"] .dv-prop-no').click().catch(() => {});
+  // a day named after another day: צפי sees the whole route, so it splits that place
+  // between the two days or warns, rather than copying the other day's stops
+  // (Ofir, Dec 15: "הוא פשוט שם כמעט את אותם דברים")
+  const name1 = (await page.locator('.dv-row[data-day="1"] input.dv-name').inputValue()).trim();
+  const in6 = page.locator('.dv-row[data-day="6"] input.dv-name');
+  await in6.click(); await in6.fill(name1); await page.keyboard.press('Enter');
+  const got6 = await Promise.race([
+    page.locator('.dv-row[data-day="6"] .dv-prop-go').waitFor({ timeout: 90_000 }).then(() => 'proposal'),
+    sleep(20_000).then(async () => (await page.locator('.dv-row[data-day="6"] .dv-prop').count()) ? 'wait' : 'none'),
+  ]).catch(() => 'none');
+  if (got6 === 'wait') await page.locator('.dv-row[data-day="6"] .dv-prop-go').waitFor({ timeout: 80_000 }).catch(() => {});
+  await page.locator('.dv-row[data-day="6"]').scrollIntoViewIfNeeded();
+  await sleep(500);
+  const q6 = (await page.locator('.dv-row[data-day="6"] .dv-prop-q').innerText().catch(() => '')).trim();
+  const w6 = await page.$$eval('.dv-row[data-day="6"] .dv-prop-warn', (n) => n.map((x) => x.textContent.trim()));
+  const s6 = (await page.locator('.dv-row[data-day="6"] .dv-prop-sum').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  await shot(`other-day-${q6.includes('לחלק') ? 'split' : w6.length ? 'warned' : q6 ? 'PLAIN' : 'none'}`, { check: true });
+  console.log(`rename other-day: "${name1}" on day 6 → q "${q6}" · ${s6} · warns ${JSON.stringify(w6)}`);
+  if (q6 && !q6.includes('לחלק') && !w6.length) throw new Error(`a day named after day 1 got a plain proposal: "${q6}"`);
+  await page.locator('.dv-row[data-day="6"] .dv-prop-no').click().catch(() => {});
   // another place: day 3 becomes Disneyland
   const stops3 = await page.locator('.dv-row[data-day="3"] .dv-meta').innerText();
   const in3 = page.locator('.dv-row[data-day="3"] input.dv-name');

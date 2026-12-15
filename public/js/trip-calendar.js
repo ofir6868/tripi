@@ -388,6 +388,7 @@ const TripCalendar = (() => {
   // dragged by its grip to another place (its stops, costs and name go with it, the dates
   // stay; 5s to undo), ✦ asks צפי about that day, and the line itself opens the day.
   const icGrip = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
+  const icWarn = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>';
   const icOk = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   const icPen = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
   const icCopy = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
@@ -556,7 +557,26 @@ const TripCalendar = (() => {
       toast(why ? `השם נשמר. ${why}` : `השם נשמר. צפי לא מצא מה לשנות ביום ${d}`);
       return;
     }
-    props.set(d, { state: 'ready', focus: j.focus, payload: p, token });
+    // a stop צפי adds that is already on another day reads as a soft warning, beside
+    // whatever the judge saw about the rest of the route (Ofir, Dec 15: "יציע עדיין את
+    // התכנון שלו אבל יציג אזהרה רכה שזה אולי לא מתאים לשאר המסלול")
+    const warns = j.warn ? [j.warn] : [];
+    const key = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const byDay = itemsByDay(ctx);
+    for (const c of (p.changes || [])) {
+      const nn = c.kind === 'update' && (c.changes || []).find((x) => /^שם: /.test(x));
+      const added = c.kind === 'add' ? c.title : nn ? nn.replace(/^שם: /, '') : '';
+      const k = key(added);
+      if (!k || k.length < 3) continue;
+      for (const [od, its] of byDay) {
+        if (od === d) continue;
+        if (its.some((it) => { const ik = key(it.title); return ik && (ik === k || (ik.length > 5 && (ik.includes(k) || k.includes(ik)))); })) {
+          warns.push(`${added} כבר ביום ${od}`);
+          break;
+        }
+      }
+    }
+    props.set(d, { state: 'ready', focus: j.focus, onDay: j.on_day || 0, warns: [...new Set(warns)].slice(0, 2), payload: p, token });
     paintProp(d, ctx);
   }
 
@@ -604,9 +624,12 @@ const TripCalendar = (() => {
           <button type="button" class="btn btn-amber dv-prop-go">לעדכן את היום</button>
           <button type="button" class="btn btn-ghost dv-prop-no">רק השם</button>
         </div>`;
+    const q = p.onDay ? `לחלק את ${focus} בין יום ${p.onDay} ליום ${d}?` : `לבנות את יום ${d} סביב ${focus}?`;
+    const warn = (p.warns || []).map((w) => `<div class="dv-prop-warn">${icWarn}<span>${esc(w)}</span></div>`).join('');
     return `<div class="dv-prop" role="group" aria-label="הצעה ליום ${d}">
-      <div class="dv-prop-q">לבנות את יום ${d} סביב ${focus}?</div>
+      <div class="dv-prop-q">${q}</div>
       ${sum ? `<div class="dv-prop-sum">${sum}</div>` : ''}
+      ${warn}
       ${acts}
     </div>`;
   }

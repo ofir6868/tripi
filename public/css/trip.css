@@ -6201,4 +6201,7 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
 .dv-prop-sum { display: flex; flex-direction: column; gap: 2px; font-size: .84rem; color: var(--paper-dim); }
 .dv-prop-sum b { font-weight: 600; color: var(--paper); margin-inline-end: 4px; }
 .dv-prop-acts { display: flex; gap: 8px; margin-top: 2px; }
+/* a soft warning: the proposal still stands, it only says what may not fit the route */
+.dv-prop-warn { display: flex; align-items: flex-start; gap: 6px; font-size: .84rem; line-height: 1.4; color: var(--paper-dim); }
+.dv-prop-warn .ic { flex: none; width: 15px; height: 15px; margin-top: 2px; color: var(--amber, #f0a04b); }
 .dv-prop-acts .btn { min-height: 40px; padding: 8px 14px; font-size: .9rem; }
