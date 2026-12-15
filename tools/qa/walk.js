@@ -113,6 +113,10 @@ function scenes(own) {
     S('plan-type-dest', '/plan', { steps: [typeInPlan('רומא')], full: false }),
     S('trip-owner', T, { owner: true, globe: true, frames: [300, 900, 2000, 4000, 7000], full: true, scrollShots: true }),
     S('trip-owner-tabs', T, { owner: true, steps: [eachTab] }),
+    // a trip just built: the page lands on the days while the server is still looking up the
+    // stops' photos (held here 3.5s) — every card must hold its photo's room from the first
+    // frame and the photos fade into it, never small stamps on the side (Ofir, Dec 15)
+    S('trip-owner-fresh-photos', T, { owner: true, land: true, glides: true, slowPhotos: 3500, frames: [300, 1200, 2500, 4500, 7000] }),
     // a double tap goes in to the route's region, a second one back out to the whole globe
     S('trip-owner-globe-zoom', T, { owner: true, globe: true, steps: [globeZoom] }),
     // a flight opens its own sheet (two ends, the clock, the ticket); saved, its row reads as the route
@@ -500,6 +504,8 @@ async function runScene(browser, sc, own) {
   }, [sc.owner ? { token: own.token, user: own.user } : null]);
   const page = await ctx.newPage();
   const notchErr = sc.notch ? await notch(ctx, page) : null;
+  if (sc.land) await ctx.addInitScript((code) => { try { sessionStorage.setItem('tm_land_route', code); } catch { /* */ } }, own.trip.share_code);
+  if (sc.slowPhotos) await page.route(/\/api\/trips\/code\/[\w-]+\/photos/, async (route) => { await sleep(sc.slowPhotos); route.fallback(); });
   if (sc.oldSwipe) {
     const body = fs.readFileSync(path.join(__dirname, 'fixtures', 'build-swipe-before-2026-12-15.js'), 'utf8');
     await page.route('**/js/build-swipe.js*', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body }));

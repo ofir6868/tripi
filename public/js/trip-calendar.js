@@ -120,6 +120,7 @@ const TripCalendar = (() => {
 
   function stopCardHtml(ctx, it, { cls = '', attrs = '', votes = '', del = false, area = false } = {}) {
     const travel = it.category === 'נסיעה';
+    // a ride and a hotel never get a stop photo (routes/photos.js), so their tile holds no room for one
     const hasMap = !!(it.place_query || (it.lat != null && it.lon != null));
     const meta = [
       costChip(ctx, it, 'sc-cost'),
@@ -143,7 +144,7 @@ const TripCalendar = (() => {
     return `
       <div class="stop-card ${cls}${travel ? ' travel' : ''}${tr ? ' leg' : ''}${travel && /^\s*(נחיתה|הגעה|landing|arriv)/i.test(it.title || '') ? ' arrive' : ''}" ${attrs}
         role="button" tabindex="0" title="לחיצה לפרטי התחנה">
-        <span class="sc-media" aria-hidden="true" data-photo-stop="${it.id}"><i class="sc-emoji">${stopEmoji(it)}</i></span>
+        <span class="sc-media" aria-hidden="true"${travel || it.category === 'לינה' ? '' : ` data-photo-stop="${it.id}"`}><i class="sc-emoji">${stopEmoji(it)}</i></span>
         <span class="sc-body">
           <span class="sc-top">
             ${span || (time ? `<span class="sc-time">${esc(time)}</span>` : '')}

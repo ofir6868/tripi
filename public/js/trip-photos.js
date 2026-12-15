@@ -65,12 +65,16 @@ const TripPhotos = (() => {
   // many stops it is still looking up (routes/photos.js). Ask again a few times, a little
   // later each time, and lay the new photos over the tiles already on screen.
   function followUp(code) {
-    if (!cache || !cache.pending || tries >= 4 || follow) return;
+    if (!cache || !cache.pending || follow) return;
+    // the last ask is over and some stops are still being looked up: their held room
+    // becomes the stop's picture tile for this visit (the next visit has the answer)
+    if (tries >= 4) { painted.forEach((el) => { if (el.isConnected) settle(el); else painted.delete(el); }); return; }
     tries++;
     follow = setTimeout(async () => {
       follow = null;
       const data = await fetchPhotos(code);
-      if (!data || !data.stops || !cache) return;
+      if (!cache) return;
+      if (!data || !data.stops) { painted.forEach((el) => { if (el.isConnected) settle(el); }); return; }
       cache = { stops: { ...cache.stops, ...data.stops }, pending: data.pending || 0, more: cache.more };
       if (!cache.pending) store(code, cache.stops);
       painted.forEach((el) => { if (el.isConnected) draw(el); else painted.delete(el); });
@@ -83,7 +87,8 @@ const TripPhotos = (() => {
   // server is still looking up is asked again a little later, twice at most.
   const asked = new Set();
   async function fillRest(container, code, round = 0) {
-    if (!cache || !cache.more || round > 2) return;
+    if (!cache || !cache.more) return;
+    if (round > 2) { if (container.isConnected) settle(container); return; }
     const want = [];
     container.querySelectorAll('.sc-media[data-photo-stop]').forEach((tile) => {
       const id = tile.dataset.photoStop;
@@ -91,17 +96,17 @@ const TripPhotos = (() => {
       if (round && !asked.has(id)) return;
       want.push(id);
     });
-    if (!want.length) return;
+    if (!want.length) { if (!round) settle(container); return; }
     want.forEach((id) => asked.add(id));
     let left = 0;
     for (let i = 0; i < want.length; i += 60) {
       const data = await fetchPhotos(code, want.slice(i, i + 60));
-      if (!data || !data.stops || !cache) return;
+      if (!data || !data.stops || !cache) { if (container.isConnected) settle(container); return; }
       cache.stops = { ...cache.stops, ...data.stops };
       left += data.pending || 0;
       if (container.isConnected) draw(container);
     }
-    if (!left) store(code, cache.stops);
+    if (!left) { store(code, cache.stops); if (container.isConnected) settle(container); }
     else setTimeout(() => { if (container.isConnected) fillRest(container, code, round + 1); }, 2000 * (round + 1));
   }
 
@@ -152,71 +157,83 @@ const TripPhotos = (() => {
   // below this width a picture stays the small tile: spread across a whole card it blurs
   const WIDE_MIN = 600;
 
-  // known: the answer was already here when the card was drawn, so the card is laid out
-  // at its photo's size from the start, a quiet tone holding the place until the picture
-  // has decoded and fades in. A photo that arrives later opens its box with a short
-  // growth instead of a jump (ds.css .ph-open), and only once it has fully decoded.
+  // Every stop on the route opens on its photo across the card (ds.css .ph-box), and the
+  // card holds that room from its very first frame, whether the answer is in or not: a
+  // quiet moving tone until the picture has arrived and decoded, then the picture fades
+  // in. Nothing grows, nothing jumps, and a brand-new trip — whose photos the server is
+  // still looking up — looks the same as one opened for the tenth time (Ofir, 2026-12-15:
+  // a new trip showed its photos as small stamps on the side, the old way). A photo too
+  // narrow to spread across a card sits whole in the middle of the box, over a soft blur
+  // of itself (.ph-fit); a stop that ends with no photo at all keeps the box as its
+  // picture tile, the stop's sign large on its tone (.ph-none, settle()).
+  function hold(container) {
+    container.querySelectorAll('.tm-route .sc-media[data-photo-stop]').forEach((tile) => {
+      if (tile.classList.contains('ph-box')) return;
+      tile.classList.add('ph-box');
+      tile.closest('.stop-card')?.classList.add('ph-card');
+    });
+  }
+
+  // nothing more is coming for the boxes still waiting in this container
+  function settle(container) {
+    container.querySelectorAll('.tm-route .sc-media.ph-box:not(.has-photo)').forEach((tile) => {
+      if (!tile.querySelector('img')) tile.classList.add('ph-none');
+    });
+  }
+
   function paint(tile, photo, known) {
     if (tile.querySelector('img')) return; // a repaint must not stack a second image
-    let wide = (!photo.w || photo.w >= WIDE_MIN) && !!tile.closest('.tm-route');
-    // A photo that lands after its card is already on screen stays in the card's small
-    // tile for this visit: a row that grows into a photo card under the reader's eyes is
-    // a swap (Ofir, 2026-12-15), and one above the screen would push the page. Below the
-    // screen it may still open the card — nobody sees it, and nothing above the reader moves. The next visit has the answer stored and draws
-    // the photo card from its first frame.
-    if (wide && !known) {
-      const r = tile.getBoundingClientRect();
-      if (r.top < window.innerHeight) wide = false;
-    }
-    const key = `${photo.url}|${wide ? 'w' : 's'}`;
+    const route = !!tile.closest('.tm-route');
+    const fit = route && !!photo.w && photo.w < WIDE_MIN;
+    const key = `${photo.url}|${route ? (fit ? 'f' : 'w') : 's'}`;
+    if (route) {
+      tile.classList.add('ph-box');
+      tile.classList.remove('ph-none');
+      tile.closest('.stop-card')?.classList.add('ph-card');
+      if (fit) { tile.classList.add('ph-fit'); tile.style.setProperty('--ph-bg', `url(${JSON.stringify(photo.url)})`); }
+    } else tile.classList.add('photo-sm');
     // the day drawn again (after a delete, a move, an undo, a day tapped back to): the
     // picture the old card showed, already decoded, moves into the new one — a new image
     // would be picked from its srcset a beat later and the card would blink to its emoji
     const prev = seen.get(key);
     const reuse = prev && !prev.isConnected && prev.complete && prev.naturalWidth ? prev : null;
-    const img = reuse || new Image();
-    if (!wide) tile.classList.add('photo-sm');
-    else if (known || reuse) { tile.classList.add('ph-box'); tile.closest('.stop-card')?.classList.add('ph-card'); }
-    else img.loading = 'lazy';
     if (reuse) {
-      tile.appendChild(img);
+      tile.appendChild(reuse);
       tile.classList.add('has-photo');
     } else {
+      const img = new Image();
       img.alt = '';
       img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
+      if (!known) img.loading = 'lazy';
       // a stop with a photo opens on it across the whole card (ds.css), up to ~560px wide on a
       // 3x phone — the 330px thumb is the tile's, the 960px copy is the card's
-      if (photo.large && photo.large !== photo.url) {
+      // (a narrow one is shown at its own size, so its own file is the copy)
+      if (photo.large && photo.large !== photo.url && !fit) {
         img.srcset = `${photo.url} 330w, ${photo.large} 960w`;
-        img.sizes = wide ? '(max-width: 560px) 92vw, 560px' : '64px';
+        img.sizes = route ? '(max-width: 560px) 92vw, 560px' : '64px';
       }
-      // shown only once it has actually arrived and decoded: until then, and forever if it
-      // never does, the emoji underneath is the tile
+      // shown only once it has actually arrived and decoded: until then the held tone is
+      // the box, and if it never does the box keeps the stop's sign (.ph-none)
       let shown = false;
       const show = () => {
         if (shown || !img.isConnected) return;
         shown = true;
-        const t = img.parentNode; // the tile it sits in now (a redraw may have moved it)
-        if (wide && !t.classList.contains('ph-box')) {
-          t.style.setProperty('--ph-from', t.offsetHeight + 'px');
-          t.classList.add('ph-box', 'ph-open');
-          t.closest('.stop-card')?.classList.add('ph-card');
-          t.addEventListener('animationend', () => t.classList.remove('ph-open'), { once: true });
-        }
-        t.classList.add('has-photo');
+        img.parentNode.classList.add('has-photo'); // the tile it sits in now (a redraw may have moved it)
         seen.set(key, img);
       };
       img.onload = () => { (img.decode ? img.decode() : Promise.resolve()).then(show, show); };
       img.onerror = () => {
         const t = img.parentNode || tile;
-        img.remove(); t.querySelector('.ph-note')?.remove(); t.classList.remove('photo-sm', 'ph-box', 'ph-generic'); t.closest('.stop-card')?.classList.remove('ph-card');
+        img.remove(); t.querySelector('.ph-note')?.remove();
+        t.classList.remove('photo-sm', 'ph-generic', 'ph-fit', 'has-photo');
+        if (t.classList.contains('ph-box')) t.classList.add('ph-none');
       };
       img.src = photo.url;
       tile.appendChild(img);
     }
     // a picture of the activity, not of this very place (lib/generic-photos.js): it says so
-    if (photo.generic) {
+    if (photo.generic && !tile.querySelector('.ph-note')) {
       tile.classList.add('ph-generic');
       const note = document.createElement('em');
       note.className = 'ph-note';
@@ -233,15 +250,19 @@ const TripPhotos = (() => {
       const photo = stops[tile.dataset.photoStop];
       if (photo && photo.url) paint(tile, photo, known);
     });
+    // the server's whole answer for this trip is in: what has no photo now won't get one
+    if (fresh && !cache.pending && !cache.more) settle(container);
   }
 
   async function apply(container, code) {
     if (!container || !code) return;
+    // the room for every photo, in the same pass that drew the cards
+    hold(container);
     if (!cache) { const st = stored(code); if (st) cache = { stops: st, pending: 0 }; }
-    // whatever is already known goes on in the same pass that drew the cards
+    // whatever is already known goes on in that same pass
     if (cache && cache.stops) { painted.add(container); draw(container, true); }
     const data = await load(code);
-    if (!data || !data.stops) return;
+    if (!data || !data.stops) { if (container.isConnected) settle(container); return; }
     painted.add(container);
     draw(container);
     fillRest(container, code);

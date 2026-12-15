@@ -1451,7 +1451,9 @@ const TripPlan = (() => {
       const days = items.map((it) => +it.day_number).filter((d) => d > 0);
       const first = days.length ? Math.min(...days) : 1;
       const ids = items.filter((it) => +it.day_number === first).map((it) => it.id).filter(Boolean);
-      const photos = window.TripPhotos && TripPhotos.prewarm
+      // TripPhotos is a const global, not a property of window: `window.TripPhotos` was
+      // always undefined, so a new trip opened with none of its photos warmed
+      const photos = typeof TripPhotos !== 'undefined' && TripPhotos.prewarm
         ? TripPhotos.prewarm(code, ids, 4000).catch(() => 0) : Promise.resolve(0);
       const deadline = new Promise((ok) => setTimeout(ok, 4000));
       // the trip itself (the page asks for it first thing) and its cover, decoded

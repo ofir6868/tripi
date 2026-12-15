@@ -255,11 +255,23 @@ body::after { opacity: .025; }
 }
 .tm-route > .stop-card .sc-media.ph-box:not(.has-photo) .sc-emoji { opacity: .35; }
 @keyframes ph-tone { from { background-position: 100% 0; } to { background-position: 0 0; } }
-/* a photo that came after the card was drawn: the tile grows into the card's photo */
-.tm-route > .stop-card .sc-media.ph-open { animation: ph-open .5s cubic-bezier(.2, .7, .2, 1); }
-@keyframes ph-open { from { height: var(--ph-from, 64px); } }
+/* a photo too narrow to spread across the card: whole, in the middle, over a soft blur of
+   itself, both fading in together (trip-photos.js paint) */
+.tm-route > .stop-card .sc-media.ph-fit img { object-fit: contain; z-index: 1; }
+.tm-route > .stop-card .sc-media.ph-fit::before {
+  content: ''; position: absolute; inset: -24px; background: var(--ph-bg) center / cover no-repeat;
+  filter: blur(18px) brightness(.55) saturate(1.2); opacity: 0; transition: opacity .55s ease;
+}
+.tm-route > .stop-card .sc-media.ph-fit.has-photo::before { opacity: 1; }
+/* the server's answer is in and this stop has no photo: the box stays, still and quiet,
+   the stop's sign large on its tone — the card's picture, not a gap */
+.tm-route > .stop-card .sc-media.ph-box.ph-none {
+  animation: none;
+  background: radial-gradient(120% 140% at 50% 0%, rgb(var(--accent-rgb) / .2), rgb(var(--ink-3-rgb)) 70%);
+}
+.tm-route > .stop-card .sc-media.ph-box.ph-none .sc-emoji { opacity: .85; font-size: 2.6rem; }
 @media (prefers-reduced-motion: reduce) {
-  .tm-route > .stop-card .sc-media.ph-open, .tm-route > .stop-card .sc-media.ph-box:not(.has-photo) { animation: none; }
+  .tm-route > .stop-card .sc-media.ph-box:not(.has-photo) { animation: none; }
   .tm-route > .stop-card .sc-media.ph-box img { transform: none; transition: opacity .2s linear; }
 }
 @media (hover: hover) { .tm-route > .stop-card:hover .sc-media.ph-box.has-photo img { transform: scale(1.04); } }
