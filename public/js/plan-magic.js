@@ -468,7 +468,8 @@ const PlanMagic = (() => {
           satSeen = true;
           if (reliefOnly) map.setPaintProperty('sat', 'raster-opacity', SAT_OPACITY);
         }
-        if (revealed || !ready) return;
+        // only on a tile's arrival: a source with no tile asked for yet also counts as loaded
+        if (revealed || !ready || !e.tile) return;
         const done = reliefOnly ? e.sourceId === 'dem' && map.isSourceLoaded('dem') : e.sourceId === 'sat' && map.isSourceLoaded('sat');
         if (done) { map.once('render', reveal); map.triggerRepaint(); }
       });
