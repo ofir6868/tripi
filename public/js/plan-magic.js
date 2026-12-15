@@ -617,9 +617,10 @@ const PlanMagic = (() => {
         const look = () => {
           if (seq !== settleSeq) return;
           if (map.isMoving() && performance.now() < until) { setTimeout(look, 100); return; }
-          // the picture's own sources (the route's line reloads all the time as the plane flies)
+          // the imagery is the picture (the relief shows through it only faintly; the
+          // route's line reloads all the time as the plane flies)
           let drawn = true;
-          try { drawn = ['sat', 'dem'].every((id) => !map.getSource(id) || map.isSourceLoaded(id)); } catch { /* assume so */ }
+          try { drawn = !map.getSource('sat') || map.isSourceLoaded('sat'); } catch { /* assume so */ }
           if (!drawn && performance.now() < until) { setTimeout(look, 100); return; }
           document.dispatchEvent(new Event('plan:globe-settled'));
         };
