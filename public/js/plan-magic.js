@@ -265,6 +265,12 @@ const PlanMagic = (() => {
     }
     function useSatProtocol() {
       if (satProtocol || !maplibregl.addProtocol) return satProtocol;
+      // The map lets 16 tile pictures be on their way at once (8 while the camera moves),
+      // the relief's and the imagery's together, the relief's first: at a picked place the
+      // imagery's tiles sat in that line for two seconds behind the relief's, though they
+      // were already here (tools/qa/globe-pick.js). Ours come from memory and the browser
+      // queues the rest by host itself, so the line is made long enough not to matter.
+      try { maplibregl.setMaxParallelImageRequests?.(64); } catch { /* the default line */ }
       try {
         maplibregl.addProtocol('tmsat', (params, abort) => {
           const k = params.url.replace('tmsat://', '');
