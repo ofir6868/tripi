@@ -82,8 +82,8 @@ const diameterAt = (z) => (512 * 2 ** z) / (Math.PI * Math.cos(CENTER[1] * Math.
       el.style.cssText = `position:fixed;left:0;top:0;width:${sideCss}px;height:${sideCss}px;opacity:1;transform:none;transition:none;z-index:99`;
       map.setPixelRatio(ratio);
       map.resize();
-      map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
-      jump({ center, zoom, pitch: 0, bearing: 0 });
+      // setPadding goes through jumpTo, which is stopped above: the padding rides on our jump
+      jump({ center, zoom, pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
       await new Promise((r) => { map.once('idle', r); map.triggerRepaint(); });
       await new Promise((r) => setTimeout(r, 400));
       await new Promise((r) => { map.once('idle', r); map.triggerRepaint(); });
