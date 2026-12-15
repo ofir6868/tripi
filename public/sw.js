@@ -2,7 +2,7 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v201'; // the /plan globe: a picture of it at once, then the live one over it; still while the page scrolls
+const VERSION = 'v202'; // English trip page: description toggle in English, quiet עב on phones; the /plan globe: a picture of it at once, then the live one over it; still while the page scrolls
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first

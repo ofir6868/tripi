@@ -39,12 +39,12 @@
       box.textContent = full;
       if (box.scrollHeight <= max) return; // fits: no toggle at all
       if (open) {
-        box.innerHTML = `${esc(full)} <button type="button" class="trip-desc-toggle">הצג פחות</button>`;
+        box.innerHTML = `${esc(full)} <button type="button" class="trip-desc-toggle">${document.documentElement.lang === 'en' ? 'Show less' : 'הצג פחות'}</button>`;
       } else {
         const shown = document.createElement('span');
         shown.setAttribute('aria-hidden', 'true');
         shown.className = 'td-cut';
-        const btn = '<button type="button" class="trip-desc-toggle" aria-expanded="false">הצג עוד</button>';
+        const btn = `<button type="button" class="trip-desc-toggle" aria-expanded="false">${document.documentElement.lang === 'en' ? 'Show more' : 'הצג עוד'}</button>`;
         // the longest word-boundary cut whose "… הצג עוד" still fits the lines
         let lo = 0, hi = full.length;
         while (lo < hi) {
