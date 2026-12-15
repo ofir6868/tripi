@@ -32,6 +32,8 @@
     ['/js/datepicker.js', '/js/plan.js', '/js/dest-photos.js', '/js/plan-magic.js', '/js/plan-chat.js',
       '/css/plan.css', '/css/plan-magic.css', '/css/plan-chat.css',
       '/vendor/maplibre/maplibre-gl.js', '/vendor/maplibre/maplibre-gl.css']
+      // the English page asks for the mirrored sheets (lib/i18n.js), so those are the ones to warm
+      .map((u) => (document.documentElement.lang === 'en' ? u.replace(/^\/css\//, '/ltr/css/') : u))
       .forEach((u) => { fetch(`${u}?v=${v}`, { priority: 'low' }).catch(() => {}); });
     fetch('/img/tzafi/face-c01502dd.webp', { priority: 'low' }).catch(() => {});
   };
