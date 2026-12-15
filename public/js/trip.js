@@ -651,6 +651,11 @@
         viewToggle.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.v === viewMode));
       },
     };
+    // a ticket kept only on this phone (attached before tickets had a trip copy, or handed
+    // to צפי in a chat) goes up for the rest of the trip's people, once the page has painted
+    if (editMode && TRIPMAKER.user) {
+      lateAfterPaint().then(() => window.TripTransit?.syncTickets?.(calCtx)).catch(() => {});
+    }
 
     // every existing call site funnels through here, so both views stay fresh
     function renderItinerary() {

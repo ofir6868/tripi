@@ -91,6 +91,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
 // must stay ahead of /api/trips/:id or the bare :id param swallows them.
 app.use(require('./routes/auth'));
 app.use(require('./routes/trips'));
+app.use(require('./routes/trip-files'));
 app.use(require('./routes/admin'));
 app.use(require('./routes/ai'));
 app.use(require('./routes/plan'));
