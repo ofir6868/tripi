@@ -1369,16 +1369,17 @@ const TripPlan = (() => {
         if (r.state) { state = r.state; ctx.trip.plan_state = state; }
         if (r.plan) await promoteAreas(r.plan);
         TRIPMAKER.track?.('plan_build', { code: ctx.trip.share_code, fill, auto, count: (r.items || []).length, seconds: overlay.seconds(), away: left, days: ctx.trip.days, part: r.part ? r.part.to : 0, ...(r.timing ? { t_model: r.timing.ai, t_places: r.timing.places, t_road: r.timing.road, t_hours: r.timing.hours, photon: r.timing.photon, photon_bad: r.timing.photon_bad } : {}) });
-        // the free days' picks start now, behind the same screen. The screen waits for
-        // the first of them and no longer: on a month-long trip the picks are minutes
-        // of model calls, and holding the traveller in front of a loading screen for
-        // all of them is how they used to arrive — the rest land on the itinerary
-        // itself, day after day, while it is already being read.
+        // the free days' picks are only started here, never waited for: the trip opens
+        // the moment its route exists, and the picks land on the itinerary in their own
+        // block (trip-dayrecs.js blockHtml holds its room with three quiet cards) while
+        // the route is already being read (Ofir, 2026-12-15: "אין מה לחכות להמלצות
+        // שיתחיל בלי המלצות ויטען אחרי שהטיול נוצר"). The start is one short call that
+        // the server answers as soon as its pass is under way; the page asks again on open.
         if (TripDayRecs.hasFreeDays(r.items, ctx.trip.days)) {
-          overlay.say('מכינים המלצות לימים הפנויים… ✨');
-          await TripDayRecs.prepare(ctx.trip, {
-            onProgress: (snap) => { if (snap.ready) overlay.say(`מכינים המלצות לימים הפנויים… ${snap.ready} ימים מוכנים ✨`); },
-          }).catch(() => { /* the itinerary asks again on open */ });
+          await Promise.race([
+            TripDayRecs.prepare(ctx.trip, { waitMs: 0 }).catch(() => null),
+            new Promise((ok) => setTimeout(ok, 1500)),
+          ]);
         }
         await warm;
         // the itinerary is the point now: land on its days, the chat stays a tab away —

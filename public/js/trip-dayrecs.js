@@ -237,9 +237,9 @@ const TripDayRecs = (() => {
 
   const failText = (err) => (err && err.message) || 'לא הצלחתי להביא המלצות — נסו שוב';
 
-  // the picks are started behind the build's loading screen (trip-plan.js) — and the
-  // screen waits for the first of them, not for all thirty: the rest land on the
-  // itinerary itself, day after day, while the traveller is already reading it.
+  // the picks are started behind the build's loading screen (trip-plan.js, waitMs 0):
+  // the screen no longer waits for any of them — they land on the itinerary itself,
+  // day after day, while the traveller is already reading it.
   const hasFreeDays = (items, days) => freeDaysOf(items || [], days).length > 0;
   async function prepare(trip, { waitMs = 15000, onProgress = null } = {}) {
     const url = `/api/trips/code/${trip.share_code}/day-recs`;
