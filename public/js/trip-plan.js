@@ -40,10 +40,6 @@ const TripPlan = (() => {
   const BUILD_WHOLE_MAX = 10;
   const BUILD_WEEK = 7;
   const BUILD_FIRST = 5;
-  const QUIPS = [
-    'מדפדף במדריכי טיולים…', 'בוחר את המסעדות הכי שוות…', 'מסדר את הימים בסדר הגיוני…',
-    'מוסיף נקודות תצפית…', 'מצייר את המסלול על המפה…', 'שוקל בין שוק למוזיאון…', 'עוד רגע קטן — מלטש פרטים…',
-  ];
 
   const api = (ctx, path, opts) => TRIPMAKER.api(`/api/trips/code/${ctx.trip.share_code}/plan${path}`, opts);
   const WA = (text) => window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank', 'noopener');
@@ -1543,82 +1539,33 @@ const TripPlan = (() => {
         localStorage.setItem(BUILD_PACE, String(old > 0 ? +(old * 0.6 + per * 0.4).toFixed(2) : +per.toFixed(2)));
       } catch { /* the next build goes by the default */ }
     }
-    const estimateWords = (sec) => (sec < 45 ? 'כחצי דקה' : sec < 80 ? 'כדקה' : 'כשתי דקות');
-    const BUILD_STEPS = [
-      [0, 'כותבים את הימים, אחד אחד'],
-      [0.45, 'מאמתים כל מקום על המפה'],
-      [0.85, 'בודקים שעות פתיחה ומרחקים'],
-    ];
-
-    // opts.days — a build's overlay: the estimate, the bar and the steps. Without it
-    // (waiting on a build another load started) only the title and the quips show.
+    // opts.days — a build's screen: the estimate, the bar, the steps and the deck of the
+    // destination's places. Without it (waiting on a build another load started) only the
+    // title and the quips show. The screen itself is a component (web/src/trip/build.jsx):
+    // one state draws all of it, so no line, bar or deck is ever left half way.
     function showOverlay(label, opts = {}) {
       const est = opts.days ? buildEstimate(opts.days) : 0;
-      const el = document.createElement('div');
       // under the build screen the page opened with (lib/build-boot.js): solid, and on at
       // once, so when that screen lifts there is only this one under it — never the chat
       const booted = document.documentElement.classList.contains('tm-boot');
-      el.className = 'ai-overlay open' + (booted ? ' solid boot-in' : '');
-      el.setAttribute('aria-live', 'polite');
-      el.innerHTML = `
-        <div class="ai-glow g1"></div><div class="ai-glow g2"></div>
-        <div class="ai-overlay-content">
-          <img class="tzafi ai-tzafi" src="/img/tzafi/${est ? 'map-7d7a6145' : 'think-2f4f147c'}.webp" alt="" width="150" height="150" decoding="async">
-          <h2 class="ai-overlay-title">צפי בונה ${esc(label)}</h2>
-          <div class="ai-overlay-sub">${esc(est ? BUILD_STEPS[0][1] : QUIPS[0])}</div>
-          ${est ? `
-          <div class="ai-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="התקדמות הבנייה"><span></span></div>
-          <p class="ai-overlay-eta">${opts.long ? `טיול של ${opts.long} ימים נבנה בחלקים: קודם הימים הראשונים, והשאר בזמן שקוראים אותם. ` : ''}זה לוקח ${estimateWords(est)}. אפשר להשאיר את הדף פתוח ולחזור — המסלול יחכה כאן.</p>
-          <p class="ai-overlay-quip">${esc(QUIPS[0])}</p>` : ''}
-        </div>`;
-      document.body.appendChild(el);
+      // the deck shows only while the build has at least ~5 seconds still to run by the
+      // last builds' pace (typicalBuild); a build that is nearly done gets the plain screen
+      const started = Date.now();
+      const typical = typicalBuild(opts.days);
+      const screen = TripUI.buildScreen({
+        label, est, long: opts.long || 0, code: ctx.trip.share_code, booted, deck: !!est,
+        worth: (finished) => !finished && typical - (Date.now() - started) / 1000 >= 5,
+      });
       // the screen held for this one (trip.js) lifts off once this one has been drawn
       if (booted) requestAnimationFrame(() => requestAnimationFrame(() => window.tmCurtainOff?.()));
       else window.tmCurtainOff?.();
-      // a build's wait shows the destination: a deck of its places to flip through
-      // (build-swipe.js). Self-contained — the overlay works the same without it.
-      // shown only while the build has at least ~5 seconds still to run by the last
-      // builds' pace (typicalBuild); a build that is nearly done gets the plain screen
-      const started = Date.now();
-      let finished = false;
-      const typical = typicalBuild(opts.days);
-      const deck = est && window.BuildSwipe ? BuildSwipe.start(el.querySelector('.ai-overlay-content'), ctx.trip.share_code, {
-        worth: () => !finished && typical - (Date.now() - started) / 1000 >= 5,
-      }) : null;
-      const sub = el.querySelector('.ai-overlay-sub');
-      const quip = el.querySelector('.ai-overlay-quip') || sub;
-      const bar = el.querySelector('.ai-progress');
-      let i = 0;
-      const timer = setInterval(() => {
-        quip.classList.add('swap');
-        setTimeout(() => { i = (i + 1) % QUIPS.length; quip.textContent = QUIPS[i]; quip.classList.remove('swap'); }, 400);
-      }, 2400);
-      // the bar runs on the clock, not on word from the server (one request, no stream):
-      // straight to 90% at the estimate, then ever slower — it never claims to be done,
-      // and it never stands still either
-      let said = false;
-      const tick = est ? setInterval(() => {
-        const t = (Date.now() - started) / 1000 / est;
-        const p = t <= 1 ? t * 0.9 : 0.9 + 0.08 * (1 - Math.exp(-(t - 1) * 1.5));
-        bar.firstElementChild.style.width = (p * 100).toFixed(1) + '%';
-        bar.setAttribute('aria-valuenow', String(Math.round(p * 100)));
-        if (!said) sub.textContent = BUILD_STEPS.filter(([at]) => p >= at).pop()[1] + '…';
-      }, 500) : null;
-      // say(): a line that stays — the steps and the quips stop cycling over it
-      const say = (text) => {
-        said = true;
-        if (quip === sub) clearInterval(timer);
-        sub.classList.remove('swap');
-        sub.textContent = text;
+      return {
+        ...screen,
+        done: () => {
+          if (opts.days) rememberBuild(opts.days, (Date.now() - started) / 1000);
+          screen.done();
+        },
       };
-      const done = () => {
-        finished = true;
-        if (opts.days) rememberBuild(opts.days, (Date.now() - started) / 1000);
-        if (bar) { clearInterval(tick); bar.firstElementChild.style.width = '100%'; bar.setAttribute('aria-valuenow', '100'); }
-      };
-      // before leaving the screen: a deck that is up waits for the traveller's tap
-      const ready = () => (deck && deck.shown() ? deck.ready() : Promise.resolve());
-      return { sub, say, done, ready, deckShown: () => !!(deck && deck.shown()), seconds: () => Math.round((Date.now() - started) / 1000), remove: () => { clearInterval(timer); clearInterval(tick); deck?.stop(); el.remove(); } };
     }
 
     // =================================================================
