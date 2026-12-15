@@ -77,4 +77,17 @@ assert.doesNotMatch(block.split('\n').find((l) => l.startsWith('- יום 1')), /
 assert.strictEqual(tf._test.blockOf({}, []), '', 'no forecast days → no block');
 assert.strictEqual(tf.isWet({ desc: 'ממטרים', rain_pct: null }), true, 'an old cached row without a code still reads');
 
-console.log('rain: all checks passed');
+// the undo line names what moved
+(async () => {
+  const c2 = ctx({ weather: { 1: DRY, 2: RAIN, 3: DRY }, items: [park(1, 2), museum(2, 2)], days: 3 });
+  c2.arrangeCommit = async (layout) => { for (const { day, ids } of layout) for (const id of ids) c2.state.items.find((x) => x.id === id).day_number = day; };
+  let clicked = null;
+  sandbox.document.addEventListener = (t, fn) => { clicked = fn; };
+  TripRain.bind(c2);
+  const line = TripRain.lineHtml(c2, 2);
+  const to = +line.match(/data-to="(\d+)"/)[1];
+  const btn = { disabled: false, dataset: { rain: 'move', to: String(to) }, isConnected: true, closest: (q) => (q === '.rain-act' ? btn : { dataset: { day: '2' } }) };
+  await clicked({ target: btn, preventDefault() {}, stopPropagation() {} });
+  assert.match(TripRain.lineHtml(c2, 2), /פארק בורגזה הועבר ליום \d/);
+  console.log('rain: all checks passed');
+})().catch((e) => { console.error(e); process.exit(1); });

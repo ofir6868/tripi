@@ -43,7 +43,7 @@ const TripRain = (() => {
   // what to offer on `day`, or null for nothing
   function plan(ctx, day) {
     if (!ctx.canEdit || !ctx.trip.start_date) return null;
-    if (undo && undo.day === day && Date.now() < undo.until) return { kind: 'undo', other: undo.other };
+    if (undo && undo.day === day && Date.now() < undo.until) return { kind: 'undo', other: undo.other, done: undo.done };
     if (!wet(weatherOf(ctx, day))) return null;
     const out = stopsOf(ctx, day).filter(outdoor);
     if (!out.length) return null;
@@ -69,11 +69,11 @@ const TripRain = (() => {
   function lineHtml(ctx, day) {
     const p = plan(ctx, day);
     if (!p) return '';
+    const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     if (p.kind === 'undo') {
-      return `<div class="rain-line is-done" data-day="${day}">${UMBRELLA}<span class="rain-txt">הועבר ליום ${p.other}</span>` +
+      return `<div class="rain-line is-done" data-day="${day}">${UMBRELLA}<span class="rain-txt">${esc(p.done)} ליום ${p.other}</span>` +
         `<span class="rain-dot" aria-hidden="true">·</span><button type="button" class="rain-act" data-rain="undo">ביטול</button></div>`;
     }
-    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const act = p.kind === 'move'
       ? `<button type="button" class="rain-act" data-rain="move" data-to="${p.to}">להעביר ${esc(p.what)} ליום ${p.to}</button>`
       : '<button type="button" class="rain-act" data-rain="indoor">חלופה מקורה</button>';
@@ -95,7 +95,9 @@ const TripRain = (() => {
       { day: a, ids: byTime(A.filter((x) => !outdoor(x))) },
       { day: b, ids: byTime([...B, ...go]) },
     ]);
-    undo = { day: a, other: b, before, until: Date.now() + UNDO_MS };
+    // the undo line says what moved: "פארק בורגזה הועבר ליום 3" / "2 תחנות הועברו ליום 3"
+    const done = go.length === 1 ? `${short(go[0].title)} הועבר` : `${go.length} תחנות הועברו`;
+    undo = { day: a, other: b, before, done, until: Date.now() + UNDO_MS };
     ctx.refresh?.(); // the line on day a turns into its undo
     TRIPMAKER.track?.('rain_move', { code: ctx.trip.share_code, from: a, to: b, stops: go.length });
   }
