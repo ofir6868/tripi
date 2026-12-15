@@ -47,6 +47,26 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="TRIP MAKER">
   <meta name="theme-color" content="#0c0e1c">
+  <!-- The installed app (Home Screen, display-mode standalone) is an app, not a landing
+       page: a traveller who has trips opens it on them (/my), once per launch — the
+       logo or "דף הבית" still bring the home page back within the same launch. It runs
+       here, before the stylesheets, so the pitch is never painted on the way there.
+       The trips count is what common.js last saw on this device (TRIPMAKER.noteTrips);
+       a sign-in it has not seen yet counts as having trips. -->
+  <script>
+    (function () {
+      try {
+        var app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+        if (!app || sessionStorage.getItem('tm_app_open')) return;
+        sessionStorage.setItem('tm_app_open', '1');
+        if (location.pathname !== '/' || location.search || location.hash) return;
+        if (!localStorage.getItem('tripmaker_token')) return;
+        var t = JSON.parse(localStorage.getItem('tripmaker_trips') || 'null');
+        if (t && !t.length) return;
+        location.replace('/my');
+      } catch (e) { /* storage blocked: the home page is still home */ }
+    })();
+  </script>
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/home.css">
   <link rel="stylesheet" href="/css/ds.css">
@@ -78,7 +98,32 @@
       <div class="hero-veil"></div>
     </div>
 
-    <!-- .hero-kicker stays the anchor js/home.js hangs the returning traveller's next trip on -->
+    <!-- A returning traveller came back for THEIR trips, not for the pitch (Dec 15:
+         "קצת קשה להגיע לטיולים שלי"): the trips come first, the pitch after them and
+         shorter. The class is set before the hero is parsed, from what this device last
+         saw (js/common.js noteTrips), so the first paint already has the block in place
+         and js/home.js fills it from the same copy at once — no hero that the trips
+         later push down. A sign-in this device has not seen yet counts as having trips:
+         the block holds its shape until the answer says otherwise. -->
+    <script>
+      (function () {
+        try {
+          if (!localStorage.getItem('tripmaker_token')) return;
+          var t = JSON.parse(localStorage.getItem('tripmaker_trips') || 'null');
+          if (!t || t.length) document.documentElement.classList.add('tm-mine');
+        } catch (e) { /* no storage: the page for a new visitor */ }
+      })();
+    </script>
+    <section class="home-trips" id="home-trips" aria-labelledby="ht-title">
+      <div class="ht-head">
+        <h2 id="ht-title">הטיולים שלכם</h2>
+        <a class="ht-all" href="/my">כל הטיולים<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+      </div>
+      <div class="ht-next"><span class="skl ht-skl-next"></span></div>
+      <div class="ht-draft"></div>
+      <div class="ht-rail" role="list"><span class="skl ht-skl-tile"></span><span class="skl ht-skl-tile"></span><span class="skl ht-skl-tile"></span></div>
+    </section>
+
     <div class="hero-kicker hx-badge"><i aria-hidden="true"></i>מתכנן טיולים AI · בחינם · בלי הרשמה</div>
     <h1 class="hx-title">תכננו טיול <span class="hx-word" aria-hidden="true">לסנטוריני</span><span class="sr-only">לכל יעד</span><br><span class="accent">בדקה אחת.</span></h1>
     <p class="hero-sub">ה-AI בונה מסלול יום־אחר־יום עם מפה, אוכל ומלונות. שולחים לחבורה קוד אחד, וכולם באותו טיול.</p>
@@ -87,7 +132,6 @@
       <div class="search-tabs">
         <button class="search-tab active" data-mode="dest">🔍 חיפוש יעד</button>
         <button class="search-tab" data-mode="code">🎫 קוד טיול</button>
-        <a class="search-tab" data-mode="mine" style="text-decoration: none;" href="/my">🧳 הטיולים שלי</a>
       </div>
       <div class="search-row">
         <input class="search-input" id="search-input" type="text" placeholder="לאן חולמים לנסוע? נסו: רומא, טוקיו, גולן…"

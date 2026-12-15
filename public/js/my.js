@@ -152,6 +152,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     return;
   }
   done();
+  // the header's "הטיולים שלי" and the home page's trips block draw from this copy
+  TRIPMAKER.noteTrips(trips);
 
   // a guest's trips live on a token in this browser and nowhere else — the one
   // place this is said out loud, above the trips it is about
@@ -259,6 +261,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         closeSheet();
         const node = wrap.querySelector(`[data-id="${t.id}"]`);
         byId.delete(String(t.id));
+        TRIPMAKER.noteTrips([...byId.values()]);
         if (node) { node.classList.add('leaving'); setTimeout(render, 260); } else render();
       }
     });

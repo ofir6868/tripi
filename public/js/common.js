@@ -69,6 +69,29 @@ const TRIPMAKER = {
   // need a person (saving/sharing a trip, joining someone else's) ask instead.
   isGuest() { return !!(this.user && this.user.is_guest); },
   account() { return !!(this.user && !this.user.is_guest); },
+  // The traveller's trips as last seen, kept on this device (Dec 15: "קצת קשה להגיע
+  // לטיולים שלי"). Two pages need them before any request returns: the header decides
+  // whether it has a "הטיולים שלי" button, and the home page draws the trips on top in
+  // the first paint instead of sliding them in over the pitch once the answer arrives.
+  // null = never seen on this device (a fresh sign-in): callers assume "has trips",
+  // because a token almost always means at least one (a guest is minted by making one).
+  // Only what the home cards draw is kept, and it is dropped on sign-out.
+  cachedTrips() {
+    if (!this.token) return [];
+    try { const v = JSON.parse(localStorage.getItem('tripmaker_trips') || 'null'); return Array.isArray(v) ? v : null; }
+    catch { return null; }
+  },
+  noteTrips(list) {
+    if (!Array.isArray(list)) return;
+    const keep = ['id', 'share_code', 'title', 'destination', 'country', 'emoji', 'cover_image', 'start_date', 'end_date', 'days', 'is_draft', 'is_mine'];
+    const slim = list.map((t) => Object.fromEntries(keep.map((k) => [k, t[k] ?? null])));
+    const had = this.cachedTrips();
+    try { localStorage.setItem('tripmaker_trips', JSON.stringify(slim)); } catch { /* full or blocked: the next visit asks again */ }
+    // the header's button follows a change between "none" and "some"
+    const before = had === null ? true : had.length > 0;
+    if (before !== slim.length > 0) document.dispatchEvent(new Event('tm:trips'));
+  },
+  hasTrips() { const c = this.cachedTrips(); return !!this.user && (c === null || c.length > 0); },
   // someone to own the trip about to be created: the signed-in user, the guest this
   // browser already is, or a guest minted right now. Rejects only when even that
   // fails, and the caller falls back to the sign-up it used to open.
@@ -117,6 +140,7 @@ const TRIPMAKER = {
     this.token = null; this.user = null;
     localStorage.removeItem('tripmaker_token');
     localStorage.removeItem('tripmaker_user');
+    localStorage.removeItem('tripmaker_trips');
     location.href = '/';
   },
   async api(path, opts = {}) {
@@ -286,6 +310,7 @@ const TRIPMAKER = {
 const NAV_ICON = {
   gear: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
   map: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>',
+  trips: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7"/><path d="M8 11v5M16 11v5"/></svg>',
   plus: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
   more: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>',
   user: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
@@ -322,7 +347,7 @@ function renderHeader() {
     // a guest has trips but no account: the trips are reachable, and the way to keep
     // them is one row down. No "יציאה" — leaving a guest is losing the trips
     menuItems.push(
-      `<a class="nav-menu-item" href="/my">${NAV_ICON.map}<span>הטיולים שלי</span></a>`,
+      TRIPMAKER.hasTrips() ? '' : `<a class="nav-menu-item" href="/my">${NAV_ICON.map}<span>הטיולים שלי</span></a>`,
       `<button type="button" class="nav-menu-item" id="nav-login">${NAV_ICON.login}<span>הרשמה / התחברות</span></button>`,
       a11yItem,
     );
@@ -331,7 +356,7 @@ function renderHeader() {
       menuItems.push(`<a class="nav-menu-item nav-menu-admin" href="/admin">${NAV_ICON.gear}<span>ניהול</span></a>`);
     }
     menuItems.push(
-      `<a class="nav-menu-item" href="/my">${NAV_ICON.map}<span class="ph-mask">הטיולים של ${TRIPMAKER.esc(TRIPMAKER.user.name.split(' ')[0])}</span></a>`,
+      TRIPMAKER.hasTrips() ? '' : `<a class="nav-menu-item" href="/my">${NAV_ICON.map}<span class="ph-mask">הטיולים של ${TRIPMAKER.esc(TRIPMAKER.user.name.split(' ')[0])}</span></a>`,
       `<button type="button" class="nav-menu-item" id="nav-settings">${NAV_ICON.settings}<span>הגדרות</span></button>`,
       a11yItem,
       `<button type="button" class="nav-menu-item nav-menu-logout" id="nav-logout">${NAV_ICON.logout}<span>יציאה</span></button>`,
@@ -342,6 +367,17 @@ function renderHeader() {
       a11yItem,
     );
   }
+  // "הטיולים שלי" on every page, one tap away (Dec 15: Ofir found his trips only behind
+  // the account menu and a third tab in the home search box). Shown to anyone signed in
+  // (a guest too — a guest's trips are exactly what they come back for) unless this
+  // device has seen that there are none. On a phone it takes the label and "טיול חדש"
+  // shrinks to its "+": a returning traveller opens a trip far more often than a new one,
+  // and the logo, both and the account button fit a 375px screen only that way. Quiet
+  // like the rest of the header: the page's own next step keeps the one orange.
+  const onMy = location.pathname === '/my' || location.pathname === '/en/my';
+  const tripsBtn = TRIPMAKER.hasTrips()
+    ? `<a class="btn btn-ghost nav-trips${onMy ? ' is-here' : ''}" href="/my"${onMy ? ' aria-current="page"' : ''}>${NAV_ICON.trips}<span>הטיולים שלי</span></a>`
+    : '';
   const userName = TRIPMAKER.account()
     ? ''
     : `<span class="logo-he">מתכנן הטיולים שלך</span>`;
@@ -376,8 +412,10 @@ function renderHeader() {
           ${NAV_ICON.user}<span class="sr-only">תפריט</span>
         </button>
       </div>
-      <a class="btn btn-amber" href="/plan">${NAV_ICON.plus}טיול חדש</a>
+      <a class="btn btn-amber nav-new" href="/plan" aria-label="טיול חדש" title="טיול חדש">${NAV_ICON.plus}<span class="nav-label">טיול חדש</span></a>
+      ${tripsBtn}
     </nav>`;
+  el.classList.toggle('has-trips', !!tripsBtn);
   document.body.prepend(el);
 
   const panel = document.createElement('div');
@@ -889,6 +927,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (!fromGoogle) {
     TRIPMAKER.refreshUser().then((changed) => { if (changed) renderHeader(); });
   }
+  document.addEventListener('tm:trips', () => renderHeader());
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
   // system announcements: one-shot banner for the latest published message —
   // skip the admin page so composing doesn't pop the banner in your face

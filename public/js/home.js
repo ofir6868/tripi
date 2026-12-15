@@ -74,8 +74,6 @@
   // ---- tabs ----
   document.querySelectorAll('.search-tab').forEach((tab) => {
     tab.addEventListener('click', () => {
-      // "הטיולים שלי" is a real link to /my — leave the dest/code widget as-is
-      if (tab.dataset.mode === 'mine') return;
       document.querySelectorAll('.search-tab').forEach((t) => t.classList.remove('active'));
       tab.classList.add('active');
       mode = tab.dataset.mode;
@@ -265,16 +263,19 @@
 
   promptSubmit.addEventListener('click', () => goPrompt(input.value.trim()));
 
-  // someone returning came back for THEIR trips, not for the pitch: above the headline,
-  // the trip ahead (or under way) first and the draft left half-planned under it, both
-  // in one card look (public/js/draft-nudge.js). The slots hold the order whichever
-  // answer comes back first.
-  const kickerEl = document.querySelector('.hero-kicker');
-  const tripsSlot = document.createElement('div');
-  tripsSlot.className = 'home-trips';
-  tripsSlot.innerHTML = '<span class="ht-next"></span><span class="ht-draft"></span>';
-  if (kickerEl && TRIPMAKER.token) kickerEl.before(tripsSlot);
-  DraftNudge.offer(tripsSlot.querySelector('.ht-draft'), { via: 'home', card: true, place: 'beforeend' });
+  // ---- the returning traveller's trips, on top (index.html #home-trips) ----
+  // Dec 15, Ofir: "קצת קשה להגיע לטיולים שלי". Someone who comes back came back for
+  // THEIR trips, so they lead: the trip under way (or the next one) as the big card,
+  // the draft left half-planned under it (public/js/draft-nudge.js), then every other
+  // trip on a rail one thumb-swipe wide, and "כל הטיולים" to /my. The block is drawn
+  // at once from this device's copy of the list (TRIPMAKER.cachedTrips) and redrawn
+  // only if the answer from the server differs — so it never flashes or jumps.
+  const tripsEl = document.getElementById('home-trips');
+  const nextSlot = tripsEl.querySelector('.ht-next');
+  const draftSlot = tripsEl.querySelector('.ht-draft');
+  const rail = tripsEl.querySelector('.ht-rail');
+  const esc = TRIPMAKER.esc;
+  const RAIL_MAX = 10;
 
   // the line under the title says only what the title doesn't: a title that already
   // names the places ("תאילנד · סין · יפן — הטיול הגדול") gets the dates alone
@@ -287,35 +288,109 @@
     return named >= Math.ceil(parts.length / 2) ? '' : where + ' · ';
   }
 
-  (async () => {
-    if (!TRIPMAKER.token || typeof TripWhen === 'undefined') return;
-    let trips;
-    try { trips = await TRIPMAKER.api('/api/my-trips'); } catch { return; }
-    const t = (trips || [])
-      .filter((x) => !x.is_draft)
-      .map((x) => Object.assign(x, { when: TripWhen.of(x) }))
-      .filter((x) => x.when.phase === 'now' || x.when.phase === 'next')
-      .sort((a, b) => (a.when.phase === 'now' ? -1 : 0) - (b.when.phase === 'now' ? -1 : 0) || a.when.start - b.when.start)[0];
-    if (!t || !tripsSlot.isConnected) return;
-    const esc = TRIPMAKER.esc;
+  const tripHref = (t) => '/trip/' + encodeURIComponent(t.share_code) + (t.is_draft && t.is_mine ? '#plan' : '');
+  const thumb = (t, cls) => `<span class="${cls}">${t.cover_image ? `<img src="${esc(t.cover_image)}" alt="" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${esc(t.emoji || '🧭')}</span></span>`;
+
+  function nextCard(t) {
     const w = t.when;
     const now = w.phase === 'now';
-    const el = document.createElement('a');
-    el.className = 'next-trip glass' + (now ? ' is-now' : '');
-    el.href = '/trip/' + encodeURIComponent(t.share_code);
-    el.innerHTML = `
-      <span class="nt-thumb">${t.cover_image ? `<img src="${esc(t.cover_image)}" alt="" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${esc(t.emoji || '🧭')}</span></span>
+    const whenBox = !now && w.inDays === 0
+      ? '<b>🛫</b><small>היום</small>'
+      : `<b>${now ? w.dayNo : w.inDays}</b><small>${now ? `מתוך ${w.total}` : w.inDays === 1 ? 'יום' : 'ימים'}</small>`;
+    return `<a class="next-trip glass${now ? ' is-now' : ''}" href="${tripHref(t)}" data-phase="${w.phase}">
+      ${thumb(t, 'nt-thumb')}
       <span class="nt-text">
         <small>${now ? '<i class="nt-dot" aria-hidden="true"></i>עכשיו בטיול' : 'הטיול הבא שלכם'}</small>
         <b>${esc(t.title)}</b>
         <span>${esc(nextTripWhere(t))}${TripWhen.range(w)}</span>
       </span>
-      <span class="nt-when"><b>${now ? w.dayNo : w.inDays}</b><small>${now ? `מתוך ${w.total}` : w.inDays === 1 ? 'יום' : 'ימים'}</small></span>`;
-    if (!now && w.inDays === 0) el.querySelector('.nt-when').innerHTML = '<b>🛫</b><small>היום</small>';
-    el.addEventListener('click', () => TRIPMAKER.trackNow?.('home_next_trip_click', { phase: w.phase }));
-    tripsSlot.querySelector('.ht-next').append(el);
-    TRIPMAKER.track?.('home_next_trip_shown', { phase: w.phase });
-  })();
+      <span class="nt-when">${whenBox}</span></a>`;
+  }
+
+  // a tile: the cover, the name, and one line that says when (or that it's still a plan)
+  function tile(t) {
+    const w = t.when;
+    const meta = t.is_draft && t.is_mine && w.phase !== 'past' ? '✍️ בתכנון'
+      : w.phase === 'undated' ? 'בלי תאריכים'
+      : w.phase === 'past' ? TripWhen.range(w)
+      : TripWhen.label(w);
+    return `<a class="ht-tile${w.phase === 'past' ? ' is-past' : ''}" role="listitem" href="${tripHref(t)}" data-code="${esc(t.share_code)}">
+      ${thumb(t, 'ht-cover')}
+      <b>${esc(t.title)}</b>
+      <small>${esc(meta)}</small></a>`;
+  }
+
+  // the same order /my uses: ahead by date, then what's still a plan, then behind, newest first
+  function arrange(list) {
+    const all = list.filter((t) => t && t.share_code).map((t) => Object.assign({}, t, { when: TripWhen.of(t) }));
+    const lead = all.filter((t) => !t.is_draft && (t.when.phase === 'now' || t.when.phase === 'next'))
+      .sort((a, b) => (a.when.phase === 'now' ? -1 : 0) - (b.when.phase === 'now' ? -1 : 0) || a.when.start - b.when.start)[0] || null;
+    const rest = all.filter((t) => t !== lead);
+    const rank = (t) => (t.when.phase === 'past' ? 2 : (t.is_draft && t.is_mine) || t.when.phase === 'undated' ? 1 : 0);
+    rest.sort((a, b) => rank(a) - rank(b)
+      || (rank(a) === 2 ? b.when.end - a.when.end : (a.when.start || Infinity) - (b.when.start || Infinity)));
+    return { lead, rest, total: all.length };
+  }
+
+  let drawnSig = '';
+  let draftCode = '';
+  function drawTrips(list) {
+    const sig = JSON.stringify(list);
+    if (sig === drawnSig) return;
+    drawnSig = sig;
+    if (!list.length) {
+      document.documentElement.classList.remove('tm-mine');
+      return;
+    }
+    document.documentElement.classList.add('tm-mine');
+    const { lead, rest, total } = arrange(list);
+    nextSlot.innerHTML = lead ? nextCard(lead) : '';
+    const shown = rest.filter((t) => t.share_code !== draftCode);
+    const more = shown.length > RAIL_MAX ? total - RAIL_MAX - (lead ? 1 : 0) : 0;
+    rail.innerHTML = shown.slice(0, RAIL_MAX).map(tile).join('')
+      + (more > 0 ? `<a class="ht-tile ht-more" role="listitem" href="/my"><span class="ht-cover"><span aria-hidden="true">+${more}</span></span><b>כל הטיולים</b><small>${total} טיולים</small></a>` : '');
+    rail.hidden = !rail.children.length;
+    tripsEl.classList.add('is-drawn');
+  }
+
+  if (TRIPMAKER.token && typeof TripWhen !== 'undefined') {
+    const cached = TRIPMAKER.cachedTrips();
+    if (cached && cached.length) drawTrips(cached);
+    (async () => {
+      let trips;
+      try { trips = await TRIPMAKER.api('/api/my-trips'); } catch { trips = null; }
+      if (!Array.isArray(trips)) {
+        // no answer and nothing on this device: no block, rather than skeletons forever
+        if (!drawnSig) document.documentElement.classList.remove('tm-mine');
+        return;
+      }
+      TRIPMAKER.noteTrips(trips);
+      drawTrips(TRIPMAKER.cachedTrips() || []);
+      const lead = nextSlot.querySelector('.next-trip');
+      if (lead) TRIPMAKER.track?.('home_next_trip_shown', { phase: lead.dataset.phase });
+      if (trips.length) TRIPMAKER.track?.('home_trips_shown', { n: trips.length });
+    })();
+    // the draft card names one trip already; the rail doesn't name it twice
+    DraftNudge.offer(draftSlot, { via: 'home', card: true, place: 'beforeend' }).then(() => {
+      const a = draftSlot.querySelector('a[href^="/trip/"]');
+      const m = a && /\/trip\/([^/#?]+)/.exec(a.getAttribute('href'));
+      if (!m) return;
+      draftCode = decodeURIComponent(m[1]);
+      rail.querySelector(`.ht-tile[data-code="${CSS.escape(draftCode)}"]`)?.remove();
+      rail.hidden = !rail.children.length;
+    });
+  } else {
+    document.documentElement.classList.remove('tm-mine');
+  }
+  tripsEl.addEventListener('click', (e) => {
+    const a = e.target.closest('a');
+    if (!a) return;
+    const kind = a.classList.contains('next-trip') && !a.classList.contains('is-draft') ? 'next'
+      : a.classList.contains('ht-more') || a.classList.contains('ht-all') ? 'all'
+      : a.classList.contains('ht-tile') ? 'tile' : '';
+    if (kind === 'next') TRIPMAKER.trackNow?.('home_next_trip_click', { phase: a.dataset.phase });
+    else if (kind) TRIPMAKER.trackNow?.('home_trips_click', { kind });
+  });
 
   const INSPIRATION_SKELETON = `
     <div class="skl-row">

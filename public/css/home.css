@@ -77,12 +77,66 @@ html.aaa-motion .search-box {
 .nt-when small { font-size: .68rem; font-weight: 700; color: var(--paper-dim); }
 .next-trip.is-now .nt-when { background: rgb(var(--mint-rgb) / .12); border-color: rgb(var(--mint-rgb) / .35); }
 .next-trip.is-now .nt-when b { color: var(--mint); }
-/* the trip ahead and the draft, one stack under the header */
-.home-trips { display: flex; flex-direction: column; gap: 10px; width: min(520px, 100%); margin: 0 auto 22px; }
-.home-trips:not(:has(a)) { display: none; }
-.home-trips > span:empty { display: none; }
-.home-trips > span { display: block; }
+/* ---------- a returning traveller's own trips, first thing under the header ----------
+   (Ofir, 2026-12-15: "קצת קשה להגיע לטיולים שלי"). The page marks <html class="tm-mine">
+   before the hero paints, from the token and the trips cache, so the block and the
+   shorter pitch below arrive together: no marketing page that then jumps down. */
+.home-trips { display: none; }
+html.tm-mine .home-trips {
+  display: flex; flex-direction: column; gap: 10px; width: min(560px, 100%);
+  margin: 0 auto 4px; text-align: start; animation: rise .5s cubic-bezier(.2, .8, .3, 1) both;
+}
+.ht-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.ht-head h2 {
+  margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.2rem; letter-spacing: -.01em;
+  color: var(--paper); text-shadow: 0 2px 18px rgba(0, 0, 0, .6);
+}
+.ht-all {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding-inline: 8px; margin-inline-end: -8px;
+  font-size: .88rem; font-weight: 700; color: rgb(var(--paper-rgb) / .86); text-decoration: none;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, .7);
+}
+.ht-all .ic { width: 16px; height: 16px; }
+.ht-next:empty, .ht-draft:empty { display: none; }
 .home-trips .next-trip { margin: 0; }
+.ht-skl-next { display: block; height: 74px; border-radius: 20px; }
+
+/* the rest, a row the thumb pulls sideways; it bleeds to the screen edges so the
+   next card peeks in and says "there is more" without a word */
+.ht-rail {
+  display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scroll-padding-inline: 18px; scrollbar-width: none;
+  margin-inline: -18px; padding: 2px 18px 6px;
+}
+.ht-rail::-webkit-scrollbar { display: none; }
+.ht-rail[hidden] { display: none; }
+.ht-tile, .ht-skl-tile {
+  flex: none; width: 132px; scroll-snap-align: start; border-radius: 18px;
+}
+.ht-skl-tile { display: block; height: 136px; }
+.ht-tile {
+  display: flex; flex-direction: column; gap: 2px; padding: 6px 6px 9px; text-decoration: none; color: var(--paper);
+  background: rgb(var(--ink-rgb) / .58); border: 1px solid rgb(var(--paper-rgb) / .12);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: transform .15s ease;
+}
+.ht-tile:active { transform: scale(.97); }
+.ht-cover {
+  position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; margin-bottom: 5px;
+  border-radius: 13px; overflow: hidden; background: var(--ink-3); font-size: 1.7rem;
+}
+.ht-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ht-tile b { padding-inline: 3px; font-size: .9rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ht-tile small { padding-inline: 3px; font-size: .74rem; color: var(--paper-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ht-tile.is-past .ht-cover img { filter: saturate(.55) brightness(.9); }
+.ht-more .ht-cover { font-family: var(--font-display); font-weight: 800; font-size: 1.6rem; color: var(--paper); background: rgb(var(--paper-rgb) / .08); }
+
+/* the pitch is for people who haven't planned yet; a returning traveller gets the
+   headline and the box, smaller, under their own trips */
+html.tm-mine .hx { justify-content: flex-start; }
+html.tm-mine .hx .hx-badge, html.tm-mine .hx .hero-sub, html.tm-mine .hx .hx-proof, html.tm-mine .hx .hx-try { display: none; }
+html.tm-mine .hx .hx-title { margin-top: 26px; font-size: clamp(1.9rem, 8.4vw, 3.6rem); }
+html.tm-mine .hx .search-box { margin-top: 18px; }
 .next-trip.is-draft { position: relative; border-color: rgb(var(--paper-rgb, 255 255 255) / .14); }
 .next-trip.is-draft .nt-text small { color: var(--paper-dim); }
 .next-trip.is-draft .nt-when { background: rgb(var(--paper-rgb, 255 255 255) / .06); border-color: rgb(var(--paper-rgb, 255 255 255) / .14); }
@@ -91,8 +145,7 @@ html.aaa-motion .search-box {
 .next-trip .nt-x { position: absolute; top: 50%; inset-inline-end: 8px; margin-top: -13px; width: 26px; height: 26px; font-size: .72rem;
   background: rgb(var(--ink-rgb) / .92); border: 1px solid var(--line); color: var(--paper-dim); }
 /* room for the share flag at the left edge, only while it shows */
-@media (max-width: 640px) { body:has(#share-flag:not([hidden])) .home-trips, body:has(#share-flag:not([hidden])) .hx > .next-trip { margin-top: 30px; } }
-@media (prefers-reduced-motion: reduce) { .next-trip, .nt-dot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .next-trip, .nt-dot, html.tm-mine .home-trips { animation: none; } }
 
 /* ---------- search widget ---------- */
 
