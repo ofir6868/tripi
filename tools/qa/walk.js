@@ -436,6 +436,8 @@ async function renameWalk(page, shot) {
   await page.locator('.dv-row input.dv-name').first().waitFor({ timeout: 8000 });
   await sleep(2500);
   await shot('hint', { check: true });
+  const note = page.locator('.dv-note');
+  if (await note.count()) { await note.scrollIntoViewIfNeeded(); await sleep(400); await shot('note', { check: true }); await page.evaluate(() => scrollTo(0, 0)); await sleep(300); }
   // same meaning: day 2's own name with a few words around it (the model reads it)
   const in2 = page.locator('.dv-row[data-day="2"] input.dv-name');
   const own = `${(await in2.inputValue()).trim()} והסביבה`;
