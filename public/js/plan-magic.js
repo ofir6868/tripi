@@ -136,13 +136,14 @@ const PlanMagic = (() => {
     }
 
     function style() {
+      const dem = satProtocol ? DEM.replace('https://', 'tmdem://') : DEM;
       return {
         version: 8,
         projection: { type: 'globe' },
         sources: {
           // two copies of the same tiles: MapLibre wants relief and terrain on separate sources
-          dem: { type: 'raster-dem', tiles: [DEM], tileSize: 256, maxzoom: 12, encoding: 'terrarium' },
-          demt: { type: 'raster-dem', tiles: [DEM], tileSize: 256, maxzoom: 12, encoding: 'terrarium' },
+          dem: { type: 'raster-dem', tiles: [dem], tileSize: 256, maxzoom: 12, encoding: 'terrarium' },
+          demt: { type: 'raster-dem', tiles: [dem], tileSize: 256, maxzoom: 12, encoding: 'terrarium' },
           route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
           plane: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         },
@@ -278,6 +279,7 @@ const PlanMagic = (() => {
       try {
         maplibregl.addProtocol('tmsat', (params, abort) => {
           const k = params.url.replace('tmsat://', '');
+          if (!revealed && firstTiles.length < 48 && !firstTiles.includes(k)) firstTiles.push(k);
           const t = satGet(k, false);
           t.waiting++;
           abort?.signal?.addEventListener('abort', () => {
@@ -286,10 +288,28 @@ const PlanMagic = (() => {
           }, { once: true });
           return t.p.then((data) => { t.waiting = Math.max(0, t.waiting - 1); return { data: data.slice(0) }; });
         });
+        // The relief waits for the globe to be up. The globe is shown with its imagery
+        // (the finished globe, the one the poster is a picture of), and the relief under it
+        // is a megabyte of tiles that barely shows through: on a slow network it took the
+        // imagery's bandwidth and kept the finished globe waiting. Opened at reveal, or
+        // when the imagery isn't coming.
+        maplibregl.addProtocol('tmdem', (params, abort) => demOpen
+          .then(() => fetch(params.url.replace('tmdem://', 'https://'), { mode: 'cors', credentials: 'omit', signal: abort?.signal }))
+          .then((r) => { if (!r.ok) throw new Error('relief ' + r.status); return r.arrayBuffer(); })
+          .then((data) => ({ data })));
         satProtocol = true;
-      } catch { /* the imagery comes the usual way */ }
+      } catch { /* the imagery and the relief come the usual way */ }
       return satProtocol;
     }
+    // The imagery tiles this screen's globe opened with, kept on the device: the next
+    // page that links here warms exactly these (js/common.js), so the next /plan finds its
+    // finished globe in the cache.
+    const firstTiles = [];
+    function rememberTiles() {
+      try { if (firstTiles.length) localStorage.setItem(`tm_globe_tiles_${wide() ? 'l' : 's'}`, firstTiles.join(',')); } catch { /* no storage */ }
+    }
+    let openDem = () => {};
+    const demOpen = new Promise((r) => { openDem = r; });
     // the tiles the map will draw with the camera at `center`/`zoom`: the screen around
     // the centre at the tile level the map picks there, then the level above it, which
     // covers the far side of a tilted view. On the globe that level is a 256 tile's
@@ -326,15 +346,19 @@ const PlanMagic = (() => {
       keys.forEach((k) => satGet(k, true));
     }
 
-    // the imagery comes after the globe is up, so its tiles never hold up the relief's
+    // The imagery is part of the globe from its first frame: the map is shown only once
+    // the imagery in view is drawn (or isn't coming), so the first globe anyone sees is the
+    // finished one — not the relief with the imagery fading in over it a moment later,
+    // which read as one globe turning into another (Ofir, Dec 15: "המורפיזם הזה ... בין שני
+    // הגלובוסים הראשון המעפן והשני הטוב"). A sharper tile takes over from the blurrier one
+    // under it in a soft fade, not a cut.
     function addImagery() {
       if (!map || map.getSource('sat')) return;
       const tiles = useSatProtocol() ? ['tmsat://{z}/{y}/{x}'] : [ESRI];
       map.addSource('sat', { type: 'raster', tiles, tileSize: 256, maxzoom: SAT_MAX });
-      // it fades in over the relief on its first tile, and never hides it before; a sharper
-      // tile takes over from the blurrier one under it in a soft fade, not a cut
-      map.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.1, 'raster-fade-duration': 450 } }, 'route-glow');
+      map.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': SAT_OPACITY, 'raster-opacity-transition': { duration: 0, delay: 0 }, 'raster-saturation': 0.1, 'raster-fade-duration': 450 } }, 'route-glow');
     }
+    const SAT_OPACITY = 0.94;
 
     // a phone's window moves when something lands above it (the saved-draft banner, the
     // fonts arriving): before the globe is up that is a jump, nobody sees it; after, a glide
@@ -387,6 +411,7 @@ const PlanMagic = (() => {
       try {
         loadCss('/vendor/maplibre/maplibre-gl.css');
         if (typeof maplibregl === 'undefined') await loadScript(stamped('/vendor/maplibre/maplibre-gl.js'));
+        useSatProtocol();
         map = new maplibregl.Map({
           container: el,
           style: style(),
@@ -403,16 +428,17 @@ const PlanMagic = (() => {
         return flat();
       }
       map.setPadding(padding());
-      // the whole globe's imagery is four tiles: sent for now, with the relief's
-      if (useSatProtocol()) prefetchSat(map.getCenter().toArray(), map.getZoom());
-      // the globe is shown as soon as its relief is drawn — the whole planet, coloured
-      // by height — without waiting for the satellite imagery, which fades in over it.
-      // Over the poster it takes the poster's place at once (it is the same picture); the
-      // poster then fades out from under it. Only then does the globe start to turn, fly
-      // to a saved draft's stops, or send for the imagery.
+      // the globe's imagery at its first camera, sent for before the style is even in
+      if (satProtocol) prefetchSat(map.getCenter().toArray(), map.getZoom());
+      // The globe is shown once its imagery is drawn — the finished globe. Over the poster
+      // (a picture of that same globe) it takes the poster's place at once; the poster then
+      // fades out from under it. Only then does the globe start to turn, fly to a saved
+      // draft's stops, or send for the relief.
       const reveal = () => {
         if (revealed || failed) return;
         revealed = true;
+        openDem();
+        rememberTiles();
         const over = poster && poster.classList.contains('is-in');
         el.classList.add('is-ready');
         if (over) el.classList.add('is-instant');
@@ -421,36 +447,46 @@ const PlanMagic = (() => {
           poster = null;
           setTimeout(() => { p.classList.add('is-gone'); setTimeout(() => p.remove(), 700); }, over ? 120 : 650);
         }
-        addImagery();
         lastCamKey = '';
         apply();
         document.dispatchEvent(new Event('plan:globe-ready'));
       };
-      let reliefIn = false;
+      // the imagery isn't coming (Esri down, blocked): the relief is the globe then, and it
+      // is shown once drawn, the imagery fading in over it if it turns up after all
+      let reliefOnly = false;
+      const onRelief = () => {
+        if (revealed || reliefOnly) return;
+        reliefOnly = true;
+        if (map.getLayer('sat')) {
+          map.setPaintProperty('sat', 'raster-opacity-transition', { duration: 1400, delay: 0 });
+          map.setPaintProperty('sat', 'raster-opacity', 0);
+        }
+        openDem();
+      };
       map.on('sourcedata', (e) => {
         if (e.sourceId === 'sat' && e.tile && !satSeen && map.getLayer('sat')) {
           satSeen = true;
-          map.setPaintProperty('sat', 'raster-opacity', 0.94);
+          if (reliefOnly) map.setPaintProperty('sat', 'raster-opacity', SAT_OPACITY);
         }
-        if (e.sourceId === 'dem' && !reliefIn && ready && map.isSourceLoaded('dem')) {
-          reliefIn = true;
-          map.once('render', reveal);
-          map.triggerRepaint();
-        }
+        if (revealed || !ready) return;
+        const done = reliefOnly ? e.sourceId === 'dem' && map.isSourceLoaded('dem') : e.sourceId === 'sat' && map.isSourceLoaded('sat');
+        if (done) { map.once('render', reveal); map.triggerRepaint(); }
       });
       map.on('error', (e) => {
         if (e && e.sourceId === 'sat' && !satSeen && ++satErrors === 4) {
           console.warn('plan-magic: Esri imagery is not answering — the globe stays on its relief base');
+          onRelief();
         }
       });
       // the camera can move as soon as the style is in; the globe is shown once its first
-      // tiles are drawn ('load' waits for every tile, the imagery that may never come too)
-      map.once('style.load', () => { ready = true; apply(); });
+      // tiles are drawn ('load' waits for every tile)
+      map.once('style.load', () => { ready = true; addImagery(); apply(); });
       map.once('idle', reveal);
       map.once('load', reveal);
-      // tiles that are slow to come still get an ocean globe soon after the style is in —
-      // unless the poster is already showing the globe: then it waits longer for the relief
-      map.once('style.load', () => setTimeout(reveal, poster ? 9000 : 2500));
+      // imagery that is slow to come: with the poster up (the finished globe already on
+      // screen) it is waited for a good while; with nothing up, the relief stands in sooner
+      map.once('style.load', () => setTimeout(onRelief, poster ? 6000 : 3000));
+      map.once('style.load', () => setTimeout(reveal, poster ? 12000 : 6000));
       // a globe whose style never loads (a GPU that says yes and draws nothing) is a
       // black hole behind the wizard — give it a while, then fall back
       setTimeout(() => { if (!ready) { console.warn('plan-magic: globe did not load in time'); flat(); } }, 15000);

@@ -64,7 +64,7 @@ jobs:
         run: node tools/qa/globe.js --out globe-out --engine ${{ matrix.engine }} --runs "${{ inputs.runs }}"
       - name: draw the poster
         if: inputs.poster == '1' && matrix.engine == 'chromium'
-        env: { NODE_PATH: tools/visual/node_modules }
+        env: { NODE_PATH: tools/visual/node_modules, LOCAL_ASSETS: "${{ inputs.local }}" }
         run: node tools/qa/globe-poster.js --out globe-out && echo '{}' > globe-out/globe.json
       - name: watch the zoom on a picked destination
         if: inputs.pick == '1'

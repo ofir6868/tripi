@@ -27,19 +27,65 @@
   if (!v || location.pathname.startsWith('/plan')) return;
   const net = navigator.connection;
   if (net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ''))) return;
+  let warmed = false;
   const warm = () => {
-    if (!document.querySelector('a[href^="/plan"], [data-href^="/plan"]')) return;
+    if (warmed || !document.querySelector('a[href^="/plan"], [data-href^="/plan"]')) return;
+    warmed = true;
     ['/js/datepicker.js', '/js/plan.js', '/js/dest-photos.js', '/js/plan-magic.js', '/js/plan-chat.js',
-      '/css/plan.css', '/css/plan-magic.css', '/css/plan-chat.css',
-      '/vendor/maplibre/maplibre-gl.js', '/vendor/maplibre/maplibre-gl.css']
+      '/css/plan.css', '/css/plan-magic.css', '/css/plan-chat.css']
       // the English page asks for the mirrored sheets (lib/i18n.js), so those are the ones to warm
       .map((u) => (document.documentElement.lang === 'en' ? u.replace(/^\/css\//, '/ltr/css/') : u))
       .forEach((u) => { fetch(`${u}?v=${v}`, { priority: 'low' }).catch(() => {}); });
     fetch('/img/tzafi/face-c01502dd.webp', { priority: 'low' }).catch(() => {});
+    warmGlobe(v);
   };
   const later = () => (window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 4000 }) : setTimeout(warm, 1500));
   if (document.readyState === 'complete') later(); else addEventListener('load', later, { once: true });
+  // a finger on the way to /plan doesn't wait for the page to be idle
+  const soon = (e) => { if (e.target.closest && e.target.closest('a[href^="/plan"], [data-href^="/plan"]')) warm(); };
+  addEventListener('pointerdown', soon, { passive: true, capture: true });
+  addEventListener('mouseover', soon, { passive: true, capture: true });
 })();
+
+// The /plan globe, finished, the moment /plan opens (Ofir, Dec 15: "שהגלובוס יטען ברוב
+// הפעמים מיד כשאתה נכנס ליצירת טיול"): its library, its poster (the picture of the finished
+// globe that stands in while the library starts) and the imagery tiles it opens with go
+// straight into the service worker's globe cache (sw.js, GLOBE), which no deploy empties
+// — written from here, so they are there even before the worker controls this page.
+// What is there already is not fetched again: the megabyte of library once per phone, not
+// once per deploy. The tiles are the ones this phone's globe last opened with (plan-magic.js
+// keeps them), or the whole planet at the zooms it opens at.
+function warmGlobe(v) {
+  if (!window.caches) return;
+  const big = window.matchMedia('(min-width: 1000px)').matches;
+  // plan-magic.js POSTERS; sw.js GLOBE
+  const POSTER = big ? '/img/globe-poster-l-__L__.webp' : '/img/globe-poster-s-__S__.webp';
+  const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+  let tiles = [];
+  try { tiles = (localStorage.getItem(`tm_globe_tiles_${big ? 'l' : 's'}`) || '').split(',').filter((k) => /^\d\/\d+\/\d+$/.test(k)); } catch { /* no storage */ }
+  if (!tiles.length) {
+    const all = (z, x0 = 0, x1 = 2 ** z - 1, y0 = 0, y1 = 2 ** z - 1) => {
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) tiles.push(`${z}/${y}/${x}`);
+    };
+    if (big) { all(2); all(3, 2, 6, 1, 5); } else { all(1); all(2); }
+  }
+  caches.open('tripmaker-globe-ml-5.24').then(async (cache) => {
+    const keep = async (url, key, cors) => {
+      if (await cache.match(key)) return;
+      const res = await fetch(url, cors ? { mode: 'cors', credentials: 'omit', priority: 'low' } : { priority: 'low' });
+      if (res.ok) await cache.put(key, res);
+    };
+    const o = location.origin;
+    await Promise.all([
+      keep(POSTER, o + POSTER),
+      keep(`/vendor/maplibre/maplibre-gl.js?v=${v}`, o + '/vendor/maplibre/maplibre-gl.js'),
+      keep(`/vendor/maplibre/maplibre-gl.css?v=${v}`, o + '/vendor/maplibre/maplibre-gl.css'),
+    ].map((p) => p.catch(() => {})));
+    for (let i = 0; i < tiles.length; i += 6) {
+      await Promise.all(tiles.slice(i, i + 6).map((k) => keep(SAT + k, SAT + k, true).catch(() => {})));
+    }
+  }).catch(() => {});
+}
 
 // No pinch / double-tap zoom — in the browser and as a home-screen app.
 // iOS Safari ignores user-scalable=no in the browser; blocking the gesture

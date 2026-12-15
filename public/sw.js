@@ -2,10 +2,20 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v205'; // /plan globe: the picked place's imagery is sent for before the camera gets there, the page waits for the finished view
+const VERSION = 'v206'; // /plan globe: the finished globe is there at once — its library, poster and first imagery kept across deploys
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first
+// The /plan globe's own cache (Ofir, Dec 15: "שהגלובוס יטען ברוב הפעמים מיד כשאתה נכנס
+// ליצירת טיול"). It is NOT named after VERSION, so it outlives the deploys that empty the
+// other two: the map library (a megabyte, stamped with every deploy's commit although its
+// bytes never change), the globe's poster, and the imagery and relief tiles of the whole
+// planet at the few zooms the globe opens at. Pages warm it before /plan is opened
+// (js/common.js). GLOBE_LIB names the vendored library: replacing the file in
+// public/vendor/maplibre/ means changing it here too, or phones keep the old one.
+const GLOBE_LIB = 'ml-5.24';
+const GLOBE = 'tripmaker-globe-' + GLOBE_LIB;
+const GLOBE_MAX = 160; // tiles; the library and the posters are never trimmed
 const STATIC = [
   // style.css is the shared sheet; each page adds exactly one more (see the banner
   // at the top of any of them)
@@ -36,7 +46,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== RUNTIME).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== RUNTIME && k !== GLOBE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -54,9 +64,41 @@ async function putRuntime(request, response) {
   }
 }
 
+// what the globe keeps (see GLOBE): its library under the bare path, whatever deploy's
+// stamp asked for it; its posters (named by their content); and the imagery's and the
+// relief's tiles at the zooms the globe opens at, the whole planet being a few dozen
+function globeKey(url) {
+  if (url.origin === location.origin) {
+    if (/^\/vendor\/maplibre\/maplibre-gl\.(js|css)$/.test(url.pathname)) return url.origin + url.pathname;
+    if (/^\/img\/globe-poster-[\w-]+\.webp$/.test(url.pathname)) return url.origin + url.pathname;
+    return null;
+  }
+  if (url.hostname === 'server.arcgisonline.com' && /\/World_Imagery\/MapServer\/tile\/[0-4]\/\d+\/\d+$/.test(url.pathname)) return url.href;
+  if (url.hostname === 's3.amazonaws.com' && /^\/elevation-tiles-prod\/terrarium\/[0-2]\/\d+\/\d+\.png$/.test(url.pathname)) return url.href;
+  return null;
+}
+async function fromGlobe(request, key) {
+  const cache = await caches.open(GLOBE);
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = await fetch(request);
+  // an opaque answer can't be handed to the map's CORS requests later, and an error is never kept
+  if (res.ok && res.type !== 'opaque') {
+    await cache.put(key, res.clone());
+    if (!/\/(vendor|img)\//.test(new URL(key).pathname)) {
+      const keys = (await cache.keys()).filter((k) => !/\/(vendor|img)\//.test(new URL(k.url).pathname));
+      if (keys.length > GLOBE_MAX) await Promise.all(keys.slice(0, keys.length - GLOBE_MAX).map((k) => cache.delete(k)));
+    }
+  }
+  return res;
+}
+
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
+
+  const gk = globeKey(url);
+  if (gk) { e.respondWith(fromGlobe(e.request, gk).catch(() => fetch(e.request))); return; }
 
   // external requests (images, APIs) — cache-first for the photos, and for the pinned
   // OCR / PDF engines the מסמכים page pulls from jsDelivr, so a document added at the

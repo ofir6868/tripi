@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// The /plan globe's poster: the planet exactly as the live globe first draws it (relief
-// only, no route, the camera it starts from), as a picture with a see-through sky, so a
+// The /plan globe's poster: the planet exactly as the live globe first draws it (its
+// imagery, no route, the camera it starts from), as a picture with a see-through sky, so a
 // phone shows the globe with the page's first paint while the map library and its tiles
 // are still on their way (js/plan-magic.js swaps the live map in over it, unseen).
 //
 // It is drawn by the page's own map, in place — /plan itself at a phone's and a desktop's
 // size, its own style, padding and zoom — not a copy of it: the map is caught as it is
-// made, the imagery is held back (the live globe shows the relief first and fades the
-// imagery in later), the spin is stopped at the starting camera, and the square around
+// made, the relief is held back (the live globe is shown with its imagery drawn and sends
+// for the relief only then), the spin is stopped at the starting camera, and the square around
 // the globe (centred where the padding centres it) is cut out of the canvas.
 //   s  — a phone (390×664), sharpened to 2.4 device pixels per css pixel
 //   s2 — a taller phone (390×844), only to check the globe's size there matches s
@@ -20,6 +20,7 @@
 const fs = require('fs');
 const path = require('path');
 const pw = require('playwright');
+const localAssets = require('./local-assets');
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : dflt; };
@@ -40,6 +41,7 @@ const SIZES = [
   const meta = { center: CENTER, sizes: {} };
   for (const s of SIZES) {
     const ctx = await browser.newContext({ viewport: s.viewport, deviceScaleFactor: s.dpr, serviceWorkers: 'block', locale: 'he-IL' });
+    await localAssets.install(ctx, BASE);
     await ctx.addInitScript(() => {
       try { localStorage.setItem('tm_analytics_optout', '1'); } catch { /* none */ }
       // catch the map as the page makes it, with a drawing buffer that can be read back
@@ -59,8 +61,8 @@ const SIZES = [
         },
       });
     });
-    // the relief alone: the imagery is laid over it later, on the live globe
-    await ctx.route(/server\.arcgisonline\.com/, (r) => r.abort());
+    // the imagery alone: the relief is sent for once the live globe is up
+    await ctx.route(/elevation-tiles-prod/, (r) => r.abort());
     const page = await ctx.newPage();
     page.on('pageerror', (e) => console.log('pageerror:', e.message));
     await page.goto(`${BASE}/plan`, { waitUntil: 'domcontentloaded', timeout: 60000 });
@@ -76,8 +78,13 @@ const SIZES = [
       map.setPixelRatio(ratio);
       const zoom = map.getZoom();
       jump({ center, zoom, pitch: 0, bearing: 0 });
-      const idle = () => new Promise((r) => { map.once('idle', r); map.triggerRepaint(); });
-      await idle(); await new Promise((r) => setTimeout(r, 400)); await idle();
+      const idle = () => new Promise((r) => { map.once('idle', r); map.triggerRepaint(); setTimeout(r, 8000); });
+      if (map.getLayer('sat')) {
+        map.setPaintProperty('sat', 'raster-opacity-transition', { duration: 0, delay: 0 });
+        map.setPaintProperty('sat', 'raster-opacity', 0.94);
+      }
+      for (let i = 0; i < 100 && !(map.getSource('sat') && map.isSourceLoaded('sat')); i++) await new Promise((r) => setTimeout(r, 100));
+      await idle(); await new Promise((r) => setTimeout(r, 600)); await idle();
       const el = map.getContainer();
       const W = el.clientWidth, H = el.clientHeight;
       const p = map.getPadding();
