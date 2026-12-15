@@ -222,9 +222,12 @@ body {
    (Android, desktop) it has no height at all. */
 @media (max-width: 640px) {
   html::before {
-    content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 99; pointer-events: none;
-    height: calc(env(safe-area-inset-top, 0px) * 1.35);
-    background: linear-gradient(180deg, rgb(var(--ink-0-rgb)) 74%, rgb(var(--ink-0-rgb) / 0));
+    /* Safari 26 also draws the page above the layout viewport, under the clock, with no
+       safe-area inset to measure: the band starts 240px above the viewport's top and ends
+       just under the header's top, so nothing scrolls into view above the header */
+    content: ''; position: fixed; top: -240px; left: 0; right: 0; z-index: 99; pointer-events: none;
+    height: calc(240px + max(env(safe-area-inset-top, 0px) * 1.35, 16px));
+    background: linear-gradient(180deg, rgb(var(--ink-0-rgb)) calc(100% - 16px), rgb(var(--ink-0-rgb) / 0));
   }
 }
 

@@ -942,7 +942,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     TRIPMAKER.refreshUser().then((changed) => { if (changed) renderHeader(); });
   }
   document.addEventListener('tm:trips', () => renderHeader());
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) {
+    // a tab left open in Safari keeps the old version for days: look for a new one each time
+    // the tab comes back, and when one takes over, reload while the tab is out of sight
+    const hadController = !!navigator.serviceWorker.controller;
+    let swNew = false;
+    navigator.serviceWorker.register('/sw.js').then((reg) => {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || swNew) return;
+      swNew = true;
+      const typing = () => [...document.querySelectorAll('textarea, input[type=text], input:not([type])')]
+        .some((el) => el.value && el.offsetParent !== null);
+      const go = () => { if (document.visibilityState === 'hidden' && !typing()) location.reload(); };
+      document.addEventListener('visibilitychange', go);
+    });
+  }
   // system announcements: one-shot banner for the latest published message —
   // skip the admin page so composing doesn't pop the banner in your face
   if (!location.pathname.startsWith('/admin')) {

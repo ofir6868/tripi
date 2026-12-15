@@ -11,10 +11,12 @@
    The element holds .fill (the glass, cut with clip-path: path()), svg.rim with path.edge
    (the one outline around dock and bubble, drawn in place of the dock's own border) and
    path.glow (a warm line along the bubble's top), .body (face and words) and .hit (the
-   tappable bubble). The dock gets .ask-ear-left / .ask-ear-right while the shape is up: it
-   gives up its border and its corner on that side. Measures in CSS px from the elements'
-   own rects, so it holds on any width; the shapes are drawn for a tab at the dock's left
-   end and mirrored for the right. */
+   tappable bubble). The element sits inside the dock, so the two move as one; while it
+   is there the dock's own border gives way to the rim (trip.css), which draws the dock's
+   plain outline (.dock-edge) while the ear is tucked and the outline round both (.edge)
+   while it is up. path.beam is the travelling light the old pill had round its edge.
+   Measures in CSS px from the elements' own rects, so it holds on any width; the shapes
+   are drawn for a tab at the dock's left end and mirrored for the right. */
 (function () {
   const H = 44; // the bubble's height
 
@@ -52,6 +54,9 @@
     return {
       E, fill: top + under + ' Z', edge: top + under + dockOutline(E, D.width, D.height, R),
       glow: `M0,${rt + 6} L0,${rt} Q0,0 ${rt},0 L${bw - rt},0 Q${bw},0 ${bw},${rt}`,
+      // the travelling light: up out of the dock's side, over the ear, down its curve and a
+      // little way along the dock's top line, where it runs out
+      beam: `M0,${E + 10} ` + top.slice(top.indexOf('L')) + under + ` L${bw + fr + 70},${E}`,
       hit: [0, 0, bw, E], bodyX: (bw - m.bodyW) / 2, bodyY: (E - m.bodyH) / 2,
     };
   }
@@ -82,6 +87,16 @@
     return { E, fill: d, edge: d, glow: '', hit: [L, 0, bw, bh], bodyX: L + (bw - m.bodyW) / 2, bodyY: (bh - m.bodyH) / 2, own: true };
   }
 
+  // the dock's own rounded outline, for while the ear is down
+  function dockRect(E, W, Dh, R) {
+    return `M${R},${E} L${W - R},${E} A${R},${R} 0 0 1 ${W},${E + R} L${W},${E + Dh - R} A${R},${R} 0 0 1 ${W - R},${E + Dh} L${R},${E + Dh} A${R},${R} 0 0 1 0,${E + Dh - R} L0,${E + R} A${R},${R} 0 0 1 ${R},${E} Z`;
+  }
+
+  // The element lives inside the dock (trip.js mounts it there), absolutely placed on the
+  // dock's bottom edge, so it moves with the dock in the same frame whatever Safari's bars
+  // do. place() only draws: the height, the cut and the outline, in the dock's own
+  // coordinates. It returns a key of what it measured, so the caller can skip redrawing
+  // when nothing changed.
   function place(ask, dock, tab, variant) {
     const D = dock.getBoundingClientRect();
     const T = tab.getBoundingClientRect();
@@ -95,36 +110,40 @@
       : kind === 'ear' ? shapeEar(D, Tm, m, R) : shapeFlag(D, Tm, m, R);
     const W = D.width;
     const mx = (d) => (side === 'left' || !d ? d : mirrorPath(d, W));
-    Object.assign(ask.style, { left: D.left + 'px', top: (D.top - s.E) + 'px', width: W + 'px', height: (s.E + D.height) + 'px' });
+    ask.style.height = (s.E + D.height) + 'px';
+    ask.style.setProperty('--ask-e', s.E + 'px');
+    ask.classList.toggle('side-right', side === 'right');
+    ask.classList.toggle('ask-own', !!s.own);
     const fill = ask.querySelector('.fill');
     const fd = mx(s.fill);
     fill.style.clipPath = `path('${fd}')`;
     fill.style.webkitClipPath = `path('${fd}')`;
-    // the bubble is the dock's glass: the same tint and the same blur
+    // the bubble is the dock's glass: the same tint
     const cs = getComputedStyle(dock);
     fill.style.backgroundColor = cs.backgroundColor;
     fill.style.backgroundImage = cs.backgroundImage;
-    fill.style.webkitBackdropFilter = cs.webkitBackdropFilter || cs.backdropFilter;
-    fill.style.backdropFilter = cs.backdropFilter;
-    const edge = ask.querySelector('svg.rim path.edge');
-    edge.setAttribute('d', mx(s.edge));
-    const glow = ask.querySelector('svg.rim path.glow');
-    if (glow) glow.setAttribute('d', mx(s.glow) || '');
+    const set = (sel, d) => { const el = ask.querySelector(sel); if (el) el.setAttribute('d', d || ''); };
+    set('svg.rim path.edge', mx(s.edge));
+    set('svg.rim path.dock-edge', s.own ? '' : dockRect(s.E, W, D.height, R));
+    set('svg.rim path.glow', mx(s.glow));
+    ask.querySelectorAll('svg.rim path.beam').forEach((b) => b.setAttribute('d', mx(s.beam) || ''));
     const [hx, hy, hw, hh] = s.hit;
     const hit = ask.querySelector('.hit');
     if (hit) Object.assign(hit.style, { left: (side === 'left' ? hx : W - hx - hw) + 'px', top: hy + 'px', width: hw + 'px', height: hh + 'px' });
     m.body.style.left = (side === 'left' ? s.bodyX : W - s.bodyX - m.bodyW) + 'px';
     m.body.style.top = s.bodyY + 'px';
-    const joined = !s.own;
-    dock.classList.toggle('ask-ear-left', joined && side === 'left');
-    dock.classList.toggle('ask-ear-right', joined && side === 'right');
     return s;
   }
 
-  // the dock takes its own border and corner back (the bubble went away)
-  function release(dock) {
-    if (dock) dock.classList.remove('ask-ear-left', 'ask-ear-right');
+  // what place() depends on: when this hasn't changed, the drawing still holds
+  function key(ask, dock, tab, variant) {
+    const D = dock.getBoundingClientRect();
+    const T = tab.getBoundingClientRect();
+    const b = ask.querySelector('.body');
+    return [Math.round(D.width), Math.round(D.height), Math.round(T.left - D.left), Math.round(T.width), b ? b.offsetWidth : 0, variant].join('|');
   }
+
+  function release() {}
 
   // x → w - x for every x in a path of M/L/Q/C/A/Z commands with absolute numbers
   function mirrorPath(d, w) {
@@ -137,5 +156,5 @@
     }).trim();
   }
 
-  window.AskShape = { place, release, mirrorPath };
+  window.AskShape = { place, key, release, mirrorPath };
 })();

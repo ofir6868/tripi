@@ -1836,7 +1836,7 @@
       const askShaped = askKind !== 'old' && typeof AskShape !== 'undefined';
       const face = '<img class="aab-face" src="/img/tzafi/face-c01502dd.webp" alt="" width="30" height="30" decoding="async">';
       askCta.innerHTML = askShaped
-        ? `<span class="fill"></span><svg class="rim" aria-hidden="true"><path class="edge"/><path class="glow"/></svg><span class="hit"></span><span class="body">${face}<span>לשאול את צפי</span></span>`
+        ? `<span class="fill"></span><svg class="rim" aria-hidden="true"><defs><filter id="ask-beam-blur" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="3"/></filter></defs><path class="dock-edge"/><path class="edge"/><path class="glow"/><path class="beam beam-blur" pathLength="100" filter="url(#ask-beam-blur)"/><path class="beam beam-tail" pathLength="100"/><path class="beam beam-head" pathLength="100"/></svg><span class="hit"></span><span class="body">${face}<span>לשאול את צפי</span></span>`
         : `${face}<span>לשאול את צפי</span>`;
       if (askShaped) askCta.classList.add('ask-shaped');
       askCta.onclick = () => openAgent(null, 'ask-pill');
@@ -1847,7 +1847,12 @@
       // once each way, so it never blinks while scrolling. Starts tucked: no flash of a
       // pill over the row before the first measure.
       askCta.classList.add('is-tucked');
-      document.body.appendChild(askCta);
+      // the shaped bubble lives inside the dock: one fixed box, so the two can't drift
+      // apart while Safari's bars grow and shrink (Ofir, Dec 15: the ear stayed up as an
+      // empty frame when the address bar came back at the page's end)
+      const askDock = askShaped && innerWidth <= 640 ? document.getElementById('action-bar') : null;
+      (askDock || document.body).appendChild(askCta);
+      let askKey = '';
       let askRaf = 0;
       const placeAsk = () => {
         askRaf = 0;
@@ -1858,22 +1863,28 @@
         if (!tuck && row && row.offsetParent !== null) {
           const pill = askCta.getBoundingClientRect();
           if (pill.height) {
-            const pillTop = pill.top - (askCta.classList.contains('is-tucked') ? 10 : 0);
+            const pillTop = pill.top - (askCta.classList.contains('is-tucked') && !askDock ? 10 : 0);
             tuck = row.getBoundingClientRect().bottom > pillTop - 8;
           }
         }
         askCta.classList.toggle('is-tucked', tuck);
-        if (askShaped) {
-          const dock = document.getElementById('action-bar');
+        if (askShaped && askDock) {
           const tab = document.getElementById('recs-btn');
-          const up = !tuck && dock && tab && tab.offsetParent !== null && getComputedStyle(askCta).display !== 'none'
-            && !dock.classList.contains('dock-veiled') && !document.body.classList.contains('share-ask-up') && innerWidth <= 640;
-          if (up) AskShape.place(askCta, dock, tab, askKind);
-          else AskShape.release(dock);
+          const bc = document.body.classList;
+          const ok = tab && tab.offsetParent !== null && !bc.contains('share-ask-up')
+            && !bc.contains('page-open') && !bc.contains('budget-open') && !bc.contains('cal-full-open');
+          if (!ok) askCta.classList.add('is-tucked');
+          // redrawn only when what it measures changed — scrolling never repaints the glass
+          if (tab && tab.offsetParent !== null && getComputedStyle(askCta).display !== 'none') {
+            const k = AskShape.key(askCta, askDock, tab, askKind);
+            if (k !== askKey) { askKey = k; AskShape.place(askCta, askDock, tab, askKind); }
+          }
         }
       };
       const askSoon = () => { if (!askRaf) askRaf = requestAnimationFrame(placeAsk); };
       addEventListener('scroll', askSoon, { passive: true });
+      // a page opening over the trip, or the share card, tucks the ear: watch the body's classes
+      if (askDock) new MutationObserver(askSoon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
       addEventListener('resize', askSoon);
       // the row is drawn by the tabs script a beat after this; measure again as it lands
       [0, 300, 1000, 2500].forEach((ms) => setTimeout(askSoon, ms));

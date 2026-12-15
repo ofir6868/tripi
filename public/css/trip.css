@@ -1505,6 +1505,11 @@ html[dir="ltr"] .bs-ready.in:not(.busy) svg { animation-name: bs-nudge-ltr; }
 /* the ask pill's travelling border beam animates a custom angle (see .ai-ask-cta) —
    registering it is what lets the gradient turn instead of jumping between frames */
 @property --aab-a { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+/* the ask ear's travelling light (.beam, path length 100): each dash runs in from before
+   the path's start until it has wholly run out past its end — offset = length - head, and the head runs 0 → 134 on all three */
+@keyframes ask-beam-34 { from { stroke-dashoffset: 34; } to { stroke-dashoffset: -100; } }
+@keyframes ask-beam-30 { from { stroke-dashoffset: 30; } to { stroke-dashoffset: -104; } }
+@keyframes ask-beam-10 { from { stroke-dashoffset: 10; } to { stroke-dashoffset: -124; } }
 
 /* ---------- invite join banner (bottom, above the action bar) ---------- */
 
@@ -1625,9 +1630,14 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
      A band of ink from the dock's middle down to the screen's edge is what a native tab
      bar stands on; the address bar floats over it, and nothing of the page shows below
      the dock. While the dock is veiled (the chat runs to its own composer) there is no floor. */
+  /* Safari 26 draws the page on under its floating address bar, past the bottom of the
+     layout viewport that position: fixed measures from (Ofir's screenshot, Dec 15: a tab's
+     page and the itinerary under it showed through there). So the floor reaches 240px past
+     that bottom: a fixed box isn't clipped by the viewport, and it covers whatever the
+     browser chooses to show below it. */
   html:has(.action-bar)::after {
-    content: ''; position: fixed; left: 0; right: 0; bottom: 0; z-index: 119; pointer-events: none;
-    height: calc(var(--dock-inset) + var(--dock-h) / 2);
+    content: ''; position: fixed; left: 0; right: 0; bottom: -240px; z-index: 119; pointer-events: none;
+    height: calc(var(--dock-inset) + var(--dock-h) / 2 + 240px);
     background: rgb(var(--ink-0-rgb));
     transition: opacity .3s ease;
   }
@@ -1652,30 +1662,60 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
     bottom: calc(var(--dock-h) + var(--dock-inset) + 18px);
     transition: opacity .22s ease, transform .3s cubic-bezier(.2, .8, .2, 1);
   }
-  /* the bubble out of the תכנון tab (ask-shape.js): one piece of glass with the dock. The
-     element spans the dock and the bubble above its end; only the bubble is glass (.fill,
-     cut to the shape), the outline round both is .rim, and only the bubble takes a tap.
-     While it is up the dock gives up its own border and its corner on that side. */
-  .ai-ask-cta.ask-shaped {
-    left: 0; bottom: auto; transform: none; padding: 0; border: 0; border-radius: 0;
+  /* the bubble out of the תכנון tab (ask-shape.js): one piece of glass with the dock, and
+     a child of it, so the two move as one box. The element spans the dock and the ear above
+     its end; only the ear is glass (.fill, cut to the shape), the outline round both is
+     .rim, and only the ear takes a tap. While it is mounted the dock's own border gives
+     way to the rim, which draws the plain dock (.dock-edge) while the ear is tucked and
+     the dock with its ear (.edge) while it is up. The ear sinks and fades on tuck; the
+     element itself never moves. */
+  .action-bar > .ai-ask-cta.ask-shaped {
+    position: absolute; left: -1px; right: -1px; bottom: -1px; top: auto; width: auto;
+    transform: none; padding: 0; border: 0; border-radius: 0;
     background: none; box-shadow: none; animation: none; pointer-events: none;
-    -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 121;
+    -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 2;
+    transition: none; opacity: 1;
   }
   .ai-ask-cta.ask-shaped::before, .ai-ask-cta.ask-shaped::after { display: none; }
   .ai-ask-cta.ask-shaped .fill { position: absolute; inset: 0; }
   .ai-ask-cta.ask-shaped .rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   .ai-ask-cta.ask-shaped .rim path { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .ai-ask-cta.ask-shaped .rim .edge { stroke: var(--line-strong, rgba(255, 255, 255, .14)); }
-  .ai-ask-cta.ask-shaped .rim .glow { stroke: rgb(var(--accent-rgb) / .55); stroke-linecap: round; }
-  .ai-ask-cta.ask-shaped .hit { position: absolute; pointer-events: auto; border-radius: 22px; -webkit-tap-highlight-color: transparent; }
+  .ai-ask-cta.ask-shaped .rim .edge, .ai-ask-cta.ask-shaped .rim .dock-edge { stroke: var(--line-strong, rgba(255, 255, 255, .14)); }
+  .ai-ask-cta.ask-shaped .rim .glow { stroke: rgb(var(--accent-rgb) / .32); stroke-linecap: round; }
+  /* the old pill's travelling light, carried over the ear: a bright head, a dimmer tail
+     and a soft bloom, all the same dash running the ear's edge */
+  .ai-ask-cta.ask-shaped .rim .beam { stroke-linecap: round; stroke-dasharray: var(--beam-l) 400; animation: var(--beam-anim) 4.2s linear infinite; }
+  .ai-ask-cta.ask-shaped .rim .beam-tail { --beam-l: 34; --beam-anim: ask-beam-34; stroke: rgb(var(--accent-rgb) / .5); stroke-width: 1.5; }
+  .ai-ask-cta.ask-shaped .rim .beam-head { --beam-l: 10; --beam-anim: ask-beam-10; stroke: rgb(var(--accent-soft-rgb) / .95); stroke-width: 2; }
+  .ai-ask-cta.ask-shaped .rim .beam-blur { --beam-l: 30; --beam-anim: ask-beam-30; stroke: rgb(var(--accent-rgb) / .75); stroke-width: 7; opacity: .45; }
+  .ai-ask-cta.ask-shaped .hit { position: absolute; pointer-events: auto; border-radius: 20px 20px 0 0; -webkit-tap-highlight-color: transparent; }
   .ai-ask-cta.ask-shaped .body { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; pointer-events: none; color: var(--paper); font-weight: 700; font-size: .9rem; }
   .ai-ask-cta.ask-shaped .aab-face { margin: 0; }
-  .ai-ask-cta.ask-shaped.is-tucked { opacity: 0; transform: translateY(10px); }
   .ai-ask-cta.ask-shaped:active .fill { filter: brightness(1.25); }
-  .action-bar { transition: border-radius .25s ease, border-color .25s ease; }
-  .action-bar.ask-ear-left, .action-bar.ask-ear-right { border-color: transparent; }
-  .action-bar.ask-ear-left { border-top-left-radius: 0; }
-  .action-bar.ask-ear-right { border-top-right-radius: 0; }
+  /* the ear's parts, and which outline shows */
+  .ai-ask-cta.ask-shaped .fill, .ai-ask-cta.ask-shaped .body, .ai-ask-cta.ask-shaped .rim .edge,
+  .ai-ask-cta.ask-shaped .rim .glow, .ai-ask-cta.ask-shaped .rim .beam, .ai-ask-cta.ask-shaped .rim .dock-edge {
+    transition: opacity .22s ease, transform .3s cubic-bezier(.2, .8, .2, 1);
+  }
+  .ai-ask-cta.ask-shaped .rim .dock-edge { opacity: 0; }
+  .ai-ask-cta.ask-shaped.is-tucked .rim .dock-edge { opacity: 1; }
+  .ai-ask-cta.ask-shaped.is-tucked .fill, .ai-ask-cta.ask-shaped.is-tucked .rim .edge,
+  .ai-ask-cta.ask-shaped.is-tucked .rim .glow, .ai-ask-cta.ask-shaped.is-tucked .rim .beam { opacity: 0; }
+  .ai-ask-cta.ask-shaped.is-tucked .body { opacity: 0; transform: translateY(12px); }
+  .ai-ask-cta.ask-shaped.is-tucked .hit { pointer-events: none; }
+  /* over an open page the ear is tucked (trip.js), but the element stays: it draws the
+     dock's outline in place of the border the dock gave up */
+  body.page-open .action-bar > .ai-ask-cta.ask-shaped, body.budget-open .action-bar > .ai-ask-cta.ask-shaped,
+  body.cal-full-open .action-bar > .ai-ask-cta.ask-shaped { display: block; }
+  /* the floating shapes (neck, tail) keep the dock's own border */
+  .ai-ask-cta.ask-shaped.ask-own .rim .dock-edge { display: none; }
+  .action-bar:has(> .ai-ask-cta.ask-shaped:not(.ask-own)) { border-color: transparent; transition: border-radius .22s ease; }
+  .action-bar:has(> .ai-ask-cta.ask-shaped:not(.ask-own):not(.is-tucked):not(.side-right)) { border-top-left-radius: 0; }
+  .action-bar:has(> .ai-ask-cta.ask-shaped.side-right:not(.ask-own):not(.is-tucked)) { border-top-right-radius: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .ai-ask-cta.ask-shaped .rim .beam { display: none; }
+    .ai-ask-cta.ask-shaped .rim .glow { stroke: rgb(var(--accent-rgb) / .55); }
+  }
   /* resting out of the way while the first screen's tab row is under it (trip.js) */
   .ai-ask-cta.is-tucked { opacity: 0; transform: translateX(-50%) translateY(10px); pointer-events: none; }
   body.page-open .ai-ask-cta, body.budget-open .ai-ask-cta, body.cal-full-open .ai-ask-cta { display: none; }
