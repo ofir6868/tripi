@@ -499,6 +499,7 @@
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (mine !== viewSwap) return; // a second tap already chose another view
           renderItinerary();
+          dispatchEvent(new Event('scroll')); // the ask pill reads which view is up
           if (typeof TMMotion !== 'undefined') TMMotion.run(container, [{ opacity: 0.35 }, { opacity: 1 }], { duration: 180 });
         }));
       };
@@ -1806,8 +1807,10 @@
       const placeAsk = () => {
         askRaf = 0;
         const row = document.querySelector('.tt-tabset');
-        let tuck = false;
-        if (row && row.offsetParent !== null) {
+        // the days view has צפי on every line (✦), and the pill floating over a line hid
+        // it (Ofir's screenshot, Dec 15: it covered day 6), so it stays tucked there
+        let tuck = !!document.querySelector('#view-toggle button[data-v="days"].active');
+        if (!tuck && row && row.offsetParent !== null) {
           const pill = askCta.getBoundingClientRect();
           if (pill.height) {
             const pillTop = pill.top - (askCta.classList.contains('is-tucked') ? 10 : 0);

@@ -388,6 +388,7 @@ const TripCalendar = (() => {
   // dragged by its grip to another place (its stops, costs and name go with it, the dates
   // stay; 5s to undo), ✦ asks צפי about that day, and the line itself opens the day.
   const icGrip = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
+  const icOk = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
   const icPen = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
   const icCopy = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
   const icSpark = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/></svg>';
@@ -410,6 +411,13 @@ const TripCalendar = (() => {
       const t = r.getBoundingClientRect().top;
       if (t >= 70) { keep = { d: r.dataset.day, t }; break; }
     }
+    // a redraw while a name is being typed (the trip's data landing, a teammate's change)
+    // used to throw the typed words away with no sign at all: "לפעמים משנים שם וזה פשוט
+    // לא עושה כלום" (Ofir, Dec 15). The field comes back as it was, focus and caret too.
+    const typing = document.activeElement && body.contains(document.activeElement) && document.activeElement.matches('input.dv-name')
+      ? { d: document.activeElement.dataset.dayName, v: document.activeElement.value, shown: document.activeElement.dataset.shown,
+          a: document.activeElement.selectionStart, b: document.activeElement.selectionEnd }
+      : null;
     body.innerHTML = `
       <div class="dv-list" role="list">
         ${Array.from({ length: trip.days }, (_, i) => i + 1).map((d) => {
@@ -423,7 +431,7 @@ const TripCalendar = (() => {
             <span class="dv-main">
               ${edit
                 ? `<label class="dv-namebox"><input class="dv-name" data-day-name="${d}" value="${esc(n.text)}" data-shown="${esc(n.text)}" placeholder="שם ליום ${d}"
-                    maxlength="40" enterkeyhint="done" autocomplete="off" aria-label="השם של יום ${d}"><span class="dv-pen" aria-hidden="true">${icPen}</span></label>`
+                    maxlength="40" enterkeyhint="done" autocomplete="off" aria-label="השם של יום ${d}"><span class="dv-pen" aria-hidden="true">${icPen}</span><span class="dv-ok" aria-hidden="true">${icOk}</span></label>`
                 : `<span class="dv-name" data-day-name="${d}">${esc(n.text || `יום ${d}`)}</span>`}
               <span class="dv-meta">${esc(meta)}</span>
             </span>
@@ -434,6 +442,14 @@ const TripCalendar = (() => {
         }).join('')}
       </div>
       <button type="button" class="dv-copy">${icCopy}להעתיק את הימים כטקסט</button>`;
+    if (typing) {
+      const inp = body.querySelector(`input.dv-name[data-day-name="${typing.d}"]`);
+      if (inp) {
+        inp.value = typing.v; inp.dataset.shown = typing.shown;
+        inp.focus({ preventScroll: true });
+        try { inp.setSelectionRange(typing.a, typing.b); } catch { /* not a text field */ }
+      }
+    }
     if (keep) {
       const r = body.querySelector(`.dv-row[data-day="${keep.d}"]`);
       if (r) { const dy = r.getBoundingClientRect().top - keep.t; if (Math.abs(dy) > 2) window.scrollBy(0, dy); }
@@ -471,16 +487,30 @@ const TripCalendar = (() => {
           const own = trip.day_titles && trip.day_titles[d];
           if (!v && !own) { input.value = input.dataset.shown; return; }
           const prev = input.dataset.shown;
+          const box = input.closest('.dv-namebox');
+          box?.classList.add('saving');
           try {
             await ctx.saveDayTitle?.(d, v);
-            const n = dayName(ctx, d, byDay.get(d) || []);
-            input.value = n.text; input.dataset.shown = n.text;
           } catch (err) {
+            box?.classList.remove('saving');
             input.value = input.dataset.shown;
-            if (err && err.message) alert(err.message);
+            toast((err && err.message) ? `השם לא נשמר. ${err.message}` : 'השם לא נשמר. נסו שוב');
             return;
           }
-          if (v && ctx.judgeDayTitle) proposeFor(d, v, prev, ctx);
+          // the field on the page now (a redraw may have put a new one in its place)
+          const cur = body.isConnected && body.querySelector(`input.dv-name[data-day-name="${d}"]`) || input;
+          const n = dayName(ctx, d, byDay.get(d) || []);
+          if (document.activeElement !== cur) cur.value = n.text;
+          cur.dataset.shown = n.text;
+          const okBox = cur.closest('.dv-namebox');
+          box?.classList.remove('saving');
+          if (okBox) {
+            okBox.classList.add('saved');
+            clearTimeout(okBox._t);
+            okBox._t = setTimeout(() => okBox.classList.remove('saved'), 1600);
+          }
+          const stored = (ctx.trip.day_titles || {})[d];
+          if (stored && ctx.judgeDayTitle) proposeFor(d, stored, prev, ctx);
           else if (props.delete(d)) paintProp(d, ctx);
         });
       }
@@ -498,10 +528,21 @@ const TripCalendar = (() => {
     const token = {};
     if (props.delete(d)) paintProp(d, ctx);
     props.set(d, { state: 'judging', token });
+    // a quick answer shows nothing but the ✓; a slow one shows that צפי is reading it
+    const slow = setTimeout(() => {
+      const p = props.get(d);
+      if (p && p.token === token && p.state === 'judging') { p.state = 'reading'; paintProp(d, ctx); }
+    }, 450);
     let j = null;
     try { j = await ctx.judgeDayTitle(d, title, prev); } catch { j = null; }
+    clearTimeout(slow);
     if (props.get(d)?.token !== token) return;
-    if (!j || !j.changes || (ctx.trip.day_titles || {})[d] !== title) { props.delete(d); return; }
+    if (!j || !j.changes || (ctx.trip.day_titles || {})[d] !== title) { props.delete(d); paintProp(d, ctx); return; }
+    if (j.far) {
+      props.set(d, { state: 'far', focus: j.focus, where: j.where || '', dest: ctx.trip.destination || '', token });
+      paintProp(d, ctx);
+      return;
+    }
     props.set(d, { state: 'thinking', focus: j.focus, token });
     paintProp(d, ctx);
     let p = null, why = '';
@@ -518,12 +559,22 @@ const TripCalendar = (() => {
   }
 
   const toast = (t) => { if (typeof TripPages !== 'undefined') TripPages.toast(t); };
-  const few = (list) => list.length > 3 ? `${list.slice(0, 2).join(', ')} ועוד ${list.length - 2}` : list.join(', ');
+  const few = (list) => list.length > 5 ? `${list.slice(0, 4).join(', ')} ועוד ${list.length - 4}` : list.join(', ');
 
   function propHtml(d) {
     const p = props.get(d);
     if (!p || p.state === 'judging') return '';
     const focus = esc(p.focus || '');
+    if (p.state === 'reading') {
+      return `<div class="dv-prop busy" role="status"><span class="chat-typing" aria-hidden="true"><i></i><i></i><i></i></span>צפי קורא את השם…</div>`;
+    }
+    if (p.state === 'far') {
+      const dest = esc(String(p.dest || '').trim());
+      return `<div class="dv-prop" role="group" aria-label="יום ${d}">
+        <div class="dv-prop-q">${focus} רחוק מ${dest || 'היעד של הטיול'}${p.where ? `. הוא ב${esc(p.where)}` : ''}</div>
+        <div class="dv-prop-acts"><button type="button" class="btn btn-ghost dv-prop-no">רק השם</button></div>
+      </div>`;
+    }
     if (p.state === 'thinking') {
       return `<div class="dv-prop busy" role="status"><span class="chat-typing" aria-hidden="true"><i></i><i></i><i></i></span>צפי מכין את יום ${d} סביב ${focus}…</div>`;
     }

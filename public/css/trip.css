@@ -6167,6 +6167,15 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
 .dv-pen { flex: none; display: inline-grid; place-items: center; color: var(--paper-dim); }
 .dv-pen .ic { width: 14px; height: 14px; }
 .dv-namebox:focus-within .dv-pen { opacity: 0; }
+/* a saved name answers at once: the pen turns into a ✓ for a moment (Ofir, Dec 15: a
+   rename that "just does nothing") */
+.dv-ok { display: none; flex: none; place-items: center; color: rgb(var(--mint-rgb)); }
+.dv-ok .ic { width: 15px; height: 15px; stroke-width: 2.4; }
+.dv-namebox.saving .dv-pen { opacity: .4; }
+.dv-namebox.saved .dv-pen { display: none; }
+.dv-namebox.saved .dv-ok { display: inline-grid; animation: dvOk .3s ease; }
+@keyframes dvOk { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.dv-prop-sum span { overflow-wrap: anywhere; }
 .dv-namebox input.dv-name:focus { border-radius: 8px; border-bottom-style: solid; }
 @supports not (field-sizing: content) { .dv-namebox .dv-name { width: 100%; } }
 .dv-list { padding-bottom: 8px; }
@@ -6177,7 +6186,7 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
 }
 .dv-copy .ic { width: 16px; height: 16px; }
 @media (hover: hover) { .dv-row:hover { border-color: var(--line-strong, var(--glass-border)); } .dv-ask:hover { color: var(--paper); } }
-@media print { .dv-grip, .dv-ask, .dv-open, .dv-prop, .dv-copy, .dv-pen { display: none !important; } }
+@media print { .dv-grip, .dv-ask, .dv-open, .dv-prop, .dv-copy, .dv-pen, .dv-ok { display: none !important; } }
 /* a name that asks for another day: צפי's proposal sits under the line it belongs to,
    inside the same card, and is the only thing on it with the accent */
 .dv-row { flex-wrap: wrap; }

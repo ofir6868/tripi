@@ -435,10 +435,25 @@ async function renameWalk(page, shot) {
   const in2 = page.locator('.dv-row[data-day="2"] input.dv-name');
   const own = `${(await in2.inputValue()).trim()} והסביבה`;
   await in2.click(); await in2.fill(own.slice(0, 40)); await page.keyboard.press('Enter');
+  // every saved name answers at once (Ofir, Dec 15: "לפעמים משנים שם וזה פשוט לא עושה כלום")
+  const tick = await page.locator('.dv-row[data-day="2"] .dv-namebox.saved').waitFor({ timeout: 3000 }).then(() => true, () => false);
+  await shot(`saved-${tick ? 'tick' : 'NO-TICK'}`, { check: true });
+  if (!tick) throw new Error('a saved name showed no ✓');
   await sleep(7000);
   const p2 = await page.locator('.dv-row[data-day="2"] .dv-prop').count();
   await shot(`same-meaning-${p2 ? 'PROPOSAL' : 'nothing'}`, { check: true });
   if (p2) throw new Error(`a name that is one of the day's own stops ("${own}") brought a proposal`);
+  // a place nowhere near the trip is said plainly, and no other day is offered in its place
+  // (Ofir's screenshot, Dec 15: "דיסנילנד" in Athens came back as a day "סביב אתונה העתיקה")
+  const in4 = page.locator('.dv-row[data-day="4"] input.dv-name');
+  await in4.click(); await in4.fill('מגדל אייפל'); await page.keyboard.press('Enter');
+  const far = await page.locator('.dv-row[data-day="4"] .dv-prop', { hasText: 'רחוק' }).waitFor({ timeout: 25_000 }).then(() => true, () => false);
+  await page.locator('.dv-row[data-day="4"]').scrollIntoViewIfNeeded();
+  await sleep(400);
+  await shot(`far-${far ? 'said' : 'NOT-SAID'}`, { check: true });
+  if (await page.locator('.dv-row[data-day="4"] .dv-prop-go').count()) throw new Error('a far place brought a rebuilt day');
+  if (!far) console.log('rename far: no "far" answer for מגדל אייפל in this trip');
+  await page.locator('.dv-row[data-day="4"] .dv-prop-no').click().catch(() => {});
   // another place: day 3 becomes Disneyland
   const stops3 = await page.locator('.dv-row[data-day="3"] .dv-meta').innerText();
   const in3 = page.locator('.dv-row[data-day="3"] input.dv-name');
@@ -449,7 +464,9 @@ async function renameWalk(page, shot) {
   await page.locator('.dv-row[data-day="3"] .dv-prop-go').waitFor({ timeout: 90_000 });
   await page.locator('.dv-row[data-day="3"]').scrollIntoViewIfNeeded();
   await sleep(500);
+  const q3 = await page.locator('.dv-row[data-day="3"] .dv-prop-q').innerText();
   await shot('proposal', { check: true });
+  if (!q3.includes('דיסנילנד')) throw new Error(`the proposal is not about the name typed: "${q3}"`);
   await page.locator('.dv-row[data-day="3"] .dv-prop-go').click();
   await page.locator('.tm-undo').waitFor({ timeout: 20_000 });
   await sleep(600);
