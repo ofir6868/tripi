@@ -54,6 +54,7 @@ const CHECKS = [
   'tools/ai-tools-check.js',
   'tools/nearby-check.js',
   'tools/api-budget-check.js',
+  'tools/template-quote-check.js',
   'tools/moments-check.js',
   'tools/trip-clock-check.js',
   'tools/prompt-cache-check.js',

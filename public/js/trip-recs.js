@@ -684,7 +684,7 @@ const TripRecs = (() => {
           <textarea class="das-input" rows="1" maxlength="300" enterkeyhint="send" aria-label="${esc(ask || `מה להוסיף ליום ${day}`)}"></textarea>
           <button type="submit" class="das-send" aria-label="שליחה">${ChatUI.ICON.up}</button>
         </form>
-        ${manual ? '<div class="das-foot"><button type="button" class="das-manual">${esc(manualLabel)}</button></div>' : ''}`,
+        ${manual ? `<div class="das-foot"><button type="button" class="das-manual">${esc(manualLabel)}</button></div>` : ''}`,
       onOpen: (body) => {
         const thread = body.querySelector('.das-thread');
         const chipRow = body.querySelector('.das-chips');
