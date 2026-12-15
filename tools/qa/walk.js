@@ -237,10 +237,15 @@ async function motionWalk(page, shot) {
   }
   // 6. a flight opens out of its card too, and goes back into it (it is on day 1)
   const d1 = page.locator('.cds-btn[data-day="1"]');
-  if (await d1.count()) { await d1.click(); await sleep(1200); }
+  if (await d1.count()) { await d1.click(); await sleep(1200); await shot('day1-back'); }
   const leg = page.locator('.cal-devt[data-ticon]:not(.tm-leaving):visible').first();
   if (await leg.count()) {
-    await leg.scrollIntoViewIfNeeded();
+    const why = await leg.evaluate((el) => {
+      const r = el.getBoundingClientRect(); const l = el.closest('.cal-day-list');
+      return `leg ${Math.round(r.top)},${Math.round(r.left)} ${Math.round(r.width)}x${Math.round(r.height)} list.transform=${l && getComputedStyle(l).transform} anims=${document.getAnimations().length}`;
+    }).catch((e) => String(e.message).split('\n')[0]);
+    console.log('motion walk:', why);
+    await leg.scrollIntoViewIfNeeded({ timeout: 8000 });
     await sleep(500);
     await leg.click();
     await sleep(60); await shot('leg-60ms');
