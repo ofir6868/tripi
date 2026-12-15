@@ -64,6 +64,7 @@ const CHECKS = [
   'tools/rain-check.js',
   'tools/seo-check.js',
   'tools/i18n-check.js',
+  'tools/ltr-check.js',
   'tools/holidays-check.js',
   'tools/months-check.js',
   'tools/flight-rights-check.js',
