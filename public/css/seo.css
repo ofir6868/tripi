@@ -380,3 +380,8 @@
   .itin-daynav { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; }
   .itin-days { grid-template-columns: 1fr 1fr; align-items: start; }
 }
+
+/* month pages: under each group's cards, the same places as one-tap links into the planner */
+.month-build-h { margin: 14px 0 8px; font-size: .95rem; color: var(--paper-dim); }
+.month-build { padding-bottom: 0; }
+.month-build a { min-height: 44px; display: inline-flex; align-items: center; }

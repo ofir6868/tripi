@@ -3,6 +3,13 @@
 // whenever one of the page's own call-to-action cards or the footer is on screen — two
 // buttons saying the same thing in one view is noise, not emphasis.
 (() => {
+  // links into the planner that name their own event (data-ev): the month pages' "straight
+  // to a route" chips. The click leaves the page, so it is sent at once.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[data-ev]');
+    if (!a) return;
+    (typeof TRIPMAKER !== 'undefined' ? TRIPMAKER : null)?.trackNow?.(a.dataset.ev, { path: location.pathname, dest: a.dataset.dest || null });
+  });
   const bar = document.getElementById('seo-sticky');
   if (!bar || !('IntersectionObserver' in window)) return;
   const link = bar.querySelector('a');
