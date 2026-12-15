@@ -199,7 +199,7 @@ function swipeDrag(code) {
     await page.evaluate(async (c) => {
       if (window.TripLate) await window.TripLate.start();
       const o = document.createElement('div');
-      o.className = 'ai-overlay solid';
+      o.className = 'ai-overlay open solid';
       o.innerHTML = '<div class="ai-overlay-content"><h2 class="ai-overlay-title">בונים את הטיול</h2></div>';
       document.body.appendChild(o);
       window.__qaDeck = window.BuildSwipe.start(o.querySelector('.ai-overlay-content'), c, { worth: () => true });
