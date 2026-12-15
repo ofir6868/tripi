@@ -1,0 +1,661 @@
+{
+  "engine": "webkit",
+  "base": "https://tripmaker.co.il",
+  "local": true,
+  "at": "2026-12-15T23:11:14.767Z",
+  "median": {
+    "shown": 2208,
+    "live": 3920,
+    "scrollResizes": 2,
+    "scrollMoves": 2
+  },
+  "runs": [
+    {
+      "run": 1,
+      "shown": 1641,
+      "live": 3920,
+      "squash": 1,
+      "fit": 1,
+      "flat": false,
+      "scroll": {
+        "resizesBefore": 0,
+        "movesBefore": 1,
+        "boxTops": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "resizes": 2,
+        "moves": 2,
+        "boxMoved": 0,
+        "canvasBefore": {
+          "w": 780,
+          "h": 1328,
+          "cssW": 390,
+          "cssH": 664
+        },
+        "canvasAfter": {
+          "w": 780,
+          "h": 1328,
+          "cssW": 390,
+          "cssH": 664
+        }
+      },
+      "moves": [
+        {
+          "at": 3295,
+          "name": "easeTo",
+          "zoom": 0
+        },
+        {
+          "at": 13353,
+          "name": "easeTo",
+          "zoom": 0
+        },
+        {
+          "at": 17770,
+          "name": "easeTo",
+          "zoom": 0
+        }
+      ],
+      "errors": [],
+      "frames": [
+        {
+          "tag": "load-400ms",
+          "file": "run1/00-load-400ms.jpg",
+          "look": {
+            "t": 881,
+            "y": 0,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 0,
+            "posterOp": 0,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 0
+          }
+        },
+        {
+          "tag": "load-800ms",
+          "file": "run1/01-load-800ms.jpg",
+          "look": {
+            "t": 1306,
+            "y": 0,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 0,
+            "posterOp": 0.999267,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 0
+          }
+        },
+        {
+          "tag": "load-1200ms",
+          "file": "run1/02-load-1200ms.jpg",
+          "look": {
+            "t": 1598,
+            "y": 0,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 0,
+            "posterOp": 0.999994,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 0
+          }
+        },
+        {
+          "tag": "load-1600ms",
+          "file": "run1/03-load-1600ms.jpg",
+          "look": {
+            "t": 2075,
+            "y": 0,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 0,
+            "posterOp": 1,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 0
+          }
+        },
+        {
+          "tag": "load-2000ms",
+          "file": "run1/04-load-2000ms.jpg",
+          "look": {
+            "t": 2328,
+            "y": 0,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 0,
+            "posterOp": 1,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 0
+          }
+        },
+        {
+          "tag": "load-2500ms",
+          "file": "run1/05-load-2500ms.jpg",
+          "look": {
+            "t": 3051,
+            "y": 0,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 0,
+            "posterOp": 1,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 0
+          }
+        },
+        {
+          "tag": "load-3000ms",
+          "file": "run1/06-load-3000ms.jpg",
+          "look": {
+            "t": 3547,
+            "y": 0,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 1,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 1
+          }
+        },
+        {
+          "tag": "load-3500ms",
+          "file": "run1/07-load-3500ms.jpg",
+          "look": {
+            "t": 3853,
+            "y": 0,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 1,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 1
+          }
+        },
+        {
+          "tag": "load-4000ms",
+          "file": "run1/08-load-4000ms.jpg",
+          "look": {
+            "t": 4619,
+            "y": 0,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 0,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 1
+          }
+        },
+        {
+          "tag": "load-5000ms",
+          "file": "run1/09-load-5000ms.jpg",
+          "look": {
+            "t": 5452,
+            "y": 0,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 0,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 1
+          }
+        },
+        {
+          "tag": "load-6500ms",
+          "file": "run1/10-load-6500ms.jpg",
+          "look": {
+            "t": 6861,
+            "y": 288,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 0,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 1
+          }
+        },
+        {
+          "tag": "load-8000ms",
+          "file": "run1/11-load-8000ms.jpg",
+          "look": {
+            "t": 8307,
+            "y": 288,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 0,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 1
+          }
+        },
+        {
+          "tag": "scroll-0-top",
+          "file": "run1/12-scroll-0-top.jpg",
+          "look": {
+            "t": 12466,
+            "y": 0,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 0,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 0,
+            "moves": 1
+          }
+        },
+        {
+          "tag": "scroll-down-3",
+          "file": "run1/13-scroll-down-3.jpg",
+          "look": {
+            "t": 12906,
+            "y": 0,
+            "vh": 750,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 0,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 750
+            },
+            "squash": 1,
+            "fit": 0.885,
+            "resizes": 0,
+            "moves": 1
+          }
+        },
+        {
+          "tag": "scroll-down-8",
+          "file": "run1/14-scroll-down-8.jpg",
+          "look": {
+            "t": 14122,
+            "y": 55,
+            "vh": 750,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 0,
+            "canvas": {
+              "w": 780,
+              "h": 1500,
+              "cssW": 390,
+              "cssH": 750
+            },
+            "box": {
+              "top": 0,
+              "h": 750
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 1,
+            "moves": 2
+          }
+        },
+        {
+          "tag": "scroll-down-end",
+          "file": "run1/15-scroll-down-end.jpg",
+          "look": {
+            "t": 15719,
+            "y": 91,
+            "vh": 750,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 0,
+            "canvas": {
+              "w": 780,
+              "h": 1500,
+              "cssW": 390,
+              "cssH": 750
+            },
+            "box": {
+              "top": 0,
+              "h": 750
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 1,
+            "moves": 2
+          }
+        },
+        {
+          "tag": "scroll-up-6",
+          "file": "run1/16-scroll-up-6.jpg",
+          "look": {
+            "t": 16522,
+            "y": 64,
+            "vh": 750,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 0,
+            "canvas": {
+              "w": 780,
+              "h": 1500,
+              "cssW": 390,
+              "cssH": 750
+            },
+            "box": {
+              "top": 0,
+              "h": 750
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 1,
+            "moves": 2
+          }
+        },
+        {
+          "tag": "scroll-up-13",
+          "file": "run1/17-scroll-up-13.jpg",
+          "look": {
+            "t": 17333,
+            "y": 28,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 0,
+            "canvas": {
+              "w": 780,
+              "h": 1500,
+              "cssW": 390,
+              "cssH": 750
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1.13,
+            "resizes": 1,
+            "moves": 2
+          }
+        },
+        {
+          "tag": "scroll-up-end",
+          "file": "run1/18-scroll-up-end.jpg",
+          "look": {
+            "t": 18520,
+            "y": 0,
+            "vh": 664,
+            "flat": false,
+            "liveOp": 1,
+            "posterOp": 0,
+            "canvas": {
+              "w": 780,
+              "h": 1328,
+              "cssW": 390,
+              "cssH": 664
+            },
+            "box": {
+              "top": 0,
+              "h": 664
+            },
+            "squash": 1,
+            "fit": 1,
+            "resizes": 2,
+            "moves": 3
+          }
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "shown": 2208,
+      "live": 3063,
+      "squash": 1,
+      "fit": 1,
+      "flat": false,
+      "scroll": {
+        "resizesBefore": 0,
+        "movesBefore": 1,
+        "boxTops": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "resizes": 2,
+        "moves": 2,
+        "boxMoved": 0,
+        "canvasBefore": {
+          "w": 780,
+          "h": 1328,
+          "cssW": 390,
+          "cssH": 664
+        },
+        "canvasAfter": {
+          "w": 780,
+          "h": 1328,
+          "cssW": 390,
+          "cssH": 664
+        }
+      },
+      "moves": [
+        {
+          "at": 3054,
+          "name": "easeTo",
+          "zoom": 0
+        },
+        {
+          "at": 9029,
+          "name": "easeTo",
+          "zoom": 0
+        },
+        {
+          "at": 11715,
+          "name": "easeTo",
+          "zoom": 0
+        }
+      ],
+      "errors": [],
+      "frames": []
+    }
+  ]
+}

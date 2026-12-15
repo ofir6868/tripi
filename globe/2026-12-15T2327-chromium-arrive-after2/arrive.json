@@ -1,0 +1,174 @@
+{
+  "engine": "chromium",
+  "base": "https://tripmaker.co.il",
+  "at": "2026-12-15T23:27:42.722Z",
+  "median": {
+    "cold": {
+      "poster": 2583,
+      "live": 6818,
+      "sat": null,
+      "satDone": null,
+      "looks": 3
+    },
+    "home": {
+      "poster": 2076,
+      "live": 2512,
+      "sat": null,
+      "satDone": null,
+      "looks": 3
+    },
+    "again": {
+      "poster": 1284,
+      "live": 2636,
+      "sat": null,
+      "satDone": null,
+      "looks": 3
+    }
+  },
+  "runs": [
+    {
+      "run": 1,
+      "cold": {
+        "poster": 3124,
+        "live": 6102,
+        "sat": null,
+        "satDone": null,
+        "libAt": 5278,
+        "lib": {
+          "ms": 4220,
+          "size": 282825
+        },
+        "looks": 3,
+        "frames": [
+          "run1/cold/00.jpg",
+          "run1/cold/01.jpg",
+          "run1/cold/02.jpg",
+          "run1/cold/03.jpg",
+          "run1/cold/04.jpg",
+          "run1/cold/05.jpg"
+        ]
+      },
+      "home": {
+        "poster": 2076,
+        "live": 2483,
+        "sat": null,
+        "satDone": null,
+        "libAt": 986,
+        "lib": {
+          "ms": 6,
+          "size": 0
+        },
+        "looks": 3,
+        "frames": [
+          "run1/home/00.jpg",
+          "run1/home/01.jpg",
+          "run1/home/02.jpg"
+        ]
+      },
+      "again": {
+        "poster": 1473,
+        "live": 1921,
+        "sat": null,
+        "satDone": null,
+        "libAt": 1084,
+        "lib": {
+          "ms": 0,
+          "size": 0
+        },
+        "looks": 3,
+        "frames": [
+          "run1/again/00.jpg",
+          "run1/again/01.jpg",
+          "run1/again/02.jpg"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "run": 2,
+      "cold": {
+        "poster": 2581,
+        "live": 6818,
+        "sat": null,
+        "satDone": null,
+        "libAt": 5500,
+        "lib": {
+          "ms": 4354,
+          "size": 282825
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "home": {
+        "poster": 1422,
+        "live": 2820,
+        "sat": null,
+        "satDone": null,
+        "libAt": 1422,
+        "lib": {
+          "ms": 22,
+          "size": 0
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "again": {
+        "poster": 1284,
+        "live": 2720,
+        "sat": null,
+        "satDone": null,
+        "libAt": 1284,
+        "lib": {
+          "ms": 0,
+          "size": 0
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "errors": []
+    },
+    {
+      "run": 3,
+      "cold": {
+        "poster": 2583,
+        "live": 6838,
+        "sat": null,
+        "satDone": null,
+        "libAt": 5514,
+        "lib": {
+          "ms": 4355,
+          "size": 282825
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "home": {
+        "poster": 2077,
+        "live": 2512,
+        "sat": null,
+        "satDone": null,
+        "libAt": 976,
+        "lib": {
+          "ms": 7,
+          "size": 0
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "again": {
+        "poster": 1116,
+        "live": 2636,
+        "sat": null,
+        "satDone": null,
+        "libAt": 1116,
+        "lib": {
+          "ms": 0,
+          "size": 0
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "engine": "webkit",
+  "base": "https://tripmaker.co.il",
+  "at": "2026-12-15T23:04:44.656Z",
+  "median": {
+    "cold": {
+      "poster": 955,
+      "live": 4182,
+      "sat": 4836,
+      "satDone": 4865,
+      "looks": 3
+    },
+    "home": {
+      "poster": 492,
+      "live": 2690,
+      "sat": 3405,
+      "satDone": 3433,
+      "looks": 3
+    },
+    "again": {
+      "poster": 382,
+      "live": 2701,
+      "sat": 3359,
+      "satDone": 3383,
+      "looks": 3
+    }
+  },
+  "runs": [
+    {
+      "run": 1,
+      "cold": {
+        "poster": 1916,
+        "live": 7370,
+        "sat": 8103,
+        "satDone": 8125,
+        "libAt": 2110,
+        "lib": {
+          "ms": 1521,
+          "size": 283185
+        },
+        "looks": 3,
+        "frames": [
+          "run1/cold/00.jpg",
+          "run1/cold/01.jpg",
+          "run1/cold/02.jpg",
+          "run1/cold/03.jpg",
+          "run1/cold/04.jpg",
+          "run1/cold/05.jpg",
+          "run1/cold/06.jpg",
+          "run1/cold/07.jpg",
+          "run1/cold/08.jpg",
+          "run1/cold/09.jpg",
+          "run1/cold/10.jpg"
+        ]
+      },
+      "home": {
+        "poster": 492,
+        "live": 3921,
+        "sat": 5508,
+        "satDone": 5526,
+        "libAt": 660,
+        "lib": {
+          "ms": 117,
+          "size": 283095
+        },
+        "looks": 3,
+        "frames": [
+          "run1/home/00.jpg",
+          "run1/home/01.jpg",
+          "run1/home/02.jpg",
+          "run1/home/03.jpg",
+          "run1/home/04.jpg",
+          "run1/home/05.jpg",
+          "run1/home/06.jpg",
+          "run1/home/07.jpg",
+          "run1/home/08.jpg"
+        ]
+      },
+      "again": {
+        "poster": 373,
+        "live": 3538,
+        "sat": 5056,
+        "satDone": 5220,
+        "libAt": 469,
+        "lib": {
+          "ms": 91,
+          "size": 283104
+        },
+        "looks": 3,
+        "frames": [
+          "run1/again/00.jpg",
+          "run1/again/01.jpg",
+          "run1/again/02.jpg",
+          "run1/again/03.jpg",
+          "run1/again/04.jpg",
+          "run1/again/05.jpg",
+          "run1/again/06.jpg",
+          "run1/again/07.jpg",
+          "run1/again/08.jpg",
+          "run1/again/09.jpg",
+          "run1/again/10.jpg",
+          "run1/again/11.jpg"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "run": 2,
+      "cold": {
+        "poster": 955,
+        "live": 4182,
+        "sat": 4836,
+        "satDone": 4865,
+        "libAt": 1123,
+        "lib": {
+          "ms": 68,
+          "size": 283095
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "home": {
+        "poster": 465,
+        "live": 2678,
+        "sat": 3357,
+        "satDone": 3383,
+        "libAt": 640,
+        "lib": {
+          "ms": 123,
+          "size": 283104
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "again": {
+        "poster": 531,
+        "live": 2701,
+        "sat": 3359,
+        "satDone": 3383,
+        "libAt": 627,
+        "lib": {
+          "ms": 91,
+          "size": 283104
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "errors": []
+    },
+    {
+      "run": 3,
+      "cold": {
+        "poster": 468,
+        "live": 2466,
+        "sat": 3145,
+        "satDone": 3172,
+        "libAt": 924,
+        "lib": {
+          "ms": 70,
+          "size": 283104
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "home": {
+        "poster": 646,
+        "live": 2690,
+        "sat": 3405,
+        "satDone": 3433,
+        "libAt": 646,
+        "lib": {
+          "ms": 133,
+          "size": 283095
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "again": {
+        "poster": 382,
+        "live": 2560,
+        "sat": 3228,
+        "satDone": 3257,
+        "libAt": 477,
+        "lib": {
+          "ms": 102,
+          "size": 283104
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "errors": []
+    }
+  ]
+}

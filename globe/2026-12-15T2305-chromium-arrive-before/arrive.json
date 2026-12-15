@@ -1,0 +1,175 @@
+{
+  "engine": "chromium",
+  "base": "https://tripmaker.co.il",
+  "at": "2026-12-15T23:05:35.999Z",
+  "median": {
+    "cold": {
+      "poster": 2606,
+      "live": 9624,
+      "sat": 9671,
+      "satDone": 9674,
+      "looks": 2
+    },
+    "home": {
+      "poster": 1393,
+      "live": 5586,
+      "sat": 5639,
+      "satDone": 5645,
+      "looks": 2
+    },
+    "again": {
+      "poster": 1379,
+      "live": 3246,
+      "sat": 3367,
+      "satDone": 3370,
+      "looks": 2
+    }
+  },
+  "runs": [
+    {
+      "run": 1,
+      "cold": {
+        "poster": 3129,
+        "live": 9235,
+        "sat": 9293,
+        "satDone": 9304,
+        "libAt": 5663,
+        "lib": {
+          "ms": 4355,
+          "size": 282954
+        },
+        "looks": 2,
+        "frames": [
+          "run1/cold/00.jpg",
+          "run1/cold/01.jpg",
+          "run1/cold/02.jpg",
+          "run1/cold/03.jpg",
+          "run1/cold/04.jpg"
+        ]
+      },
+      "home": {
+        "poster": 1393,
+        "live": 5310,
+        "sat": 5427,
+        "satDone": 5434,
+        "libAt": 1393,
+        "lib": {
+          "ms": 78,
+          "size": 0
+        },
+        "looks": 3,
+        "frames": [
+          "run1/home/00.jpg",
+          "run1/home/01.jpg",
+          "run1/home/02.jpg",
+          "run1/home/03.jpg",
+          "run1/home/04.jpg"
+        ]
+      },
+      "again": {
+        "poster": 1707,
+        "live": 2696,
+        "sat": 2713,
+        "satDone": 2719,
+        "libAt": 857,
+        "lib": {
+          "ms": 80,
+          "size": 0
+        },
+        "looks": 2,
+        "frames": [
+          "run1/again/00.jpg",
+          "run1/again/01.jpg",
+          "run1/again/02.jpg"
+        ]
+      },
+      "errors": []
+    },
+    {
+      "run": 2,
+      "cold": {
+        "poster": 2606,
+        "live": 10525,
+        "sat": 10588,
+        "satDone": 10590,
+        "libAt": 5534,
+        "lib": {
+          "ms": 4362,
+          "size": 282954
+        },
+        "looks": 2,
+        "frames": []
+      },
+      "home": {
+        "poster": 1385,
+        "live": 5586,
+        "sat": 5639,
+        "satDone": 5645,
+        "libAt": 1385,
+        "lib": {
+          "ms": 60,
+          "size": 0
+        },
+        "looks": 2,
+        "frames": []
+      },
+      "again": {
+        "poster": 1307,
+        "live": 3318,
+        "sat": 3367,
+        "satDone": 3370,
+        "libAt": 1307,
+        "lib": {
+          "ms": 55,
+          "size": 0
+        },
+        "looks": 2,
+        "frames": []
+      },
+      "errors": []
+    },
+    {
+      "run": 3,
+      "cold": {
+        "poster": 2586,
+        "live": 9624,
+        "sat": 9671,
+        "satDone": 9674,
+        "libAt": 5464,
+        "lib": {
+          "ms": 4361,
+          "size": 282954
+        },
+        "looks": 2,
+        "frames": []
+      },
+      "home": {
+        "poster": 2377,
+        "live": 6265,
+        "sat": 6314,
+        "satDone": 6315,
+        "libAt": 1463,
+        "lib": {
+          "ms": 103,
+          "size": 0
+        },
+        "looks": 2,
+        "frames": []
+      },
+      "again": {
+        "poster": 1379,
+        "live": 3246,
+        "sat": 3606,
+        "satDone": 3611,
+        "libAt": 1379,
+        "lib": {
+          "ms": 86,
+          "size": 0
+        },
+        "looks": 3,
+        "frames": []
+      },
+      "errors": []
+    }
+  ]
+}

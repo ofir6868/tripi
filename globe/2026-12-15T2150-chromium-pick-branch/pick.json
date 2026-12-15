@@ -1,0 +1,66 @@
+{
+  "engine": "chromium",
+  "base": "https://tripmaker.co.il",
+  "median": {
+    "settled": null,
+    "back": null,
+    "seen": null,
+    "tilesAfterStop": 16
+  },
+  "runs": [
+    {
+      "run": 0,
+      "settled": null,
+      "back": null,
+      "seen": null,
+      "stoppedAt": 7217,
+      "imagery": [
+        {
+          "at": -5015,
+          "v": 0.94,
+          "moving": true
+        }
+      ],
+      "tiles": 53,
+      "tilesAfterStop": 5,
+      "lastTile": 10880,
+      "errors": []
+    },
+    {
+      "run": 1,
+      "settled": null,
+      "back": null,
+      "seen": null,
+      "stoppedAt": null,
+      "imagery": [
+        {
+          "at": -5043,
+          "v": 0.94,
+          "moving": true
+        }
+      ],
+      "tiles": 60,
+      "tilesAfterStop": null,
+      "lastTile": 10361,
+      "errors": []
+    },
+    {
+      "run": 2,
+      "settled": null,
+      "back": null,
+      "seen": null,
+      "stoppedAt": 5587,
+      "imagery": [
+        {
+          "at": -5029,
+          "v": 0.94,
+          "moving": true
+        }
+      ],
+      "tiles": 59,
+      "tilesAfterStop": 16,
+      "lastTile": 10656,
+      "errors": []
+    }
+  ]
+}
