@@ -29,6 +29,10 @@ on:
         description: 'pick a destination and watch the zoom in on it (tools/qa/globe-pick.js): 1 = yes'
         required: false
         default: ''
+      arrive:
+        description: 'time the finished globe cold, after the home page, and on a second visit (tools/qa/globe-arrive.js): 1 = yes'
+        required: false
+        default: ''
 
 concurrency:
   group: qa-globe
@@ -55,7 +59,7 @@ jobs:
           cd tools/visual && npm ci --no-audit --no-fund
           npx playwright install --with-deps ${{ matrix.engine }}
       - name: time the globe
-        if: inputs.poster != '1' && inputs.pick != '1'
+        if: inputs.poster != '1' && inputs.pick != '1' && inputs.arrive != '1'
         env: { NODE_PATH: tools/visual/node_modules, LOCAL_ASSETS: "${{ inputs.local }}" }
         run: node tools/qa/globe.js --out globe-out --engine ${{ matrix.engine }} --runs "${{ inputs.runs }}"
       - name: draw the poster
@@ -66,6 +70,10 @@ jobs:
         if: inputs.pick == '1'
         env: { NODE_PATH: tools/visual/node_modules, LOCAL_ASSETS: "${{ inputs.local }}" }
         run: node tools/qa/globe-pick.js --out globe-out --engine ${{ matrix.engine }} --runs "${{ inputs.runs }}" && echo '{}' > globe-out/globe.json
+      - name: time the finished globe the ways people arrive
+        if: inputs.arrive == '1'
+        env: { NODE_PATH: tools/visual/node_modules }
+        run: node tools/qa/globe-arrive.js --out globe-out --engine ${{ matrix.engine }} --runs "${{ inputs.runs }}" && echo '{}' > globe-out/globe.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -87,6 +95,7 @@ jobs:
           git clone -q --depth 1 -b qa-globe "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub || mkdir -p pub
           [ "${{ inputs.poster }}" = 1 ] && label="poster${label:+-$label}"
           [ "${{ inputs.pick }}" = 1 ] && label="pick${label:+-$label}"
+          [ "${{ inputs.arrive }}" = 1 ] && label="arrive${label:+-$label}"
           mkdir -p pub/globe
           ls -1d pub/globe/*/ 2>/dev/null | sort | head -n -30 | xargs -r rm -rf
           for d in got/qa-globe-*; do
