@@ -305,6 +305,8 @@ async function migrate(pool, log = console.log) {
   // wrong in a way the traveller only discovers at the door (lib/opening-hours.js).
   await pool.query(`ALTER TABLE trip_items ADD COLUMN IF NOT EXISTS osm_type TEXT`);
   await pool.query(`ALTER TABLE trip_items ADD COLUMN IF NOT EXISTS osm_id TEXT`);
+  // a flight / train / bus / ferry leg's own details (lib/transit.js) — null on a stop
+  await pool.query(`ALTER TABLE trip_items ADD COLUMN IF NOT EXISTS transit JSONB`);
 
   log('Migration 26: every Google call leaves a daily record of what became of it...');
   // api_usage is the gate — one atomic count per SKU per month. This is the record beside

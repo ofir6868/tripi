@@ -316,3 +316,72 @@ body::after { opacity: .025; }
   background: rgb(var(--mint-rgb)); box-shadow: 0 0 0 4px var(--ink);
 }
 .tm-route > .stop-card.travel > .sc-body:has(.flight-rights) { flex-wrap: wrap; }
+
+/* A leg with its details reads as its route ("TLV → BKK · LY 81"), the landing hour at
+   the end of the same line; its "נחיתה ב…" row folds into it (trip-travel.js). */
+.stop-card.arrive.folded { display: none; }
+.tm-route > .stop-card.travel.leg .sc-name { font-family: var(--font-display); letter-spacing: .01em; }
+.stop-card .sc-arr { flex: none; font-size: .8rem; font-weight: 600; color: var(--paper-dim); font-variant-numeric: tabular-nums; }
+.stop-card .sc-arr::before { content: '→ '; opacity: .6; }
+.stop-card .sc-arr sup { font-size: .62rem; margin-inline-start: 1px; color: var(--mint); }
+.stop-card .sc-tix { flex: none; font-size: .8rem; }
+
+/* ---------- the leg's own sheet (web/src/trip/transit.jsx) ---------- */
+.modal-transit .tr-modes { display: flex; width: 100%; margin: 4px 0 14px; }
+.modal-transit .tr-modes button { flex: 1; padding: 8px 4px; font-size: .84rem; white-space: nowrap; }
+.tr-route { display: grid; grid-template-columns: 1fr 44px 1fr; align-items: start; gap: 6px; }
+.tr-end { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tr-end-l { font-size: .72rem; color: var(--paper-dim); }
+.tr-code { font-family: var(--font-display); font-size: 1.7rem; font-weight: 700; line-height: 1.05; color: var(--paper); letter-spacing: .04em; min-height: 1.8rem; }
+.tr-end-n { font-size: .84rem; color: var(--paper-dim); }
+.tr-mid { position: relative; height: 54px; display: grid; place-items: center; }
+.tr-line { position: absolute; inset-inline: 2px; top: 50%; border-top: 1.5px dashed rgb(var(--paper-rgb) / .28); }
+.tr-ic { position: relative; font-size: 1.1rem; background: var(--ink); padding: 0 3px; }
+.tr-pick { position: relative; }
+.tr-in {
+  width: 100%; min-width: 0; font: inherit; font-size: 16px; color: var(--paper);
+  background: rgb(var(--ink-0-rgb) / .5); border: 1px solid var(--line); border-radius: var(--radius-xs);
+  padding: 9px 11px;
+}
+.tr-in:focus { outline: none; border-color: rgb(var(--mint-rgb) / .6); }
+.tr-in:disabled { opacity: 1; background: transparent; border-color: transparent; padding-inline: 0; }
+.tr-where { font-size: 14px; padding: 6px 10px; }
+.tr-hits {
+  position: absolute; z-index: 5; inset-inline: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none;
+  background: var(--ink-2); border: 1px solid var(--glass-border); border-radius: var(--radius-sm); box-shadow: var(--shadow-soft);
+  width: max(100%, 240px);
+}
+.tr-hits button { display: grid; grid-template-columns: 42px 1fr; gap: 0 8px; width: 100%; text-align: start; padding: 8px; border-radius: 8px; color: var(--paper); background: none; border: 0; font: inherit; }
+.tr-hits button:hover, .tr-hits button:focus-visible { background: var(--glass-strong); }
+.tr-hits b { grid-row: span 2; align-self: center; font-family: var(--font-display); }
+.tr-hits span { font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-hits small { font-size: .74rem; color: var(--paper-dim); }
+.tr-times { display: flex; align-items: flex-end; gap: 10px; margin-top: 16px; }
+.tr-times .tr-f { flex: 1; }
+.tr-t { font-variant-numeric: tabular-nums; }
+.tr-plus {
+  flex: none; height: 42px; padding: 0 12px; border-radius: var(--radius-xs); font: inherit; font-weight: 700;
+  color: var(--paper-dim); background: transparent; border: 1px solid var(--line);
+}
+.tr-plus.on { color: var(--mint); border-color: rgb(var(--mint-rgb) / .5); background: rgb(var(--mint-rgb) / .1); }
+.tr-note { margin: 6px 0 0; font-size: .76rem; color: var(--paper-dim); }
+.tr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+.tr-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tr-f > span { font-size: .74rem; color: var(--paper-dim); }
+.tr-f.wide { grid-column: 1 / -1; }
+.tr-sec { font-size: .74rem; color: var(--paper-dim); margin: 18px 0 6px; }
+.tr-tix-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.tr-tik { position: relative; }
+.tr-tik-open { display: block; width: 64px; height: 84px; padding: 0; border-radius: 10px; overflow: hidden; border: 1px solid var(--glass-border); background: var(--ink-2); }
+.tr-tik-open img { width: 100%; height: 100%; object-fit: cover; }
+.tr-tik-pdf { display: grid; place-items: center; height: 100%; font-family: var(--font-display); font-weight: 700; font-size: .8rem; color: var(--paper-dim); }
+.tr-tik-x {
+  position: absolute; top: 4px; inset-inline-end: 4px; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-size: .7rem; color: var(--paper); background: rgb(var(--ink-0-rgb) / .75); border: 0;
+}
+.tr-tik-add {
+  display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: .88rem;
+  color: var(--paper); background: var(--glass); border: 1px dashed var(--glass-border);
+}
+.tr-link { display: block; margin: 16px 0 4px; padding: 0; background: none; border: 0; font: inherit; font-size: .88rem; color: var(--mint); }
+.modal-transit .sm-foot { margin-top: 16px; }

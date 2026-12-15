@@ -14,6 +14,7 @@ const planActions = require('../lib/plan-actions');
 const fx = require('../lib/fx');
 const FX = require('../public/js/fx-currencies');
 
+const { cleanTransit } = require('../lib/transit');
 const router = express.Router();
 
 // the 6-digit share code is the only thing protecting unpublished trips, so codes
@@ -441,8 +442,8 @@ router.post('/api/trips/code/:code/items', authOptional, async (req, res) => {
     if (!it.title || !String(it.title).trim()) return res.status(400).json({ error: 'חסרה כותרת לתחנה' });
     if (isJunkStopTitle(it.title)) return res.status(400).json({ error: JUNK_STOP_ERROR });
     const { rows } = await pool.query(
-      `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, sort_order)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14, COALESCE((SELECT MAX(sort_order)+1 FROM trip_items WHERE trip_id=$1), 0))
+      `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, transit, sort_order)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15, COALESCE((SELECT MAX(sort_order)+1 FROM trip_items WHERE trip_id=$1), 0))
        RETURNING *`,
       [trip.id, Math.min(Math.max(parseInt(it.day_number, 10) || 1, 1), trip.days),
        it.time_label || null, String(it.title).slice(0, 200).trim(), it.note || null,
@@ -451,7 +452,7 @@ router.post('/api/trips/code/:code/items', authOptional, async (req, res) => {
        it.google_place_id ? String(it.google_place_id).slice(0, 300) : null,
        it.osm_type ? String(it.osm_type).slice(0, 10) : null,
        it.osm_id ? String(it.osm_id).slice(0, 20) : null,
-       moneyOrNull(it.cost)]
+       moneyOrNull(it.cost), cleanTransit(it.transit)]
     );
     pingEdit(req, trip);
     res.json(rows[0]);
@@ -495,6 +496,7 @@ router.patch('/api/trips/code/:code/items/:itemId', authOptional, async (req, re
     if ('lat' in body) add('lat', numOrNull(body.lat));
     if ('lon' in body) add('lon', numOrNull(body.lon));
     if ('cost' in body) add('cost', moneyOrNull(body.cost));
+    if ('transit' in body) add('transit', cleanTransit(body.transit));
     // arrange-mode swaps trade sort_order between stops — it breaks ties among
     // same-day stops that share a time label (or have none)
     if ('sort_order' in body) add('sort_order', Math.max(parseInt(body.sort_order, 10) || 0, 0));
