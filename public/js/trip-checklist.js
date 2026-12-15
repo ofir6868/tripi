@@ -38,7 +38,8 @@ const TripChecklist = (() => {
 
   // ---- state shared by the widget and the page ----
   let ctx = null; // { trip, state, canEdit, requireSignup }
-  let data = null; // { meta, items }
+  let data = null; // { meta, items } — what is painted: the server's list plus any write still in flight
+  let sync = null; // ChecklistSync: the order answers are painted in (checklist-sync.js)
   let prefetched = null;
   const painters = new Set(); // fn() — whoever is on screen repaints from `data`
   const CORE_KEYS = ['esim', 'insurance', 'top'];
@@ -56,13 +57,23 @@ const TripChecklist = (() => {
     painters.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } });
     syncBadge();
   }
-  async function call(path, method, body) {
-    const d = await TRIPMAKER.api(base() + path, { method, body: body ? JSON.stringify(body) : undefined });
-    setData(d);
-    return d;
+  // one per trip on screen: an answer for a trip the page has left paints nothing
+  function newSync() {
+    const s = ChecklistSync.create({
+      apply: (d) => { if (sync === s) setData(d); },
+      refetch: () => TRIPMAKER.api(base()),
+    });
+    sync = s;
+    return s;
   }
+  const syncer = () => sync || newSync();
+  const request = (path, method, body) => () => TRIPMAKER.api(base() + path, { method, body: body ? JSON.stringify(body) : undefined });
+  // a change: queued behind the ones before it, its effect on screen at once (`overlay`)
+  const write = (path, method, body, overlay) => syncer().write(request(path, method, body), overlay);
+  // an answer that only reads, or takes the model a while: painted unless something newer was
+  const read = (path, method, body) => syncer().read(request(path, method, body));
   async function reload() {
-    try { setData(await TRIPMAKER.api(base())); } catch { /* the last snapshot stands */ }
+    try { await syncer().read(() => TRIPMAKER.api(base())); } catch { /* the last snapshot stands */ }
   }
 
   // ---- derived facts ----
@@ -141,37 +152,34 @@ const TripChecklist = (() => {
   // ---- mutations (optimistic where a tap should feel instant) ----
   async function toggle(it, fromWidget) {
     const next = !it.done;
-    it.done = next;
     if (CORE_KEYS.includes(it.key)) {
       if (next && fromWidget) linger(it.id); else unlinger(it.id);
     }
-    if (it.scope === 'shared') { it.done_by = next ? me() : null; it.done_by_name = next ? myName() : null; }
-    painters.forEach((fn) => fn());
+    const before = progress(liveItems()).done;
     try {
-      const before = progress(liveItems()).done;
-      await call(`/items/${it.id}`, 'PATCH', { done: next });
+      // the tick shows now and stays shown until its own answer, whatever answers first
+      await write(`/items/${it.id}`, 'PATCH', { done: next }, ChecklistSync.setDone([it.id], next, { id: me(), name: myName() }));
       const p = progress(liveItems());
       if (next && p.total && p.done === p.total && before < p.total) TripPages.toast('🎉 הכול מסומן — נסיעה טובה!', 'ok');
       TRIPMAKER.track?.('checklist_tick', { code: ctx.trip.share_code, done: next, scope: it.scope, key: it.key || null });
     } catch (e) {
-      it.done = !next;
-      unlinger(it.id);
-      painters.forEach((fn) => fn());
+      unlinger(it.id); // the overlay is gone with the failed write: the screen is the server's list again
+      if (widgetPaint) widgetPaint();
       TripPages.toast(e.message || 'השינוי לא נשמר');
     }
   }
   async function patch(it, fields) {
-    try { await call(`/items/${it.id}`, 'PATCH', fields); return true; } catch (e) { TripPages.toast(e.message || 'השינוי לא נשמר'); return false; }
+    try { await write(`/items/${it.id}`, 'PATCH', fields); return true; } catch (e) { TripPages.toast(e.message || 'השינוי לא נשמר'); return false; }
   }
   async function add(fields) {
-    try { await call('/items', 'POST', fields); return true; } catch (e) { TripPages.toast(e.message || 'לא נוסף'); return false; }
+    try { await write('/items', 'POST', fields); return true; } catch (e) { TripPages.toast(e.message || 'לא נוסף'); return false; }
   }
   async function remove(it) {
-    try { await call(`/items/${it.id}`, 'DELETE'); return true; } catch (e) { TripPages.toast(e.message || 'המחיקה נכשלה'); return false; }
+    try { await write(`/items/${it.id}`, 'DELETE', null, ChecklistSync.without(it.id)); return true; } catch (e) { TripPages.toast(e.message || 'המחיקה נכשלה'); return false; }
   }
   async function bulk(ids, done) {
     if (!ids.length) return;
-    try { await call('/bulk', 'POST', { ids, done }); } catch (e) { TripPages.toast(e.message || 'לא נשמר'); }
+    try { await write('/bulk', 'POST', { ids, done }, ChecklistSync.setDone(ids, done, { id: me(), name: myName() })); } catch (e) { TripPages.toast(e.message || 'לא נשמר'); }
   }
 
   // ---- the model's pick: asked once, polled while someone else's ask is in flight ----
@@ -184,13 +192,13 @@ const TripChecklist = (() => {
     if (st === 'pending') return pollUntil(() => data.meta.top_status !== 'pending');
     if (st === 'failed' && top) return; // the old pick stands; the retry is explicit
     if (topInFlight) return topInFlight;
-    topInFlight = call('/top', 'POST').catch(() => {}).finally(() => { topInFlight = null; });
+    topInFlight = read('/top', 'POST').catch(() => {}).finally(() => { topInFlight = null; });
     return topInFlight;
   }
   async function retryTop() {
     data.meta.top_status = 'pending';
     painters.forEach((fn) => fn());
-    try { await call('/top', 'POST'); } catch { reload(); }
+    try { await read('/top', 'POST'); } catch { reload(); }
   }
   async function pollUntil(ok) {
     for (let i = 0; i < POLL_MAX; i++) {
@@ -209,6 +217,7 @@ const TripChecklist = (() => {
     // the trip page can swap itself over to another trip without a navigation (a visitor
     // copying the one they are reading): whatever list was here belongs to the old one
     data = null;
+    newSync();
     painters.clear();
     lingering.forEach((t) => clearTimeout(t));
     lingering.clear();
@@ -227,8 +236,8 @@ const TripChecklist = (() => {
     (async () => {
       let snap = prefetched ? await prefetched : null;
       prefetched = null;
-      if (!snap) { try { snap = await TRIPMAKER.api(base()); } catch { host.hidden = true; return; } }
-      setData(snap);
+      if (snap) syncer().seed(snap);
+      else { await reload(); if (!data) { host.hidden = true; return; } }
       ensureTop();
     })();
   }
@@ -453,8 +462,9 @@ const TripChecklist = (() => {
         body.innerHTML = `<div class="tp-inner">${heroSkeleton()}</div>`;
         let snap = prefetched ? await prefetched : null;
         prefetched = null;
-        if (!snap) { try { snap = await TRIPMAKER.api(base()); } catch (e) { body.innerHTML = `<div class="tp-inner"><div class="docs-empty glass"><div class="de-icons">🙈</div><h3>לא הצלחנו לטעון את הרשימה</h3><p>${esc(e.message || '')}</p></div></div>`; return; } }
-        setData(snap);
+        if (snap) syncer().seed(snap);
+        else { try { await syncer().read(() => TRIPMAKER.api(base())); } catch (e) { body.innerHTML = `<div class="tp-inner"><div class="docs-empty glass"><div class="de-icons">🙈</div><h3>לא הצלחנו לטעון את הרשימה</h3><p>${esc(e.message || '')}</p></div></div>`; return; } }
+        if (!data) return;
       } else paintPage();
       ensureTop();
       await ensureList();
@@ -477,7 +487,7 @@ const TripChecklist = (() => {
       generating = true;
       paintPage();
       try {
-        const d = await call('/generate', 'POST', { force });
+        const d = await read('/generate', 'POST', { force });
         if (d.error) TripPages.toast(d.error);
         else if (force) TripPages.toast('✨ הרשימה נבנתה מחדש', 'ok');
         TRIPMAKER.track?.('checklist_generate', { code: ctx.trip.share_code, force, status: d.meta && d.meta.status });

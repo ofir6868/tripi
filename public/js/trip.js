@@ -476,13 +476,25 @@
       // to the buttons. The view changes first and is remembered after — a full
       // localStorage (a phone with many trips on it) used to throw before the repaint,
       // so "רשימה" did nothing once the calendar was open (Dec 14)
+      // The highlight moves under the finger first and the view follows a frame later
+      // (Ofir, Dec 15: "יש דיליי כשמחליפים ביניהם כאילו אין טרנזישן"): drawing a long
+      // trip's days took the tap's whole frame, so the highlight waited for it and then
+      // jumped. Now the tap only marks the choice; the glide (motion.js glidePill) starts on
+      // the next frame and the days are drawn after it has, and arrive with a short fade.
+      let viewSwap = 0;
       viewToggle.onclick = (e) => {
         const b = e.target.closest('button[data-v]');
         if (!b || b.dataset.v === viewMode) return;
         viewMode = b.dataset.v;
-        renderItinerary();
+        viewToggle.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
         savedViewModes[trip.share_code] = viewMode;
         try { localStorage.setItem('tripmaker_view_modes', JSON.stringify(savedViewModes)); } catch { /* this visit only */ }
+        const mine = ++viewSwap;
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (mine !== viewSwap) return; // a second tap already chose another view
+          renderItinerary();
+          if (typeof TMMotion !== 'undefined') TMMotion.run(container, [{ opacity: 0.35 }, { opacity: 1 }], { duration: 180 });
+        }));
       };
     }
 
@@ -775,6 +787,49 @@
       },
       reorderDays: (order) => reorderDays(order),
       askDay: (day) => openDayAdd(day, { change: true }),
+      // a typed name read for what it means (Ofir, Dec 15: a day renamed "דיסנילנד" should
+      // become a Disneyland day; a name that only says the same day in other words changes
+      // nothing). The server reads it (day-titles/judge); a name about another place is
+      // handed to צפי as a change request, and the day changes only on the traveller's tap.
+      judgeDayTitle: async (day, title, prev) => {
+        // צפי's turn needs a signed-in editor (routes/ai.js /recs)
+        if (!TRIPMAKER.user || typeof TripRecs === 'undefined') return { changes: false };
+        return TRIPMAKER.api(`/api/trips/code/${trip.share_code}/day-titles/judge`, {
+          method: 'POST', headers: canEditHeaders || {}, body: JSON.stringify({ day, title, prev }),
+        });
+      },
+      proposeDay: async (ask) => {
+        const r = await TripRecs.ask(ask, pageCtx, []);
+        const p = r && r.payload;
+        return p && ((p.ops && p.ops.length) || (p.actions && p.actions.length)) ? p : null;
+      },
+      applyDayPlan: async (day, focus, payload) => {
+        const base = `/api/trips/code/${trip.share_code}/recs`;
+        const r = await TRIPMAKER.api(`${base}/apply`, {
+          method: 'POST', headers: canEditHeaders || {},
+          body: JSON.stringify({ ops: payload.ops || [], actions: payload.actions || [] }),
+        });
+        if (r.items) pageCtx.replaceItems(r.items);
+        if (r.side) pageCtx.applySide?.(r.side);
+        const a = r.applied || {};
+        const changed = (a.added + a.updated + a.removed + (a.actions || 0)) > 0;
+        TRIPMAKER.track('day_title_rebuild', { trip_id: trip.id, day, changed });
+        if (!changed) { TripPages.toast('היום כבר היה כך'); return r; }
+        const back = async () => {
+          try {
+            const u = await TRIPMAKER.api(`${base}/undo`, {
+              method: 'POST', headers: canEditHeaders || {},
+              body: JSON.stringify({ undo: r.undo, undo_actions: r.undo_actions }),
+            });
+            if (u.items) pageCtx.replaceItems(u.items);
+            if (u.side) pageCtx.applySide?.(u.side);
+            TRIPMAKER.track('day_title_rebuild_undo', { trip_id: trip.id, day });
+          } catch (err) { TripPages.toast((err && err.message) || 'הביטול לא הצליח — נסו שוב'); }
+        };
+        if (typeof TMMotion !== 'undefined') TMMotion.undoToast(`יום ${day} נבנה סביב ${focus}`, { onUndo: back });
+        else TripPages.toast(`יום ${day} נבנה סביב ${focus}`, 'ok');
+        return r;
+      },
       // a day opened from the month grid: the page's switch moves to "לפי יום" with it
       onMode: (m) => {
         viewMode = m;
