@@ -416,7 +416,7 @@ const I18N_EN = {
   "בוחרים את יום היציאה, ואז את יום החזרה": "Pick your departure day, then your return day",
   "בוחרים יעד וכמה ימים, וה-AI בונה לכם מסלול יום אחרי יום —": "Pick a destination and how many days, and the AI builds you a day-by-day itinerary —",
   "בוחרים יעד ותאריכים, ה-AI בונה מסלול יום-אחר-יום, ומשתפים בקוד בן 6 ספרות.": "Pick a destination and dates, the AI builds a day-by-day itinerary, and you share it with a 6-digit code.",
-  "בוחרים יעד ותאריכים, וה-AI בונה איתכם מסלול": "Pick a destination and dates, and the AI builds an itinerary with you",
+  "בוחרים יעד ותאריכים, וצפי בונה איתכם מסלול": "Pick a destination and dates, and Tzafi builds an itinerary with you",
   "בוחרים יעד, כמה ימים — וה-AI בונה את המסלול": "Pick a destination and how many days — and the AI builds the itinerary",
   "בוטל — המסלול חזר לקדמותו": "Undone — the itinerary is back to how it was",
   "בוליביאנו": "Boliviano",

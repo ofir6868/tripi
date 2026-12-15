@@ -343,12 +343,24 @@ const TripModals = (() => {
       : '';
     // the button shrinks to its icon once the page scrolls, so it never sits on a card's buttons
     const fab = foot.querySelector('#hp-add');
-    // (and starts as one when there are stays on screen already: the label is for the empty page)
+    // (and starts as one when there are stays or hotel suggestions on screen already: the
+    // label is for the empty page — QA walk, Dec 15: on a trip with no stays yet the full
+    // label sat on the first suggestion's "להזמנה". The suggestions arrive after this runs,
+    // so the page is watched until they do.)
     if (fab) {
-      const mini = () => fab.classList.toggle('is-mini', state.hotels.length > 0 || body.scrollTop > 40);
+      const mini = () => fab.classList.toggle('is-mini',
+        state.hotels.length > 0 || body.scrollTop > 40 || !!body.querySelector('.nc-hotel, .nc-skel'));
       body.onscroll = mini;
       fab.setAttribute('aria-label', 'הוספת מלון');
       requestAnimationFrame(mini);
+      if (typeof MutationObserver === 'function') {
+        if (body._fabWatch) body._fabWatch.disconnect();
+        body._fabWatch = new MutationObserver(() => {
+          if (!fab.isConnected) { body._fabWatch.disconnect(); return; }
+          requestAnimationFrame(mini);
+        });
+        body._fabWatch.observe(body, { childList: true, subtree: true });
+      }
     }
     fab?.addEventListener('click', () => {
       const run = uncoveredRuns(state)[0];
@@ -999,9 +1011,11 @@ const TripModals = (() => {
       return `
         <div class="nc-hotel" data-i="${i}" data-detail="${esc(h.id || '')}"
              role="button" tabindex="0" title="לחיצה לפרטי המלון">
-          <div class="nc-photo">
+          <div class="nc-photo${img ? ' is-loading' : ''}">
             ${NC_ICON.photo}
-            ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+            ${img ? `<img src="${esc(img)}" alt="" loading="${i < 3 ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer"
+                 onload="this.parentNode.classList.remove('is-loading')"
+                 onerror="this.parentNode.classList.remove('is-loading');this.remove()">` : ''}
           </div>
           <div class="nc-body">
             <div class="nc-name" title="${esc(h.name)}">${esc(h.name)}</div>

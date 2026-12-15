@@ -212,3 +212,12 @@
 }
 .guest-note span { font-weight: 600; line-height: 1.5; }
 .nowrap { white-space: nowrap; }
+
+/* One orange per screen (docs/ux-rules.md R2; QA walk, Dec 15): on "הטיולים שלי" the
+   accent is the trip's own next step (להמשיך לתכנן). The header's "טיול חדש" and the
+   guest note's sign-up made three oranges on the first screen; both are quiet now, the
+   same glass outline as the menu button. With no trips the page's own empty-state call
+   carries the accent. */
+.nav-actions > a.btn-amber[href="/plan"] {
+  background: transparent; color: var(--paper); border-color: var(--glass-border); box-shadow: none;
+}

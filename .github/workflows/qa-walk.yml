@@ -7,6 +7,10 @@ name: qa-walk
 # it can before the owner opens the app. Run by hand: Actions → qa-walk → Run workflow.
 on:
   schedule:
+    # GitHub fires this repo's schedules 10-19 hours late (measured Dec 15: a daily 06:23 ran
+    # at 23:14, the */5 clock about twice a day), so this is a bonus, not the night's run: the
+    # morning review dispatches the walk itself unless latest-*/RUN.txt is < 6h old
+    # (docs/ux-rules.md, the reviewer section).
     - cron: '30 0 * * *' # 02:30 in Israel (winter); 03:30 in summer
   workflow_dispatch:
     inputs:

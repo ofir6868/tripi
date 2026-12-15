@@ -261,6 +261,25 @@ async function openingMessage(client, trip, userId) {
     await saveState(client, trip.id, state);
     return rows;
   }
+  // A draft that already holds a route — a copy of someone's public trip, or one built
+  // before the chat was ever opened — is past "how shall we build it": asking that, with
+  // "שלב אחרי שלב / בבת אחת" under it, offered to build over a finished itinerary (QA walk,
+  // Dec 15: a copied 4-day Rome opened on the fork). Such a chat opens where a build ends:
+  // the trip is ready, and the conversation is the way to change it.
+  const { rows: [{ n: built }] } = await client.query(
+    'SELECT count(*)::int AS n FROM trip_items WHERE trip_id = $1', [trip.id]);
+  if (built >= Math.max(trip.days, 1)) {
+    const where = listNames(trip.dests.map((d) => d.name)) || trip.destination;
+    state.stage = 'done';
+    state.build = 'once';
+    state.basics = true;
+    state.opened = true;
+    const row = await addMessage(client, trip.id, null, 'ai',
+      `היי, זה צפי! הטיול ל${where} כבר בנוי — ${trip.days} ימים. מה לשנות? אפשר לבקש ממני להוסיף טיסות, להזיז ימים או להחליף מקומות.`,
+      {});
+    await saveState(client, trip.id, state);
+    return row;
+  }
   const broadSingle = trip.dests.length === 1 && (!trip.dests[0].country || trip.dests[0].country === trip.dests[0].name);
   let questions = [];
   if ((trip.dests.length >= 2 || broadSingle) && process.env.OPENAI_API_KEY) {

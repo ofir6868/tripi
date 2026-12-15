@@ -1731,6 +1731,10 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
 /* the icon is the resting state; a photo that loads covers it, and one that
    fails removes itself and uncovers it again */
 .nc-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+/* …but not while a photo is still on its way (QA walk, Dec 15: on a cold load in Safari
+   the first cards sat for seconds with the "no photo" icon, which reads as broken). Until
+   the photo lands or fails the box is a plain tone, like the rail's placeholders. */
+.nc-photo.is-loading .ic { visibility: hidden; }
 .nc-body { padding: 7px 9px 9px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
 .nc-name {
   font-weight: 600; font-size: .8rem; line-height: 1.3;

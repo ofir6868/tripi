@@ -120,7 +120,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       <div class="my-empty glass">
         <img class="tzafi" src="/img/tzafi/empty-0942e913.webp" alt="" width="140" height="140" decoding="async">
         <h2>עוד אין כאן טיולים</h2>
-        <p>בוחרים יעד ותאריכים, וה-AI בונה איתכם מסלול <span class="nowrap">יום־אחר־יום</span>.</p>
+        <p>בוחרים יעד ותאריכים, וצפי בונה איתכם מסלול <span class="nowrap">יום־אחר־יום</span>.</p>
         <a class="btn btn-amber btn-lg" href="/plan">+ מתכננים טיול ראשון</a>
         <form class="my-join" id="my-join" novalidate>
           <label for="my-join-code">קיבלתם קוד טיול מחבר?</label>
@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const note = document.createElement('div');
     note.className = 'guest-note glass';
     note.innerHTML = `<span>🧳 הטיולים האלה שמורים בדפדפן הזה בלבד. חשבון חינם שומר אותם לכל מכשיר — ולא מאבד כלום.</span>
-      <button type="button" class="btn btn-amber" id="guest-signup">הרשמה</button>`;
+      <button type="button" class="btn btn-ghost" id="guest-signup">הרשמה</button>`;
     wrap.before(note);
     note.querySelector('#guest-signup').onclick = () => openAuthModal(() => location.reload(), 'register', 'my_trips_guest');
   }
