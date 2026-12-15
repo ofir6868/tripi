@@ -28,13 +28,25 @@ const park = (id, day) => ({ id, day_number: day, category: 'טבע', title: 'פ
 const museum = (id, day) => ({ id, day_number: day, category: 'תרבות', title: 'מוזיאון', time_label: '11:00' });
 const flight = (id, day) => ({ id, day_number: day, category: 'נסיעה', title: 'טיסה', time_label: '08:00' });
 
-let c = ctx({ weather: { 1: DRY, 2: RAIN, 3: DRY, 4: DRY }, items: [park(1, 2), museum(2, 3), park(3, 4)] });
-assert.deepStrictEqual({ ...TripRain.plan(c, 2) }, { kind: 'swap', to: 3 }, 'a wet day with a park swaps with the nearest dry day that has less outside');
+const fountain = (id, day) => ({ id, day_number: day, category: 'אטרקציה', title: 'מזרקת טרווי', time_label: '10:00' });
+let c = ctx({ weather: { 1: DRY, 2: RAIN, 3: DRY, 4: DRY }, items: [park(1, 2), museum(4, 2), museum(2, 3), fountain(3, 4)] });
+let p = TripRain.plan(c, 2);
+assert.strictEqual(p.kind, 'move', 'a wet day with a park moves it');
+assert.strictEqual(p.to, 1, 'to the nearest dry day, the lighter of two as near (day 1 is empty)');
+assert.deepStrictEqual([...p.ids], [1], 'only the outside stop moves, the museum stays');
+assert.match(TripRain.lineHtml(c, 2), /להעביר את פארק בורגזה ליום 1/);
 assert.strictEqual(TripRain.plan(c, 3), null, 'a dry day: nothing');
-assert.match(TripRain.lineHtml(c, 2), /להחליף עם יום 3/);
+assert.ok(TripRain.outdoor(fountain(9, 1)), 'a fountain is outside');
+assert.ok(!TripRain.outdoor({ id: 9, day_number: 1, category: 'אוכל', title: 'מסעדה בכיכר' }), 'a meal is not');
 
-c = ctx({ weather: { 1: DRY, 2: RAIN, 3: DRY }, items: [park(1, 2), museum(2, 2)], days: 3 });
-assert.strictEqual(TripRain.plan(c, 2).kind, 'swap', 'an empty dry day takes the park');
+// a full dry day doesn't take more; the next one with room does
+const many = (day, n, from) => Array.from({ length: n }, (_, i) => museum(from + i, day));
+const busy1 = many(1, 6, 40); // day 1 full too
+c = ctx({ weather: { 1: DRY, 2: RAIN, 3: DRY, 4: DRY }, items: [park(1, 2), ...busy1, ...many(3, 6, 10), ...many(4, 2, 20)] });
+assert.strictEqual(TripRain.plan(c, 2).to, 4, 'day 3 is full, day 4 has room');
+
+c = ctx({ weather: { 1: DRY, 2: RAIN, 3: DRY }, items: [park(1, 2), park(2, 2)], days: 3 });
+assert.match(TripRain.lineHtml(c, 2), /להעביר 2 תחנות בחוץ ליום/);
 
 c = ctx({ weather: { 1: DRY, 2: RAIN }, items: [park(1, 2), flight(2, 1)], days: 2 });
 assert.strictEqual(TripRain.plan(c, 2).kind, 'indoor', 'no dry day without travel → a covered alternative');
