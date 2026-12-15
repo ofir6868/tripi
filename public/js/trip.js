@@ -88,10 +88,9 @@
   let inviteToken = savedInvites[code] || null;
 
   // the free days' picks start loading here, next to the trip itself — not after the
-  // itinerary has painted. The loading screen holds the page for about two seconds
-  // anyway, and this read fits inside it, so a day whose picks are already made draws
-  // them on the first paint instead of a skeleton. Only for someone who could be an
-  // editor: a plain viewer's free day says "יום פנוי" and asks the server nothing.
+  // itinerary has painted. It runs beside the trip's own request, so a day whose picks
+  // are already made usually draws them on the first paint instead of a skeleton. Only
+  // for someone who could be an editor: a plain viewer's free day says "יום פנוי" and asks the server nothing.
   if (TRIPMAKER.user) TripDayRecs.prefetch(code);
   // the checklist's headline items ride the same window: three tiles that should be on
   // the page the moment the itinerary is, not a beat after it
@@ -176,16 +175,15 @@
     }
   }
 
-  // the compass loader holds until the wordmark has risen (1.2s + .8s) before
-  // fading out, so a fast response doesn't cut the brand mark off mid-reveal — but only
-  // the first time in a visit, and never on the way into the planning chat. The wizard
-  // lands here (#plan) a second after the traveller tapped "start planning", and two
-  // more seconds of logo between that tap and the chat's first words read as a stall:
-  // the page answers as soon as it can, and the brand has been seen by then anyway.
+  // The loader leaves the moment the trip is here. It used to hold until the wordmark
+  // had risen (2 s) on the first visit of a session, so a fast answer would not cut the
+  // brand mark off mid-reveal — which meant a friend opening a shared link always met
+  // two seconds of logo before the trip, however fast the trip came (tools/qa/load.js,
+  // Dec 15: median 2.8 s on WebKit and 6.4 s on a throttled Chromium phone, most of it
+  // that hold). The trip first. trip.html also starts the trip request itself, before
+  // the 43 scripts below it have downloaded, and load() picks that answer up.
   const loaderT0 = Date.now();
-  let brandSeen = false;
-  try { brandSeen = sessionStorage.getItem('tripmaker_brand_seen') === '1'; sessionStorage.setItem('tripmaker_brand_seen', '1'); } catch { /* storage off: hold, as before */ }
-  const loaderHold = location.hash === '#plan' || brandSeen ? 0 : 2000;
+  const loaderHold = 0;
   // A trip the wizard just made opens straight on its build screen. Between this page's
   // first paint and that screen, the planning chat used to show for a split second
   // (Ofir, 2026-12-14: "זה פותח את דף התכנון לשבריר שניה ואז משתלט על המסך"). So when
@@ -273,7 +271,18 @@
     if (TRIPMAKER.account() && inviteToken) await redeemInvite();
     let data;
     try {
-      data = await TRIPMAKER.api('/api/trips/code/' + encodeURIComponent(code));
+      // the request trip.html made before the scripts (see there), when it is for this
+      // trip and this login; any failure of it is answered by asking again
+      const early = window.__tripFirst;
+      window.__tripFirst = null;
+      if (early && early.code === code && early.token === TRIPMAKER.token && !inviteToken) {
+        data = await early.res.then(async (res) => {
+          const d = await res.json();
+          if (!res.ok || !d || !d.trip) throw new Error('early trip request failed');
+          return d;
+        }).catch(() => null);
+      }
+      if (!data) data = await TRIPMAKER.api('/api/trips/code/' + encodeURIComponent(code));
     } catch {
       window.tmCurtainOff(); // no trip, no build: nothing to hold the screen for
       hideTripLoader();

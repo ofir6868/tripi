@@ -64,6 +64,21 @@
     <div class="es-bar"><i></i></div>
   </div>
   <script>
+    // The trip itself, asked for now — beside the page's scripts, not after them. The
+    // page's code runs only once every deferred script has arrived and run, and it used
+    // to ask for the trip only then, so on a phone the data's round trip (a cold
+    // database included) queued behind a megabyte of JavaScript. trip.js takes this
+    // answer when it is for the same trip and the same login, and asks again otherwise.
+    (() => {
+      try {
+        const code = location.pathname.split('/').pop();
+        if (!/^[\w-]+$/.test(code) || /[?&]join=/.test(location.search)) return;
+        const token = localStorage.getItem('tripmaker_token');
+        const headers = token ? { Authorization: 'Bearer ' + token } : {};
+        window.__tripFirst = { code, token, res: fetch('/api/trips/code/' + encodeURIComponent(code), { headers }) };
+        window.__tripFirst.res.catch(() => {}); // a dropped request is retried by trip.js
+      } catch { /* no storage, no fetch: trip.js asks the usual way */ }
+    })();
     // wordmark rises at 1.2s showing TRIP MAKER and crossfades to Hebrew at 2.6s
     // if the trip is still loading — trip.js owns the fade-out
     setTimeout(() => {
@@ -372,7 +387,9 @@
     <span class="logo-stack" dir="ltr" role="img" aria-label="TRIP MAKER"><span class="ls-trip" aria-hidden="true"><b>T</b><b>R</b><b>I</b><b>P</b></span><span class="ls-maker" aria-hidden="true"><b>M</b><b>A</b><b>K</b><b>E</b><b>R</b></span></span> · נבנה באהבה לטיולים · <span dir="ltr">© 2026</span>
   </footer>
 
-  <script src="/vendor/leaflet/leaflet.js"></script>
+  <!-- deferred too, and first: it still runs before every script that uses L
+       (trip-map, trip-day-photos), but no longer stops the parser while it downloads. -->
+  <script defer src="/vendor/leaflet/leaflet.js"></script>
   <!-- defer, not bare: these only ever touch a finished DOM, so deferred they
        download alongside the parse and still execute in written order, before
        DOMContentLoaded — same order, same guarantees, off the rendering path. -->
