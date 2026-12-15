@@ -110,8 +110,8 @@ const PlanMagic = (() => {
     // at and `side` its size in css px there: on this screen it is scaled by
     // 2^(this zoom − its zoom), centred where the map's camera centres the globe.
     const POSTERS = {
-      s: { src: '/img/globe-poster-s-bc1072e3.webp', zoom: -0.1188, side: 147.5 },
-      l: { src: '/img/globe-poster-l-7ab53758.webp', zoom: 1.45, side: 426.25 },
+      s: { src: '/img/globe-poster-s-9b0142bb.webp', zoom: 0, side: 187.083 },
+      l: { src: '/img/globe-poster-l-2bf74226.webp', zoom: 1.45, side: 474.375 },
     };
 
     function loadScript(src) {
