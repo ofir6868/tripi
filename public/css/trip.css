@@ -1047,8 +1047,8 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
   min-height: 1.6em; transition: opacity .4s ease;
 }
 .ai-overlay-sub.swap { opacity: 0; }
-/* a build's overlay (trip-plan.js showOverlay with days): the bar, the estimate, and
-   the quips demoted to a quiet last line under the step that is actually running */
+/* a build's overlay (web/src/trip/build.jsx): the title and the bar, and a line only
+   when something was said or the pile of places ran out before the build did */
 .ai-progress {
   width: min(320px, 78vw); height: 8px; margin: 18px auto 0; border-radius: 999px; overflow: hidden;
   background: rgba(255, 255, 255, .14); direction: rtl;
@@ -1057,13 +1057,6 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
   display: block; height: 100%; width: 0; border-radius: inherit;
   background: linear-gradient(to left, var(--amber), var(--accent-soft)); transition: width .5s linear;
 }
-.ai-overlay-eta {
-  margin: 14px auto 0; max-width: 300px; color: var(--paper); font-size: .92rem; line-height: 1.55; font-weight: 400;
-}
-.ai-overlay-quip {
-  margin: 14px 0 0; min-height: 1.5em; color: var(--paper-dim); font-size: .85rem; transition: opacity .4s ease;
-}
-.ai-overlay-quip.swap { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .ai-progress span { transition: none; } }
 
 /* the deck of places while the trip builds (build-swipe.js). Tzafi steps back and the
@@ -1074,7 +1067,7 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
    rises in (.bs-in) as the title and the bar fade back over it. Nothing moves on screen. */
 .ai-overlay .ai-overlay-content > * { transition: opacity .26s ease; }
 .ai-overlay.deck-swap .ai-overlay-content > * { opacity: 0; }
-.ai-overlay.has-deck .ai-tzafi, .ai-overlay.has-deck .ai-overlay-eta { display: none; }
+.ai-overlay.has-deck .ai-tzafi { display: none; }
 .ai-overlay.has-deck .ai-overlay-title { font-size: clamp(1.25rem, 4.6vw, 1.8rem); }
 .bs { opacity: 0; transform: translateY(14px) scale(.97); outline: none; }
 .bs.bs-in { opacity: 1; transform: none; transition: opacity .34s ease, transform .5s cubic-bezier(.2, .8, .2, 1); }

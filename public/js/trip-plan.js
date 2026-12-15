@@ -1351,7 +1351,9 @@ const TripPlan = (() => {
           // at 55 s behind a "שגיאה 502" that never went away. So a failure that did not
           // come from the route itself waits for the build to show up before it is believed.
           if (!err || err.quota || !(err.relayed || !err.status)) throw err;
-          overlay.say('הבנייה עדיין רצה — מחכים לה… ✈️');
+          // (over the deck of places nothing is said: the swipes are the waiting —
+          // Ofir, 2026-12-15: "אין מה לכתוב יותר בזמן הטעינה")
+          if (!overlay.deckShown()) overlay.say('הבנייה עדיין רצה — מחכים לה… ✈️');
           r = await awaitBuilt(before);
           if (!r) throw err;
         }
@@ -1361,7 +1363,7 @@ const TripPlan = (() => {
         // still stands, the first day's photos are asked for and decoded, and the trip
         // and its cover are read once so the page that opens finds them warm. Four
         // seconds at most; what is not in by then fades in on the route.
-        overlay.say('המסלול מוכן — מסדרים את התמונות של היום הראשון… ✈️');
+        if (!overlay.deckShown()) overlay.say('המסלול מוכן — מסדרים את התמונות של היום הראשון… ✈️');
         const warm = warmRoute(r.items || []);
         if (document.visibilityState === 'hidden') document.title = '✓ המסלול מוכן · ' + title0;
         // (a build that found its days already written by another page answers with the
@@ -1385,8 +1387,8 @@ const TripPlan = (() => {
         // the itinerary is the point now: land on its days, the chat stays a tab away —
         // after the traveller's tap when the deck of places is up (overlay.ready). The
         // button comes only now, when everything is in: a tap on it leaves at once.
+        // (its button says the route is ready: no line under the title repeats it)
         const waiting = overlay.ready();
-        if (overlay.deckShown()) overlay.say('המסלול מוכן ✈️');
         await waiting;
         landOnRoute();
         return true;
