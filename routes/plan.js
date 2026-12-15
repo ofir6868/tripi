@@ -33,6 +33,17 @@ const { randomUUID } = require('crypto');
 const { pool } = require('../lib/db');
 const { authRequired } = require('../lib/auth');
 const { tripWithEditAuth, cleanPlanState, areasCoverTrip, tripPrefsBlock, PLAN_STAGES } = require('../lib/trips');
+// a rewritten flight keeps what the traveller added by hand to the same airports
+function legWithKept(t, handAdded) {
+  if (!t) return null;
+  const old = t.from && t.to ? handAdded.get(`${t.from.code}>${t.to.code}`) : null;
+  if (!old) return cleanTransit(t);
+  const mine = {};
+  for (const k of ['carrier', 'number', 'booking', 'seat', 'baggage', 'notes', 'tickets']) if (old[k] != null) mine[k] = old[k];
+  return cleanTransit({ ...t, ...mine, dep: t.dep || old.dep || null, arr: t.arr || old.arr || null });
+}
+
+const { cleanTransit } = require('../lib/transit');
 const flights = require('../lib/flights');
 const actions = require('../lib/plan-actions');
 const clock = require('../lib/trip-clock');
@@ -925,16 +936,26 @@ router.post('/api/trips/code/:code/plan/flights', authRequired, async (req, res)
     // the stops the previous confirmation wrote, and only those: a flight somebody added
     // by hand in the itinerary is theirs, not this card's, and stays
     const previous = (state.flights && state.flights.items) || [];
+    // what the traveller added to those legs by hand (a ticket, a seat, the booking code)
+    // survives the rewrite: same airports, same details
+    const handAdded = new Map();
+    if (previous.length) {
+      const { rows } = await client.query('SELECT transit FROM trip_items WHERE trip_id = $1 AND id = ANY($2::int[]) AND transit IS NOT NULL', [trip.id, previous]);
+      for (const r of rows) {
+        const t = r.transit || {};
+        if (t.from && t.to) handAdded.set(`${t.from.code}>${t.to.code}`, t);
+      }
+    }
     if (previous.length) {
       await client.query('DELETE FROM trip_items WHERE trip_id = $1 AND id = ANY($2::int[])', [trip.id, previous]);
     }
     const written = [];
     for (const row of flights.flightItems(legs, trip, state)) {
       const { rows } = await client.query(
-        `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, category, area, sort_order)
-         VALUES ($1,$2,$3,$4,$5,$6,$7, COALESCE((SELECT MAX(sort_order)+1 FROM trip_items WHERE trip_id=$1), 0))
+        `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, category, area, transit, sort_order)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8, COALESCE((SELECT MAX(sort_order)+1 FROM trip_items WHERE trip_id=$1), 0))
          RETURNING id`,
-        [trip.id, row.day_number, row.time_label, row.title, row.note, row.category, row.area]
+        [trip.id, row.day_number, row.time_label, row.title, row.note, row.category, row.area, legWithKept(row.transit, handAdded)]
       );
       written.push(rows[0].id);
     }
