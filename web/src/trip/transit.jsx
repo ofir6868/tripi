@@ -204,13 +204,25 @@ async function upload(ctx, file, name) {
   const r = await res.json().catch(() => null);
   return r && r.id ? r.id : null;
 }
+// A ticket this page holds in memory as well, for a browser that won't keep files on the
+// phone (Safari's private mode refuses them): the ticket still shows and opens there, and
+// the next visit fetches it again.
+const mem = new Map();
+const memKey = (ctx, name) => `${ctx.trip.share_code}:${name}`;
+function keep(ctx, f) {
+  const d = { id: 'm:' + f.name, name: f.name, type: f.type, size: f.size, blob: f,
+    thumb: /^image\//.test(f.type) ? URL.createObjectURL(f) : null };
+  mem.set(memKey(ctx, f.name), d);
+  return d;
+}
 // the server's copy, kept on this phone from then on
 async function fetchDown(ctx, t) {
   const res = await fetch(filesUrl(ctx, t.file), { headers: authHeaders() });
   if (!res.ok) return null;
   const blob = await res.blob();
   const f = new File([blob], t.name, { type: blob.type || 'application/octet-stream' });
-  await TripDocs.stash(ctx, f);
+  keep(ctx, f);
+  await TripDocs.stash(ctx, f).catch(() => false);
   return f;
 }
 const sameDoc = (t, d) => t.name === d.name && (!t.size || t.size === d.size || !!t.file);
@@ -251,7 +263,12 @@ function Tickets({ list, canEdit, ctx, onAdd, onRemove }) {
     (async () => {
       if (window.TripLate && !TripLate.done) await TripLate.start();
       if (typeof TripDocs === 'undefined') return;
-      const local = () => TripDocs.find(ctx, list.map((t) => t.name)).catch(() => []);
+      const local = async () => {
+        const got = await TripDocs.find(ctx, list.map((t) => t.name)).catch(() => []);
+        const held = list.map((t) => mem.get(memKey(ctx, t.name)))
+          .filter((d) => d && !got.some((g) => g.name === d.name));
+        return [...got, ...held];
+      };
       let found = (await local()).filter((d) => list.some((t) => sameDoc(t, d)));
       if (!off) setDocs(found);
       // what this phone doesn't have yet comes down from the trip's copy
@@ -280,8 +297,9 @@ function Tickets({ list, canEdit, ctx, onAdd, onRemove }) {
     try {
       if (window.TripLate && !TripLate.done) await TripLate.start();
       if (typeof TripDocs === 'undefined') throw new Error('docs');
-      await TripDocs.stash(ctx, f);
+      await TripDocs.stash(ctx, f).catch(() => false);
       const id = await upload(ctx, f, name).catch(() => null);
+      keep(ctx, f);
       onAdd({ name, size: f.size, ...(id ? { file: id } : {}) });
       if (!id) window.TripPages?.toast?.('הכרטיס נשמר בטלפון הזה. נעלה אותו לחברי הטיול כשתהיה רשת');
     } catch { window.TripPages?.toast?.('לא הצלחנו לשמור את הכרטיס'); }
@@ -290,6 +308,7 @@ function Tickets({ list, canEdit, ctx, onAdd, onRemove }) {
   const remove = (d) => {
     const t = list.find((x) => sameDoc(x, d));
     if (t && t.file) fetch(filesUrl(ctx, t.file), { method: 'DELETE', headers: authHeaders() }).catch(() => {});
+    mem.delete(memKey(ctx, d.name));
     onRemove(d.name);
   };
   if (!canEdit && !list.length) return null;
