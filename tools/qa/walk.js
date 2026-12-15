@@ -127,6 +127,8 @@ function scenes(own) {
     // the photo deck shown while a trip builds, dragged by a finger, frame times measured
     // on a 4× slower CPU in Chromium (Ofir, Dec 15: "באייפון זה טיפה תקוע כאילו fps נמוך")
     S('swipe-drag', T, { owner: true, steps: [swipeDrag(own.trip.share_code)] }),
+    // the same drag on the deck as it was before Dec 15 (fixtures/), for a before/after
+    S('swipe-drag-old', T, { owner: true, oldSwipe: true, steps: [swipeDrag(own.trip.share_code, true)] }),
   ];
 }
 
@@ -194,8 +196,14 @@ async function fastAddStop(page, shot) {
 // mounts the real deck (BuildSwipe, the trip's own /swipe cards) in a loader overlay
 // as trip-plan.js does, then drags the top print right, left and back, slowly enough not
 // to throw it, three times; every frame's length while the finger is down is kept
-function swipeDrag(code) {
+const OLD_SWIPE_CSS = `.bs-card.top { transform: translate(var(--dx, 0px), 0) rotate(calc(var(--r) * .15 + var(--dr, 0deg))); will-change: auto; }
+.bs-card.drag .bs-photo img { animation-play-state: running; }
+.bs-card.drag .bs-stamp { transition: opacity .15s; will-change: auto; }
+.bs-stamp.yes { opacity: var(--yes, 0); } .bs-stamp.no { opacity: var(--no, 0); }
+.bs-card.is-liked .bs-stamp.yes, .bs-card.out-yes .bs-stamp.yes, .bs-card.out-no .bs-stamp.no { opacity: 1; }`;
+function swipeDrag(code, old) {
   return async function swipeDragStep(page, shot) {
+    if (old) await page.addStyleTag({ content: OLD_SWIPE_CSS });
     await page.evaluate(async (c) => {
       if (window.TripLate) await window.TripLate.start();
       const o = document.createElement('div');
@@ -283,6 +291,10 @@ async function runScene(browser, sc, own) {
   }, [sc.owner ? { token: own.token, user: own.user } : null]);
   const page = await ctx.newPage();
   const notchErr = sc.notch ? await notch(ctx, page) : null;
+  if (sc.oldSwipe) {
+    const body = fs.readFileSync(path.join(__dirname, 'fixtures', 'build-swipe-before-2026-12-15.js'), 'utf8');
+    await page.route('**/js/build-swipe.js*', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body }));
+  }
   const res = { scene: sc.name, path: sc.path, shots: [], console: [], failedRequests: [], findings: [], steps: [] };
   if (notchErr) res.steps.push(notchErr);
   page.on('console', (m) => { if (m.type() === 'error') res.console.push(m.text().slice(0, 240)); });
