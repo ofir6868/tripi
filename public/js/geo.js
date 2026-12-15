@@ -20,7 +20,7 @@ const GEO = {
 
   async forecast(lat, lon, days = 7) {
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-      `&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=${Math.min(days, 16)}`;
+      `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=${Math.min(days, 16)}`;
     const res = await fetch(url);
     if (!res.ok) throw new Error('weather unavailable');
     const d = (await res.json()).daily;
@@ -29,6 +29,8 @@ const GEO = {
       code: d.weather_code[i],
       max: Math.round(d.temperature_2m_max[i]),
       min: Math.round(d.temperature_2m_min[i]),
+      // the chance of rain, so one shower code alone doesn't call the day wet (trip-rain.js)
+      rain: Number.isFinite(d.precipitation_probability_max?.[i]) ? d.precipitation_probability_max[i] : null,
     }));
   },
 

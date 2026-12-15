@@ -20,6 +20,7 @@ const posthog = require('../lib/posthog');
 const { dailyQuota, exhausted } = require('../lib/quota');
 const actions = require('../lib/plan-actions');
 const clock = require('../lib/trip-clock');
+const tripForecast = require('../lib/trip-forecast');
 const moments = require('../lib/moments');
 const attachments = require('../lib/attachments');
 const aiTools = require('../lib/ai-tools');
@@ -2711,7 +2712,8 @@ async function tripRecs({ trip, items, message, history, edit = false, prefs = n
   const raw = await aiJson({
     // the destination's clock, for "today" once the travellers are there — cached for
     // a year, and a turn without it still knows the date in Israel
-    system: recsSystemPrompt({ trip, dests, items, edit, prefs, side, services, tz: await moments.tzForTrip(trip).catch(() => null) }),
+    system: recsSystemPrompt({ trip, dests, items, edit, prefs, side, services, tz: await moments.tzForTrip(trip).catch(() => null) }) +
+      await tripForecast.promptBlock(trip, items), // the trip's rainy days, so צפי says so unasked (lib/trip-forecast.js)
     user: recsUserPrompt(history, message, files),
     schemaName: edit ? 'trip_recs_edit' : 'trip_recs',
     schema: edit ? RECS_EDIT_SCHEMA : RECS_SCHEMA,

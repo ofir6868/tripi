@@ -6056,6 +6056,23 @@ body.tt-on .day-title .day-route .ic { width: 15px; height: 15px; }
 body.tt-on .tt-dayfold { order: 3; }
 body.tt-on .day-info { margin: 7px 4px 0; }
 .day-block.tt-folded > .day-info { display: none; }
+.day-block.tt-folded > .rain-line { display: none; }
+/* "צפוי גשם · להחליף עם יום N" (trip-rain.js): one quiet line under a wet day's chips —
+   muted words, and the action as the one touch of the accent. No pill, no box: it is a
+   note about the day, not another control competing with the stops. */
+.rain-line {
+  display: flex; align-items: center; gap: 6px; margin-top: 8px; min-height: 32px;
+  font-family: var(--font-body); font-size: .85rem; color: var(--paper-dim);
+}
+body.tt-on .rain-line { margin: 4px 4px 0; }
+.rain-line .ic { width: 16px; height: 16px; flex: none; }
+.rain-line .rain-dot { opacity: .5; }
+.rain-line .rain-act {
+  margin: 0; padding: 6px 2px; min-height: 32px; border: 0; background: none; border-radius: 6px;
+  font: inherit; font-weight: 700; color: var(--amber); cursor: pointer;
+}
+.rain-line .rain-act:disabled { opacity: .5; }
+.rain-line.is-done .rain-act { color: var(--paper); font-weight: 600; margin-inline-start: auto; }
 /* "+ הוספת תחנה ליום N": the day's last row, a quiet solid pill across its width. It was
    dashed until 2026-12-15; the owner: "לא אהבתי בכלל את העיצוב המקווקו שלא נראה מעוצב
    מקצועי", and ds.css already says no dashes anywhere (docs/ux-rules.md R2). The + is the

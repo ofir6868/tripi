@@ -651,7 +651,7 @@ const TripRecs = (() => {
   // an ordinary /recs turn (same quota, same last-one and out messages), asked with no
   // history, and both sides of it are kept in the המלצות thread for later. Once a stop
   // lands on the day the page closes the sheet and shows it (trip.js, dayAddLanded).
-  function dayAdd(ctx, { day, city = '', dateText = '', text = '', chips = [], manual = null }) {
+  function dayAdd(ctx, { day, city = '', dateText = '', text = '', chips = [], manual = null, autoSend = false }) {
     const items = [];            // this sheet's own turns, shown here only
     let busy = false;
     let stopPoll = null;
@@ -693,7 +693,9 @@ const TripRecs = (() => {
         input.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
         });
-        requestAnimationFrame(() => { input.focus(); try { input.setSelectionRange(text.length, text.length); } catch (_) { /* */ } });
+        // autoSend: the ask is already the traveller's (a tap on "חלופה מקורה", trip-rain.js) — send it
+        if (autoSend) setTimeout(() => send(text), 0);
+        else requestAnimationFrame(() => { input.focus(); try { input.setSelectionRange(text.length, text.length); } catch (_) { /* */ } });
 
         const paint = (scroll) => {
           thread.innerHTML = items.map((m, i) => {

@@ -1,0 +1,68 @@
+// "צפוי גשם · להחליף עם יום N" (public/js/trip-rain.js) and צפי's forecast block
+// (lib/trip-forecast.js): which day gets a line, which day it offers, and that a dry,
+// undated or read-only trip gets nothing.
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const src = fs.readFileSync(path.join(__dirname, '../public/js/trip-rain.js'), 'utf8');
+const sandbox = { TRIPMAKER: { isoDate: (d) => d.toISOString().slice(0, 10) }, document: { addEventListener() {} } };
+vm.createContext(sandbox);
+vm.runInContext(`${src}\nthis.TripRain = TripRain;`, sandbox);
+const { TripRain } = sandbox;
+
+const start = new Date('2026-12-20T00:00:00Z');
+const dayDate = (n) => new Date(start.getTime() + (n - 1) * 86400000);
+const iso = (n) => dayDate(n).toISOString().slice(0, 10);
+const RAIN = { code: 63, max: 12, min: 8, rain: 80 };
+const DRY = { code: 1, max: 15, min: 9, rain: 5 };
+function ctx({ weather, items, canEdit = true, start_date = '2026-12-20', days = 4 }) {
+  return {
+    trip: { start_date, days, share_code: 'x' }, canEdit, dayDate,
+    weather: () => Object.fromEntries(Object.entries(weather).map(([n, w]) => [iso(+n), w])),
+    state: { items }, defaultArea: () => 'רומא', arrangeCommit: async () => {},
+  };
+}
+const park = (id, day) => ({ id, day_number: day, category: 'טבע', title: 'פארק בורגזה', time_label: '10:00' });
+const museum = (id, day) => ({ id, day_number: day, category: 'תרבות', title: 'מוזיאון', time_label: '11:00' });
+const flight = (id, day) => ({ id, day_number: day, category: 'נסיעה', title: 'טיסה', time_label: '08:00' });
+
+let c = ctx({ weather: { 1: DRY, 2: RAIN, 3: DRY, 4: DRY }, items: [park(1, 2), museum(2, 3), park(3, 4)] });
+assert.deepStrictEqual({ ...TripRain.plan(c, 2) }, { kind: 'swap', to: 3 }, 'a wet day with a park swaps with the nearest dry day that has less outside');
+assert.strictEqual(TripRain.plan(c, 3), null, 'a dry day: nothing');
+assert.match(TripRain.lineHtml(c, 2), /להחליף עם יום 3/);
+
+c = ctx({ weather: { 1: DRY, 2: RAIN, 3: DRY }, items: [park(1, 2), museum(2, 2)], days: 3 });
+assert.strictEqual(TripRain.plan(c, 2).kind, 'swap', 'an empty dry day takes the park');
+
+c = ctx({ weather: { 1: DRY, 2: RAIN }, items: [park(1, 2), flight(2, 1)], days: 2 });
+assert.strictEqual(TripRain.plan(c, 2).kind, 'indoor', 'no dry day without travel → a covered alternative');
+
+c = ctx({ weather: { 1: DRY, 2: RAIN }, items: [museum(1, 2)], days: 2 });
+assert.strictEqual(TripRain.plan(c, 2), null, 'rain over a museum day: nothing to say');
+
+c = ctx({ weather: { 1: DRY, 2: { ...RAIN, est: true } }, items: [park(1, 2)], days: 2 });
+assert.strictEqual(TripRain.plan(c, 2), null, 'historical averages are not a forecast');
+
+c = ctx({ weather: { 1: DRY, 2: { ...RAIN, rain: 30 } }, items: [park(1, 2)], days: 2 });
+assert.strictEqual(TripRain.plan(c, 2), null, 'a 30% shower is not a wet day');
+
+c = ctx({ weather: { 1: DRY, 2: RAIN }, items: [park(1, 2)], days: 2, canEdit: false });
+assert.strictEqual(TripRain.plan(c, 2), null, 'a viewer gets no line');
+
+c = ctx({ weather: { 1: DRY, 2: RAIN }, items: [park(1, 2)], days: 2, start_date: null });
+assert.strictEqual(TripRain.plan(c, 2), null, 'an undated trip gets no line');
+
+// the server's block for צפי
+const tf = require('../lib/trip-forecast');
+const block = tf._test.blockOf({ days: 2 }, [
+  { day: 1, area: 'רומא', f: { code: 1, desc: 'בהיר', max: 15, min: 9, rain_pct: 5 } },
+  { day: 2, area: 'רומא', f: { code: 63, desc: 'גשם', max: 12, min: 8, rain_pct: 80 } },
+]);
+assert.match(block, /יום 2: גשם, 12°\/8°, סיכוי לגשם 80% ← יום גשום/);
+assert.doesNotMatch(block.split('\n').find((l) => l.startsWith('- יום 1')), /גשום/);
+assert.strictEqual(tf._test.blockOf({}, []), '', 'no forecast days → no block');
+assert.strictEqual(tf.isWet({ desc: 'ממטרים', rain_pct: null }), true, 'an old cached row without a code still reads');
+
+console.log('rain: all checks passed');

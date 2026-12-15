@@ -98,7 +98,7 @@ const TripCalendar = (() => {
   // second is what the day holds, as quiet chips of one size and one style — the
   // weather, the cost, the hotel — data only, nothing to press. Adding a stop is not a
   // header control any more: it is a row at the end of the day's stops (addRowHtml).
-  function dayHeadHtml({ cls = 'day-title', day, date, w, cost = null, cur, routeUrl, hotelLines = [] }) {
+  function dayHeadHtml({ cls = 'day-title', day, date, w, cost = null, cur, routeUrl, hotelLines = [], note = '' }) {
     const chips = [];
     if (w) chips.push(`<span class="day-chip day-weather" title="${esc(GEO.weatherLabel(w.code))}${w.est ? ' · ממוצע היסטורי' : ''}">${GEO.weatherIcon(w.code)} ${w.max}°</span>`);
     if (cost) chips.push(`<span class="day-chip day-cost" title="עלות משוערת של היום (בלי לינה)">${TripModals.fmt(cost, cur)}</span>`);
@@ -110,7 +110,7 @@ const TripCalendar = (() => {
         ${routeUrl ? `<a class="day-route" target="_blank" rel="noopener" href="${esc(routeUrl)}"
           aria-label="המסלול של יום ${day} בגוגל מפות (נפתח בחלון חדש)" title="המסלול בגוגל מפות">${TRIPMAKER.routeIcon}</a>` : ''}
       </div>
-      ${chips.length ? `<div class="day-info">${chips.join('')}</div>` : ''}`;
+      ${chips.length ? `<div class="day-info">${chips.join('')}</div>` : ''}${note}`;
   }
   // the day's last row, for whoever may edit: "+ הוספת תחנה ליום N" — it opens צפי on
   // that day (the page decides how; ctx.addStop), with the manual form one tap inside
@@ -358,7 +358,7 @@ const TripCalendar = (() => {
           </button>`;
         }).join('')}
       </div>
-      ${dayHeadHtml({ cls: 'cal-day-head', day: d, date, w, cost: dayCost, cur, routeUrl, hotelLines })}
+      ${dayHeadHtml({ cls: 'cal-day-head', day: d, date, w, cost: dayCost, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(ctx, d) : '' })}
       <div class="cal-day-list tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(d) : '#ff964a'}">
         ${items.map((it) => stopCardHtml(ctx, it, {
           cls: 'cal-devt',

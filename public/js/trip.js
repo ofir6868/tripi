@@ -605,7 +605,8 @@
       defaultArea: (day) => (multiDest() ? defaultAreaForDay(day) : tripDests[0]?.name || null),
       saveItem, addItem, deleteItem,
       // "+ הוספת תחנה ליום N" at the end of a day: צפי, on that day (openDayAdd)
-      addStop: (day) => openDayAdd(day),
+      // { rain: true }: the day's "צפוי גשם · חלופה מקורה" (trip-rain.js) — צפי already asking
+      addStop: (day, o) => openDayAdd(day, o),
       // a lodging stop (the AI's, from before hotels were the hotels page's alone) moves
       // there: the server swaps every stop of that hotel for one stay, and the page opens
       // on its card (routes/trips.js …/to-hotel)
@@ -655,6 +656,8 @@
         viewToggle.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.v === viewMode));
       },
     };
+    // "צפוי גשם · להחליף עם יום N" under a wet day's header (trip-rain.js): one listener, both views
+    if (typeof TripRain !== 'undefined') TripRain.bind(calCtx);
     // a ticket kept only on this phone (attached before tickets had a trip copy, or handed
     // to צפי in a chat) goes up for the rest of the trip's people, once the page has painted
     if (editMode && TRIPMAKER.user) {
@@ -1012,7 +1015,7 @@
         const routeUrl = TRIPMAKER.mapsRouteUrl(byDay.get(day));
         return `
         <div class="day-block" data-day="${day}">
-          ${TripCalendar.dayHeadHtml({ day, date, w, cost: editMode ? dayCosts[day] : null, cur, routeUrl, hotelLines })}
+          ${TripCalendar.dayHeadHtml({ day, date, w, cost: editMode ? dayCosts[day] : null, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(calCtx, day) : '' })}
           <div class="timeline tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(day) : '#ff964a'}">
             ${byDay.get(day).map((it) => TripCalendar.stopCardHtml(calCtx, it, {
               cls: 'item-card tappable',
@@ -1524,7 +1527,7 @@
         : { label: 'פינה פחות תיירותית', ask: `פינה פחות תיירותית${inCity}` });
       return chips;
     }
-    async function openDayAdd(day) {
+    async function openDayAdd(day, { rain = false } = {}) {
       await TripLate.start(); // the sheet is a chat with צפי: chat-ui.js and trip-plan.js come after the itinerary
       const prefix = `תוסיף ליום ${day} `;
       const date = dayDate(day);
@@ -1535,7 +1538,8 @@
       TripRecs.dayAdd(pageCtx, {
         day, city,
         dateText: date ? date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) : '',
-        text: prefix,
+        text: rain ? `${prefix}חלופה מקורה ליום גשום${city ? ` ב${city}` : ''}, קרוב לשאר התחנות של היום` : prefix,
+        autoSend: rain,
         chips: dayAddChips(day).map((c) => ({ label: c.label, text: prefix + c.ask })),
         manual: () => { dayAddWatch = null; TripCalendar.openNewStop(calCtx, day); },
       });

@@ -1,0 +1,126 @@
+// "צפוי גשם" on a day of the trip, and the one tap that plans around it (2026-12-15).
+//
+// The trip page already shows each day's forecast as a quiet chip. A chip says the
+// weather; it doesn't say what to do about it. So on a dated trip that the real
+// forecast reaches (never the historical averages — `est`), a day that will rain AND
+// has stops outside (nature, beach, a view, a park…) gets one more quiet line under its
+// header:
+//   - a dry day nearby in the same area, no travel on either day → "להחליף עם יום N":
+//     the two days trade their stops (flights, trains and hotels stay put), each stop
+//     keeping its own hour. The line turns into "הוחלף עם יום N · ביטול" — one tap back.
+//   - no such day → "חלופה מקורה": צפי opens on that day and is already asking for a
+//     covered place near the day's stops.
+// Nothing on a dry day, an undated trip, a far-off trip, a day with nothing outside, or
+// for anyone who can't edit the trip. One accent: the action, nothing else.
+//
+// The same rule decides on the server what צפי hears about the weather
+// (lib/trip-forecast.js), so the page and the chat never disagree about which day is wet.
+const TripRain = (() => {
+  const RAIN = (c) => (c >= 61 && c <= 67) || (c >= 80 && c <= 82) || c >= 95;
+  const wet = (w) => !!w && !w.est && Number.isFinite(w.code) && RAIN(w.code) && (w.rain == null || w.rain >= 50);
+  const OUT_CATS = new Set(['טבע', 'ים', 'נוף']);
+  const OUT_WORDS = /פארק|גן |גני |גנים|חוף|תצפית|טיילת|הליכה|שייט|רכבל|אגם|מפל|park|garden|beach|viewpoint|lookout|hike|trail|boat|cruise|lake|waterfall/i;
+  const fixed = (it) => it.category === 'נסיעה' || it.category === 'לינה';
+  const outdoor = (it) => !fixed(it) && (OUT_CATS.has(it.category) || (it.category === 'אטרקציה' && OUT_WORDS.test(it.title || '')));
+  const UMBRELLA = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9z"/><path d="M12 12v6.5a2 2 0 0 1-4 0"/></svg>';
+  const UNDO_MS = 2 * 60 * 1000;
+
+  let undo = null; // { day, other, before: [{day, ids}], until }
+  let bound = null;
+
+  const weatherOf = (ctx, d) => {
+    const date = ctx.dayDate(d);
+    return date ? (ctx.weather() || {})[TRIPMAKER.isoDate(date)] || null : null;
+  };
+  const stopsOf = (ctx, d) => ctx.state.items.filter((it) => it.day_number === d);
+  const hasTravel = (ctx, d) => stopsOf(ctx, d).some((it) => it.category === 'נסיעה');
+  const outCount = (ctx, d) => stopsOf(ctx, d).filter(outdoor).length;
+
+  // what to offer on `day`, or null for nothing
+  function plan(ctx, day) {
+    if (!ctx.canEdit || !ctx.trip.start_date) return null;
+    if (undo && undo.day === day && Date.now() < undo.until) return { kind: 'undo', other: undo.other };
+    if (!wet(weatherOf(ctx, day))) return null;
+    const mine = outCount(ctx, day);
+    if (!mine) return null;
+    if (!hasTravel(ctx, day) && ctx.arrangeCommit) {
+      const area = ctx.defaultArea ? ctx.defaultArea(day) : null;
+      for (let k = 1; k < ctx.trip.days; k++) {
+        for (const d of [day + k, day - k]) {
+          if (d < 1 || d > ctx.trip.days) continue;
+          const w = weatherOf(ctx, d);
+          if (!w || w.est || wet(w) || hasTravel(ctx, d)) continue;
+          if (area && ctx.defaultArea && ctx.defaultArea(d) !== area) continue;
+          if (outCount(ctx, d) >= mine) continue; // the swap would only move the problem
+          return { kind: 'swap', to: d };
+        }
+      }
+    }
+    return { kind: 'indoor' };
+  }
+
+  function lineHtml(ctx, day) {
+    const p = plan(ctx, day);
+    if (!p) return '';
+    if (p.kind === 'undo') {
+      return `<div class="rain-line is-done" data-day="${day}">${UMBRELLA}<span class="rain-txt">הוחלף עם יום ${p.other}</span>` +
+        `<button type="button" class="rain-act" data-rain="undo">ביטול</button></div>`;
+    }
+    const act = p.kind === 'swap'
+      ? `<button type="button" class="rain-act" data-rain="swap" data-to="${p.to}">להחליף עם יום ${p.to}</button>`
+      : '<button type="button" class="rain-act" data-rain="indoor">חלופה מקורה</button>';
+    return `<div class="rain-line" data-day="${day}">${UMBRELLA}<span class="rain-txt">צפוי גשם</span><span class="rain-dot" aria-hidden="true">·</span>${act}</div>`;
+  }
+
+  // stops sorted by their hour (no hour last), as ids — arrangeCommit keeps each its hour
+  const byTime = (arr) => arr.slice()
+    .sort((x, y) => (x.time_label ? 0 : 1) - (y.time_label ? 0 : 1) || String(x.time_label || '').localeCompare(String(y.time_label || '')))
+    .map((x) => x.id);
+
+  async function swap(ctx, a, b) {
+    const A = stopsOf(ctx, a), B = stopsOf(ctx, b);
+    const before = [{ day: a, ids: byTime(A) }, { day: b, ids: byTime(B) }];
+    await ctx.arrangeCommit([
+      { day: a, ids: byTime([...A.filter(fixed), ...B.filter((x) => !fixed(x))]) },
+      { day: b, ids: byTime([...B.filter(fixed), ...A.filter((x) => !fixed(x))]) },
+    ]);
+    undo = { day: a, other: b, before, until: Date.now() + UNDO_MS };
+    ctx.refresh?.(); // the line on day a turns into its undo
+    TRIPMAKER.track?.('rain_swap', { code: ctx.trip.share_code, from: a, to: b });
+  }
+
+  async function revert(ctx) {
+    const u = undo;
+    undo = null;
+    if (!u) return;
+    await ctx.arrangeCommit(u.before);
+    TRIPMAKER.track?.('rain_swap_undo', { code: ctx.trip.share_code });
+  }
+
+  // one listener for both views (the list and the day view), on the page's ctx
+  function bind(ctx) {
+    bound = ctx;
+    if (bind.on) return;
+    bind.on = true;
+    document.addEventListener('click', async (e) => {
+      const b = e.target.closest('.rain-act');
+      if (!b || !bound || b.disabled) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const day = +b.closest('.rain-line').dataset.day;
+      b.disabled = true;
+      try {
+        if (b.dataset.rain === 'swap') await swap(bound, day, +b.dataset.to);
+        else if (b.dataset.rain === 'undo') await revert(bound);
+        else if (bound.addStop) { TRIPMAKER.track?.('rain_indoor', { code: bound.trip.share_code, day }); bound.addStop(day, { rain: true }); }
+      } catch (err) {
+        b.disabled = false;
+        if (typeof TripPages !== 'undefined') TripPages.toast((err && err.message) || 'לא הצלחתי להחליף — נסו שוב');
+      } finally {
+        if (b.isConnected && b.dataset.rain === 'indoor') b.disabled = false;
+      }
+    }, true);
+  }
+
+  return { wet, outdoor, plan, lineHtml, bind };
+})();

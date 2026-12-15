@@ -49,6 +49,7 @@ const flights = require('../lib/flights');
 const actions = require('../lib/plan-actions');
 const clock = require('../lib/trip-clock');
 const moments = require('../lib/moments');
+const tripForecast = require('../lib/trip-forecast');
 const attachments = require('../lib/attachments');
 const { dailyQuota, exhausted } = require('../lib/quota');
 const ai = require('./ai');
@@ -620,7 +621,9 @@ async function planTurn({ trip, items, state, side, history, message, pendingPro
   // the destination's clock (cached for a year in lib/moments.js): once the travellers
   // are there, "today" and "tomorrow" are its days, not Israel's
   const tz = await moments.tzForTrip(trip).catch(() => null);
-  const { system, user } = turnPrompt({ trip, items, state, side, history, pendingProposal, stepwise, services, tz });
+  const { system, user: base } = turnPrompt({ trip, items, state, side, history, pendingProposal, stepwise, services, tz });
+  // the trip's rainy days, so the planner says so unasked (lib/trip-forecast.js)
+  const user = base + await tripForecast.promptBlock(trip, items);
   const toolCtx = { userId, services };
   let raw = await ai.aiJson({
     system,

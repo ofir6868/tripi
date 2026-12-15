@@ -61,6 +61,7 @@ const CHECKS = [
   'tools/github-oidc-check.js',
   'tools/flyover-check.js',
   'tools/weather-watch-check.js',
+  'tools/rain-check.js',
   'tools/seo-check.js',
   'tools/i18n-check.js',
   'tools/holidays-check.js',
