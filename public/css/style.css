@@ -290,6 +290,30 @@ body::after {
 .nav-menu-btn .ic { width: 20px; height: 20px; }
 .nav-menu.open .nav-menu-btn { background: var(--glass-strong); }
 
+/* "הטיולים שלי" (common.js renderHeader): the same glass as the account button beside
+   it, filled where it is the page you are on. On a phone it keeps its label and "טיול
+   חדש" gives up its own for the "+" (below) — the two words that fit are the ones a
+   returning traveller reaches for. */
+.nav-actions .nav-trips { gap: 7px; padding-inline: 15px; }
+.nav-actions .nav-trips .ic { width: 19px; height: 19px; stroke-width: 1.9; }
+.nav-actions .nav-trips.is-here { background: var(--glass-strong); border-color: rgb(var(--paper-rgb) / .22); }
+@media (max-width: 640px) {
+  .site-header.has-trips .nav-new { width: 42px; height: 42px; min-height: 0; padding: 0; justify-content: center; }
+  .site-header.has-trips .nav-new .nav-label { display: none; }
+  .site-header.has-trips .nav-new .ic { width: 20px; height: 20px; }
+  .nav-actions .nav-trips { min-height: 42px; height: 42px; padding-inline: 13px; }
+}
+@media (max-width: 420px) {
+  .site-header.has-trips .nav-new { width: 38px; height: 38px; }
+  .nav-actions .nav-trips { min-height: 38px; height: 38px; padding-inline: 11px; gap: 6px; font-size: .84rem; }
+  .nav-actions .nav-trips .ic { width: 18px; height: 18px; }
+}
+/* the narrowest phones (360 and under): the wordmark goes before the buttons crowd — the
+   compass alone still says where home is */
+@media (max-width: 365px) {
+  .site-header.has-trips .logo .logo-word { display: none; }
+}
+
 .nav-menu-panel {
   /* fixed + body-mounted so backdrop-filter blurs the page like .site-header */
   position: fixed; top: 0; left: 0;

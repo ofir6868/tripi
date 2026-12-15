@@ -111,7 +111,7 @@ async function runScenario(sc) {
   if (sc.build) {
     const b = await api(`/api/trips/code/${code}/plan/build`, { method: 'POST', token, body: { auto: true }, timeoutMs: 330000 });
     log.setup.build = b.json && b.json.items
-      ? { ms: b.ms, stops: b.json.items.length, plan: (b.json.plan || []).map((p) => `${p.area} ${p.from}-${p.to}`) }
+      ? { ms: b.ms, stops: b.json.items.length, plan: (b.json.plan || []).map((p) => `${p.area} ${p.from}-${p.to}`), chips: (b.json.message && b.json.message.payload && b.json.message.payload.suggestions) || [] }
       : { ms: b.ms, error: `${b.status} ${(b.json && b.json.error) || b.text}` };
   }
   for (const turn of sc.turns) {
