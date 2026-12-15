@@ -59,7 +59,7 @@ function warmGlobe(v) {
   if (!window.caches) return;
   const big = window.matchMedia('(min-width: 1000px)').matches;
   // plan-magic.js POSTERS; sw.js GLOBE
-  const POSTER = big ? '/img/globe-poster-l-__L__.webp' : '/img/globe-poster-s-__S__.webp';
+  const POSTER = big ? '/img/globe-poster-l-525f783d.webp' : '/img/globe-poster-s-c5e85073.webp';
   const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
   let tiles = [];
   try { tiles = (localStorage.getItem(`tm_globe_tiles_${big ? 'l' : 's'}`) || '').split(',').filter((k) => /^\d\/\d+\/\d+$/.test(k)); } catch { /* no storage */ }

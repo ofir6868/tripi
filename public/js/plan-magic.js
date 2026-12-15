@@ -103,15 +103,15 @@ const PlanMagic = (() => {
     let scrollingUntil = 0;  // the globe holds still while a finger scrolls the page
     const pins = new Map();  // key → maplibregl.Marker
 
-    // The globe as the live map first draws it — relief only, from the camera it starts
+    // The globe as the live map first shows it — its imagery, from the camera it starts
     // at — drawn by the page's own map (tools/qa/globe-poster.js). It is on screen with
     // the page, while the library and the tiles are still coming, and the live map takes
     // its place once it has drawn the very same picture. `zoom` is the zoom it was drawn
     // at and `side` its size in css px there: on this screen it is scaled by
     // 2^(this zoom − its zoom), centred where the map's camera centres the globe.
     const POSTERS = {
-      s: { src: '/img/globe-poster-s-9b0142bb.webp', zoom: 0, side: 187.083 },
-      l: { src: '/img/globe-poster-l-2bf74226.webp', zoom: 1.45, side: 474.375 },
+      s: { src: '/img/globe-poster-s-c5e85073.webp', zoom: 0, side: 187.083 },
+      l: { src: '/img/globe-poster-l-525f783d.webp', zoom: 1.45, side: 474.375 },
     };
 
     function loadScript(src) {
