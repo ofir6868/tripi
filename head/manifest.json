@@ -1,0 +1,294 @@
+{
+  "root": "/home/runner/work/tripi/tripi/head",
+  "now": "2027-02-08T07:30:00.000Z",
+  "results": [
+    {
+      "scene": "trip-owner",
+      "viewport": "phone",
+      "file": "phone/trip-owner.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 1987,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner",
+      "viewport": "desktop",
+      "file": "desktop/trip-owner.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 2013,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-friends",
+      "viewport": "phone",
+      "file": "phone/trip-owner-friends.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 1987,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-friends",
+      "viewport": "desktop",
+      "file": "desktop/trip-owner-friends.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 2009,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-transport",
+      "viewport": "phone",
+      "file": "phone/trip-owner-transport.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 1987,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-transport",
+      "viewport": "desktop",
+      "file": "desktop/trip-owner-transport.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 2009,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-hotels",
+      "viewport": "phone",
+      "file": "phone/trip-owner-hotels.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 1987,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-hotels",
+      "viewport": "desktop",
+      "file": "desktop/trip-owner-hotels.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 2009,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-checklist",
+      "viewport": "phone",
+      "file": "phone/trip-owner-checklist.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 1987,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-checklist",
+      "viewport": "desktop",
+      "file": "desktop/trip-owner-checklist.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 2009,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-map",
+      "viewport": "phone",
+      "file": "phone/trip-owner-map.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 1987,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-map",
+      "viewport": "desktop",
+      "file": "desktop/trip-owner-map.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 2013,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-budget",
+      "viewport": "phone",
+      "file": "phone/trip-owner-budget.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 1987,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-budget",
+      "viewport": "desktop",
+      "file": "desktop/trip-owner-budget.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 2009,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-recs",
+      "viewport": "phone",
+      "file": "phone/trip-owner-recs.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 1987,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-recs",
+      "viewport": "desktop",
+      "file": "desktop/trip-owner-recs.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 2009,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-chat",
+      "viewport": "phone",
+      "file": "phone/trip-owner-chat.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 1987,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-chat",
+      "viewport": "desktop",
+      "file": "desktop/trip-owner-chat.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 2013,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-docs",
+      "viewport": "phone",
+      "file": "phone/trip-owner-docs.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 1987,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-docs",
+      "viewport": "desktop",
+      "file": "desktop/trip-owner-docs.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 2009,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-moments",
+      "viewport": "phone",
+      "file": "phone/trip-owner-moments.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 1987,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-moments",
+      "viewport": "desktop",
+      "file": "desktop/trip-owner-moments.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 2009,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-nearby",
+      "viewport": "phone",
+      "file": "phone/trip-owner-nearby.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 1987,
+        "scrolledTo": 0
+      }
+    },
+    {
+      "scene": "trip-owner-nearby",
+      "viewport": "desktop",
+      "file": "desktop/trip-owner-nearby.png",
+      "stepsFailed": [],
+      "errors": [],
+      "at": {
+        "scrollY": 0,
+        "height": 2349,
+        "scrolledTo": 0
+      }
+    }
+  ]
+}
