@@ -39,12 +39,12 @@
       box.textContent = full;
       if (box.scrollHeight <= max) return; // fits: no toggle at all
       if (open) {
-        box.innerHTML = `${esc(full)} <button type="button" class="trip-desc-toggle">הצג פחות</button>`;
+        box.innerHTML = `${esc(full)} <button type="button" class="trip-desc-toggle">${document.documentElement.lang === 'en' ? 'Show less' : 'הצג פחות'}</button>`;
       } else {
         const shown = document.createElement('span');
         shown.setAttribute('aria-hidden', 'true');
         shown.className = 'td-cut';
-        const btn = '<button type="button" class="trip-desc-toggle" aria-expanded="false">הצג עוד</button>';
+        const btn = `<button type="button" class="trip-desc-toggle" aria-expanded="false">${document.documentElement.lang === 'en' ? 'Show more' : 'הצג עוד'}</button>`;
         // the longest word-boundary cut whose "… הצג עוד" still fits the lines
         let lo = 0, hi = full.length;
         while (lo < hi) {
@@ -352,7 +352,9 @@
           .filter(Boolean)
       )];
       const tripFlags = ccs.map((cc) => COUNTRIES.flagHtml(cc)).join(' ');
-      const name = TRIPMAKER.esc(trip.title);
+      // the traveller's own words stay as written: the English page's word-by-word translator
+      // made "רומא בארבעה ימים" into "רומא בארבעה days" (Dec 15 2026)
+      const name = `<span data-no-i18n dir="auto">${TRIPMAKER.esc(trip.title)}</span>`;
       document.getElementById('trip-title').innerHTML =
         ccs.length === 1 ? `${tripFlags} ${name}`
           : ccs.length > 1 ? `${name} ${tripFlags}`
@@ -388,7 +390,7 @@
       if (!trip.description) { el.innerHTML = ''; el.style.display = 'none'; return; }
       el.style.display = '';
       el.innerHTML =
-        `<div class="trip-desc-text" id="trip-desc-text">${TRIPMAKER.esc(trip.description)}</div>`;
+        `<div class="trip-desc-text" id="trip-desc-text" data-no-i18n dir="auto">${TRIPMAKER.esc(trip.description)}</div>`;
       setupDescToggle();
     }
     renderDesc();

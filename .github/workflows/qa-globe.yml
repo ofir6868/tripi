@@ -46,6 +46,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: install the browser (tools/visual's pinned Playwright)
+        if: inputs.poster != '1' || matrix.engine == 'chromium'
         run: |
           cd tools/visual && npm ci --no-audit --no-fund
           npx playwright install --with-deps ${{ matrix.engine }}
