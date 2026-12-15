@@ -2,7 +2,7 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v184'; // a day's name read for what it means (צפי offers the day around it); the view toggle glides at once
+const VERSION = 'v185'; // checklist ticks and deletes stay put when answers arrive out of order (checklist-sync.js)
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first
@@ -12,7 +12,7 @@ const STATIC = [
   '/css/style.css', '/css/home.css', '/css/trip.css', '/css/plan.css', '/css/my.css',
   '/css/seo.css', '/css/admin.css', '/css/plan-magic.css', '/css/plan-chat.css', '/css/ds.css',
   '/js/wcag22.js', '/js/motion.js', '/js/common.js', '/js/geo.js', '/js/home.js', '/js/home-hero.js', '/js/trip.js',
-  '/js/trip-pages.js', '/js/chat-ui.js', '/js/trip-recs.js', '/js/trip-dayrecs.js', '/js/trip-hours.js', '/js/travel-rules.js', '/js/trip-travel.js', '/js/trip-rain.js', '/js/build-swipe.js', '/js/trip-plan.js', '/js/nearby-kinds.js', '/js/trip-nearby.js', '/js/trip-photos.js', '/js/trip-docs.js', '/js/doc-classify.js', '/js/doc-text.js', '/js/moment-kinds.js', '/js/trip-moments.js', '/js/checklist-tags.js', '/js/affiliate.js', '/js/flight-rights.js', '/js/trip-checklist.js',
+  '/js/trip-pages.js', '/js/chat-ui.js', '/js/trip-recs.js', '/js/trip-dayrecs.js', '/js/trip-hours.js', '/js/travel-rules.js', '/js/trip-travel.js', '/js/trip-rain.js', '/js/build-swipe.js', '/js/trip-plan.js', '/js/nearby-kinds.js', '/js/trip-nearby.js', '/js/trip-photos.js', '/js/trip-docs.js', '/js/doc-classify.js', '/js/doc-text.js', '/js/moment-kinds.js', '/js/trip-moments.js', '/js/checklist-tags.js', '/js/affiliate.js', '/js/flight-rights.js', '/js/checklist-sync.js', '/js/trip-checklist.js',
   '/js/fx-currencies.js', '/js/trip-modals.js', '/js/trip-arrange.js', '/js/trip-calendar.js', '/js/trip-day-photos.js', '/js/trip-map.js', '/js/map-style.js', '/js/trip-tabs.js', '/js/ui/trip.js', '/js/ui/plan.js',
   '/js/plan.js', '/js/plan-magic.js', '/js/plan-chat.js', '/js/dest-photos.js', '/js/admin.js', '/js/admin-google.js', '/js/my.js', '/js/trip-when.js',
   '/js/countries.js', '/js/airports.js', '/js/destinations.js', '/js/popular.js', '/js/datepicker.js', '/js/push.js', '/js/webmcp.js', '/js/webmcp-tools.js',
