@@ -58,14 +58,26 @@ function probe() {
       if (layer === 'sat' && prop === 'raster-opacity') g.sat.push({ at: Math.round(performance.now()), v, moving: this.isMoving() });
       return sp.call(this, layer, prop, v, ...rest);
     };
-    // which imagery tiles were sent for ahead (priority high) and which the map asked for
-    const ap = L.addProtocol;
-    if (ap) L.addProtocol = function (name, fn) {
-      return ap.call(this, name, (params, abort) => { g.asked.push([Math.round(performance.now()), params.url.split('://')[1]]); return fn(params, abort); });
-    };
     clearInterval(t);
   }, 5);
   g.asked = []; g.sent = [];
+  // which imagery tiles the map asked for: its protocol handler is wrapped the moment the
+  // library lands on window (the page registers it in the same tick)
+  let lib;
+  Object.defineProperty(window, 'maplibregl', {
+    configurable: true,
+    get() { return lib; },
+    set(v) {
+      lib = v;
+      const ap = v && v.addProtocol;
+      if (ap && !v.__askWrap) {
+        v.__askWrap = true;
+        v.addProtocol = function (name, fn) {
+          return ap.call(this, name, (params, abort) => { g.asked.push([Math.round(performance.now()), params.url.split('://')[1]]); return fn(params, abort); });
+        };
+      }
+    },
+  });
   const f = window.fetch;
   window.fetch = function (u, init) {
     const url = String(u && u.url ? u.url : u);
@@ -81,7 +93,8 @@ function read() {
   const out = { t: Math.round(performance.now()), y: Math.round(window.scrollY) };
   if (m) {
     out.moving = m.isMoving();
-    out.loaded = m.areTilesLoaded();
+    // the picture's own sources: the route's line reloads all the time as the plane flies
+    out.loaded = ['sat', 'dem'].every((id) => !m.getSource(id) || m.isSourceLoaded(id));
     out.zoom = +m.getZoom().toFixed(2);
     const L = m.getLayer && m.getLayer('sat');
     out.satOp = L ? m.getPaintProperty('sat', 'raster-opacity') : null;
@@ -140,6 +153,10 @@ async function once(browser, i, film) {
     lastTile: tilesAfter.length ? tilesAfter[tilesAfter.length - 1] : null, errors,
     // the camera's zoom, the page's scroll and the globe's window top, every ~100 ms
     fine: g.fine,
+    p0,
+    sentAll: (g.sent || []).length,
+    askedAll: (g.asked || []).length,
+    sentHead: (g.sent || []).slice(0, 8),
     // after the pick: tiles sent for ahead, tiles the map asked for, and how many of those
     // it had to wait for (not sent for ahead), by tile level
     sentAhead: (g.sent || []).filter((x) => x[0] >= p0 && x[2]).map((x) => `${x[0] - p0}:${x[1]}`),
