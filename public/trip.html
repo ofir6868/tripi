@@ -64,6 +64,16 @@
     <div class="es-bar"><i></i></div>
   </div>
   <script>
+    // the loader's compass shows once the phone width has taken over (trip.css, html.tl-on)
+    (() => {
+      const de = document.documentElement; const t0 = performance.now(); let n = 0;
+      const tick = () => {
+        const vv = window.visualViewport;
+        if ((++n >= 2 && (!vv || Math.abs(vv.scale - 1) < 0.05)) || performance.now() - t0 > 450) de.classList.add('tl-on');
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    })();
     // The trip itself, asked for now — beside the page's scripts, not after them. The
     // page's code runs only once every deferred script has arrived and run, and it used
     // to ask for the trip only then, so on a phone the data's round trip (a cold

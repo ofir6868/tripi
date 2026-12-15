@@ -142,6 +142,36 @@ async function runChecks(page, where) {
     const share = painted / Math.floor((H - 40) / 40);
     if (window.scrollY < 10 && share < 0.45) out.push({ rule: 'R4', kind: 'empty-fold', detail: `only ${Math.round(share * 100)}% of the first screen has content` });
 
+    // R15 the top of the screen belongs to the phone and the header: an app on the Home
+    // Screen draws under the clock (viewport-fit=cover), so nothing that can be tapped
+    // or read sits in the status-bar inset, and nothing in the page starts under the
+    // fixed header before anyone has scrolled (Ofir, Dec 15: the next-trip card tucked
+    // under the header in the installed app)
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;top:0;left:0;width:1px;visibility:hidden;padding-top:env(safe-area-inset-top)';
+    document.body.appendChild(probe);
+    const inset = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+    probe.remove();
+    if (inset > 0) {
+      for (const p of pieces) {
+        if (p.r.top < inset - 1 && p.r.bottom > 0) out.push({ rule: 'R15', kind: 'under-status-bar', detail: `${desc(p.el)} top ${Math.round(p.r.top)} < ${Math.round(inset)}` });
+      }
+    }
+    const head = document.querySelector('.site-header');
+    const hr = head && vis(head);
+    if (hr && window.scrollY < 10) {
+      const fixedUp = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) { const ps = getComputedStyle(e).position; if (ps === 'fixed' || ps === 'sticky') return true; } return false; };
+      const flow = [...document.querySelectorAll('h1, h2, h3, a, button, input, .glass, [class*="card"]')]
+        .filter((el) => !head.contains(el) && !el.contains(head) && !fixedUp(el));
+      for (const el of flow) {
+        const r = vis(el);
+        if (!r || r.height > H * 0.9) continue; // a full-screen section behind everything is not "under" it
+        const y = Math.min(r.bottom, hr.bottom) - Math.max(r.top, hr.top);
+        const x = Math.min(r.right, hr.right) - Math.max(r.left, hr.left);
+        if (y > 2 && x > 2) { out.push({ rule: 'R15', kind: 'under-header', detail: `${desc(el)} top ${Math.round(r.top)}, header ${Math.round(hr.top)}–${Math.round(hr.bottom)}${inset ? `, inset ${Math.round(inset)}` : ''}` }); if (out.length > 80) break; }
+      }
+    }
+
     return out;
   }).catch((e) => [{ rule: '-', kind: 'check-failed', detail: String(e.message).split('\n')[0] }]);
   return raw.map((f) => ({ where, ...f }));

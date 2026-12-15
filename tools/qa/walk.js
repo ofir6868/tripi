@@ -117,6 +117,15 @@ function scenes(own) {
     S('trip-visitor-film-warm', `/trip/${VISITOR_TRIP}`, { warm: true, frames: [100, 200, 300, 450, 600, 800, 1100, 1500, 2200, 3000] }),
     S('my-trips', '/my', { owner: true, frames: [300, 1500], full: true }),
     S('where-to-fly', '/where-to-fly', { full: true }),
+    // installed on an iPhone's Home Screen: standalone, drawn under the clock (59px) and
+    // the home bar (34px). Chromium only — it is the engine that can be told the insets
+    ...(ENGINE === 'chromium' ? [
+      S('app-home', '/', { owner: true, notch: true, frames: [1500] }),
+      S('app-trip', T, { owner: true, notch: true, frames: [3000] }),
+      S('app-my', '/my', { owner: true, notch: true, frames: [1500] }),
+      S('app-plan', '/plan', { notch: true, frames: [1500] }),
+      S('app-destinations', '/destinations', { notch: true, frames: [1500] }),
+    ] : []),
     S('destinations', '/destinations', { frames: [300, 1500], full: true, scrollShots: true }),
   ];
 }
@@ -190,6 +199,16 @@ async function openShare(page, shot) {
   await sleep(1400); await shot('1.8s', { check: true });
 }
 
+// the Home Screen app on a notched iPhone: safe-area insets and display-mode standalone
+async function notch(ctx, page) {
+  try {
+    const cdp = await ctx.newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34, left: 0, leftMax: 0, right: 0, rightMax: 0 } });
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'display-mode', value: 'standalone' }] }).catch(() => {});
+    return null;
+  } catch (e) { return `notch: ${String(e.message).split('\n')[0]}`; }
+}
+
 // ---- running one scene -----------------------------------------------------------------
 async function runScene(browser, sc, own) {
   const ctx = await browser.newContext({ ...PHONE, ...localAssets.contextOptions(), recordVideo: { dir: path.join(OUT, 'video', sc.name), size: { width: 390, height: 844 } } });
@@ -201,7 +220,9 @@ async function runScene(browser, sc, own) {
     } catch { /* */ }
   }, [sc.owner ? { token: own.token, user: own.user } : null]);
   const page = await ctx.newPage();
+  const notchErr = sc.notch ? await notch(ctx, page) : null;
   const res = { scene: sc.name, path: sc.path, shots: [], console: [], failedRequests: [], findings: [], steps: [] };
+  if (notchErr) res.steps.push(notchErr);
   page.on('console', (m) => { if (m.type() === 'error') res.console.push(m.text().slice(0, 240)); });
   page.on('pageerror', (e) => res.console.push('pageerror: ' + String(e.message || e).slice(0, 240)));
   page.on('response', (r) => {

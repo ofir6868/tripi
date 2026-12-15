@@ -488,7 +488,7 @@ html.aaa-motion .share-flag-rail { animation: none; }
    ============================================================ */
 
 /* ---------- hero: the photos ---------- */
-.hx { min-height: 100vh; min-height: 100svh; padding: 92px 18px 76px; justify-content: center; }
+.hx { min-height: 100vh; min-height: 100svh; padding: calc(92px + env(safe-area-inset-top)) 18px 76px; justify-content: center; }
 .hx .hx-slide { opacity: 0; transition: opacity 1.4s ease; }
 .hx .hx-slide.is-on { opacity: 1; }
 /* a second veil: warm light from the top corner, deeper shade behind the copy */
@@ -697,7 +697,7 @@ html.hx-reveal [data-reveal].in { opacity: 1; transform: none; }
 
 /* ---------- wider screens ---------- */
 @media (min-width: 900px) {
-  .hx { padding-top: 110px; }
+  .hx { padding-top: calc(110px + env(safe-area-inset-top)); }
   .hx-demo { grid-template-columns: 1fr 1fr; gap: 60px; padding-top: 90px; }
   .hx-demo-copy { text-align: start; }
   .hx-demo-copy p { margin-inline: 0; }

@@ -273,6 +273,14 @@ body::after {
   /* LTR within the actions group: user on the left, New Trip to its right */
   display: flex; align-items: center; gap: 8px; direction: ltr;
 }
+/* One orange per screen (docs/ux-rules.md R2). The header's "טיול חדש" is on every
+   page, and on every page the screen's own next step owns the accent (בנו לי טיול on
+   the home page, שמירת הטיול on a trip). So it is quiet everywhere: the same glass
+   outline as the menu button beside it. (Dec 15: it was quiet on a trip only, and Ofir
+   saw it orange beside בנו לי טיול on the home page.) */
+.nav-actions > a.btn-amber[href="/plan"] {
+  background: transparent; color: var(--paper); border-color: var(--glass-border); box-shadow: none;
+}
 
 .nav-menu { position: relative; }
 .nav-menu-btn {
@@ -349,7 +357,7 @@ body::after {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   /* bottom clearance covers the scroll cue (absolute, 26px up) now that the popular
      strip sits under the search box and the content can reach the hero's floor */
-  text-align: center; padding: 120px 20px 84px;
+  text-align: center; padding: calc(120px + env(safe-area-inset-top)) 20px 84px;
   /* z-index lifts the hero above the sections below, so the search dropdown can
      spill past the hero's bottom edge instead of being clipped by it */
   isolation: isolate; z-index: 5;
@@ -1144,7 +1152,7 @@ button.dest-chip.dc-add .ic { width: 15px; height: 15px; }
   .gal-ph { width: 102px; height: 76px; }
   .logo .logo-he { display: none; }
   .btn { padding: 8px 14px; font-size: .88rem; }
-  .hero { min-height: 88vh; padding-top: 100px; }
+  .hero { min-height: 88vh; padding-top: calc(100px + env(safe-area-inset-top)); }
   .trip-card { flex-basis: 248px; }
   .tc-media { height: 300px; }
   .skl-tripcard { flex-basis: 248px; height: 302px; }

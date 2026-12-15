@@ -27,7 +27,7 @@
 
 .trip-hero {
   position: relative; min-height: 62vh; display: flex; align-items: flex-end;
-  isolation: isolate; overflow: hidden; padding: 130px 20px 40px;
+  isolation: isolate; overflow: hidden; padding: calc(130px + env(safe-area-inset-top)) 20px 40px;
 }
 .trip-hero-inner { width: min(1120px, 100%); margin: 0 auto; position: relative; }
 .trip-hero .crumb {
@@ -1553,7 +1553,7 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   .action-btn { padding: 9px 8px; font-size: .84rem; gap: 6px; }
 }
 @media (max-width: 640px) {
-  .trip-hero { min-height: 48vh; padding: 100px 16px 12px; }
+  .trip-hero { min-height: 48vh; padding: calc(100px + env(safe-area-inset-top)) 16px 12px; }
   /* the action bar sits at the foot of the screen here, so what follows the chips is
      the description itself: one caption gap after them, like every other gap below */
   .trip-layout { width: calc(100% - 24px); margin-top: 0; }
@@ -2461,6 +2461,15 @@ body.cal-full-open { overflow: hidden; }
     linear-gradient(180deg, var(--ink-2) 0%, var(--ink) 60%, var(--ink-0) 100%);
   transition: opacity .5s ease, visibility .5s ease;
 }
+/* The first frames of a page opened from a blank tab can be drawn at the desktop zoom
+   (980px fitted into a 390px screen) before the phone width takes over: the loader
+   came out as a small panel in the top corner with a stray needle in it (QA film,
+   Dec 15). Until trip.html's inline script sees the viewport settled, the loader is
+   one flat colour, the page's own, so that frame is plain; then its compass and its
+   glows fade in. */
+html:not(.tl-on) .trip-loader { background: var(--ink); }
+html:not(.tl-on) .trip-loader > * { opacity: 0; }
+.trip-loader > * { transition: opacity .2s ease; }
 
 .trip-loader svg { filter: drop-shadow(0 0 30px rgb(var(--accent-rgb) / .35)); }
 .es-ring { animation: ring-draw 4.2s ease-in-out forwards; }
@@ -6085,11 +6094,3 @@ body.tt-on .day-info { margin: 7px 4px 0; }
 .das-manual:hover { color: var(--paper); text-decoration: underline; text-underline-offset: 3px; }
 
 @media print { .day-title .day-route, .cal-day-head .day-route { display: none !important; } .day-info .day-chip { border-color: #ccc; color: #333; background: none; } }
-
-/* One orange per screen (docs/ux-rules.md R2; QA walk, Dec 15): on a trip the accent
-   belongs to the trip's own next step (שמירת הטיול, today's day, the dock), and the
-   header's "טיול חדש" competed with all of them on the first screen. It stays where it
-   is, quiet — the same glass outline as the menu button beside it. */
-.nav-actions > a.btn-amber[href="/plan"] {
-  background: transparent; color: var(--paper); border-color: var(--glass-border); box-shadow: none;
-}

@@ -473,7 +473,7 @@ html.mg-launching .site-footer { opacity: 0; transition: opacity .6s ease; }
   html.magic-on .wizard-shell {
     width: min(1400px, calc(100% - 56px));
     display: grid; grid-template-columns: minmax(0, 560px) minmax(40px, 1fr) minmax(320px, 390px);
-    align-items: start; column-gap: 24px; padding-top: 112px;
+    align-items: start; column-gap: 24px; padding-top: calc(112px + env(safe-area-inset-top));
   }
   html.magic-on .wizard-shell > * { grid-column: 1; }
   html.magic-on .wizard-shell > .mg-preview { grid-column: 3; grid-row: 1 / span 12; position: sticky; top: 106px; }
