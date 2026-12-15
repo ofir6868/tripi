@@ -1829,7 +1829,16 @@
       askCta.type = 'button';
       askCta.className = 'ai-ask-cta';
       askCta.id = 'ai-ask-cta';
-      askCta.innerHTML = '<img class="aab-face" src="/img/tzafi/face-c01502dd.webp" alt="" width="30" height="30" decoding="async"><span>לשאול את צפי</span>';
+      // the bubble grows out of the תכנון tab, one piece of glass with the dock (ask-shape.js;
+      // Ofir, Dec 15: "שידמה בועת דיבור כזאת אבל שיהיה מחובר יפה"). ?ask=old keeps the
+      // floating pill, ?ask=ear|neck|tail the other shapes tried, for comparing.
+      const askKind = (new URLSearchParams(location.search).get('ask') || 'flag').toLowerCase();
+      const askShaped = askKind !== 'old' && typeof AskShape !== 'undefined';
+      const face = '<img class="aab-face" src="/img/tzafi/face-c01502dd.webp" alt="" width="30" height="30" decoding="async">';
+      askCta.innerHTML = askShaped
+        ? `<span class="fill"></span><svg class="rim" aria-hidden="true"><path class="edge"/><path class="glow"/></svg><span class="hit"></span><span class="body">${face}<span>לשאול את צפי</span></span>`
+        : `${face}<span>לשאול את צפי</span>`;
+      if (askShaped) askCta.classList.add('ask-shaped');
       askCta.onclick = () => openAgent(null, 'ask-pill');
       // The pill floats over whatever is under it, and on the first screen that was the
       // row of tabs (לפני הטיול · מזג אוויר · מפה) — it hid "מזג אוויר" whole (QA walk,
@@ -1854,6 +1863,14 @@
           }
         }
         askCta.classList.toggle('is-tucked', tuck);
+        if (askShaped) {
+          const dock = document.getElementById('action-bar');
+          const tab = document.getElementById('recs-btn');
+          const up = !tuck && dock && tab && tab.offsetParent !== null && getComputedStyle(askCta).display !== 'none'
+            && !dock.classList.contains('dock-veiled') && !document.body.classList.contains('share-ask-up') && innerWidth <= 640;
+          if (up) AskShape.place(askCta, dock, tab, askKind);
+          else AskShape.release(dock);
+        }
       };
       const askSoon = () => { if (!askRaf) askRaf = requestAnimationFrame(placeAsk); };
       addEventListener('scroll', askSoon, { passive: true });

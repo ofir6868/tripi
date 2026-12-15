@@ -1,16 +1,22 @@
 /* The "לשאול את צפי" bubble as speech that comes out of the תכנון tab (Ofir, Dec 15:
    "שידמה בועת דיבור כזאת אבל שיהיה מחובר יפה").
-   place(ask, dock, tab, variant) lays the bubble over the dock and cuts it to a shape that
-   grows out of the dock's top edge, so the two read as one piece of glass:
-     ear   the dock rises over the tab like a folder's tab: the bubble's outer side is the
-           dock's own side going on up, its inner corner meets the dock with a soft inward
-           curve, and the dock gives up its rounded corner there
+   place(ask, dock, tab, variant) lays the bubble over the dock's end where the tab is and
+   cuts it to a shape that grows out of the dock's top edge, so dock and bubble read as one
+   piece of glass with one outline:
+     flag  (default) a bubble whose foot is as wide as the tab: it rises out of the tab with a
+           soft inward curve on each side, and widens over the page into the bubble
+     ear   the dock itself rises over its end like a folder's tab
      neck  a bubble a little above the dock, joined to it by a short waisted neck
      tail  a classic bubble with a small tail pointing down at the tab, not touching
-   The glass is .fill (clip-path: path()), the outline is the svg path.edge drawn over it.
-   Measurements are in CSS px from the elements' own rects, so it holds on any width. */
+   The element holds .fill (the glass, cut with clip-path: path()), svg.rim with path.edge
+   (the one outline around dock and bubble, drawn in place of the dock's own border) and
+   path.glow (a warm line along the bubble's top), .body (face and words) and .hit (the
+   tappable bubble). The dock gets .ask-ear-left / .ask-ear-right while the shape is up: it
+   gives up its border and its corner on that side. Measures in CSS px from the elements'
+   own rects, so it holds on any width; the shapes are drawn for a tab at the dock's left
+   end and mirrored for the right. */
 (function () {
-  const H = 46; // the bubble's height
+  const H = 44; // the bubble's height
 
   function measure(ask) {
     const body = ask.querySelector('.body');
@@ -18,84 +24,118 @@
     return { bodyW: body.offsetWidth, bodyH: body.offsetHeight, body };
   }
 
-  function shapeEar(D, T, m, side) {
-    // side 'left': the tab sits at the dock's left end (Hebrew: the last tab)
-    const pad = 14, rt = 20, fr = 14;
-    const bw = Math.max(m.bodyW + pad * 2, Math.min(T.width + 8, 120));
-    const w = bw + fr, h = H + 1;
-    // drawn for the left end; mirrored for the right
-    const d = `M0,${h} L0,${rt} Q0,0 ${rt},0 L${bw - rt},0 Q${bw},0 ${bw},${rt} L${bw},${H - fr} Q${bw},${H} ${bw + fr},${H} L${w},${h} Z`;
-    const edge = `M0,${h} L0,${rt} Q0,0 ${rt},0 L${bw - rt},0 Q${bw},0 ${bw},${rt} L${bw},${H - fr} Q${bw},${H} ${bw + fr},${H}`;
-    const x = side === 'left' ? D.left : D.right - w;
-    return { x, y: D.top - H, w, h, d, edge, mirror: side !== 'left', bodyX: (bw - m.bodyW) / 2, bodyY: (H - m.bodyH) / 2 };
+  // the dock's own outline from where the bubble's foot leaves its top line, round the far
+  // side and back up the near side
+  function dockOutline(E, Dw, Dh, R) {
+    return ` L${Dw - R},${E} A${R},${R} 0 0 1 ${Dw},${E + R} L${Dw},${E + Dh - R} A${R},${R} 0 0 1 ${Dw - R},${E + Dh} L${R},${E + Dh} A${R},${R} 0 0 1 0,${E + Dh - R} Z`;
   }
 
+  function shapeFlag(D, T, m, R) {
+    const pad = 16, Hb = H, g = 12, f = 6, rt = Hb / 2, rb = 14;
+    const nw = Math.max(48, Math.round(T.right - D.left)); // the foot: the tab's width
+    const bw = Math.max(nw + 2 * rb + f, Math.round(m.bodyW + pad * 2));
+    const E = Hb + g;
+    const top = `M0,${E} L0,${rt} A${rt},${rt} 0 0 1 ${rt},0 L${bw - rt},0 A${rt},${rt} 0 0 1 ${bw},${rt}`;
+    const under = ` L${bw},${Hb - rb} Q${bw},${Hb} ${bw - rb},${Hb} L${nw + f},${Hb} Q${nw},${Hb} ${nw},${Hb + f} L${nw},${E - f} Q${nw},${E} ${nw + f},${E}`;
+    return {
+      E, fill: top + under + ' Z', edge: top + under + dockOutline(E, D.width, D.height, R),
+      glow: `M0,${rt + 6} L0,${rt} A${rt},${rt} 0 0 1 ${rt},0 L${bw - rt},0 A${rt},${rt} 0 0 1 ${bw},${rt}`,
+      hit: [0, 0, bw, E], bodyX: (bw - m.bodyW) / 2, bodyY: (Hb - m.bodyH) / 2,
+    };
+  }
+
+  function shapeEar(D, T, m, R) {
+    const pad = 14, rt = 20, fr = 14, E = H;
+    const bw = Math.max(m.bodyW + pad * 2, Math.min(T.width + 8, 120));
+    const top = `M0,${E} L0,${rt} Q0,0 ${rt},0 L${bw - rt},0 Q${bw},0 ${bw},${rt}`;
+    const under = ` L${bw},${E - fr} Q${bw},${E} ${bw + fr},${E}`;
+    return {
+      E, fill: top + under + ' Z', edge: top + under + dockOutline(E, D.width, D.height, R),
+      glow: `M0,${rt + 6} L0,${rt} Q0,0 ${rt},0 L${bw - rt},0 Q${bw},0 ${bw},${rt}`,
+      hit: [0, 0, bw, E], bodyX: (bw - m.bodyW) / 2, bodyY: (E - m.bodyH) / 2,
+    };
+  }
+
+  // the floating ones keep the dock's own border: their edge is only their own outline
   function shapeNeck(D, T, m) {
     const pad = 16, r = 20, g = 12, nb = 34, nt = 24, f = 7;
-    const bw = m.bodyW + pad * 2, bh = H - 4;
-    const cx0 = T.left + T.width / 2;
-    let bx = Math.max(D.left, Math.min(cx0 - 34, D.right - bw)); // the neck near the bubble's outer end
-    const x0 = Math.min(bx, cx0 - nb / 2 - f) - 1, x1 = Math.max(bx + bw, cx0 + nb / 2 + f) + 1;
-    const w = x1 - x0, h = bh + g + 1;
-    const L = bx - x0, R = L + bw, c = cx0 - x0, B = bh, Y = bh + g;
+    const bw = m.bodyW + pad * 2, B = H - 4, E = B + g;
+    const c = T.left + T.width / 2 - D.left;
+    const L = Math.max(0, Math.min(c - 34, D.width - bw)), Rr = L + bw;
     const d = [
-      `M${c - nb / 2 - f},${Y + 1}`, `L${c - nb / 2 - f},${Y}`,
-      `Q${c - nb / 2},${Y} ${c - nb / 2},${Y - f}`,
+      `M${c - nb / 2 - f},${E}`, `Q${c - nb / 2},${E} ${c - nb / 2},${E - f}`,
       `C${c - nb / 2},${B + 3} ${c - nt / 2},${B + 4} ${c - nt / 2 - 2},${B}`,
       `L${L + r},${B}`, `Q${L},${B} ${L},${B - r}`, `L${L},${r}`, `Q${L},0 ${L + r},0`,
-      `L${R - r},0`, `Q${R},0 ${R},${r}`, `L${R},${B - r}`, `Q${R},${B} ${R - r},${B}`,
-      `L${c + nt / 2 + 2},${B}`,
-      `C${c + nt / 2},${B + 4} ${c + nb / 2},${B + 3} ${c + nb / 2},${Y - f}`,
-      `Q${c + nb / 2},${Y} ${c + nb / 2 + f},${Y}`, `L${c + nb / 2 + f},${Y + 1}`, 'Z',
+      `L${Rr - r},0`, `Q${Rr},0 ${Rr},${r}`, `L${Rr},${B - r}`, `Q${Rr},${B} ${Rr - r},${B}`,
+      `L${c + nt / 2 + 2},${B}`, `C${c + nt / 2},${B + 4} ${c + nb / 2},${B + 3} ${c + nb / 2},${E - f}`,
+      `Q${c + nb / 2},${E} ${c + nb / 2 + f},${E}`,
     ].join(' ');
-    const edge = d.replace(/^M[^L]+L/, 'M').replace(/ L[^ ]+ Z$/, '');
-    return { x: x0, y: D.top - Y, w, h, d, edge, bodyX: L + (bw - m.bodyW) / 2, bodyY: (B - m.bodyH) / 2 };
+    return { E, fill: d + ' Z', edge: d, glow: '', hit: [L, 0, bw, B], bodyX: L + (bw - m.bodyW) / 2, bodyY: (B - m.bodyH) / 2, own: true };
   }
 
   function shapeTail(D, T, m) {
     const pad = 16, bh = H - 4, r = bh / 2, g = 10, tw = 14;
-    const bw = m.bodyW + pad * 2;
-    const cx0 = T.left + T.width / 2;
-    const bx = Math.max(D.left, Math.min(cx0 - 30, D.right - bw));
-    const c = cx0 - bx, Y = bh + g - 2;
-    const d = `M${r},0 L${bw - r},0 A${r},${r} 0 0 1 ${bw - r},${bh} L${c + tw / 2},${bh} L${c},${Y} L${c - tw / 2},${bh} L${r},${bh} A${r},${r} 0 0 1 ${r},0 Z`;
-    return { x: bx, y: D.top - Y - 2, w: bw, h: Y, d, edge: d, bodyX: (bw - m.bodyW) / 2, bodyY: (bh - m.bodyH) / 2 };
+    const bw = m.bodyW + pad * 2, E = bh + g;
+    const c = T.left + T.width / 2 - D.left;
+    const L = Math.max(0, Math.min(c - 30, D.width - bw)), Rr = L + bw;
+    const d = `M${L + r},0 L${Rr - r},0 A${r},${r} 0 0 1 ${Rr - r},${bh} L${c + tw / 2},${bh} L${c},${E - 2} L${c - tw / 2},${bh} L${L + r},${bh} A${r},${r} 0 0 1 ${L + r},0 Z`;
+    return { E, fill: d, edge: d, glow: '', hit: [L, 0, bw, bh], bodyX: L + (bw - m.bodyW) / 2, bodyY: (bh - m.bodyH) / 2, own: true };
   }
 
   function place(ask, dock, tab, variant) {
     const D = dock.getBoundingClientRect();
     const T = tab.getBoundingClientRect();
     const m = measure(ask);
-    const kind = String(variant || 'ear').split('-')[0];
+    const kind = String(variant || 'flag').split('-')[0];
     const side = T.left + T.width / 2 < D.left + D.width / 2 ? 'left' : 'right';
-    const s = kind === 'tail' ? shapeTail(D, T, m) : kind === 'neck' ? shapeNeck(D, T, m) : shapeEar(D, T, m, side);
-    Object.assign(ask.style, { left: s.x + 'px', top: s.y + 'px', width: s.w + 'px', height: s.h + 'px' });
+    // shapes are drawn for a tab at the left end: a tab on the right is measured as its mirror
+    const Tm = side === 'left' ? T : { left: D.left + (D.right - T.right), right: D.left + (D.right - T.left), width: T.width };
+    const R = parseFloat(getComputedStyle(dock).borderBottomLeftRadius) || 24;
+    const s = kind === 'tail' ? shapeTail(D, Tm, m) : kind === 'neck' ? shapeNeck(D, Tm, m)
+      : kind === 'ear' ? shapeEar(D, Tm, m, R) : shapeFlag(D, Tm, m, R);
+    const W = D.width;
+    const mx = (d) => (side === 'left' || !d ? d : mirrorPath(d, W));
+    Object.assign(ask.style, { left: D.left + 'px', top: (D.top - s.E) + 'px', width: W + 'px', height: (s.E + D.height) + 'px' });
     const fill = ask.querySelector('.fill');
-    // clip-path can't take a transform, so a mirrored shape is mirrored in its numbers
-    const dPath = s.mirror ? mirrorPath(s.d, s.w) : s.d;
-    fill.style.clipPath = `path('${dPath}')`;
-    fill.style.webkitClipPath = `path('${dPath}')`;
+    const fd = mx(s.fill);
+    fill.style.clipPath = `path('${fd}')`;
+    fill.style.webkitClipPath = `path('${fd}')`;
+    // the bubble is the dock's glass: the same tint and the same blur
+    const cs = getComputedStyle(dock);
+    fill.style.backgroundColor = cs.backgroundColor;
+    fill.style.backgroundImage = cs.backgroundImage;
+    fill.style.webkitBackdropFilter = cs.webkitBackdropFilter || cs.backdropFilter;
+    fill.style.backdropFilter = cs.backdropFilter;
     const edge = ask.querySelector('svg.rim path.edge');
-    edge.setAttribute('d', s.mirror ? mirrorPath(s.edge, s.w) : s.edge);
-    m.body.style.left = (s.mirror ? s.w - s.bodyX - m.bodyW : s.bodyX) + 'px';
+    edge.setAttribute('d', mx(s.edge));
+    const glow = ask.querySelector('svg.rim path.glow');
+    if (glow) glow.setAttribute('d', mx(s.glow) || '');
+    const [hx, hy, hw, hh] = s.hit;
+    const hit = ask.querySelector('.hit');
+    if (hit) Object.assign(hit.style, { left: (side === 'left' ? hx : W - hx - hw) + 'px', top: hy + 'px', width: hw + 'px', height: hh + 'px' });
+    m.body.style.left = (side === 'left' ? s.bodyX : W - s.bodyX - m.bodyW) + 'px';
     m.body.style.top = s.bodyY + 'px';
-    dock.classList.toggle('ask-ear-left', kind === 'ear' && side === 'left');
-    dock.classList.toggle('ask-ear-right', kind === 'ear' && side === 'right');
+    const joined = !s.own;
+    dock.classList.toggle('ask-ear-left', joined && side === 'left');
+    dock.classList.toggle('ask-ear-right', joined && side === 'right');
     return s;
+  }
+
+  // the dock takes its own border and corner back (the bubble went away)
+  function release(dock) {
+    if (dock) dock.classList.remove('ask-ear-left', 'ask-ear-right');
   }
 
   // x → w - x for every x in a path of M/L/Q/C/A/Z commands with absolute numbers
   function mirrorPath(d, w) {
     return d.replace(/([MLQCA])([^MLQCAZ]*)/g, (all, cmd, args) => {
       const n = args.trim().split(/[ ,]+/).filter(Boolean).map(Number);
-      if (cmd === 'A') { // rx ry rot large sweep x y
-        return `A${n[0]},${n[1]} ${n[2]} ${n[3]} ${n[4] ? 0 : 1} ${w - n[5]},${n[6]} `;
-      }
+      if (cmd === 'A') return `A${n[0]},${n[1]} ${n[2]} ${n[3]} ${n[4] ? 0 : 1} ${w - n[5]},${n[6]} `;
       const out = [];
       for (let i = 0; i < n.length; i += 2) out.push(`${w - n[i]},${n[i + 1]}`);
       return `${cmd}${out.join(' ')} `;
     }).trim();
   }
 
-  window.AskShape = { place, mirrorPath };
+  window.AskShape = { place, release, mirrorPath };
 })();
