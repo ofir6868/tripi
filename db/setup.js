@@ -122,6 +122,8 @@ CREATE TABLE IF NOT EXISTS trip_items (
   osm_id TEXT,
   cost NUMERIC(10,2),
   cost_paid BOOLEAN NOT NULL DEFAULT false,
+  -- a flight / train / bus / ferry leg's own details (lib/transit.js) — null on a stop
+  transit JSONB,
   sort_order INT DEFAULT 0
 );
 

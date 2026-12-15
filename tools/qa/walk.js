@@ -81,11 +81,19 @@ async function makeOwnerTrip() {
       title: t.title, destination: t.destination, country: t.country, description: t.description,
       cover_image: t.cover_image, emoji: t.emoji, destinations: t.destinations, days: t.days,
       start_date: iso(start), end_date: iso(end), draft: true,
-      items: (src.items || []).map((it) => ({
-        day_number: it.day_number, time_label: it.time_label, title: it.title, note: it.note,
-        place_query: it.place_query, category: it.category, area: it.area, lat: it.lat, lon: it.lon,
-        google_place_id: it.google_place_id, osm_type: it.osm_type, osm_id: it.osm_id,
-      })),
+      items: [
+        // a flight in, the way צפי writes one (a takeoff row, then its landing): the leg
+        // sheet and the one-line route row have something to show on every walk
+        ...((src.items || []).some((it) => it.category === 'נסיעה' && /טיסה/.test(it.title || '')) ? [] : [
+          { day_number: 1, time_label: '06:10', title: `טיסה מתל אביב ל${t.destination || 'יעד'}`, category: 'נסיעה' },
+          { day_number: 1, time_label: '09:20', title: `נחיתה ב${t.destination || 'יעד'}`, category: 'נסיעה' },
+        ]),
+        ...(src.items || []).map((it) => ({
+          day_number: it.day_number, time_label: it.time_label, title: it.title, note: it.note,
+          place_query: it.place_query, category: it.category, area: it.area, lat: it.lat, lon: it.lon,
+          google_place_id: it.google_place_id, osm_type: it.osm_type, osm_id: it.osm_id,
+        })),
+      ],
     },
   });
   return { token: guest.token, user: guest.user, trip: created };
@@ -106,6 +114,8 @@ function scenes(own) {
     S('trip-owner-tabs', T, { owner: true, steps: [eachTab] }),
     // a double tap goes in to the route's region, a second one back out to the whole globe
     S('trip-owner-globe-zoom', T, { owner: true, globe: true, steps: [globeZoom] }),
+    // a flight opens its own sheet (two ends, the clock, the ticket); saved, its row reads as the route
+    S('trip-owner-transit', T, { owner: true, steps: [openLeg] }),
     S('trip-owner-add-stop', T, { owner: true, steps: [openAddStop] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
     // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
@@ -273,6 +283,24 @@ async function globeZoom(page, shot) {
   await sleep(1200); await shot('zoomed-in', { check: true });
   await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
   await sleep(1200); await shot('back-out');
+}
+
+async function openLeg(page, shot) {
+  const row = page.locator('.stop-card.travel:not(.arrive)').filter({ hasText: /טיסה|→/ }).first();
+  await row.waitFor({ timeout: 15_000 });
+  await row.scrollIntoViewIfNeeded();
+  await sleep(600);
+  await shot('row-before');
+  await row.click();
+  const sheet = page.locator('#transit-modal.open .tr-sheet');
+  await sheet.waitFor({ timeout: 6000 });
+  await sleep(500); await shot('sheet', { check: true });
+  await sheet.locator('.tr-num input').fill('LY 381');
+  await sleep(1600); await shot('saved'); // it saves itself; the head says נשמר
+  await page.locator('#transit-modal .modal-close').click();
+  await sleep(1500);
+  await row.scrollIntoViewIfNeeded().catch(() => {});
+  await shot('row-after', { check: true });
 }
 
 async function openShare(page, shot) {

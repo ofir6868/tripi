@@ -126,14 +126,24 @@ const TripCalendar = (() => {
       area && it.area ? `<span class="sc-area">📍 ${esc(it.area)}</span>` : '',
       votes,
     ].join('');
+    // a leg with its details (web/src/trip/transit.jsx) reads as its route: "TLV → BKK ·
+    // LY 81", landing at 14:30 — one line, the way a boarding pass says it
+    const tr = it.transit;
+    const endName = (e) => (e ? e.code || e.name || '' : '');
+    const route = tr && (endName(tr.from) || endName(tr.to))
+      ? `${endName(tr.from) || '…'} → ${endName(tr.to) || '…'}` : '';
+    const name = route ? `${route}${tr.number ? ` · ${tr.number}` : ''}` : it.title;
+    const time = (tr && tr.dep) || it.time_label;
+    const lands = tr && tr.arr ? `<span class="sc-arr" dir="ltr" title="הגעה">${esc(tr.arr)}${tr.arr_days ? `<sup>+${tr.arr_days}</sup>` : ''}</span>` : '';
+    const tix = tr && tr.tickets && tr.tickets.length ? '<span class="sc-tix" title="יש כרטיס שמור" aria-label="יש כרטיס שמור">🎫</span>' : '';
     return `
-      <div class="stop-card ${cls}${travel ? ' travel' : ''}${travel && /^\s*(נחיתה|הגעה|landing|arriv)/i.test(it.title || '') ? ' arrive' : ''}" ${attrs}
+      <div class="stop-card ${cls}${travel ? ' travel' : ''}${tr ? ' leg' : ''}${travel && /^\s*(נחיתה|הגעה|landing|arriv)/i.test(it.title || '') ? ' arrive' : ''}" ${attrs}
         role="button" tabindex="0" title="לחיצה לפרטי התחנה">
         <span class="sc-media" aria-hidden="true" data-photo-stop="${it.id}"><i class="sc-emoji">${stopEmoji(it)}</i></span>
         <span class="sc-body">
           <span class="sc-top">
-            ${it.time_label ? `<span class="sc-time">${esc(it.time_label)}</span>` : ''}
-            <span class="sc-name">${esc(it.title)}</span>
+            ${time ? `<span class="sc-time">${esc(time)}</span>` : ''}
+            <span class="sc-name"${route ? ` dir="ltr" title="${esc(it.title)}"` : ''}>${esc(name)}</span>${lands}${tix}
             ${it.category ? `<span class="sc-cat">${esc(it.category)}</span>` : ''}
           </span>
           ${it.note ? `<span class="sc-note">${esc(it.note)}</span>` : ''}
@@ -488,9 +498,15 @@ const TripCalendar = (() => {
     return wrap;
   }
 
-  function openStop(ctx, itemId) {
+  function openStop(ctx, itemId, asStop) {
     const it = ctx.state.items.find((x) => x.id === itemId);
     if (!it) return;
+    // a flight, a train, a bus or a ferry opens its own sheet: two ends, a clock at each,
+    // a seat and a ticket (web/src/trip/transit.jsx) — "עריכה כתחנה" there comes back here
+    if (!asStop && typeof TripTransit !== 'undefined' && TripTransit.isLeg(it)) {
+      TripTransit.open({ ...ctx, openAsStop: (leg) => openStop(ctx, leg.id, true) }, it);
+      return;
+    }
     const wrap = stopSheet();
     sheet.dirty = false;
     renderStopView(ctx, it);

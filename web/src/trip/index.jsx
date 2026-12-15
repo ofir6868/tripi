@@ -10,6 +10,7 @@ import { useState } from 'preact/hooks';
 import { mount } from '../shared/mount';
 import { IC } from './icons';
 import { buildScreen } from './build';
+import { TripTransit } from './transit';
 
 const PANELS_KEY = 'tm_tt_panels'; // { panelId: true|false } — folded or open, shared with trip-tabs.js
 function panelMem() { try { return JSON.parse(localStorage.getItem(PANELS_KEY) || '{}') || {}; } catch { return {}; } }
@@ -192,6 +193,8 @@ function FlightsLink({ trip, flightsOn, openFlights }) {
   const q = encodeURIComponent(`flights from TLV to ${to}${from}`);
   return <div class="tt-actions"><a class="btn btn-amber tt-btn" href={`https://www.google.com/travel/flights?q=${q}&hl=iw&curr=ILS`} target="_blank" rel="noopener">{IC.transport()}{` חיפוש טיסות ל${to}`}</a></div>;
 }
+
+window.TripTransit = TripTransit;
 
 window.TripUI = {
   // the screen while צפי builds the trip, and the deck of places in it (build.jsx)

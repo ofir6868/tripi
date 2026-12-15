@@ -35,8 +35,8 @@ const TripTravel = (() => {
   // between its two ends is not driven, and its hours are not hours behind the wheel (Ofir,
   // 2026-12-15: a "🚗 8:32 שע׳ · 666 ק״מ" drawn between a takeoff and its landing, and the
   // day's "נסיעה" chip counting the flight)
-  const longHaul = (it) => !!it && it.category === 'נסיעה' && typeof TripModals !== 'undefined' && TripModals.travelIcon
-    && /✈️|🚆|🚌|⛴️/.test(TripModals.travelIcon(it));
+  const longHaul = (it) => !!it && (!!it.transit || (it.category === 'נסיעה' && typeof TripModals !== 'undefined' && TripModals.travelIcon
+    && /✈️|🚆|🚌|⛴️/.test(TripModals.travelIcon(it))));
 
   // consecutive stops with coordinates — a coordless stop breaks the chain
   function locatedRuns(stops) {
@@ -81,6 +81,19 @@ const TripTravel = (() => {
     if (!container || !ctx || !Array.isArray(ctx.items) || typeof GEO === 'undefined') return;
     const byId = new Map(ctx.items.map((it) => [it.id, it]));
     for (const g of dayGroups(container)) {
+      // a leg that knows where and when it lands already says what its "נחיתה ב…" row
+      // under it says: that row folds into it (still in the trip, still routed from)
+      g.cards.forEach((c, i) => {
+        if (!c.classList.contains('arrive') || !i) return;
+        // the leg it ends: the nearest leg above it (a stop can sit between them)
+        let t = null;
+        for (let j = i - 1; j >= 0; j--) {
+          const it = byId.get(idOf(g.cards[j]));
+          if (g.cards[j].classList.contains('arrive')) break;
+          if (it && (it.transit || g.cards[j].classList.contains('leg'))) { t = it.transit; break; }
+        }
+        c.classList.toggle('folded', !!(t && (t.arr || (t.to && (t.to.code || t.to.name)))));
+      });
       const stops = g.cards.map((c) => byId.get(idOf(c))).filter(Boolean);
       const runs = locatedRuns(stops);
       if (!runs.length) continue;
