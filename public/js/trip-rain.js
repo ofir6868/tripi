@@ -64,7 +64,7 @@ const TripRain = (() => {
     if (!p) return '';
     if (p.kind === 'undo') {
       return `<div class="rain-line is-done" data-day="${day}">${UMBRELLA}<span class="rain-txt">הוחלף עם יום ${p.other}</span>` +
-        `<button type="button" class="rain-act" data-rain="undo">ביטול</button></div>`;
+        `<span class="rain-dot" aria-hidden="true">·</span><button type="button" class="rain-act" data-rain="undo">ביטול</button></div>`;
     }
     const act = p.kind === 'swap'
       ? `<button type="button" class="rain-act" data-rain="swap" data-to="${p.to}">להחליף עם יום ${p.to}</button>`

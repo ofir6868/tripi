@@ -6072,7 +6072,7 @@ body.tt-on .rain-line { margin: 4px 4px 0; }
   font: inherit; font-weight: 700; color: var(--amber); cursor: pointer;
 }
 .rain-line .rain-act:disabled { opacity: .5; }
-.rain-line.is-done .rain-act { color: var(--paper); font-weight: 600; margin-inline-start: auto; }
+.rain-line.is-done .rain-act { color: var(--paper); font-weight: 600; }
 /* "+ הוספת תחנה ליום N": the day's last row, a quiet solid pill across its width. It was
    dashed until 2026-12-15; the owner: "לא אהבתי בכלל את העיצוב המקווקו שלא נראה מעוצב
    מקצועי", and ds.css already says no dashes anywhere (docs/ux-rules.md R2). The + is the
