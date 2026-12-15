@@ -296,7 +296,9 @@ async function openLeg(page, shot) {
   await sheet.waitFor({ timeout: 6000 });
   await sleep(500); await shot('sheet', { check: true });
   await sheet.locator('.tr-num input').fill('LY 381');
-  await sleep(1600); await shot('saved'); // it saves itself; the head says נשמר
+  // it saves itself; the head says נשמר once the server took it (or the error, if not)
+  await page.waitForFunction(() => { const t = (document.querySelector('#transit-modal .tr-state') || {}).textContent || ''; return t && !/שומר/.test(t); }, null, { timeout: 12000 }).catch(() => {});
+  await sleep(300); await shot('saved');
   await page.locator('#transit-modal .modal-close').click();
   await sleep(1500);
   await row.scrollIntoViewIfNeeded().catch(() => {});
