@@ -3227,7 +3227,7 @@ body.page-open { overflow: hidden; }
   border: 1px solid var(--glass-border); background: transparent; color: var(--paper-dim); font-size: 1rem;
 }
 .tp-sheet-close:hover { background: var(--glass-strong); color: var(--paper); }
-.tp-sheet-head { padding-inline-end: 0; padding-inline-start: 40px; margin-bottom: 14px; }
+.tp-sheet-head { padding-inline-start: 0; padding-inline-end: 44px; margin-bottom: 14px; }
 .tp-sheet-title { font-family: var(--font-display); font-weight: var(--fw-display); font-size: 1.3rem; }
 .tp-sheet-sub { color: var(--paper-dim); font-size: .88rem; margin-top: 2px; }
 .tp-sheet-sub[hidden] { display: none; }
@@ -6150,18 +6150,37 @@ input.dv-name { cursor: text; }
 input.dv-name::placeholder { color: var(--paper-dim); font-weight: 500; }
 input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--accent-rgb) / .6); }
 .dv-meta { font-family: var(--font-body); font-size: .8rem; color: var(--paper-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* the day's controls: one size, one look, bare (the card is the box) — the grip, צפי
+   for this day, and the way into it */
 .dv-ask, .dv-open {
-  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
-  border-radius: 50%; background: transparent; border: 1px solid transparent; color: var(--paper-dim);
+  flex: none; display: inline-grid; place-items: center; width: 40px; height: 44px; padding: 0; margin: -4px 0;
+  border-radius: 12px; background: transparent; border: 0; color: var(--paper-dim);
 }
-.dv-ask { border-color: var(--glass-border); }
-.dv-ask .ic, .dv-open .ic { width: 17px; height: 17px; }
+.dv-ask { color: rgb(var(--accent-rgb) / .9); }
+.dv-ask .ic, .dv-open .ic { width: 18px; height: 18px; }
+.dv-grip { width: 34px; }
+/* the name reads as a field with no words to say so (ux-rules R16): a pencil beside it
+   and a line under it; touched, a frame */
+.dv-namebox { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; cursor: text; }
+.dv-namebox .dv-name { flex: 0 1 auto; width: auto; max-width: 100%; field-sizing: content; min-width: 4ch;
+  border-bottom: 1px solid rgb(255 255 255 / .16); border-radius: 6px 6px 0 0; }
+.dv-pen { flex: none; display: inline-grid; place-items: center; color: var(--paper-dim); }
+.dv-pen .ic { width: 14px; height: 14px; }
+.dv-namebox:focus-within .dv-pen { opacity: 0; }
+.dv-namebox input.dv-name:focus { border-radius: 8px; border-bottom-style: solid; }
+@supports not (field-sizing: content) { .dv-namebox .dv-name { width: 100%; } }
+.dv-list { padding-bottom: 8px; }
+.dv-copy {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 14px 0 150px;
+  min-height: 44px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-border);
+  color: var(--paper-dim); font-family: var(--font-body); font-size: .9rem;
+}
+.dv-copy .ic { width: 16px; height: 16px; }
 @media (hover: hover) { .dv-row:hover { border-color: var(--line-strong, var(--glass-border)); } .dv-ask:hover { color: var(--paper); } }
-@media print { .dv-grip, .dv-ask, .dv-open, .dv-hint, .dv-prop { display: none !important; } }
+@media print { .dv-grip, .dv-ask, .dv-open, .dv-prop, .dv-copy, .dv-pen { display: none !important; } }
 /* a name that asks for another day: צפי's proposal sits under the line it belongs to,
    inside the same card, and is the only thing on it with the accent */
 .dv-row { flex-wrap: wrap; }
-.dv-hint { margin: 0 4px 10px; font-family: var(--font-body); font-size: .82rem; color: var(--paper-dim); }
 .dv-prop {
   flex-basis: 100%; margin: 4px 0 2px; padding: 10px 12px; border-radius: 12px; cursor: default;
   background: rgb(0 0 0 / .18); border: 1px solid rgb(var(--accent-rgb) / .35);
