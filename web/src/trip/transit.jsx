@@ -482,22 +482,60 @@ function sheetEl() {
   wrap.className = 'modal-backdrop sheet';
   wrap.innerHTML = '<div class="modal glass modal-stop modal-transit" role="dialog" aria-modal="true" aria-label="פרטי הנסיעה"><div class="sheet-grab" aria-hidden="true"></div><button class="modal-close" aria-label="סגירה">✕</button><div class="tr-body"></div></div>';
   document.body.appendChild(wrap);
+  // the same motion as a stop's sheet (public/js/motion.js): out of the card, a pull down
+  // from the grab bar closes it, and it goes back into the card it came from
+  if (typeof TMMotion !== 'undefined') {
+    TMMotion.sheetDrag(wrap.querySelector('.modal-transit'), {
+      handle: '.sheet-grab',
+      onDismiss: ({ from }) => { if (!motion()) return false; closeSheet({ from }); return true; },
+    });
+  }
   wrap.querySelector('.modal-close').onclick = () => closeSheet();
   wrap.addEventListener('click', (e) => { if (e.target === wrap) closeSheet(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && wrap.classList.contains('open')) closeSheet(); });
   return wrap;
 }
-function closeSheet() {
-  if (!wrap) return;
-  wrap.classList.remove('open');
-  setTimeout(() => { if (!wrap.classList.contains('open')) mount(wrap.querySelector('.tr-body'), null); }, 350);
+const phoneMq = typeof matchMedia === 'function' ? matchMedia('(max-width: 640px)') : null;
+const motion = () => (typeof TMMotion !== 'undefined' && !TMMotion.reduced() && phoneMq?.matches ? TMMotion : null);
+function cardOnPage() {
+  const o = wrap.tmOrigin;
+  if (o && o.isConnected) return o;
+  return wrap.tmItem ? document.querySelector(`.cal-devt[data-item="${wrap.tmItem}"], .item-card[data-item-id="${wrap.tmItem}"]`) : null;
+}
+function closeSheet(how = {}) {
+  if (!wrap || !wrap.classList.contains('open') || wrap.tmClosing) return;
+  const modal = wrap.querySelector('.modal-transit');
+  const token = {};
+  wrap.tmClosing = token;
+  const finish = () => {
+    if (wrap.tmClosing !== token) return; // opened again on the way out
+    wrap.tmClosing = null;
+    wrap.classList.remove('open');
+    modal.style.animation = '';
+    setTimeout(() => { if (!wrap.classList.contains('open')) mount(wrap.querySelector('.tr-body'), null); }, 350);
+  };
+  const m = motion();
+  if (!m) { finish(); return; }
+  (how.from != null ? m.dropSheet(modal, how.from, wrap) : m.collapse(cardOnPage(), modal, wrap)).then(finish);
 }
 function open(ctx, it) {
   const leg = legFor(ctx.state.items, it);
+  const origin = typeof TMMotion !== 'undefined' ? TMMotion.origin('.cal-devt, .cal-evt, .item-card, .map-stop') : null;
   const el = sheetEl();
+  const modal = el.querySelector('.modal-transit');
+  if (el.tmClosing) { // a close still on its way out is called off
+    el.tmClosing = null;
+    [modal, el].forEach((x) => x.getAnimations?.().forEach((a) => a.cancel()));
+  }
+  const wasOpen = el.classList.contains('open');
+  el.tmOrigin = origin;
+  el.tmItem = it.id;
   mount(el.querySelector('.tr-body'), null); // a fresh draft for every open
   mount(el.querySelector('.tr-body'), <TransitSheet ctx={ctx} item={leg} close={closeSheet} key={leg.id} />);
+  modal.style.animation = '';
   el.classList.add('open');
+  const m = !wasOpen && motion();
+  if (m) m.expandFrom(origin, modal, el);
   TRIPMAKER.track?.('transit_open', { mode: modeOf(leg), filled: !!leg.transit });
 }
 

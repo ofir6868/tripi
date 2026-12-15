@@ -179,7 +179,8 @@ async function eachTab(page, shot) {
 // Frames a few tens of milliseconds apart: motion is judged by its in-between, not its end.
 // Touch is driven through CDP where there is one (Chromium); WebKit gets the taps only.
 async function motionWalk(page, shot) {
-  const card = page.locator('.cal-devt[data-item]:visible').first();
+  // a plain stop (a flight or a train opens its own sheet, walked at the end)
+  const card = page.locator('.cal-devt[data-item]:not([data-ticon]):visible').first();
   await card.waitFor({ timeout: 20_000 });
   await card.scrollIntoViewIfNeeded();
   await sleep(800);
@@ -233,6 +234,20 @@ async function motionWalk(page, shot) {
     await touch('touchEnd');
     await sleep(100); await shot('swipe-100ms');
     await sleep(500); await shot('swiped', { check: true });
+  }
+  // 6. a flight opens out of its card too, and goes back into it (it is on day 1)
+  const d1 = page.locator('.cds-btn[data-day="1"]');
+  if (await d1.count()) { await d1.click(); await sleep(700); }
+  const leg = page.locator('.cal-devt[data-ticon]:visible').first();
+  if (await leg.count()) {
+    await leg.scrollIntoViewIfNeeded();
+    await sleep(500);
+    await leg.click();
+    await sleep(60); await shot('leg-60ms');
+    await sleep(500); await shot('leg', { check: true });
+    await page.locator('#transit-modal.open .modal-close').click();
+    await sleep(120); await shot('leg-close-120ms');
+    await sleep(600); await shot('leg-closed');
   }
   function res(m) { throw new Error(m); }
 }
