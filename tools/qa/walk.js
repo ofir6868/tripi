@@ -384,6 +384,9 @@ async function daysWalk(page, shot) {
     await sleep(1200);
     await shot('title-typed');
   }
+  // the list's top in view below the floating header, so the grip is under the finger
+  await page.evaluate(() => { const l = document.querySelector('.dv-list'); if (l) scrollBy(0, l.getBoundingClientRect().top - 140); });
+  await sleep(500);
   const g1 = page.locator('.dv-row[data-day="1"] .dv-grip');
   const r2 = await page.locator('.dv-row[data-day="2"]').boundingBox();
   if (await g1.count() && r2) {

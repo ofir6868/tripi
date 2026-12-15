@@ -539,7 +539,9 @@ const TripCalendar = (() => {
     if (props.get(d)?.token !== token) return;
     if (!j || !j.changes || (ctx.trip.day_titles || {})[d] !== title) { props.delete(d); paintProp(d, ctx); return; }
     if (j.far) {
-      props.set(d, { state: 'far', focus: j.focus, where: j.where || '', dest: ctx.trip.destination || '', token });
+      // "טוקיו רבתי · צפון האלפים היפניים" → "טוקיו": the place, not the whole line
+      const dest = String(ctx.trip.destination || '').split(/[·,•|/(]/)[0].replace(/\s*רבתי\s*$/, '').trim();
+      props.set(d, { state: 'far', focus: j.focus, where: j.where || '', dest, token });
       paintProp(d, ctx);
       return;
     }
@@ -579,9 +581,18 @@ const TripCalendar = (() => {
       return `<div class="dv-prop busy" role="status"><span class="chat-typing" aria-hidden="true"><i></i><i></i><i></i></span>צפי מכין את יום ${d} סביב ${focus}…</div>`;
     }
     const ch = (p.payload && p.payload.changes) || [];
-    const ins = ch.filter((c) => c.kind === 'add').map((c) => c.title).filter(Boolean);
-    const outs = ch.filter((c) => c.kind === 'delete').map((c) => c.title).filter(Boolean);
-    const other = ch.filter((c) => c.kind !== 'add' && c.kind !== 'delete').map((c) => c.title).filter(Boolean);
+    // a stop that צפי turns into another (the museum becoming "טוקיו דיסנילנד") reads as
+    // what comes in and what goes out, not as "משתנה מוזיאון…" (QA walk, Dec 15)
+    const renamed = (c) => c.kind === 'update' && (c.changes || []).find((x) => /^שם: /.test(x));
+    const ins = [], outs = [], other = [];
+    for (const c of ch) {
+      const nn = renamed(c);
+      if (c.kind === 'add') ins.push(c.title);
+      else if (c.kind === 'delete') outs.push(c.title);
+      else if (nn) { ins.push(nn.replace(/^שם: /, '')); outs.push(c.title); }
+      else other.push(c.title);
+    }
+    [ins, outs, other].forEach((l) => { for (let i = l.length - 1; i >= 0; i--) if (!l[i]) l.splice(i, 1); });
     const sum = [
       ins.length ? `<span><b>נכנס</b> ${esc(few(ins))}</span>` : '',
       outs.length ? `<span><b>יוצא</b> ${esc(few(outs))}</span>` : '',
