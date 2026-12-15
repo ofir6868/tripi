@@ -197,7 +197,7 @@ async function motionWalk(page, shot) {
     const g = await page.locator('#stop-modal.open .sheet-grab').boundingBox();
     const x = g.x + g.width / 2, y = g.y + g.height / 2;
     await touch('touchStart', x, y);
-    for (let i = 1; i <= 14; i++) { await touch('touchMove', x, y + i * 18); await sleep(16); }
+    for (let i = 1; i <= 26; i++) { await touch('touchMove', x, y + i * 20); await sleep(16); }
     await shot('pulled');
     await touch('touchEnd');
     await sleep(90); await shot('pull-let-go-90ms');
@@ -210,9 +210,9 @@ async function motionWalk(page, shot) {
   const del = page.locator('.cal-devt .item-del:visible').first();
   if (await del.count()) {
     await del.click();
-    await sleep(120); await shot('deleted-120ms');
-    await sleep(500); await shot('deleted', { check: true });
-    await page.locator('.tm-undo.in .tu-act').click();
+    await sleep(120); await shot('deleted-120ms', { check: true });
+    // the undo lasts 5s, and a WebKit frame on the runner can take two: tap it now
+    await page.locator('.tm-undo.in .tu-act').click({ timeout: 4000 });
     await sleep(150); await shot('put-back-150ms');
     await sleep(600); await shot('put-back');
   } else res('no ✕ on the stops');

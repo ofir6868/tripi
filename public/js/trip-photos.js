@@ -198,6 +198,9 @@ const TripPhotos = (() => {
     img.onerror = () => { img.remove(); tile.querySelector('.ph-note')?.remove(); tile.classList.remove('photo-sm', 'ph-box', 'ph-generic'); tile.closest('.stop-card')?.classList.remove('ph-card'); };
     img.src = photo.url;
     tile.appendChild(img);
+    // already in the browser's memory (the same day drawn again after a delete, a move, an
+    // undo): on in this frame, so the cards never blink back to their emoji for a beat
+    if (img.complete && img.naturalWidth) show();
     // a picture of the activity, not of this very place (lib/generic-photos.js): it says so
     if (photo.generic) {
       tile.classList.add('ph-generic');
