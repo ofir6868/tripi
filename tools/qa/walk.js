@@ -113,6 +113,10 @@ function scenes(own) {
     S('plan-type-dest', '/plan', { steps: [typeInPlan('רומא')], full: false }),
     S('trip-owner', T, { owner: true, globe: true, frames: [300, 900, 2000, 4000, 7000], full: true, scrollShots: true }),
     S('trip-owner-tabs', T, { owner: true, steps: [eachTab] }),
+    // the English trip page (tm_lang=en): the same page mirrored, never a half-styled one —
+    // a flip of trip.css once cut it at rule 204 and the dock fell apart (Ofir, Dec 15)
+    S('en-trip-owner', T, { owner: true, lang: 'en', frames: [900, 4000], full: true, steps: [ltrWhole] }),
+    S('en-trip-owner-tabs', T, { owner: true, lang: 'en', steps: [ltrWhole, eachTab] }),
     // a trip just built: the page lands on the days while the server is still looking up the
     // stops' photos (held here 3.5s) — every card must hold its photo's room from the first
     // frame and the photos fade into it, never small stamps on the side (Ofir, Dec 15)
@@ -181,6 +185,32 @@ function typeInPlan(text) {
     const sug = page.locator('#dest-suggestions > *:visible').first();
     if (await sug.count()) { await sug.click({ timeout: 4000 }); await sleep(600); await shot('picked-0.6s'); await sleep(2500); await shot('picked-3s'); }
   };
+}
+
+// an English page loads /ltr/css/<file> for every /css/<file>: each mirrored sheet must hold as
+// many rules as its Hebrew original once the browser has parsed both (tools/ltr-check.js
+// checks the text; this checks what a real engine makes of it), and the trip dock must be on
+async function ltrWhole(page) {
+  await page.waitForFunction(() => document.body && document.body.classList.contains('tt-on'), null, { timeout: 15_000 }).catch(() => {});
+  const r = await page.evaluate(async () => {
+    const out = { ttOn: document.body.classList.contains('tt-on'), lang: document.documentElement.lang, dir: document.documentElement.dir, sheets: [] };
+    for (const sh of [...document.styleSheets]) {
+      if (!sh.href || !/\/ltr\/css\//.test(sh.href)) continue;
+      let en = -1; try { en = sh.cssRules.length; } catch { /* */ }
+      const he = new CSSStyleSheet();
+      try { he.replaceSync(await (await fetch(sh.href.replace('/ltr/css/', '/css/'))).text()); } catch { /* */ }
+      out.sheets.push({ file: sh.href.split('/').pop().split('?')[0], en, he: he.cssRules.length });
+    }
+    out.heSheets = [...document.styleSheets].filter((x) => x.href && /\/css\//.test(x.href) && !/\/ltr\//.test(x.href)).map((x) => x.href.split('/').pop());
+    return out;
+  });
+  const bad = [];
+  if (r.lang !== 'en' || r.dir !== 'ltr') bad.push(`html lang=${r.lang} dir=${r.dir}`);
+  if (!r.ttOn) bad.push('the tab dock never came on (body.tt-on)');
+  if (!r.sheets.length) bad.push('no /ltr/css/ stylesheet loaded');
+  for (const x of r.sheets) if (x.en !== x.he) bad.push(`${x.file}: ${x.en} rules mirrored vs ${x.he} in Hebrew`);
+  if (r.heSheets.length) bad.push(`Hebrew stylesheets on the English page: ${r.heSheets.join(', ')}`);
+  if (bad.length) throw new Error('LTR: ' + bad.join('; '));
 }
 
 async function eachTab(page, shot) {
@@ -819,6 +849,7 @@ async function notch(ctx, page, mode) {
 // ---- running one scene -----------------------------------------------------------------
 async function runScene(browser, sc, own) {
   const ctx = await browser.newContext({ ...PHONE, ...localAssets.contextOptions(), recordVideo: { dir: path.join(OUT, 'video', sc.name), size: { width: 390, height: 844 } } });
+  if (sc.lang) await ctx.addCookies([{ name: 'tm_lang', value: sc.lang, url: BASE }]);
   await localAssets.install(ctx, BASE); // LOCAL_ASSETS=1: this checkout's page and scripts (local-assets.js)
   await ctx.addInitScript(([auth]) => {
     try {
