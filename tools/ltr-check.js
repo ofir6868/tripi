@@ -123,6 +123,9 @@ for (const file of pages) {
     ['/en?lang=en', { 'cf-ipcountry': 'IL' }, null],
     ['/en', { 'cf-ipcountry': 'US', 'accept-language': 'en-US,en;q=0.9' }, null],
     ['/destinations', { 'cf-ipcountry': 'IL' }, null],
+    ['/en', { 'x-vercel-ip-country': 'IL', referer: 'https://www.google.com/' }, '/'],
+    ['/en/destinations', { 'x-vercel-ip-country': 'IL', referer: 'https://tripmaker.co.il/en/about' }, null],
+    ['/en', { 'x-vercel-ip-country': 'IL', cookie: 'tm_lang=he' }, '/'],
   ];
   for (const [p, h, want] of cases) { const got = go(p, h); if (got !== want) fail(`steerHebrew ${p} ${JSON.stringify(h)}: ${got} instead of ${want}`); }
 }
