@@ -2484,12 +2484,15 @@ html:not(.tl-on) .trip-loader * { animation-play-state: paused; }
 .trip-loader > * { transition: opacity .3s ease; }
 
 .trip-loader svg { filter: drop-shadow(0 0 30px rgb(var(--accent-rgb) / .35)); }
-.es-ring { animation: ring-draw 4.2s ease-in-out forwards; }
-.es-cross { animation: cross-fade 4.2s ease forwards; }
-.es-needle { transform-origin: 256px 256px; animation: needle-settle 4.2s cubic-bezier(.34, 1.3, .5, 1) forwards; }
-.es-hub { transform-origin: 256px 256px; animation: hub-pop 4.2s ease forwards; }
+/* the whole emblem shows at once — ring, cross, hub, needle and wordmark fade in together
+   (the loader's own fade), and only the needle moves: a lone needle that drew first, the
+   ring after it, read as a broken frame (Ofir, Dec 15) */
+.es-ring { stroke-dashoffset: 0; }
+.es-cross { opacity: .85; }
+.es-needle { transform-origin: 256px 256px; animation: needle-swing 2.4s cubic-bezier(.34, 1.3, .5, 1) forwards; }
+.es-hub { transform-origin: 256px 256px; }
 
-.es-word { margin-top: 22px; text-align: center; opacity: 0; animation: word-rise .8s ease 1.2s forwards; }
+.es-word { margin-top: 22px; text-align: center; }
 .es-logos {
   position: relative; width: 148px; height: 84px; margin: 0 auto;
   font-family: var(--font-display); font-weight: var(--fw-display); line-height: 1;
@@ -3831,15 +3834,10 @@ body.budget-open { overflow: hidden; }
 }
 @keyframes calFullIn { from { opacity: 0; } to { opacity: 1; } }
 
-@keyframes ring-draw { 0% { stroke-dashoffset: 942; opacity: 0; } 12% { opacity: 1; } 55%, 100% { stroke-dashoffset: 0; } }
-@keyframes needle-settle {
-  0% { transform: rotate(-120deg); opacity: 0; } 12% { opacity: 1; } 42% { transform: rotate(26deg); }
-  62% { transform: rotate(-9deg); } 78% { transform: rotate(4deg); }
-  88%, 100% { transform: rotate(0deg); }
+@keyframes needle-swing {
+  0% { transform: rotate(-40deg); } 40% { transform: rotate(12deg); } 65% { transform: rotate(-5deg); }
+  82% { transform: rotate(2deg); } 100% { transform: rotate(0deg); }
 }
-@keyframes cross-fade { 0%, 30% { opacity: 0; } 55%, 100% { opacity: .85; } }
-@keyframes hub-pop { 0%, 40% { transform: scale(0); } 60% { transform: scale(1.25); } 72%, 100% { transform: scale(1); } }
-@keyframes word-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes sweep { 0% { transform: translateX(120%); } 100% { transform: translateX(-220%); } }
 
 /* ---- arrange mode: long-press a stop → everything jiggles, drag to swap ---- */
