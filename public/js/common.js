@@ -604,7 +604,15 @@ function renderAuthModal() {
   wrap.querySelectorAll('.auth-tab').forEach((t) => { t.onclick = () => setMode(t.dataset.mode); });
 
   // three ways out, one outcome: they met the wall and turned around
-  const dismiss = (how) => { wrap.classList.remove('open'); authWallOutcome('signup_wall_dismissed', { how }); };
+  const dismiss = (how) => {
+    wrap.classList.remove('open');
+    const savingGuest = authWall?.reason === 'publish_trip' && TRIPMAKER.isGuest();
+    authWallOutcome('signup_wall_dismissed', { how });
+    // a guest who tapped "שמירת הטיול" and closed the wall left in 1–9 seconds (Dec 2026,
+    // 3 of 4 never came back): closing it read as "not saved". It is — in this browser.
+    // TripPages is a top-level const on the trip page, not a window property
+    if (savingGuest && typeof TripPages !== 'undefined') TripPages.toast('הטיול שמור בדפדפן הזה. אפשר לפתוח חשבון מתי שתרצו', 'ok', 5000);
+  };
   wrap.querySelector('.modal-close').onclick = () => dismiss('close');
   wrap.addEventListener('click', (e) => { if (e.target === wrap) dismiss('backdrop'); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && wrap.classList.contains('open')) dismiss('escape'); });
@@ -703,6 +711,12 @@ function openAuthModal(onSuccess, mode = 'login', reason = 'unspecified') {
   TRIPMAKER.track('signup_wall_shown', { reason, mode, guest: TRIPMAKER.isGuest() });
   window.setAuthMode?.(mode);
   const wrap = document.getElementById('auth-modal');
+  // the guest tapped "שמירת הטיול": the sheet answers that tap instead of a generic
+  // "נעים להכיר!", so it reads as the last step of saving and not as a detour
+  if (reason === 'publish_trip' && mode === 'register' && TRIPMAKER.isGuest() && wrap) {
+    wrap.querySelector('#auth-title').textContent = 'שומרים את הטיול';
+    wrap.querySelector('#auth-sub').textContent = 'צעד אחרון: חשבון חינם, והטיול מקבל קוד שיתוף לחברים';
+  }
   wrap.classList.add('open');
   // a desktop gets the cursor in the first field; a phone does not, or the
   // keyboard would cover the sheet (and the Google button) before it is read

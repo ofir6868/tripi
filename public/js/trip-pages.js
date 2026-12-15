@@ -355,7 +355,7 @@ const TripPages = (() => {
   // ---- toast ----
 
   let toastTimer = null;
-  function toast(msg, kind) {
+  function toast(msg, kind, ms = 2600) {
     let el = document.getElementById('tm-toast');
     if (!el) {
       el = document.createElement('div');
@@ -368,7 +368,7 @@ const TripPages = (() => {
     el.classList.toggle('ok', kind === 'ok');
     el.classList.add('in');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('in'), 2600);
+    toastTimer = setTimeout(() => el.classList.remove('in'), ms);
   }
 
   // ---- sheets: a bottom sheet on phones, a centered card on desktop ----
