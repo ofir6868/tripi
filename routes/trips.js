@@ -1,4 +1,5 @@
 const express = require('express');
+const arrivalFit = require('../lib/arrival-fit');
 const { pool } = require('../lib/db');
 const { authRequired, authOptional, isAdmin } = require('../lib/auth');
 const {
@@ -454,8 +455,11 @@ router.post('/api/trips/code/:code/items', authOptional, async (req, res) => {
        it.osm_id ? String(it.osm_id).slice(0, 20) : null,
        moneyOrNull(it.cost), cleanTransit(it.transit)]
     );
+    const moved = rows[0].category === 'נסיעה'
+      ? await arrivalFit.fitTrip(pool, trip.id, arrivalFit.daysOf(rows[0])).catch((e) => { console.error('arrival fit:', e.message); return []; })
+      : [];
     pingEdit(req, trip);
-    res.json(rows[0]);
+    res.json(moved.length ? { ...rows[0], moved_stops: moved } : rows[0]);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'שגיאת שרת' });
@@ -507,8 +511,13 @@ router.patch('/api/trips/code/:code/items/:itemId', authOptional, async (req, re
       vals
     );
     if (!rows[0]) return res.status(404).json({ error: 'התחנה לא נמצאה' });
+    // a leg whose landing changed takes the stops it now lands after along with it
+    // (lib/arrival-fit.js); the page gets them back to show what moved
+    const moved = rows[0].category === 'נסיעה' && ('transit' in body || 'time_label' in body || 'day_number' in body || 'category' in body)
+      ? await arrivalFit.fitTrip(pool, trip.id, arrivalFit.daysOf(rows[0])).catch((e) => { console.error('arrival fit:', e.message); return []; })
+      : [];
     pingEdit(req, trip);
-    res.json(rows[0]);
+    res.json(moved.length ? { ...rows[0], moved_stops: moved } : rows[0]);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'שגיאת שרת' });

@@ -76,6 +76,29 @@ const TripTravel = (() => {
     card.classList.add('tight');
   }
 
+  // "✈ לפני הנחיתה": the same chip as an unreachable leg, with the landing as the reason
+  function markLanding(card, info, ctx) {
+    if (!card || card.querySelector('.item-tight')) return;
+    const badges = card.querySelector('.sc-meta');
+    if (!badges) return;
+    const fixable = !!info.to && ctx.canEdit && typeof ctx.saveItem === 'function';
+    const el = document.createElement(fixable ? 'button' : 'span');
+    if (fixable) el.type = 'button';
+    el.className = 'item-tight' + (fixable ? ' fixable' : '');
+    el.textContent = fixable ? `⏱ אחרי הנחיתה: ${info.to}` : '⏱ לפני הנחיתה';
+    el.title = `הנחיתה ב־${info.landed}, ועוד כ־${info.buffer} דק׳ עד שיוצאים לעיר${info.to ? ` · ${fixable ? 'לחיצה מזיזה את התחנה ל־' : 'מגיעים הכי מוקדם ב־'}${info.to}` : ''}`;
+    if (fixable) {
+      el.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        el.disabled = true;
+        ctx.saveItem(info.id, { time_label: info.to }).catch(() => { el.disabled = false; });
+      };
+    }
+    badges.insertBefore(el, badges.firstChild);
+    card.classList.add('tight');
+  }
+
   // ctx: { items, canEdit, saveItem(item, patch) }
   async function apply(container, ctx) {
     if (!container || !ctx || !Array.isArray(ctx.items) || typeof GEO === 'undefined') return;
@@ -95,6 +118,15 @@ const TripTravel = (() => {
         c.classList.toggle('folded', !!(t && (t.arr || (t.to && (t.to.code || t.to.name)))));
       });
       const stops = g.cards.map((c) => byId.get(idOf(c))).filter(Boolean);
+      // a stop written before the traveller has even landed (travel-rules fitArrivals)
+      const day = stops.length ? stops[0].day_number : null;
+      if (day != null && TRAVEL_RULES.fitArrivals) {
+        const { moves, tight } = TRAVEL_RULES.fitArrivals(
+          stops.map((it) => ({ id: it, time: it.time_label, category: it.category })),
+          TRAVEL_RULES.arrivalsOn(ctx.items, day)
+        );
+        for (const m of [...moves, ...tight]) markLanding(cardFor(g, m.id.id), m, ctx);
+      }
       const runs = locatedRuns(stops);
       if (!runs.length) continue;
       let totalMin = 0;

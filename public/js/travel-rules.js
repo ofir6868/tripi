@@ -89,7 +89,74 @@ const TRAVEL_RULES = (() => {
     return { moves, tight };
   }
 
-  return { MIN_STAY, DEFAULT_STAY, MAX_LEG_KM, MIN_LEG_MINUTES, toMinutes, toLabel, minStay, fitDay };
+  // ---- nobody visits a place before they have landed (Ofir, 2026-12-15) ----
+  // "איך נוחתים ברומא ב-9:20 והקולוסיאום תוכנן ל-9": the leg is a stop like any other,
+  // so the day sorted the Colosseum above the landing and fitDay, which only looks from a
+  // stop to the one after it, never saw it. An arrival is judged on its own: a stop whose
+  // hour falls between the takeoff and the landing (plus the time it takes to get out of
+  // the airport or the station and into town) cannot be kept.
+  const AIR_BUFFER = 90;     // passport, bags, the ride into town
+  const GROUND_BUFFER = 20;  // off the train, bus or ferry
+  const ARRIVE_TITLE = /^\s*(נחיתה|הגעה|landing|arriv)/i;
+  const isAir = (it) => {
+    const t = it && it.transit;
+    if (t && t.mode) return t.mode === 'flight';
+    return /טיס|נחית|המרא|✈|flight/i.test(String((it && it.title) || ''));
+  };
+  // every arrival that lands on `day`, from all the trip's stops (a night flight written
+  // on the day before lands on this one): [{ id, from, at, buffer }] in minutes, `from`
+  // null when everything earlier that day is before the landing
+  function arrivalsOn(items, day) {
+    const out = [];
+    for (const it of items || []) {
+      if (!it || it.category !== 'נסיעה') continue;
+      const t = it.transit;
+      if (t && t.arr) {
+        const at = toMinutes(t.arr);
+        const lands = (it.day_number || 0) + (parseInt(t.arr_days, 10) || 0);
+        if (at == null || lands !== day) continue;
+        const dep = t.arr_days ? null : toMinutes(t.dep || it.time_label);
+        out.push({ id: it.id, from: dep != null && dep <= at ? dep : null, at, buffer: isAir(it) ? AIR_BUFFER : GROUND_BUFFER });
+      } else if (it.day_number === day && ARRIVE_TITLE.test(it.title || '')) {
+        const at = toMinutes(it.time_label);
+        if (at != null) out.push({ id: it.id, from: null, at, buffer: isAir(it) ? AIR_BUFFER : GROUND_BUFFER });
+      }
+    }
+    return out;
+  }
+  // stops: ONE day's stops in itinerary order ({ id, time, category }); arrivals from
+  // arrivalsOn. → { moves, tight } like fitDay. The first stop the traveller can reach
+  // moves to the end of the arrival's window and the ones after it follow by their
+  // shortest stay, until one is already late enough; never past the day's end, and the
+  // order of the day stays the plan's.
+  function fitArrivals(stops, arrivals) {
+    const moves = [];
+    const tight = [];
+    if (!Array.isArray(stops) || !Array.isArray(arrivals) || !arrivals.length) return { moves, tight };
+    const seen = new Set();
+    const timed = stops
+      .map((s) => ({ s, t: toMinutes(s.time) }))
+      .filter((x) => x.t != null && !isTransit(x.s))
+      .sort((a, b) => a.t - b.t);
+    for (const a of arrivals.slice().sort((x, y) => x.at - y.at)) {
+      const end = a.at + a.buffer;
+      let cursor = Math.ceil(end / ROUND_TO) * ROUND_TO;
+      for (const x of timed) {
+        if (seen.has(x.s)) continue;
+        if (a.from != null && x.t < a.from) continue;   // before takeoff: fine
+        if (x.t >= cursor) break;                        // reachable, and so is the rest
+        seen.add(x.s);
+        const base = { id: x.s.id, from: x.s.time, arrival: a.id, landed: toLabel(a.at), buffer: a.buffer };
+        if (cursor > DAY_END) tight.push({ ...base, earliest: toLabel(Math.min(cursor, DAY_END)), reason: 'the day is over by then' });
+        else moves.push({ ...base, to: toLabel(cursor) });
+        x.t = cursor;
+        cursor = Math.ceil((cursor + minStay(x.s)) / ROUND_TO) * ROUND_TO;
+      }
+    }
+    return { moves, tight };
+  }
+
+  return { MIN_STAY, DEFAULT_STAY, MAX_LEG_KM, MIN_LEG_MINUTES, AIR_BUFFER, GROUND_BUFFER, toMinutes, toLabel, minStay, fitDay, arrivalsOn, fitArrivals };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = TRAVEL_RULES;

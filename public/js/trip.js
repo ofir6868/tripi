@@ -514,6 +514,7 @@
       const updated = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/items/${item.id}`, {
         method: 'PATCH', headers: canEditHeaders, body: JSON.stringify(patch),
       });
+      const moved = landedMoves(updated);
       Object.assign(item, updated);
       sortItems();
       // a stop that changed day, hour or place is no longer described by the
@@ -523,13 +524,42 @@
       renderItinerary();
       updateAmbient();
       noteEdit();
+      landedToast(moved);
       return item;
+    }
+
+    // A leg whose landing hour was set or changed comes back with the stops the server
+    // moved to after it (lib/arrival-fit.js: nobody visits the Colosseum before landing).
+    // The page takes the new hours, says so once, and one tap puts them back.
+    function landedMoves(updated) {
+      const moved = (updated && updated.moved_stops) || [];
+      if (updated) delete updated.moved_stops;
+      for (const m of moved) {
+        const it = tripItems.find((x) => x.id === m.id);
+        if (it) it.time_label = m.time_label;
+      }
+      return moved;
+    }
+    function landedToast(moved) {
+      if (!moved.length) return;
+      const first = String(moved[0].title || '').trim();
+      const name = first.length > 22 ? `${first.slice(0, 20).trim()}…` : first;
+      const text = moved.length === 1
+        ? `"${name}" זז ל־${moved[0].time_label}, אחרי הנחיתה`
+        : `${moved.length} תחנות ביום ${moved[0].day} זזו לאחרי הנחיתה`;
+      const undo = () => Promise.all(moved.map((m) => {
+        const it = tripItems.find((x) => x.id === m.id);
+        return it ? saveItem(it, { time_label: m.from }) : null;
+      })).catch(() => TripPages.toast('לא הצלחתי להחזיר את השעות'));
+      if (typeof TMMotion !== 'undefined') TMMotion.undoToast(text, { onUndo: undo });
+      else TripPages.toast(text);
     }
 
     async function addItem(data) {
       const item = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/items`, {
         method: 'POST', headers: canEditHeaders, body: JSON.stringify(data),
       });
+      const moved = landedMoves(item);
       tripItems.push(item);
       sortItems();
       TripHours.invalidate();
@@ -538,6 +568,7 @@
       updateAmbient();
       noteEdit();
       dayAddLanded();
+      landedToast(moved);
       return item;
     }
 

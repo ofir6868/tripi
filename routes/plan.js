@@ -46,6 +46,7 @@ function legWithKept(t, handAdded) {
 
 const { cleanTransit } = require('../lib/transit');
 const flights = require('../lib/flights');
+const arrivalFit = require('../lib/arrival-fit');
 const actions = require('../lib/plan-actions');
 const clock = require('../lib/trip-clock');
 const moments = require('../lib/moments');
@@ -1004,6 +1005,9 @@ router.post('/api/trips/code/:code/plan/flights', authRequired, async (req, res)
     await saveState(client, trip.id, state);
     await client.query('COMMIT');
 
+    // hours that arrive after the days were planned move the stops they land after
+    // (lib/arrival-fit.js) — the one rule the build and the page use too
+    if (legs.length) await arrivalFit.fitTrip(pool, trip.id).catch((e) => console.error('arrival fit:', e.message));
     const items = await loadItems(pool, trip.id);
     // reopened from the days stage, the answer is not a judgement — it is a receipt, and
     // a model turn for it would cost a message from the day's allowance to say so

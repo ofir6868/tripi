@@ -117,6 +117,30 @@ console.log('\nA built itinerary, corrected before anyone sees it (lib/travel-fi
   await fitItinerary(spent, { budgetMs: -1 });
   check('a spent time budget changes nothing', spent[1].time_label, '10:30');
 
+  // nobody visits a place before they have landed (lib/arrival-fit.js, Ofir 2026-12-15)
+  const arrivalFit = require('../lib/arrival-fit');
+  const rome = [
+    { id: 1, day_number: 1, time_label: '06:00', title: 'טיסה לרומא', category: 'נסיעה', transit: { mode: 'flight', dep: '06:00', arr: '09:20' } },
+    { id: 2, day_number: 1, time_label: '09:00', title: 'קולוסיאום', category: 'היסטוריה' },
+    { id: 3, day_number: 1, time_label: '11:00', title: 'פורום', category: 'היסטוריה' },
+    { id: 4, day_number: 1, time_label: '14:00', title: 'קפיטול', category: 'תרבות' },
+    { id: 5, day_number: 5, time_label: '12:00', title: 'צהריים', category: 'אוכל' },
+    { id: 6, day_number: 5, time_label: '18:00', title: 'טיסה הביתה', category: 'נסיעה', transit: { mode: 'flight', dep: '18:00', arr: '21:00' } },
+    { id: 7, day_number: 3, time_label: '23:00', title: 'רכבת לילה', category: 'נסיעה', transit: { mode: 'train', dep: '23:00', arr: '07:30', arr_days: 1 } },
+    { id: 8, day_number: 4, time_label: '07:00', title: 'שוק בוקר', category: 'אוכל' },
+    { id: 9, day_number: 2, time_label: '10:20', title: 'נחיתה', category: 'נסיעה' },
+    { id: 10, day_number: 2, time_label: '10:00', title: 'מוזיאון', category: 'אמנות' },
+  ];
+  const landed = arrivalFit.fitItems(rome);
+  const at = (id) => rome.find((x) => x.id === id).time_label;
+  check('the Colosseum moves to after the landing and the way into town', at(2), '10:50');
+  check('the Forum follows by the Colosseum\'s shortest stay', at(3), '11:50');
+  check('the afternoon stays as planned', at(4), '14:00');
+  check('lunch before the flight home is untouched', at(5), '12:00');
+  check('a night train lands the next morning, and that morning waits for it', at(8), '07:50');
+  check('a stop titled as a landing counts as one', at(10), '11:50');
+  check('the report names every move', landed.length, 4);
+
   console.log(`\n${failures ? failures + ' failure(s)' : 'all correct'}`);
   process.exit(failures ? 1 : 0);
 })();

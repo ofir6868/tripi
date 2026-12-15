@@ -9,6 +9,7 @@ const { verifyPlaces, findNear, statsSnapshot: geoStats } = require('../lib/plac
 const placeNear = require('../lib/place-near');
 const { stopPhoto } = require('../lib/stop-photos');
 const { fitItinerary } = require('../lib/hours-fit');
+const arrivalFit = require('../lib/arrival-fit');
 const travelFit = require('../lib/travel-fit');
 const { convertCosts, tripCurrency, COST_RULE, COST_CURRENCY_FIELD } = require('../lib/stop-cost');
 // the Hebrew country name → ISO code table the client uses for flags, read here to tell
@@ -1704,6 +1705,16 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
   // stop (public/js/travel-rules.js, the same rule the page marks by). Before the hours
   // pass on purpose: a stop pushed later by the road may land on a closed door, and the
   // hours pass below is the one that knows where the door opens.
+  // First the clock nobody controls: a stop the model put before the flight lands (or
+  // before the way out of the airport) moves to after it (lib/arrival-fit.js). The legs
+  // already in the trip count too, as copies, so only the new stops ever move.
+  try {
+    const landed = arrivalFit.fitItems([...(existing || []).map((it) => ({ ...it })), ...items])
+      .filter((m) => items.includes(m.item));
+    if (landed.length) console.log(`arrival: moved ${landed.length} stop(s) to after the landing — ` + landed.map((m) => `${m.item.title} ${m.from}→${m.to} (landed ${m.landed})`).join(' | '));
+  } catch (err) {
+    console.error(`arrival: fit failed (${err.message}) — itinerary kept as built`);
+  }
   let mark = Date.now();
   try {
     const road = await travelFit.fitItinerary(items);
