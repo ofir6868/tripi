@@ -19,8 +19,10 @@ html.magic-on .wizard-progress { display: none; }
 
 /* ---------------------------------------------------------------- the stage */
 
+/* as tall as the screen with Safari's toolbars folded away, and it stays that tall while
+   they fold and unfold on scroll — so the globe behind never resizes or moves with them */
 .mg-stage {
-  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: 0; pointer-events: none; overflow: hidden;
   background: radial-gradient(ellipse 80% 70% at 50% 35%, #1c2140 0%, #11142a 35%, #090b18 70%, #05060d 100%);
 }
 .mg-sky, .mg-sky i { position: absolute; inset: 0; }
@@ -45,10 +47,16 @@ html.magic-on .wizard-progress { display: none; }
 @keyframes mg-twinkle { 0%, 100% { opacity: .9; } 50% { opacity: .35; } }
 
 /* the stage's own selector: maplibre-gl.css makes every map position: relative */
-/* the globe arrives rather than loads: it grows a touch into place as it fades in */
-.mg-stage > .mg-globe { position: absolute; inset: 0; opacity: 0; transform: scale(.92); transition: opacity 1.6s ease, transform 2.2s cubic-bezier(.2, .7, .2, 1); }
-.mg-stage > .mg-globe.is-ready { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .mg-stage > .mg-globe { transform: none; } }
+/* the globe is there with the page: a picture of it first (.mg-poster), drawn the size and
+   place the live map draws it, then the live map over it at once — the same picture, so
+   nothing jumps. With no picture in time, the live globe fades in where it stands. */
+.mg-stage > .mg-globe { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
+.mg-stage > .mg-globe.is-ready { opacity: 1; }
+.mg-stage > .mg-globe.is-instant { transition: none; }
+.mg-poster { position: absolute; max-width: none; opacity: 0; transition: opacity .3s ease; user-select: none; -webkit-user-drag: none; }
+.mg-poster.is-in { opacity: 1; }
+.mg-poster.is-gone { opacity: 0; transition-duration: .6s; }
+.mg-stage.is-flat .mg-poster { display: none; }
 .mg-globe .maplibregl-canvas { outline: none; }
 .mg-flatphoto {
   position: absolute; inset: -30px; opacity: 0; transition: opacity 1.2s ease;

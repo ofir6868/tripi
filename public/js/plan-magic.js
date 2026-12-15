@@ -98,7 +98,21 @@ const PlanMagic = (() => {
     let lastFrame = 0;
     let satSeen = false;
     let satErrors = 0;
+    let revealed = false;    // the live map is on screen (until then: the poster, or nothing)
+    let poster = null;       // the picture of the globe that stands in until then
+    let scrollingUntil = 0;  // the globe holds still while a finger scrolls the page
     const pins = new Map();  // key → maplibregl.Marker
+
+    // The globe as the live map first draws it — relief only, from the camera it starts
+    // at — drawn by the page's own map (tools/qa/globe-poster.js). It is on screen with
+    // the page, while the library and the tiles are still coming, and the live map takes
+    // its place once it has drawn the very same picture. `zoom` is the zoom it was drawn
+    // at and `side` its size in css px there: on this screen it is scaled by
+    // 2^(this zoom − its zoom), centred where the map's camera centres the globe.
+    const POSTERS = {
+      s: { src: '/img/globe-poster-s-9b0142bb.webp', zoom: 0, side: 187.083 },
+      l: { src: '/img/globe-poster-l-2bf74226.webp', zoom: 1.45, side: 474.375 },
+    };
 
     function loadScript(src) {
       return new Promise((res, rej) => {
@@ -129,7 +143,6 @@ const PlanMagic = (() => {
           // two copies of the same tiles: MapLibre wants relief and terrain on separate sources
           dem: { type: 'raster-dem', tiles: [DEM], tileSize: 256, maxzoom: 12, encoding: 'terrarium' },
           demt: { type: 'raster-dem', tiles: [DEM], tileSize: 256, maxzoom: 12, encoding: 'terrarium' },
-          sat: { type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 18 },
           route: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
           plane: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
         },
@@ -145,8 +158,6 @@ const PlanMagic = (() => {
           { id: 'shade', type: 'hillshade', source: 'dem', paint: {
             'hillshade-exaggeration': 0.55, 'hillshade-shadow-color': '#03121a', 'hillshade-highlight-color': '#fff3da', 'hillshade-accent-color': '#0c0e1c',
           } },
-          // the imagery fades in over the relief on its first tile, and never hides it before
-          { id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.1 } },
           { id: 'route-glow', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
             paint: { 'line-color': '#ff964a', 'line-width': 12, 'line-opacity': 0.28, 'line-blur': 7 } },
           { id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
@@ -162,10 +173,15 @@ const PlanMagic = (() => {
       };
     }
 
+    // the stage's own box — as tall as the screen with Safari's toolbars folded away
+    // (100lvh, plan-magic.css), so it holds one size while they fold and unfold on scroll
+    const stageW = () => (el && el.clientWidth) || window.innerWidth;
+    const stageH = () => (el && el.clientHeight) || window.innerHeight;
+
     // the map sits behind the panels, so the camera frames what is left visible
     function padding() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
+      const w = stageW();
+      const h = stageH();
       if (wide()) {
         const panel = Math.min(560, w * 0.4);
         const card = Math.min(400, w * 0.28);
@@ -195,13 +211,83 @@ const PlanMagic = (() => {
     function baseZoom() {
       if (wide()) return 1.45;
       const p = padding();
-      const free = Math.min(window.innerWidth - p.left - p.right, window.innerHeight - p.top - p.bottom);
+      const free = Math.min(stageW() - p.left - p.right, stageH() - p.top - p.bottom);
       const lat = map ? map.getCenter().lat : HOME.lat - 4;
       return Math.max(0, Math.log2((free * 0.94 * Math.PI * Math.cos(lat * Math.PI / 180)) / 512));
     }
 
+    // the poster, where the live map will draw the globe on this screen
+    function placePoster() {
+      const meta = wide() ? POSTERS.l : POSTERS.s;
+      if (!meta.side || revealed || failed) return;
+      const p = padding();
+      const side = meta.side * 2 ** (baseZoom() - meta.zoom);
+      const cx = (p.left + stageW() - p.right) / 2;
+      const cy = (p.top + stageH() - p.bottom) / 2;
+      if (!poster) {
+        poster = new Image();
+        poster.className = 'mg-poster';
+        poster.alt = '';
+        poster.decoding = 'async';
+        poster.fetchPriority = 'high';
+        poster.src = meta.src;
+        el.before(poster);
+        const show = () => { if (!revealed && poster) poster.classList.add('is-in'); };
+        (poster.decode ? poster.decode() : Promise.reject()).then(show, () => { if (poster) poster.onload = show; });
+      }
+      Object.assign(poster.style, { width: `${side}px`, height: `${side}px`, left: `${cx - side / 2}px`, top: `${cy - side / 2}px` });
+    }
+
+    // the imagery comes after the globe is up, so its tiles never hold up the relief's
+    function addImagery() {
+      if (!map || map.getSource('sat')) return;
+      map.addSource('sat', { type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 18 });
+      // it fades in over the relief on its first tile, and never hides it before
+      map.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.1 } }, 'route-glow');
+    }
+
+    // a phone's window moves when something lands above it (the saved-draft banner, the
+    // fonts arriving): before the globe is up that is a jump, nobody sees it; after, a glide
+    function reframe(instant) {
+      if (!map) { placePoster(); return; }
+      map.setPadding(padding());
+      if (!revealed) { map.jumpTo({ zoom: baseZoom() }); placePoster(); return; }
+      apply(true, instant);
+    }
+
+    // the screen changing under the globe, watched from the first moment the poster is up
+    function watchLayout() {
+      // A phone fires resize whenever its toolbar folds away or back as the page scrolls:
+      // that is not a new screen (the stage doesn't change size with it), so only a new
+      // width — a turned phone — re-frames, at once. A desktop window re-frames on any change.
+      let lastW = window.innerWidth;
+      let lastH = window.innerHeight;
+      let rt = 0;
+      window.addEventListener('resize', () => {
+        if (window.innerWidth === lastW && (!wide() || window.innerHeight === lastH)) return;
+        lastW = window.innerWidth; lastH = window.innerHeight;
+        clearTimeout(rt);
+        rt = setTimeout(() => reframe(true), 150);
+      });
+      if (!wide() && 'ResizeObserver' in window) {
+        let lastTop = padding().top;
+        const shell = document.querySelector('.wizard-shell');
+        if (shell) new ResizeObserver(() => {
+          if (wide()) return;
+          const p = padding();
+          if (Math.abs(p.top - lastTop) < (revealed ? 8 : 1)) return;
+          lastTop = p.top;
+          reframe(false);
+        }).observe(shell);
+      }
+      // the globe holds still under a scrolling finger, and turns on once it lets go
+      window.addEventListener('scroll', () => { scrollingUntil = performance.now() + 220; }, { passive: true });
+    }
+
     async function init(container) {
       el = container;
+      placePoster();
+      watchLayout();
       try {
         loadCss('/vendor/maplibre/maplibre-gl.css');
         if (typeof maplibregl === 'undefined') await loadScript(stamped('/vendor/maplibre/maplibre-gl.js'));
@@ -222,11 +308,29 @@ const PlanMagic = (() => {
       }
       map.setPadding(padding());
       // the globe is shown as soon as its relief is drawn — the whole planet, coloured
-      // by height — without waiting for the satellite imagery, which fades in over it
-      const reveal = () => { el.classList.add('is-ready'); document.dispatchEvent(new Event('plan:globe-ready')); };
+      // by height — without waiting for the satellite imagery, which fades in over it.
+      // Over the poster it takes the poster's place at once (it is the same picture); the
+      // poster then fades out from under it. Only then does the globe start to turn, fly
+      // to a saved draft's stops, or send for the imagery.
+      const reveal = () => {
+        if (revealed || failed) return;
+        revealed = true;
+        const over = poster && poster.classList.contains('is-in');
+        el.classList.add('is-ready');
+        if (over) el.classList.add('is-instant');
+        if (poster) {
+          const p = poster;
+          poster = null;
+          setTimeout(() => { p.classList.add('is-gone'); setTimeout(() => p.remove(), 700); }, over ? 120 : 650);
+        }
+        addImagery();
+        lastCamKey = '';
+        apply();
+        document.dispatchEvent(new Event('plan:globe-ready'));
+      };
       let reliefIn = false;
       map.on('sourcedata', (e) => {
-        if (e.sourceId === 'sat' && e.tile && !satSeen) {
+        if (e.sourceId === 'sat' && e.tile && !satSeen && map.getLayer('sat')) {
           satSeen = true;
           map.setPaintProperty('sat', 'raster-opacity', 0.94);
         }
@@ -246,30 +350,18 @@ const PlanMagic = (() => {
       map.once('style.load', () => { ready = true; apply(); });
       map.once('idle', reveal);
       map.once('load', reveal);
-      // tiles that are slow to come still get an ocean globe soon after the style is in
-      map.once('style.load', () => setTimeout(reveal, 2500));
+      // tiles that are slow to come still get an ocean globe soon after the style is in —
+      // unless the poster is already showing the globe: then it waits longer for the relief
+      map.once('style.load', () => setTimeout(reveal, poster ? 9000 : 2500));
       // a globe whose style never loads (a GPU that says yes and draws nothing) is a
       // black hole behind the wizard — give it a while, then fall back
       setTimeout(() => { if (!ready) { console.warn('plan-magic: globe did not load in time'); flat(); } }, 15000);
-      window.addEventListener('resize', () => { if (map) { map.setPadding(padding()); apply(true); } });
-      // a phone's window moves when something lands above it (the saved-draft banner)
-      if (!wide() && 'ResizeObserver' in window) {
-        let lastTop = padding().top;
-        const shell = document.querySelector('.wizard-shell');
-        if (shell) new ResizeObserver(() => {
-          if (!map || wide()) return;
-          const p = padding();
-          if (Math.abs(p.top - lastTop) < 8) return;
-          lastTop = p.top;
-          map.setPadding(p);
-          apply(true);
-        }).observe(shell);
-      }
       raf = requestAnimationFrame(frame);
     }
 
     function flat() {
       failed = true;
+      if (poster) { poster.remove(); poster = null; }
       if (map) { try { map.remove(); } catch { /* already gone */ } map = null; }
       cancelAnimationFrame(raf);
       document.querySelector('.mg-stage')?.classList.add('is-flat');
@@ -352,8 +444,10 @@ const PlanMagic = (() => {
 
     // ---- the camera, per step
     let lastCamKey = '';
-    function apply(force = false) {
+    function apply(force = false, instant = false) {
       if (!ready || failed || !st) return;
+      // until the live globe is up it stays where the poster shows it; reveal() calls back
+      if (!revealed) return;
       const stops = located(st);
       const key = stops.map((d) => `${d.lon.toFixed(2)},${d.lat.toFixed(2)}`).join(';');
       if (key !== routeKey) {
@@ -369,7 +463,7 @@ const PlanMagic = (() => {
       const camKey = `${st.step}|${key}|${force ? Date.now() : ''}`;
       if (camKey === lastCamKey) return;
       lastCamKey = camKey;
-      const dur = REDUCED ? 0 : 2600;
+      const dur = REDUCED || instant ? 0 : force ? 900 : 2600;
       if (!stops.length) {
         mode = 'spin';
         map.easeTo({ zoom: baseZoom(), pitch: 0, bearing: 0, duration: dur });
@@ -378,7 +472,7 @@ const PlanMagic = (() => {
       if (st.step >= 3) {
         const d = stops[stops.length - 1];
         mode = 'orbit';
-        map.flyTo({ center: [d.lon, d.lat], zoom: wide() ? 6.2 : 5.4, pitch: 58, bearing: -25, duration: REDUCED ? 0 : 3400, essential: true });
+        map.flyTo({ center: [d.lon, d.lat], zoom: wide() ? 6.2 : 5.4, pitch: 58, bearing: -25, duration: REDUCED || instant ? 0 : force ? 900 : 3400, essential: true });
         setTerrain(true);
         return;
       }
@@ -414,7 +508,7 @@ const PlanMagic = (() => {
         spread = Math.max(spread, Math.acos(Math.min(1, Math.max(-1, c))));
       });
       const pad = padding();
-      const free = Math.max(160, Math.min(window.innerWidth - pad.left - pad.right, window.innerHeight - pad.top - pad.bottom));
+      const free = Math.max(160, Math.min(stageW() - pad.left - pad.right, stageH() - pad.top - pad.bottom));
       const chord = 2 * Math.sin(Math.max(spread, 2 * r)) * 1.12; // a little more, for breathing room and the labels
       const zoom = Math.log2((free * 2 * Math.PI * Math.cos(clat * r)) / (512 * chord));
       return { center: [clon, clat], zoom: Math.max(wide() ? 1.3 : baseZoom(), Math.min(zoom, 6)) };
@@ -440,6 +534,9 @@ const PlanMagic = (() => {
       // the build screen is up (lib/build-boot.js): the globe stops turning, so the frame
       // that paints that screen is not held up by a render of a globe nobody sees
       if (document.hidden || document.documentElement.classList.contains('tm-boot')) return;
+      // nothing moves before the live globe is up (it is standing in for the poster), nor
+      // while the page scrolls: the scroll gets every frame, the globe picks up after
+      if (!revealed || ts < scrollingUntil) return;
       if (routeT < 1) { routeT = Math.min(1, routeT + dt / 1700); drawRoute(); }
       else if (route.length > 1 && !REDUCED) { cruise = (cruise + dt / 9000) % 1; drawRoute(); }
       if (REDUCED || map.isMoving()) return;
