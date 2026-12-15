@@ -525,10 +525,13 @@ async function toggleWalk(page, shot) {
       b.click();
       const tap = performance.now() - t0;
       const lit = b.classList.contains('active');
+      // the old view starts leaving on the tap's own frame (a sliding copy), not after the draw
+      const ghost = document.querySelector('.view-ghost');
+      const moving = !!(ghost && ghost.getAnimations().length);
       const want = { days: '.dv-row', month: '.cal-grid', day: '.cal-day-list' }[v];
       const look = () => {
-        if (document.querySelector(`#days-container ${want}`)) return done({ v, tap: Math.round(tap), lit, shown: Math.round(performance.now() - t0) });
-        if (performance.now() - t0 > 5000) return done({ v, tap: Math.round(tap), lit, shown: -1 });
+        if (document.querySelector(`#days-container ${want}`)) return done({ v, tap: Math.round(tap), lit, moving, shown: Math.round(performance.now() - t0) });
+        if (performance.now() - t0 > 5000) return done({ v, tap: Math.round(tap), lit, moving, shown: -1 });
         requestAnimationFrame(look);
       };
       requestAnimationFrame(look);
@@ -539,6 +542,11 @@ async function toggleWalk(page, shot) {
   console.log('toggle timing: ' + JSON.stringify(out));
   const worst = Math.max(...out.map((x) => x.tap));
   await shot(`toggle-tap-max-${worst}ms_lit-${out.every((x) => x.lit) ? 'at-once' : 'late'}`, { check: true });
+  // the slide itself, frame by frame: from כל הימים back to לפי יום
+  await page.evaluate(() => document.querySelector('#view-toggle button[data-v="days"]').click());
+  await sleep(900);
+  await page.evaluate(() => document.querySelector('#view-toggle button[data-v="day"]').click());
+  for (let i = 1; i <= 4; i++) await shot(`slide-${i}`); // as fast as shots come, about 100ms apart
 }
 
 async function openAddStop(page, shot) {
