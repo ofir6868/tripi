@@ -614,7 +614,8 @@ const PlanChat = (() => {
     // "השכבה באיכות נטענת לאט… ומיד חזרה למטה"). A globe that never says so: 8s at most.
     const settled = () => {
       clearTimeout(back);
-      back = setTimeout(home, Math.max(1000, 3300 - (performance.now() - t0)));
+      const gone = performance.now() - t0;
+      back = setTimeout(home, Math.min(Math.max(1000, 3300 - gone), Math.max(0, 8000 - gone)));
     };
     document.addEventListener('plan:globe-settled', settled, { once: true });
     back = setTimeout(home, 8000);
