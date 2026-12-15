@@ -388,6 +388,8 @@ const TripCalendar = (() => {
   // dragged by its grip to another place (its stops, costs and name go with it, the dates
   // stay; 5s to undo), ✦ asks צפי about that day, and the line itself opens the day.
   const icGrip = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
+  const icPen = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
+  const icCopy = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
   const icSpark = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/></svg>';
   function stopsText(items) {
     const n = items.filter((it) => it.category !== 'נסיעה').length;
@@ -400,8 +402,16 @@ const TripCalendar = (() => {
     const byDay = itemsByDay(ctx);
     const today = currentTripDay(ctx);
     const edit = !!ctx.canEdit;
+    // a redraw (a name that landed, a day rebuilt, an undo) keeps the day under the eye
+    // where it was: without it the page jumped to the list's end after "לעדכן את היום"
+    let keep = null;
+    const before = body.querySelectorAll('.dv-row');
+    for (const r of before) {
+      const t = r.getBoundingClientRect().top;
+      if (t >= 70) { keep = { d: r.dataset.day, t }; break; }
+    }
     body.innerHTML = `
-      ${edit && ctx.judgeDayTitle ? '<p class="dv-hint">כתבו ליום שם של מקום אחר, וצפי יציע לבנות את היום סביבו</p>' : ''}
+      ${edit ? `<p class="dv-hint">${icPen}<span>נוגעים בשם כדי לשנות אותו${ctx.judgeDayTitle ? '. כותבים מקום אחר, וצפי יציע לבנות סביבו את היום' : ''}</span></p>` : ''}
       <div class="dv-list" role="list">
         ${Array.from({ length: trip.days }, (_, i) => i + 1).map((d) => {
           const items = byDay.get(d) || [];
@@ -413,8 +423,8 @@ const TripCalendar = (() => {
             <span class="dv-num" aria-hidden="true">${d}</span>
             <span class="dv-main">
               ${edit
-                ? `<input class="dv-name" data-day-name="${d}" value="${esc(n.text)}" data-shown="${esc(n.text)}" placeholder="שם ליום ${d}"
-                    maxlength="40" enterkeyhint="done" autocomplete="off" aria-label="השם של יום ${d}">`
+                ? `<label class="dv-namebox"><input class="dv-name" data-day-name="${d}" value="${esc(n.text)}" data-shown="${esc(n.text)}" placeholder="שם ליום ${d}"
+                    maxlength="40" enterkeyhint="done" autocomplete="off" aria-label="השם של יום ${d}"><span class="dv-pen" aria-hidden="true">${icPen}</span></label>`
                 : `<span class="dv-name" data-day-name="${d}">${esc(n.text || `יום ${d}`)}</span>`}
               <span class="dv-meta">${esc(meta)}</span>
             </span>
@@ -423,7 +433,19 @@ const TripCalendar = (() => {
             ${edit ? propHtml(d) : ''}
           </div>`;
         }).join('')}
-      </div>`;
+      </div>
+      <button type="button" class="dv-copy">${icCopy}להעתיק את הימים כטקסט</button>`;
+    if (keep) {
+      const r = body.querySelector(`.dv-row[data-day="${keep.d}"]`);
+      if (r) { const dy = r.getBoundingClientRect().top - keep.t; if (Math.abs(dy) > 2) window.scrollBy(0, dy); }
+    }
+    body.querySelector('.dv-copy')?.addEventListener('click', async () => {
+      try {
+        await TRIPMAKER.copy(daysText(ctx));
+        TRIPMAKER.track?.('days_text_copied', { trip_id: ctx.trip.id, days: ctx.trip.days, from: 'days_view' });
+        toast('הימים הועתקו כטקסט ✓');
+      } catch { toast('ההעתקה לא הצליחה'); }
+    });
 
     const open = (d) => {
       view.mode = 'day';
@@ -434,7 +456,7 @@ const TripCalendar = (() => {
     body.querySelectorAll('.dv-row').forEach((row) => {
       const d = +row.dataset.day;
       row.addEventListener('click', (e) => {
-        if (e.target.closest('input, .dv-grip, .dv-ask, .dv-prop') || row.classList.contains('dv-dragging')) return;
+        if (e.target.closest('.dv-namebox, .dv-grip, .dv-ask, .dv-prop') || row.classList.contains('dv-dragging')) return;
         open(d);
       });
       row.querySelector('.dv-ask')?.addEventListener('click', () => ctx.askDay?.(d));
@@ -537,6 +559,10 @@ const TripCalendar = (() => {
     if (html) {
       row.insertAdjacentHTML('beforeend', html);
       const el = row.querySelector('.dv-prop');
+      // the bottom bar and the צפי button float over the page's last 170px
+      const r = el.getBoundingClientRect();
+      const room = window.innerHeight - 170;
+      if (r.bottom > room) window.scrollBy({ top: r.bottom - room + 12, behavior: 'smooth' });
       if (typeof TMMotion !== 'undefined' && TMMotion.run) TMMotion.run(el, [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 220 });
     }
     bindProp(row, d, ctx);
