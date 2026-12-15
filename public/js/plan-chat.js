@@ -588,20 +588,36 @@ const PlanChat = (() => {
     if (document.querySelector('.mg-stage.is-flat')) return; // no globe, no route to watch
     touring = true;
     pending = null;
-    const stop = () => { touring = false; kinds.forEach((k) => removeEventListener(k, cancel, true)); };
+    const t0 = performance.now();
+    let back = 0;
+    const stop = () => {
+      touring = false;
+      kinds.forEach((k) => removeEventListener(k, cancel, true));
+      document.removeEventListener('plan:globe-settled', settled);
+      clearTimeout(back);
+    };
     const kinds = ['pointerdown', 'touchstart', 'keydown', 'wheel'];
-    const cancel = () => { stop(); pending = null; clearTimeout(back); };
+    const cancel = () => { stop(); pending = null; };
     setTimeout(() => kinds.forEach((k) => addEventListener(k, cancel, { capture: true, passive: true })), 200);
     if (scrollY > 40) window.scrollTo({ top: 0, behavior: 'smooth' });
-    // the camera flies for ~2.6s and the route draws on the way (plan-magic.js)
-    const back = setTimeout(() => {
+    const home = () => {
       const p = pending;
       stop();
       handsOn = true;
       const target = p?.[0] && p[0].isConnected ? p : [log.lastElementChild, null];
       reveal(...target);
       pending = null;
-    }, 3300);
+    };
+    // the camera glides for ~2.6s and the route draws on the way (plan-magic.js); the page
+    // goes back down once the view there is drawn in full and has been seen for a moment,
+    // not on a clock that left while the sharp picture was still coming in (Ofir, Dec 15:
+    // "השכבה באיכות נטענת לאט… ומיד חזרה למטה"). A globe that never says so: 8s at most.
+    const settled = () => {
+      clearTimeout(back);
+      back = setTimeout(home, Math.max(1300, 3300 - (performance.now() - t0)));
+    };
+    document.addEventListener('plan:globe-settled', settled, { once: true });
+    back = setTimeout(home, 8000);
   }
   document.addEventListener('plan:state', (e) => {
     const key = keyOf(e.detail);

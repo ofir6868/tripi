@@ -238,12 +238,88 @@ const PlanMagic = (() => {
       Object.assign(poster.style, { width: `${side}px`, height: `${side}px`, left: `${cx - side / 2}px`, top: `${cy - side / 2}px` });
     }
 
+    // The imagery's tiles go through a store of our own (the 'tmsat' protocol), so the
+    // tiles of where the camera is GOING can be sent for the moment a place is picked,
+    // while the camera is still on its way, and are drawn from memory when it arrives:
+    // the sharp picture then comes in as one soft step instead of tile by tile after the
+    // camera stops (Ofir, Dec 15: "ברגע שבוחרים יעד השכבה באיכות נטענת לאט ואז יש כזה גליץ
+    // מעבר שכבה"). A tile the camera only passes over is cancelled when the map lets it
+    // go, unless it was sent for on purpose; one being fetched is never fetched twice.
+    const SAT_MAX = 18;
+    const satStore = new Map(); // 'z/y/x' → { p, ctl, waiting, keep }
+    let satProtocol = false;
+    function satUrl(z, y, x) { return ESRI.replace('{z}', z).replace('{y}', y).replace('{x}', x); }
+    function satGet(k, keep) {
+      let t = satStore.get(k);
+      if (t) { satStore.delete(k); satStore.set(k, t); if (keep) t.keep = true; return t; } // newest last
+      const [z, y, x] = k.split('/');
+      const ctl = new AbortController();
+      t = { ctl, waiting: 0, keep: !!keep };
+      t.p = fetch(satUrl(z, y, x), { mode: 'cors', credentials: 'omit', signal: ctl.signal, priority: keep ? 'high' : 'auto' })
+        .then((r) => { if (!r.ok) throw new Error('imagery ' + r.status); return r.arrayBuffer(); });
+      t.p.catch(() => { if (satStore.get(k) === t) satStore.delete(k); });
+      satStore.set(k, t);
+      // ~20 KB a tile: the last few hundred stay, the oldest go first
+      if (satStore.size > 360) for (const [key, old] of satStore) { if (satStore.size <= 300) break; if (!old.waiting) satStore.delete(key); }
+      return t;
+    }
+    function useSatProtocol() {
+      if (satProtocol || !maplibregl.addProtocol) return satProtocol;
+      try {
+        maplibregl.addProtocol('tmsat', (params, abort) => {
+          const k = params.url.replace('tmsat://', '');
+          const t = satGet(k, false);
+          t.waiting++;
+          abort?.signal?.addEventListener('abort', () => {
+            t.waiting--;
+            if (!t.waiting && !t.keep) { t.ctl.abort(); if (satStore.get(k) === t) satStore.delete(k); }
+          }, { once: true });
+          return t.p.then((data) => { t.waiting = Math.max(0, t.waiting - 1); return { data: data.slice(0) }; });
+        });
+        satProtocol = true;
+      } catch { /* the imagery comes the usual way */ }
+      return satProtocol;
+    }
+    // the tiles the map will draw with the camera at `center`/`zoom`: the screen around
+    // the centre at that zoom's tile level (a 256 tile on the globe is drawn ~256 css px
+    // wide there), then the level above it, which covers the rest of the screen and the
+    // far side of a tilted view
+    function prefetchSat(center, zoom) {
+      if (!satProtocol) return;
+      const tz = Math.max(0, Math.min(SAT_MAX, Math.round(zoom + 1)));
+      const r = Math.PI / 180;
+      const lat = Math.max(-85, Math.min(85, center[1]));
+      const at = (z) => {
+        const n = 2 ** z;
+        return [((center[0] + 180) / 360) * n, ((1 - Math.log(Math.tan(lat * r) + 1 / Math.cos(lat * r)) / Math.PI) / 2) * n];
+      };
+      const keys = [];
+      const ring = (z, rx, ry) => {
+        const n = 2 ** z;
+        const [fx, fy] = at(z);
+        const cx = Math.floor(fx); const cy = Math.floor(fy);
+        const list = [];
+        for (let dy = -ry; dy <= ry; dy++) for (let dx = -rx; dx <= rx; dx++) {
+          const y = cy + dy;
+          if (y < 0 || y >= n) continue;
+          const x = (((cx + dx) % n) + n) % n;
+          list.push([Math.hypot(cx + dx + 0.5 - fx, (y + 0.5 - fy) * 1.3), `${z}/${y}/${x}`]);
+        }
+        list.sort((a, b) => a[0] - b[0]).forEach(([, k]) => { if (!keys.includes(k)) keys.push(k); });
+      };
+      ring(tz, 1, 2);
+      if (tz > 0) ring(tz - 1, 1, 1);
+      keys.forEach((k) => satGet(k, true));
+    }
+
     // the imagery comes after the globe is up, so its tiles never hold up the relief's
     function addImagery() {
       if (!map || map.getSource('sat')) return;
-      map.addSource('sat', { type: 'raster', tiles: [ESRI], tileSize: 256, maxzoom: 18 });
-      // it fades in over the relief on its first tile, and never hides it before
-      map.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.1 } }, 'route-glow');
+      const tiles = useSatProtocol() ? ['tmsat://{z}/{y}/{x}'] : [ESRI];
+      map.addSource('sat', { type: 'raster', tiles, tileSize: 256, maxzoom: SAT_MAX });
+      // it fades in over the relief on its first tile, and never hides it before; a sharper
+      // tile takes over from the blurrier one under it in a soft fade, not a cut
+      map.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 1400, delay: 0 }, 'raster-saturation': 0.1, 'raster-fade-duration': 450 } }, 'route-glow');
     }
 
     // a phone's window moves when something lands above it (the saved-draft banner, the
@@ -272,12 +348,18 @@ const PlanMagic = (() => {
       if (!wide() && 'ResizeObserver' in window) {
         let lastTop = padding().top;
         const shell = document.querySelector('.wizard-shell');
+        let ot = 0;
+        // a fold in the chat moves the window over several frames: one glide once it has
+        // landed, not a new one (from wherever the camera is) at each step of the way
         if (shell) new ResizeObserver(() => {
           if (wide()) return;
-          const p = padding();
-          if (Math.abs(p.top - lastTop) < (revealed ? 8 : 1)) return;
-          lastTop = p.top;
-          reframe(false);
+          clearTimeout(ot);
+          ot = setTimeout(() => {
+            const p = padding();
+            if (Math.abs(p.top - lastTop) < (revealed ? 8 : 1)) return;
+            lastTop = p.top;
+            reframe(false);
+          }, revealed ? 220 : 0);
         }).observe(shell);
       }
       // the globe holds still under a scrolling finger, and turns on once it lets go
@@ -307,6 +389,8 @@ const PlanMagic = (() => {
         return flat();
       }
       map.setPadding(padding());
+      // the whole globe's imagery is four tiles: sent for now, with the relief's
+      if (useSatProtocol()) prefetchSat(map.getCenter().toArray(), map.getZoom());
       // the globe is shown as soon as its relief is drawn — the whole planet, coloured
       // by height — without waiting for the satellite imagery, which fades in over it.
       // Over the poster it takes the poster's place at once (it is the same picture); the
@@ -463,7 +547,10 @@ const PlanMagic = (() => {
       const camKey = `${st.step}|${key}|${force ? Date.now() : ''}`;
       if (camKey === lastCamKey) return;
       lastCamKey = camKey;
-      const dur = REDUCED || instant ? 0 : force ? 900 : 2600;
+      // a re-frame while the camera is still on its way keeps the way's pace instead of
+      // cutting it short
+      const left = moveEndsAt - performance.now();
+      const dur = REDUCED || instant ? 0 : force ? (map.isMoving() && left > 900 ? left : 900) : 2600;
       if (!stops.length) {
         mode = 'spin';
         map.easeTo({ zoom: baseZoom(), pitch: 0, bearing: 0, duration: dur });
@@ -472,18 +559,52 @@ const PlanMagic = (() => {
       if (st.step >= 3) {
         const d = stops[stops.length - 1];
         mode = 'orbit';
-        map.flyTo({ center: [d.lon, d.lat], zoom: wide() ? 6.2 : 5.4, pitch: 58, bearing: -25, duration: REDUCED || instant ? 0 : force ? 900 : 3400, essential: true });
+        const zoom = wide() ? 6.2 : 5.4;
+        const odur = REDUCED || instant ? 0 : force ? 900 : 3400;
+        prefetchSat([d.lon, d.lat], zoom);
+        map.flyTo({ center: [d.lon, d.lat], zoom, pitch: 58, bearing: -25, duration: odur, essential: true });
+        settleAfter(odur);
         setTerrain(true);
         return;
       }
       setTerrain(false);
       mode = 'frame';
       const cam = frameFor([{ lon: HOME.lon, lat: HOME.lat }, ...stops]);
-      map.flyTo({
+      // its tiles are on their way before the camera is (prefetchSat)
+      prefetchSat(cam.center, cam.zoom);
+      // a glide, not a flight: flyTo pulls back mid-way and comes in again, so the
+      // picture went sharp, blurry and sharp again on the way (Ofir, Dec 15: "גליץ מעבר
+      // שכבה ומיד חזרה למטה"); the frame holds home and every stop, so the way is short
+      map.easeTo({
         center: cam.center,
         zoom: cam.zoom, pitch: st.step === 2 ? 38 : 18, bearing: st.step === 2 ? -12 : 0,
-        duration: dur, essential: true, curve: 1.3,
+        duration: dur, essential: true, easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
       });
+      settleAfter(dur);
+    }
+
+    // 'plan:globe-settled': the camera has arrived and the view is drawn in full (or two
+    // and a half seconds have gone by waiting for it) — the chat waits for this before it
+    // takes the page back down, so the finished view is seen (plan-chat.js tourGlobe)
+    let moveEndsAt = 0;
+    let settleSeq = 0;
+    function settleAfter(dur) {
+      const seq = ++settleSeq;
+      moveEndsAt = performance.now() + dur;
+      setTimeout(() => {
+        if (seq !== settleSeq) return;
+        const until = performance.now() + 2500;
+        const look = () => {
+          if (seq !== settleSeq) return;
+          if (map.isMoving() && performance.now() < until) { setTimeout(look, 100); return; }
+          // the picture's own sources (the route's line reloads all the time as the plane flies)
+          let drawn = true;
+          try { drawn = ['sat', 'dem'].every((id) => !map.getSource(id) || map.isSourceLoaded(id)); } catch { /* assume so */ }
+          if (!drawn && performance.now() < until) { setTimeout(look, 100); return; }
+          document.dispatchEvent(new Event('plan:globe-settled'));
+        };
+        look();
+      }, dur);
     }
 
     // The camera that shows every point on the globe, worked out on the sphere:
