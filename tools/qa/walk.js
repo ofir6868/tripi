@@ -367,6 +367,7 @@ async function runScene(browser, sc, own) {
     await page.route('**/js/build-swipe.js*', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body }));
   }
   const res = { scene: sc.name, path: sc.path, shots: [], console: [], failedRequests: [], findings: [], steps: [] };
+  const T0 = Date.now();
   if (notchErr) res.steps.push(notchErr);
   page.on('console', (m) => { if (m.type() === 'error') res.console.push(m.text().slice(0, 240)); });
   page.on('pageerror', (e) => res.console.push('pageerror: ' + String(e.message || e).slice(0, 240)));
@@ -374,6 +375,7 @@ async function runScene(browser, sc, own) {
     const u = r.url();
     if (r.status() >= 400 && u.startsWith(BASE)) res.failedRequests.push(`${r.status()} ${u.replace(BASE, '')}`.slice(0, 200));
     // a ticket's trip copy: every call and its answer, so a missing one can be traced
+    if (/\/photos(\?|$)/.test(u) || /\/api\/trips\/code\/[\w-]+$/.test(u)) { const t = r.request().timing(); res.steps.push(`${u.replace(BASE, '').slice(0, 50)} ${r.status()} start ${Math.round(t.startTime - T0)}ms end ${Math.round(t.responseEnd)}ms`); }
     if (/\/files(\/|\?|$)/.test(u)) r.text().catch(() => '').then((t) => res.steps.push(`files ${r.request().method()} ${r.status()} ${t.slice(0, 80)}`));
   });
   page.on('requestfailed', (q) => { if (/\/files(\/|\?|$)/.test(q.url())) res.steps.push(`files ${q.method()} failed ${(q.failure() || {}).errorText || ''}`); });
