@@ -1832,7 +1832,7 @@
       // the bubble grows out of the תכנון tab, one piece of glass with the dock (ask-shape.js;
       // Ofir, Dec 15: "שידמה בועת דיבור כזאת אבל שיהיה מחובר יפה"). ?ask=old keeps the
       // floating pill, ?ask=ear|neck|tail the other shapes tried, for comparing.
-      const askKind = (new URLSearchParams(location.search).get('ask') || 'flag').toLowerCase();
+      const askKind = (new URLSearchParams(location.search).get('ask') || 'ear').toLowerCase();
       const askShaped = askKind !== 'old' && typeof AskShape !== 'undefined';
       const face = '<img class="aab-face" src="/img/tzafi/face-c01502dd.webp" alt="" width="30" height="30" decoding="async">';
       askCta.innerHTML = askShaped

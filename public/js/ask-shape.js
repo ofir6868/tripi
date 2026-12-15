@@ -3,9 +3,9 @@
    place(ask, dock, tab, variant) lays the bubble over the dock's end where the tab is and
    cuts it to a shape that grows out of the dock's top edge, so dock and bubble read as one
    piece of glass with one outline:
-     flag  (default) a bubble whose foot is as wide as the tab: it rises out of the tab with a
+     flag  a bubble whose foot is as wide as the tab: it rises out of the tab with a
            soft inward curve on each side, and widens over the page into the bubble
-     ear   the dock itself rises over its end like a folder's tab
+     ear   (default, chosen from the shots) the dock itself rises over its end like a folder's tab
      neck  a bubble a little above the dock, joined to it by a short waisted neck
      tail  a classic bubble with a small tail pointing down at the tab, not touching
    The element holds .fill (the glass, cut with clip-path: path()), svg.rim with path.edge
@@ -86,7 +86,7 @@
     const D = dock.getBoundingClientRect();
     const T = tab.getBoundingClientRect();
     const m = measure(ask);
-    const kind = String(variant || 'flag').split('-')[0];
+    const kind = String(variant || 'ear').split('-')[0];
     const side = T.left + T.width / 2 < D.left + D.width / 2 ? 'left' : 'right';
     // shapes are drawn for a tab at the left end: a tab on the right is measured as its mirror
     const Tm = side === 'left' ? T : { left: D.left + (D.right - T.right), right: D.left + (D.right - T.left), width: T.width };
