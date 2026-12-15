@@ -312,8 +312,16 @@ async function rainDay(page, shot) {
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ daily: { time, weather_code: code, temperature_2m_max: max, temperature_2m_min: min, precipitation_probability_max: pp } }) });
     });
     await page.reload({ waitUntil: 'domcontentloaded' });
+    // the day view shows one day at a time: go to day 2 (the list shows them all)
+    const d2 = page.locator('.cds-btn[data-day="2"], .day-block[data-day="2"]').first();
+    await d2.waitFor({ timeout: 20_000 });
+    if (await page.locator('.cds-btn[data-day="2"]').count()) { await page.locator('.cds-btn[data-day="2"]').click(); await sleep(500); }
     const line = page.locator('.rain-line').first();
-    await line.waitFor({ timeout: 15_000 });
+    try { await line.waitFor({ timeout: 15_000 }); } catch (e) {
+      await shot('no-line');
+      const w = await page.evaluate(() => [...document.querySelectorAll('.day-weather')].map((x) => x.textContent.trim()).join(' | '));
+      throw new Error(`no rain line; day chips: ${w}`);
+    }
     const head = line.locator('xpath=..');
     await head.scrollIntoViewIfNeeded();
     await sleep(800);
@@ -326,6 +334,7 @@ async function rainDay(page, shot) {
     await page.locator('.rain-line.is-done').first().waitFor({ timeout: 12_000 });
     await sleep(600); await shot('swapped');
     await page.locator('.rain-line.is-done .rain-act').click();
+    if (await page.locator('.cds-btn[data-day="2"]').count()) { await page.locator('.cds-btn[data-day="2"]').click(); await sleep(400); }
     await page.locator('.rain-line:not(.is-done)').first().waitFor({ timeout: 12_000 });
     await sleep(600); await shot('undone');
   } finally {
