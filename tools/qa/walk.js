@@ -153,6 +153,11 @@ function scenes(own) {
     S('app-my', '/my', { owner: true, notch: true, frames: [1500] }),
     S('app-plan', '/plan', { notch: true, frames: [1500] }),
     S('app-destinations', '/destinations', { notch: true, frames: [1500] }),
+    // the same phone in Safari, not installed (the address bar floats over the page's bottom):
+    // nothing of the page shows above the header or below the dock, also scrolled
+    S('web-home', '/', { owner: true, notch: 'web', frames: [1500] }),
+    S('web-trip', T, { owner: true, notch: 'web', frames: [3000], scrollShots: true }),
+    S('web-my', '/my', { owner: true, notch: 'web', frames: [1500] }),
     S('destinations', '/destinations', { frames: [300, 1500], full: true, scrollShots: true }),
     // the photo deck shown while a trip builds, dragged by a finger, frame times measured
     // on a 4× slower CPU in Chromium (Ofir, Dec 15: "באייפון זה טיפה תקוע כאילו fps נמוך")
@@ -763,10 +768,14 @@ async function openShare(page, shot) {
 // over the home bar (34px). No engine here can be told safe-area insets, so the page's own
 // env(safe-area-inset-*) are written as those numbers in its stylesheets and inline styles
 // on the way in — what Safari would compute in the installed app.
-async function notch(ctx, page) {
+// mode 'web': the same phone in Safari, not installed. The page still runs under the clock,
+// and at the bottom it runs on behind the floating address bar: the dock sits higher
+// (Ofir, Dec 15: the day strip showed below the dock, behind the bar). 62px stands for that.
+async function notch(ctx, page, mode) {
+  const bottom = mode === 'web' ? '62px' : '34px';
   const sub = (t) => t
     .replace(/env\(\s*safe-area-inset-top\s*(,[^()]*)?\)/g, '59px')
-    .replace(/env\(\s*safe-area-inset-bottom\s*(,[^()]*)?\)/g, '34px');
+    .replace(/env\(\s*safe-area-inset-bottom\s*(,[^()]*)?\)/g, bottom);
   try {
     await page.addInitScript(() => { window.__qaInsetTop = 59; });
     await page.route('**/*', async (route) => {
@@ -793,7 +802,7 @@ async function runScene(browser, sc, own) {
     } catch { /* */ }
   }, [sc.owner ? { token: own.token, user: own.user } : null]);
   const page = await ctx.newPage();
-  const notchErr = sc.notch ? await notch(ctx, page) : null;
+  const notchErr = sc.notch ? await notch(ctx, page, sc.notch) : null;
   if (sc.land) await ctx.addInitScript((code) => { try { sessionStorage.setItem('tm_land_route', code); } catch { /* */ } }, own.trip.share_code);
   if (sc.slowPhotos) await page.route(/\/api\/trips\/code\/[\w-]+\/photos/, async (route) => { await sleep(sc.slowPhotos); route.fallback(); });
   if (sc.oldUi) {

@@ -157,6 +157,23 @@ async function runChecks(page, where) {
         if (p.r.top < inset - 1 && p.r.bottom > 0) out.push({ rule: 'R15', kind: 'under-status-bar', detail: `${desc(p.el)} top ${Math.round(p.r.top)} < ${Math.round(inset)}` });
       }
     }
+    // the clock's band is ink, not page: in Safari the hero's globe showed above the
+    // floating header (Ofir, Dec 15: "רואים את הקצה של הגלובוס בכל דף")
+    if (inset > 0 && W <= 640) {
+      const bf = getComputedStyle(document.documentElement, '::before');
+      const bh = bf.content === 'none' ? 0 : parseFloat(bf.height) || 0;
+      if (bh < inset - 1) out.push({ rule: 'R15', kind: 'bare-status-bar', detail: `the band under the clock is ${Math.round(bh)}px, the inset ${Math.round(inset)}px` });
+    }
+    // below the dock is floor, not page: the dock floats, and in Safari the page ran on
+    // behind the address bar under it (Ofir, Dec 15, the day strip under the dock)
+    const dock = document.querySelector('.action-bar');
+    const dr = dock && !dock.classList.contains('dock-veiled') && vis(dock);
+    if (dr && dr.bottom < H - 2) {
+      const af = getComputedStyle(document.documentElement, '::after');
+      const fh = af.content === 'none' || af.opacity === '0' ? 0 : parseFloat(af.height) || 0;
+      const need = H - (dr.top + dr.height / 2);
+      if (fh < need - 1) out.push({ rule: 'R15', kind: 'below-dock', detail: `${Math.round(H - dr.bottom)}px of page below the dock, the floor covers ${Math.round(fh)}px of ${Math.round(need)}` });
+    }
     const head = document.querySelector('.site-header');
     const hr = head && vis(head);
     if (hr && window.scrollY < 10) {
