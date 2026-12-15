@@ -1524,7 +1524,33 @@
       askCta.id = 'ai-ask-cta';
       askCta.innerHTML = '<img class="aab-face" src="/img/tzafi/face-c01502dd.webp" alt="" width="30" height="30" decoding="async"><span>לשאול את צפי</span>';
       askCta.onclick = () => openAgent(null, 'ask-pill');
+      // The pill floats over whatever is under it, and on the first screen that was the
+      // row of tabs (לפני הטיול · מזג אוויר · מפה) — it hid "מזג אוויר" whole (QA walk,
+      // Dec 15). So it rests tucked away until that row has scrolled up past it, and
+      // slides in once the itinerary is what's under the finger. One threshold, crossed
+      // once each way, so it never blinks while scrolling. Starts tucked: no flash of a
+      // pill over the row before the first measure.
+      askCta.classList.add('is-tucked');
       document.body.appendChild(askCta);
+      let askRaf = 0;
+      const placeAsk = () => {
+        askRaf = 0;
+        const row = document.querySelector('.tt-tabset');
+        let tuck = false;
+        if (row && row.offsetParent !== null) {
+          const pill = askCta.getBoundingClientRect();
+          if (pill.height) {
+            const pillTop = pill.top - (askCta.classList.contains('is-tucked') ? 10 : 0);
+            tuck = row.getBoundingClientRect().bottom > pillTop - 8;
+          }
+        }
+        askCta.classList.toggle('is-tucked', tuck);
+      };
+      const askSoon = () => { if (!askRaf) askRaf = requestAnimationFrame(placeAsk); };
+      addEventListener('scroll', askSoon, { passive: true });
+      addEventListener('resize', askSoon);
+      // the row is drawn by the tabs script a beat after this; measure again as it lands
+      [0, 300, 1000, 2500].forEach((ms) => setTimeout(askSoon, ms));
     }
 
     // ---- clone button: anyone holding the code can copy the itinerary into their
@@ -1887,7 +1913,7 @@
     if (trip.is_draft && canEdit) {
       TripPages.register('plan', {
         title: '🧭 תכנון עם צפי <span class="tp-beta">בטא</span>',
-        sub: 'צפי בונה איתכם את הטיול בשיחה — שואל מה שחשוב, מציע, ומכניס תחנות למסלול. במקביל אפשר לערוך הכול ידנית בדף הטיול',
+        sub: 'צפי בונה איתכם את הטיול בשיחה ומכניס תחנות ישר למסלול',
         render: (slots) => TripPlan.render(slots, pageCtx),
         // leaving the chat with the basics still open: the free days stop waiting for a
         // conversation the traveller is no longer having

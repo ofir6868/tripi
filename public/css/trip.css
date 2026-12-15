@@ -1640,8 +1640,11 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   /* centred — the itinerary keeps the eye */
   .ai-ask-cta {
     position: fixed; z-index: 118; left: 50%; transform: translateX(-50%);
-    bottom: calc(var(--dock-h) + var(--dock-inset) + 12px);
+    bottom: calc(var(--dock-h) + var(--dock-inset) + 18px);
+    transition: opacity .22s ease, transform .3s cubic-bezier(.2, .8, .2, 1);
   }
+  /* resting out of the way while the first screen's tab row is under it (trip.js) */
+  .ai-ask-cta.is-tucked { opacity: 0; transform: translateX(-50%) translateY(10px); pointer-events: none; }
   body.page-open .ai-ask-cta, body.budget-open .ai-ask-cta, body.cal-full-open .ai-ask-cta { display: none; }
   /* the trip ends above the pill, and the toast lands above it too */
   body:has(.action-bar):has(.ai-ask-cta) { padding-bottom: calc(var(--dock-h) + 96px + env(safe-area-inset-bottom)); }
@@ -6077,3 +6080,11 @@ body.tt-on .day-info { margin: 7px 4px 0; }
 .das-manual:hover { color: var(--paper); text-decoration: underline; text-underline-offset: 3px; }
 
 @media print { .day-title .day-route, .cal-day-head .day-route { display: none !important; } .day-info .day-chip { border-color: #ccc; color: #333; background: none; } }
+
+/* One orange per screen (docs/ux-rules.md R2; QA walk, Dec 15): on a trip the accent
+   belongs to the trip's own next step (שמירת הטיול, today's day, the dock), and the
+   header's "טיול חדש" competed with all of them on the first screen. It stays where it
+   is, quiet — the same glass outline as the menu button beside it. */
+.nav-actions > a.btn-amber[href="/plan"] {
+  background: transparent; color: var(--paper); border-color: var(--glass-border); box-shadow: none;
+}

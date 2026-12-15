@@ -60,6 +60,9 @@ function Friends({ state }) {
   const xfers = mx.transfers.slice(0, 3);
   const ofBudget = cap ? ` · ${pct}% מהתקציב` : '';
   const code = state.trip.share_code;
+  // one orange button on the screen (docs/ux-rules.md R2): alone in the trip, the next
+  // thing to do is to bring people in; once there are people, it is the shared money
+  const solo = people.length <= 1;
 
   return (
     <div class="tp-inner tt-page">
@@ -74,7 +77,7 @@ function Friends({ state }) {
           ))}
         </div>
         <div class="tt-actions">
-          <Act id="participants-btn" amber>הזמנת חברים וניהול</Act>
+          <Act id="participants-btn" amber={solo}>הזמנת חברים וניהול</Act>
         </div>
       </Panel>
 
@@ -100,7 +103,7 @@ function Friends({ state }) {
           </>
         ) : null}
         <div class="tt-actions">
-          <Act id="expense-add-btn" amber>+ הוספת הוצאה</Act>
+          <Act id="expense-add-btn" amber={!solo}>+ הוספת הוצאה</Act>
           <Act id="budget-btn">{IC.wallet()}{` ${mx.count ? `כל ההוצאות (${mx.count})` : 'מי חייב למי'}`}</Act>
         </div>
       </Panel>
@@ -153,7 +156,7 @@ function Transport({ state, dayLabel, flightsOn, openFlights, openStop }) {
           </div>
         )) : (
           <>
-            <p class="tt-note">אין עדיין טיסות, רכבות או נסיעות במסלול. אפשר לבקש מה-AI להוסיף אותן, או להוסיף תחנה מסוג נסיעה.</p>
+            <p class="tt-note">אין עדיין טיסות, רכבות או נסיעות במסלול. אפשר לבקש מצפי להוסיף אותן, או להוסיף תחנה מסוג נסיעה.</p>
             <FlightsLink trip={state.trip} flightsOn={flightsOn} openFlights={openFlights} />
           </>
         )}
