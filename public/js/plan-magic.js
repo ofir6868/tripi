@@ -251,7 +251,7 @@ const PlanMagic = (() => {
     function reframe(instant) {
       if (!map) return;
       map.setPadding(padding());
-      if (!revealed) { if (ready) map.jumpTo({ zoom: baseZoom() }); placePoster(); return; }
+      if (!revealed) { map.jumpTo({ zoom: baseZoom() }); placePoster(); return; }
       apply(true, instant);
     }
 
