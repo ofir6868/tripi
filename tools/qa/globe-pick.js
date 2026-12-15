@@ -71,6 +71,7 @@ function read() {
     out.zoom = +m.getZoom().toFixed(2);
     const L = m.getLayer && m.getLayer('sat');
     out.satOp = L ? m.getPaintProperty('sat', 'raster-opacity') : null;
+    out.padTop = Math.round(m.getPadding().top);
   }
   return out;
 }
@@ -123,6 +124,8 @@ async function once(browser, i, film) {
     run: i, settled, back, seen: settled != null && back != null ? back - settled : null, stoppedAt,
     imagery: satOn, tiles: tilesAfter.length, tilesAfterStop: stoppedAt == null ? null : tilesAfter.filter((t) => t > stoppedAt).length,
     lastTile: tilesAfter.length ? tilesAfter[tilesAfter.length - 1] : null, errors,
+    // the camera's zoom, the page's scroll and the globe's window top, every ~100 ms
+    trace: samples.map((s) => [s.t, s.zoom, s.y, s.padTop, s.moving ? 1 : 0, s.loaded ? 1 : 0]),
   };
   console.log(`${ENGINE} pick ${i}: settled ${settled} · back ${back} · seen ${r.seen} · camera stopped ${stoppedAt} · imagery ${JSON.stringify(satOn)} · tiles ${r.tiles} (${r.tilesAfterStop} after stop, last ${r.lastTile})`);
   await ctx.close();
