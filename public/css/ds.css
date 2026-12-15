@@ -428,3 +428,4 @@ button.tr-end:not(:disabled):active { background: var(--glass); }
 .tr-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; }
 .tr-link { padding: 4px 0; background: none; border: 0; font: inherit; font-size: .86rem; color: var(--mint); }
 .tr-link.quiet { color: var(--paper-dim); margin-inline-start: auto; }
+

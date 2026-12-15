@@ -187,7 +187,16 @@ const TripMap = (() => {
     });
   };
 
-  const located = (it) => it.lat != null && it.lon != null;
+  // a flight / train / bus / ferry is not a place you stand in: no pin, no walk through
+  // it — it is drawn as an arc from where it leaves to where it lands (drawLegs)
+  const isLeg = (it) => typeof TripTransit !== 'undefined' && TripTransit.isLeg(it);
+  const located = (it) => it.lat != null && it.lon != null && !isLeg(it);
+  const legEnds = (it) => {
+    const t = it.transit;
+    const ok = (e) => e && e.lat != null && e.lon != null;
+    return t && ok(t.from) && ok(t.to) ? [[+t.from.lat, +t.from.lon], [+t.to.lat, +t.to.lon]] : null;
+  };
+  const curLegs = () => ctx.items().filter((it) => (!selectedDay || it.day_number === selectedDay) && legEnds(it));
   const dayItems = (day) => ctx.items().filter((it) => it.day_number === day);
   const dayStops = (day) => dayItems(day).filter(located);
   // what the map is showing: one day's stops, or (overview) every located stop in
@@ -1071,17 +1080,63 @@ const TripMap = (() => {
 
   let pinsSig = null; // day + pin coords — an unchanged itinerary keeps the user's pan/zoom
 
+  // A leg as an arc: a soft bow between its two ends (a straight line across a map reads
+  // as a road), thin, in its day's colour, with the mode's sign at the top of the bow —
+  // the sign opens the leg's own sheet, like the row in the itinerary does.
+  function arcPoints(a, b) {
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const dx = b[1] - a[1], dy = b[0] - a[0];
+    const bow = 0.18;
+    const c = [mid[0] + dx * bow, mid[1] - dy * bow];
+    const pts = [];
+    for (let i = 0; i <= 32; i++) {
+      const t = i / 32, u = 1 - t;
+      pts.push([u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]);
+    }
+    return pts;
+  }
+  function drawLegs(legs) {
+    const ends = [];
+    for (const it of legs) {
+      const [a, b] = legEnds(it);
+      const pts = arcPoints(a, b);
+      const color = dayColor(it.day_number);
+      routeLayer.addLayer(L.polyline(pts, { color, weight: 2, opacity: .75, interactive: false, className: 'map-leg-arc' }));
+      const sign = L.marker(pts[16], {
+        icon: L.divIcon({ className: 'map-leg-wrap', html: `<span class="map-leg-sign" style="--pin:${color}">${esc(stopEmoji(it))}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] }),
+        title: '', alt: it.title, keyboard: true,
+      });
+      sign.on('click', () => ctx.openStop(it.id));
+      pinLayer.addLayer(sign);
+      ends.push(a, b);
+    }
+    return ends;
+  }
+
   function renderPins() {
     ensureMap();
     const stops = curStops();
+    const legs = curLegs();
     const sig = selectedDay + '|' + stops.map((it) => `${it.id}:${it.lat},${it.lon}`).join(';')
+      + '|' + legs.map((it) => `${it.id}:${legEnds(it).join(',')}`).join(';')
       + '|' + curLodging().map((l) => `${l.hotel.id}:${l.hotel.lat},${l.hotel.lon}:${l.hotel.status}:${l.nights.join(',')}`).join(';');
     if (sig === pinsSig) return;
     pinsSig = sig;
     pinLayer.clearLayers();
     routeLayer.clearLayers();
     const lodged = drawLodging(stops);
+    const legEndsShown = drawLegs(legs);
     if (!stops.some((s) => s.id === activeId)) activeId = null;
+    if (!stops.length && legEndsShown.length) {
+      // a day that is only the flight: the map shows the flight
+      say('');
+      const b = L.latLngBounds(legEndsShown);
+      if (framed && !reduced()) map.flyToBounds(b, { ...framePad(), maxZoom: 9, duration: .8 });
+      else map.fitBounds(b, { ...framePad(), maxZoom: 9, animate: false });
+      framed = true;
+      renderDetail();
+      return;
+    }
     if (!stops.length && lodged.length) {
       // nothing to walk yet, but the night is known: the map opens on the bed
       say('');
