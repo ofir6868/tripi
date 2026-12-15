@@ -117,15 +117,12 @@ function scenes(own) {
     S('trip-visitor-film-warm', `/trip/${VISITOR_TRIP}`, { warm: true, frames: [100, 200, 300, 450, 600, 800, 1100, 1500, 2200, 3000] }),
     S('my-trips', '/my', { owner: true, frames: [300, 1500], full: true }),
     S('where-to-fly', '/where-to-fly', { full: true }),
-    // installed on an iPhone's Home Screen: standalone, drawn under the clock (59px) and
-    // the home bar (34px). Chromium only — it is the engine that can be told the insets
-    ...(ENGINE === 'chromium' ? [
-      S('app-home', '/', { owner: true, notch: true, frames: [1500] }),
-      S('app-trip', T, { owner: true, notch: true, frames: [3000] }),
-      S('app-my', '/my', { owner: true, notch: true, frames: [1500] }),
-      S('app-plan', '/plan', { notch: true, frames: [1500] }),
-      S('app-destinations', '/destinations', { notch: true, frames: [1500] }),
-    ] : []),
+    // installed on an iPhone's Home Screen: drawn under the clock and over the home bar (notch())
+    S('app-home', '/', { owner: true, notch: true, frames: [1500] }),
+    S('app-trip', T, { owner: true, notch: true, frames: [3000] }),
+    S('app-my', '/my', { owner: true, notch: true, frames: [1500] }),
+    S('app-plan', '/plan', { notch: true, frames: [1500] }),
+    S('app-destinations', '/destinations', { notch: true, frames: [1500] }),
     S('destinations', '/destinations', { frames: [300, 1500], full: true, scrollShots: true }),
   ];
 }
@@ -199,12 +196,25 @@ async function openShare(page, shot) {
   await sleep(1400); await shot('1.8s', { check: true });
 }
 
-// the Home Screen app on a notched iPhone: safe-area insets and display-mode standalone
+// the Home Screen app on a notched iPhone: the page is drawn under the clock (59px) and
+// over the home bar (34px). No engine here can be told safe-area insets, so the page's own
+// env(safe-area-inset-*) are written as those numbers in its stylesheets and inline styles
+// on the way in — what Safari would compute in the installed app.
 async function notch(ctx, page) {
+  const sub = (t) => t
+    .replace(/env\(\s*safe-area-inset-top\s*(,[^()]*)?\)/g, '59px')
+    .replace(/env\(\s*safe-area-inset-bottom\s*(,[^()]*)?\)/g, '34px');
   try {
-    const cdp = await ctx.newCDPSession(page);
-    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34, left: 0, leftMax: 0, right: 0, rightMax: 0 } });
-    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'display-mode', value: 'standalone' }] }).catch(() => {});
+    await page.addInitScript(() => { window.__qaInsetTop = 59; });
+    await page.route('**/*', async (route) => {
+      const req = route.request();
+      const kind = req.resourceType();
+      if ((kind !== 'stylesheet' && kind !== 'document') || !req.url().startsWith(BASE)) return route.fallback();
+      const mine = localAssets.body(req.url(), BASE);
+      if (mine != null) return route.fulfill({ status: 200, contentType: kind === 'document' ? 'text/html; charset=utf-8' : 'text/css', body: sub(mine) });
+      const res = await route.fetch();
+      return route.fulfill({ response: res, body: sub(await res.text()) });
+    });
     return null;
   } catch (e) { return `notch: ${String(e.message).split('\n')[0]}`; }
 }

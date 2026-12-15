@@ -48,4 +48,16 @@ async function install(ctx, base) {
   });
 }
 
-module.exports = { on, install, contextOptions };
+// what this checkout would answer for a URL (trip page or a /css, /js file), or null
+function body(u, base) {
+  if (!on()) return null;
+  const url = new URL(u);
+  if (url.origin !== new URL(base).origin) return null;
+  if (/^\/trip\/[\w-]+\/?$/.test(url.pathname)) return tripHtml();
+  if (!/^\/(js|css|vendor)\//.test(url.pathname)) return null;
+  const file = path.join(PUB, decodeURIComponent(url.pathname));
+  if (!file.startsWith(PUB + path.sep) || !fs.existsSync(file)) return null;
+  return fs.readFileSync(file, 'utf8');
+}
+
+module.exports = { on, install, contextOptions, body };

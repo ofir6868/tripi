@@ -150,7 +150,7 @@ async function runChecks(page, where) {
     const probe = document.createElement('div');
     probe.style.cssText = 'position:fixed;top:0;left:0;width:1px;visibility:hidden;padding-top:env(safe-area-inset-top)';
     document.body.appendChild(probe);
-    const inset = parseFloat(getComputedStyle(probe).paddingTop) || 0;
+    const inset = window.__qaInsetTop || parseFloat(getComputedStyle(probe).paddingTop) || 0;
     probe.remove();
     if (inset > 0) {
       for (const p of pieces) {
