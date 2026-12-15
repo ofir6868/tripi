@@ -242,7 +242,8 @@ async function motionWalk(page, shot) {
   if (await leg.count()) {
     const why = await leg.evaluate((el) => {
       const r = el.getBoundingClientRect(); const l = el.closest('.cal-day-list');
-      return `leg ${Math.round(r.top)},${Math.round(r.left)} ${Math.round(r.width)}x${Math.round(r.height)} list.transform=${l && getComputedStyle(l).transform} anims=${document.getAnimations().length}`;
+      const an = document.getAnimations().map((a) => { const t = a.effect && a.effect.target; const rel = t && (t === el ? 'self' : t.contains(el) ? 'anc' : el.contains(t) ? 'kid' : ''); return `${a.animationName || a.id || '?'}@${t ? (t.className || t.tagName).toString().slice(0, 30) : '-'}${rel ? '[' + rel + ']' : ''}:${a.playState}`; }).join(' | ');
+      return `leg ${Math.round(r.top)},${Math.round(r.left)} ${Math.round(r.width)}x${Math.round(r.height)} list.transform=${l && getComputedStyle(l).transform} anims: ${an}`;
     }).catch((e) => String(e.message).split('\n')[0]);
     console.log('motion walk:', why);
     await leg.scrollIntoViewIfNeeded({ timeout: 8000 });
