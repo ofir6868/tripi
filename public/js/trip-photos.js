@@ -10,7 +10,7 @@ const TripPhotos = (() => {
   let pending = null;  // one request in flight, however many renders ask for it
   let follow = null;   // the timer of a follow-up ask while the server is still looking
   let tries = 0;
-  const seen = new Map(); // photo (and tile size) -> the file this page showed for it
+  const seen = new Map(); // photo (and tile size) -> the decoded <img> this page last showed it in
   const painted = new Set(); // the containers apply() has drawn into, for a follow-up to redraw
 
   function fetchPhotos(code, ids) {
@@ -158,10 +158,6 @@ const TripPhotos = (() => {
   // growth instead of a jump (ds.css .ph-open), and only once it has fully decoded.
   function paint(tile, photo, known) {
     if (tile.querySelector('img')) return; // a repaint must not stack a second image
-    const img = new Image();
-    img.alt = '';
-    img.decoding = 'async';
-    img.referrerPolicy = 'no-referrer';
     let wide = (!photo.w || photo.w >= WIDE_MIN) && !!tile.closest('.tm-route');
     // A photo that lands after its card is already on screen stays in the card's small
     // tile for this visit: a row that grows into a photo card under the reader's eyes is
@@ -172,40 +168,53 @@ const TripPhotos = (() => {
       const r = tile.getBoundingClientRect();
       if (r.top < window.innerHeight) wide = false;
     }
+    const key = `${photo.url}|${wide ? 'w' : 's'}`;
+    // the day drawn again (after a delete, a move, an undo, a day tapped back to): the
+    // picture the old card showed, already decoded, moves into the new one — a new image
+    // would be picked from its srcset a beat later and the card would blink to its emoji
+    const prev = seen.get(key);
+    const reuse = prev && !prev.isConnected && prev.complete && prev.naturalWidth ? prev : null;
+    const img = reuse || new Image();
     if (!wide) tile.classList.add('photo-sm');
-    else if (known) { tile.classList.add('ph-box'); tile.closest('.stop-card')?.classList.add('ph-card'); }
+    else if (known || reuse) { tile.classList.add('ph-box'); tile.closest('.stop-card')?.classList.add('ph-card'); }
     else img.loading = 'lazy';
-    // a stop with a photo opens on it across the whole card (ds.css), up to ~560px wide on a
-    // 3x phone — the 330px thumb is the tile's, the 960px copy is the card's
-    // a photo this page has already shown, drawn again (the day redrawn after a delete,
-    // a move, an undo, a day tapped back to): the very file the browser picked last time,
-    // without srcset — a srcset is picked a beat later, a plain src the browser holds is
-    // on in this frame, so the card never blinks back to its emoji
-    const again = seen.get(`${photo.url}|${wide ? 'w' : 's'}`);
-    if (!again && photo.large && photo.large !== photo.url) {
-      img.srcset = `${photo.url} 330w, ${photo.large} 960w`;
-      img.sizes = wide ? '(max-width: 560px) 92vw, 560px' : '64px';
-    }
-    // shown only once it has actually arrived and decoded: until then, and forever if it
-    // never does, the emoji underneath is the tile
-    let shown = false;
-    const show = () => {
-      if (shown || !img.isConnected) return;
-      shown = true;
-      if (wide && !tile.classList.contains('ph-box')) {
-        tile.style.setProperty('--ph-from', tile.offsetHeight + 'px');
-        tile.classList.add('ph-box', 'ph-open');
-        tile.closest('.stop-card')?.classList.add('ph-card');
-        tile.addEventListener('animationend', () => tile.classList.remove('ph-open'), { once: true });
-      }
+    if (reuse) {
+      tile.appendChild(img);
       tile.classList.add('has-photo');
-      if (img.currentSrc || img.src) seen.set(`${photo.url}|${wide ? 'w' : 's'}`, img.currentSrc || img.src);
-    };
-    img.onload = () => { (img.decode ? img.decode() : Promise.resolve()).then(show, show); };
-    img.onerror = () => { img.remove(); tile.querySelector('.ph-note')?.remove(); tile.classList.remove('photo-sm', 'ph-box', 'ph-generic'); tile.closest('.stop-card')?.classList.remove('ph-card'); };
-    img.src = again || photo.url;
-    tile.appendChild(img);
-    if (img.complete && img.naturalWidth) show();
+    } else {
+      img.alt = '';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      // a stop with a photo opens on it across the whole card (ds.css), up to ~560px wide on a
+      // 3x phone — the 330px thumb is the tile's, the 960px copy is the card's
+      if (photo.large && photo.large !== photo.url) {
+        img.srcset = `${photo.url} 330w, ${photo.large} 960w`;
+        img.sizes = wide ? '(max-width: 560px) 92vw, 560px' : '64px';
+      }
+      // shown only once it has actually arrived and decoded: until then, and forever if it
+      // never does, the emoji underneath is the tile
+      let shown = false;
+      const show = () => {
+        if (shown || !img.isConnected) return;
+        shown = true;
+        const t = img.parentNode; // the tile it sits in now (a redraw may have moved it)
+        if (wide && !t.classList.contains('ph-box')) {
+          t.style.setProperty('--ph-from', t.offsetHeight + 'px');
+          t.classList.add('ph-box', 'ph-open');
+          t.closest('.stop-card')?.classList.add('ph-card');
+          t.addEventListener('animationend', () => t.classList.remove('ph-open'), { once: true });
+        }
+        t.classList.add('has-photo');
+        seen.set(key, img);
+      };
+      img.onload = () => { (img.decode ? img.decode() : Promise.resolve()).then(show, show); };
+      img.onerror = () => {
+        const t = img.parentNode || tile;
+        img.remove(); t.querySelector('.ph-note')?.remove(); t.classList.remove('photo-sm', 'ph-box', 'ph-generic'); t.closest('.stop-card')?.classList.remove('ph-card');
+      };
+      img.src = photo.url;
+      tile.appendChild(img);
+    }
     // a picture of the activity, not of this very place (lib/generic-photos.js): it says so
     if (photo.generic) {
       tile.classList.add('ph-generic');
