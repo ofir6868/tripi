@@ -2336,7 +2336,7 @@ body.cal-full-open { overflow: hidden; }
   font-family: var(--font-body); display: flex; flex-direction: column; align-items: center; gap: 1px;
   transition: background .15s ease, border-color .15s ease;
 }
-.cds-btn:hover { border-color: rgb(var(--accent-rgb) / .4); }
+@media (hover: hover) { .cds-btn:hover { border-color: rgb(var(--accent-rgb) / .4); } }
 .cds-dow { font-size: .68rem; color: var(--paper-dim); }
 .cds-num { font-weight: 800; font-size: .95rem; }
 .cal-day-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-family: var(--font-display); font-weight: var(--fw-display); font-size: 1.3rem; }

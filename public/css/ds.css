@@ -130,7 +130,8 @@ body::after { opacity: .025; }
 .cal-cell, .cal-wday-head, .cds-btn {
   background: var(--surface); border-color: var(--line);
 }
-.cal-cell:hover, .cal-wday-head:hover, .cds-btn:hover { border-color: var(--line-strong); background: var(--surface-2); }
+.cal-cell:hover, .cal-wday-head:hover { border-color: var(--line-strong); background: var(--surface-2); }
+@media (hover: hover) { .cds-btn:hover { border-color: var(--line-strong); background: var(--surface-2); } }
 .cds-btn { min-width: 50px; border-radius: 14px; padding: 8px 6px; }
 .cds-num, .cc-num, .wd-num { font-family: var(--font-display); font-weight: 600; }
 .cds-btn.active { background: var(--accent-grad); box-shadow: 0 6px 16px -8px rgb(var(--accent-deep-rgb) / .9); }

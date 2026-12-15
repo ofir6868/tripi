@@ -128,6 +128,8 @@ function scenes(own) {
     // how the day moves under a finger (public/js/motion.js): a stop opening out of its card,
     // the sheet pulled down, a delete and its undo, a later day tapped, a day swiped
     S('trip-owner-motion', T, { owner: true, steps: [motionWalk] }),
+    // quick swipes both ways (taps on WebKit): one chip lit, the day on screen, inside the row
+    S('trip-owner-strip', T, { owner: true, steps: [stripWalk] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
     // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
     S('trip-owner-fast-recs', T, { owner: true, early: true, steps: [fastTab(/✨|צפי|המלצ/)] }),
@@ -254,6 +256,55 @@ async function motionWalk(page, shot) {
     await sleep(600); await shot('leg-closed');
   }
   function res(m) { throw new Error(m); }
+}
+
+// the day strip through a run of quick day changes (Ofir, Dec 15: "משהו קורה לימים
+// כשמחליקים ימינה ושמאלה הם כזה עושים גליץ׳"): after each one, exactly one chip is lit,
+// it is the day on screen, it sits wholly inside the row, and the row is inside its range
+async function stripWalk(page, shot) {
+  await page.locator('.cal-day-list').first().waitFor({ timeout: 20_000 });
+  await page.locator('.cal-day-strip').scrollIntoViewIfNeeded();
+  await sleep(600);
+  const cdp = ENGINE === 'chromium' ? await page.context().newCDPSession(page).catch(() => null) : null;
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const days = await page.locator('.cds-btn').count();
+  const state = () => page.evaluate(() => {
+    const strip = document.querySelector('.cal-day-strip');
+    const lit = [...document.querySelectorAll('.cds-btn.active')].map((b) => +b.dataset.day);
+    const head = +(document.querySelector('.cal-day-head .day-badge')?.textContent.match(/\d+/) || [0])[0];
+    const a = document.querySelector('.cds-btn.active')?.getBoundingClientRect();
+    const st = strip.getBoundingClientRect();
+    const max = strip.scrollWidth - strip.clientWidth;
+    return { lit, head, inside: !!a && a.left >= st.left - 1 && a.right <= st.right + 1,
+      scroll: Math.round(strip.scrollLeft), max };
+  });
+  const check = async (label) => {
+    await sleep(500);
+    const s = await state();
+    const ok = s.lit.length === 1 && s.lit[0] === s.head && s.inside && Math.abs(s.scroll) <= s.max + 1;
+    await shot(label, { check: true });
+    if (!ok) throw new Error(`${label}: ${JSON.stringify(s)}`);
+  };
+  const swipe = async (dir) => { // dir +1: a finger moving right, the next day (RTL)
+    const l = await page.locator('.cal-day-list').boundingBox();
+    const x0 = dir > 0 ? 80 : 300, y = Math.min(l.y + 60, 700);
+    await touch('touchStart', x0, y);
+    for (let i = 1; i <= 8; i++) { await touch('touchMove', x0 + dir * i * 22, y + i); await sleep(12); }
+    await touch('touchEnd');
+    await sleep(420); // quick, before the last one has settled
+  };
+  const go = Math.min(days - 1, 5);
+  if (cdp) {
+    for (let i = 0; i < go; i++) await swipe(1);
+    await check('forward');
+    for (let i = 0; i < go; i++) await swipe(-1);
+    await check('back');
+  } else {
+    for (let n = 2; n <= go + 1; n++) { await page.locator(`.cds-btn[data-day="${n}"]`).click(); await sleep(150); }
+    await check('forward');
+    for (let n = go; n >= 1; n--) { await page.locator(`.cds-btn[data-day="${n}"]`).click(); await sleep(150); }
+    await check('back');
+  }
 }
 
 async function openAddStop(page, shot) {
