@@ -134,7 +134,11 @@ const TripCalendar = (() => {
       ? `${endName(tr.from) || '…'} → ${endName(tr.to) || '…'}` : '';
     const name = route ? `${route}${tr.number ? ` · ${tr.number}` : ''}` : it.title;
     const time = (tr && tr.dep) || it.time_label;
-    const lands = tr && tr.arr ? `<span class="sc-arr" dir="ltr" title="הגעה">${esc(tr.arr)}${tr.arr_days ? `<sup>+${tr.arr_days}</sup>` : ''}</span>` : '';
+    // a leg's chip is its whole span, "06:10–09:20" (+1 when it lands the next day), set
+    // left-to-right on its own so the dash never flips in a Hebrew line
+    const span = tr && tr.dep && tr.arr
+      ? `<span class="sc-time sc-span" dir="ltr" title="המראה–נחיתה">${esc(tr.dep)}–${esc(tr.arr)}${tr.arr_days ? `<sup>+${tr.arr_days}</sup>` : ''}</span>` : '';
+    const lands = '';
     const tix = tr && tr.tickets && tr.tickets.length ? '<span class="sc-tix" title="יש כרטיס שמור" aria-label="יש כרטיס שמור">🎫</span>' : '';
     return `
       <div class="stop-card ${cls}${travel ? ' travel' : ''}${tr ? ' leg' : ''}${travel && /^\s*(נחיתה|הגעה|landing|arriv)/i.test(it.title || '') ? ' arrive' : ''}" ${attrs}
@@ -142,7 +146,7 @@ const TripCalendar = (() => {
         <span class="sc-media" aria-hidden="true" data-photo-stop="${it.id}"><i class="sc-emoji">${stopEmoji(it)}</i></span>
         <span class="sc-body">
           <span class="sc-top">
-            ${time ? `<span class="sc-time">${esc(time)}</span>` : ''}
+            ${span || (time ? `<span class="sc-time">${esc(time)}</span>` : '')}
             <span class="sc-name"${route ? ` dir="ltr" title="${esc(it.title)}"` : ''}>${esc(name)}</span>${lands}${tix}
             ${it.category ? `<span class="sc-cat">${esc(it.category)}</span>` : ''}
           </span>
