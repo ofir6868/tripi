@@ -1,0 +1,44 @@
+name: sketch
+# Photographs a design sketch (tools/sketch/*.html) at iPhone width in Chromium and WebKit
+# and keeps the pictures on the sketch-shots branch, under <stamp>-<label>/.
+on:
+  workflow_dispatch:
+    inputs:
+      page:
+        description: 'sketch page under tools/sketch'
+        required: false
+        default: 'ask-bubble.html'
+      label:
+        description: 'a word for the folder'
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: sketch
+  cancel-in-progress: false
+jobs:
+  shoot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: browsers
+        run: |
+          cd tools/visual && npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium webkit
+      - name: shoot
+        env: { NODE_PATH: tools/visual/node_modules }
+        run: node tools/sketch/shoot.js "tools/sketch/${{ inputs.page }}" sketch-out
+      - name: publish to sketch-shots
+        run: |
+          stamp=$(date -u +%Y-%m-%dT%H%M); label="${{ inputs.label }}"
+          dir="$stamp${label:+-$label}"
+          git clone -q --depth 1 -b sketch-shots "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub 2>/dev/null || { mkdir -p pub && git -C pub init -q -b sketch-shots; }
+          mkdir -p "pub/$dir" && cp sketch-out/* "pub/$dir/"
+          cd pub
+          git config user.name "sketch"; git config user.email "sketch@users.noreply.github.com"
+          git add -A && git commit -qm "sketch $dir"
+          git push -q "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:sketch-shots
