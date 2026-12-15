@@ -350,6 +350,7 @@
     rail.innerHTML = shown.slice(0, RAIL_MAX).map(tile).join('')
       + (more > 0 ? `<a class="ht-tile ht-more" role="listitem" href="/my"><span class="ht-cover"><span aria-hidden="true">+${more}</span></span><b>כל הטיולים</b><small>${total} טיולים</small></a>` : '');
     rail.hidden = !rail.children.length;
+    rail.scrollLeft = 0; // Safari otherwise opens an RTL rail snapped one card in
     tripsEl.classList.add('is-drawn');
   }
 
@@ -378,6 +379,14 @@
       draftCode = decodeURIComponent(m[1]);
       rail.querySelector(`.ht-tile[data-code="${CSS.escape(draftCode)}"]`)?.remove();
       rail.hidden = !rail.children.length;
+      // "לא עכשיו" on the card hides the nudge, not the trip: it goes back on the rail
+      new MutationObserver((_, obs) => {
+        if (draftSlot.querySelector('a')) return;
+        obs.disconnect();
+        draftCode = '';
+        drawnSig = '';
+        drawTrips(TRIPMAKER.cachedTrips() || []);
+      }).observe(draftSlot, { childList: true });
     });
   } else {
     document.documentElement.classList.remove('tm-mine');
