@@ -318,7 +318,7 @@
     if (TripLate.eager || (data.canEdit && !data.trip.is_draft && tripDayNow(data.trip))) await TripLate.start();
     // the stops' photos, asked for beside the trip (trip.html): a short wait for them, so
     // the first itinerary already has its photo cards at their final size
-    if (window.TripPhotos && TripPhotos.ready) await TripPhotos.ready(code, 400).catch(() => {});
+    if (typeof TripPhotos !== 'undefined' && TripPhotos.ready) await TripPhotos.ready(code, 400).catch(() => {}); // a const global, not on window
     hideTripLoader();
     // what needs the late code: in place when it is already here (the landings above,
     // and every load after the first), else as soon as it arrives — in the same order
