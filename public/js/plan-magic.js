@@ -284,7 +284,7 @@ const PlanMagic = (() => {
     // the centre at that zoom's tile level (a 256 tile on the globe is drawn ~256 css px
     // wide there), then the level above it, which covers the rest of the screen and the
     // far side of a tilted view
-    function prefetchSat(center, zoom) {
+    function prefetchSat(center, zoom, tilted = false) {
       if (!satProtocol) return;
       const tz = Math.max(0, Math.min(SAT_MAX, Math.round(zoom + 1)));
       const r = Math.PI / 180;
@@ -309,6 +309,7 @@ const PlanMagic = (() => {
       };
       ring(tz, 1, 2);
       if (tz > 0) ring(tz - 1, 1, 1);
+      if (tilted && tz > 1) ring(tz - 2, 1, 1); // the horizon of a tilted camera
       keys.forEach((k) => satGet(k, true));
     }
 
@@ -538,6 +539,9 @@ const PlanMagic = (() => {
         const grew = stops.length > (routeKey ? routeKey.split(';').length : 0);
         route = stops.length ? buildRoute(stops) : [];
         routeKey = key;
+        // a place just picked: the chat moves on to the next question and the camera
+        // comes down over it (orbit, below) — its imagery is sent for now, the same moment
+        if (grew) prefetchSat([stops[stops.length - 1].lon, stops[stops.length - 1].lat], ORBIT_ZOOM(), true);
         routeT = grew && !REDUCED ? 0 : 1;
         cruise = 0;
       }
@@ -559,10 +563,11 @@ const PlanMagic = (() => {
       if (st.step >= 3) {
         const d = stops[stops.length - 1];
         mode = 'orbit';
-        const zoom = wide() ? 6.2 : 5.4;
-        const odur = REDUCED || instant ? 0 : force ? 900 : 3400;
-        prefetchSat([d.lon, d.lat], zoom);
-        map.flyTo({ center: [d.lon, d.lat], zoom, pitch: 58, bearing: -25, duration: odur, essential: true });
+        const zoom = ORBIT_ZOOM();
+        const odur = REDUCED || instant ? 0 : force ? (map.isMoving() && left > 900 ? left : 900) : 3400;
+        prefetchSat([d.lon, d.lat], zoom, true);
+        // a glide straight down, as for the frame below: no pulling back on the way
+        map.easeTo({ center: [d.lon, d.lat], zoom, pitch: 58, bearing: -25, duration: odur, essential: true, easing: EASE });
         settleAfter(odur);
         setTerrain(true);
         return;
@@ -578,7 +583,7 @@ const PlanMagic = (() => {
       map.easeTo({
         center: cam.center,
         zoom: cam.zoom, pitch: st.step === 2 ? 38 : 18, bearing: st.step === 2 ? -12 : 0,
-        duration: dur, essential: true, easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
+        duration: dur, essential: true, easing: EASE,
       });
       settleAfter(dur);
     }
@@ -587,6 +592,8 @@ const PlanMagic = (() => {
     // and a half seconds have gone by waiting for it) — the chat waits for this before it
     // takes the page back down, so the finished view is seen (plan-chat.js tourGlobe)
     let moveEndsAt = 0;
+    const EASE = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+    const ORBIT_ZOOM = () => (wide() ? 6.2 : 5.4);
     let settleSeq = 0;
     function settleAfter(dur) {
       const seq = ++settleSeq;

@@ -58,8 +58,22 @@ function probe() {
       if (layer === 'sat' && prop === 'raster-opacity') g.sat.push({ at: Math.round(performance.now()), v, moving: this.isMoving() });
       return sp.call(this, layer, prop, v, ...rest);
     };
+    // which imagery tiles were sent for ahead (priority high) and which the map asked for
+    const ap = L.addProtocol;
+    if (ap) L.addProtocol = function (name, fn) {
+      return ap.call(this, name, (params, abort) => { g.asked.push([Math.round(performance.now()), params.url.split('://')[1]]); return fn(params, abort); });
+    };
     clearInterval(t);
   }, 5);
+  g.asked = []; g.sent = [];
+  const f = window.fetch;
+  window.fetch = function (u, init) {
+    const url = String(u && u.url ? u.url : u);
+    const m = url.match(/arcgisonline.*\/tile\/(\d+)\/(\d+)\/(\d+)/);
+    if (m) g.sent.push([Math.round(performance.now()), `${m[1]}/${m[2]}/${m[3]}`, init && init.priority === 'high' ? 1 : 0]);
+    return f.apply(this, arguments);
+  };
+  g.fine = matchMedia('(pointer: fine)').matches;
 }
 
 function read() {
@@ -125,6 +139,17 @@ async function once(browser, i, film) {
     imagery: satOn, tiles: tilesAfter.length, tilesAfterStop: stoppedAt == null ? null : tilesAfter.filter((t) => t > stoppedAt).length,
     lastTile: tilesAfter.length ? tilesAfter[tilesAfter.length - 1] : null, errors,
     // the camera's zoom, the page's scroll and the globe's window top, every ~100 ms
+    fine: g.fine,
+    // after the pick: tiles sent for ahead, tiles the map asked for, and how many of those
+    // it had to wait for (not sent for ahead), by tile level
+    sentAhead: (g.sent || []).filter((x) => x[0] >= p0 && x[2]).map((x) => `${x[0] - p0}:${x[1]}`),
+    asked: (g.asked || []).filter((x) => x[0] >= p0).map((x) => `${x[0] - p0}:${x[1]}`),
+    askedNotAhead: (() => {
+      const ahead = new Set((g.sent || []).filter((x) => x[2]).map((x) => x[1]));
+      const by = {};
+      (g.asked || []).filter((x) => x[0] >= p0 && !ahead.has(x[1])).forEach((x) => { const z = x[1].split('/')[0]; by[z] = (by[z] || 0) + 1; });
+      return by;
+    })(),
     trace: samples.map((s) => [s.t, s.zoom, s.y, s.padTop, s.moving ? 1 : 0, s.loaded ? 1 : 0]),
   };
   console.log(`${ENGINE} pick ${i}: settled ${settled} · back ${back} · seen ${r.seen} · camera stopped ${stoppedAt} · imagery ${JSON.stringify(satOn)} · tiles ${r.tiles} (${r.tilesAfterStop} after stop, last ${r.lastTile})`);
