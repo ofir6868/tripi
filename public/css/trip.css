@@ -3227,7 +3227,7 @@ body.page-open { overflow: hidden; }
   border: 1px solid var(--glass-border); background: transparent; color: var(--paper-dim); font-size: 1rem;
 }
 .tp-sheet-close:hover { background: var(--glass-strong); color: var(--paper); }
-.tp-sheet-head { padding-inline-end: 0; padding-inline-start: 40px; margin-bottom: 14px; }
+.tp-sheet-head { padding-inline-start: 0; padding-inline-end: 44px; margin-bottom: 14px; }
 .tp-sheet-title { font-family: var(--font-display); font-weight: var(--fw-display); font-size: 1.3rem; }
 .tp-sheet-sub { color: var(--paper-dim); font-size: .88rem; margin-top: 2px; }
 .tp-sheet-sub[hidden] { display: none; }
