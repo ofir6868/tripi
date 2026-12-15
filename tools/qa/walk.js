@@ -158,6 +158,10 @@ function scenes(own) {
     S('web-home', '/', { owner: true, notch: 'web', frames: [1500] }),
     S('web-trip', T, { owner: true, notch: 'web', frames: [3000], scrollShots: true }),
     S('web-my', '/my', { owner: true, notch: 'web', frames: [1500] }),
+    // every tab and the all-days view in plain Safari: nothing may show under or behind the dock
+    S('web-tabs', T, { owner: true, notch: 'web', steps: [eachTab, webDays] }),
+    // the ear: the light along its edge, and at the very end of a long page
+    S('web-glow', T, { owner: true, notch: 'web', steps: [askGlow] }),
     // the ask-צפי bubble out of the תכנון tab, and the shapes it was chosen from (?ask=)
     ...['flag', 'ear', 'tail', 'old'].map((k) => S(`ask-${k}`, `${T}${T.includes('?') ? '&' : '?'}ask=${k}`, { owner: true, notch: 'web', steps: [askBubble] })),
     S('destinations', '/destinations', { frames: [300, 1500], full: true, scrollShots: true }),
@@ -529,6 +533,45 @@ async function askBubble(page, shot) {
   await page.evaluate(() => scrollBy(0, 600));
   await sleep(900);
   await shot('bubble-scrolled');
+}
+
+async function webDays(page, shot) {
+  // back to the trip, then "כל הימים" and the day sheet, each looked at where the dock sits
+  await page.keyboard.press('Escape').catch(() => {});
+  await page.evaluate(() => document.querySelector('.trip-page .tp-close, .trip-page [data-close]')?.click());
+  await sleep(600);
+  const b = page.locator('#view-toggle button[data-v="days"]');
+  if (await b.count()) {
+    await b.click().catch(() => {}); await sleep(1200);
+    await shot('all-days', { check: true });
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await sleep(900);
+    await shot('all-days-end', { check: true });
+    await page.locator('#view-toggle button[data-v="day"]').click().catch(() => {}); await sleep(900);
+  }
+  const card = page.locator('.cal-devt[data-item]:not([data-ticon]):visible').first();
+  if (await card.count()) {
+    await card.click().catch(() => {}); await sleep(900);
+    await shot('day-sheet', { check: true });
+    await page.keyboard.press('Escape').catch(() => {}); await sleep(500);
+  }
+}
+
+async function askGlow(page, shot) {
+  await page.locator('.cal-day-list').first().waitFor({ timeout: 20_000 });
+  await sleep(1500);
+  for (let i = 0; i < 4; i++) { await shot(`glow-${i}`, { check: i === 0 }); await sleep(450); }
+  await page.evaluate(() => scrollBy(0, 700)); await sleep(150);
+  await shot('scrolling'); await sleep(900);
+  await shot('scrolled', { check: true });
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await sleep(1200);
+  const st = await page.evaluate(() => {
+    const a = document.getElementById('ai-ask-cta'); const d = document.getElementById('action-bar');
+    if (!a || !d) return 'missing';
+    const ar = a.getBoundingClientRect(), dr = d.getBoundingClientRect();
+    return `in-dock=${a.parentElement === d} ear-bottom=${Math.round(ar.bottom)} dock-bottom=${Math.round(dr.bottom)}`;
+  });
+  console.log('ask at page end: ' + st);
+  await shot('page-end', { check: true });
 }
 
 async function toggleWalk(page, shot) {
