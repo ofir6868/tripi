@@ -288,10 +288,9 @@ async function openLeg(page, shot) {
   const sheet = page.locator('#transit-modal.open .tr-sheet');
   await sheet.waitFor({ timeout: 6000 });
   await sleep(500); await shot('sheet', { check: true });
-  const num = sheet.locator('.tr-grid .tr-f').nth(1).locator('input');
-  await num.fill('LY 381');
-  await sheet.locator('.sm-foot .se-save').click();
-  await page.locator('#transit-modal.open').waitFor({ state: 'detached', timeout: 100 }).catch(() => {});
+  await sheet.locator('.tr-num input').fill('LY 381');
+  await sleep(1600); await shot('saved'); // it saves itself; the head says נשמר
+  await page.locator('#transit-modal .modal-close').click();
   await sleep(1500);
   await row.scrollIntoViewIfNeeded().catch(() => {});
   await shot('row-after', { check: true });

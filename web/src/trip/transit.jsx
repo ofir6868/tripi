@@ -92,69 +92,67 @@ function draftFrom(items, it) {
   return d;
 }
 
-// ---------- one end of the leg: a code (airport) or a name (station, port) ----------
-function EndField({ label, value, mode, onChange, readOnly, whereLabel }) {
-  const [q, setQ] = useState(null); // null: not typing
-  const [open, setOpen] = useState(false);
+// the airline a flight number names — enough of the ones Israelis fly to say it in words
+const AIRLINES = {
+  LY: 'אל על', IZ: 'ארקיע', '6H': 'ישראייר', W6: 'וויז אייר', W4: 'וויז אייר', FR: 'ריינאייר', U2: 'איזיג׳ט',
+  TK: 'טורקיש', PC: 'פגסוס', LH: 'לופטהנזה', OS: 'אוסטריאן', LX: 'סוויס', BA: 'בריטיש איירווייז', AF: 'אייר פראנס',
+  KL: 'KLM', AZ: 'ITA', IB: 'איבריה', VY: 'וואלינג', UX: 'אייר אירופה', A3: 'אגיאן', SN: 'בריסל', LO: 'לוט',
+  DY: 'נורוויג׳ן', SK: 'SAS', AY: 'פינאייר', EK: 'אמירייטס', FZ: 'פליידובאי', EY: 'אתיחאד', QR: 'קטאר', GF: 'גלף אייר',
+  ET: 'אתיופיאן', MS: 'אג׳יפטאייר', RJ: 'רויאל ג׳ורדניאן', AI: 'אייר אינדיה', TG: 'תאי', FD: 'תאי אייר אסיה', AK: 'אייר אסיה',
+  VN: 'וייטנאם איירליינס', CX: 'קת׳יי פסיפיק', SQ: 'סינגפור', CA: 'אייר צ׳יינה', MU: 'צ׳יינה איסטרן', CZ: 'צ׳יינה סאות׳רן',
+  HU: 'היינאן', NH: 'ANA', JL: 'JAL', KE: 'קוריאן אייר', OZ: 'אסיאנה', UA: 'יונייטד', DL: 'דלתא', AA: 'אמריקן',
+  AC: 'אייר קנדה', B6: 'ג׳טבלו', LA: 'LATAM', AV: 'אוויאנקה', CM: 'קופה', QF: 'קוואנטס', NZ: 'אייר ניו זילנד', TP: 'TAP',
+  EI: 'אר לינגוס', EW: 'יורווינגס', HV: 'טרנסאוויה', TO: 'טרנסאוויה', BT: 'airBaltic', RO: 'טרום', FB: 'בולגריה אייר',
+  JU: 'אייר סרביה', OU: 'קרואטיה', H4: 'HiSky', '5F': 'פליי וואן', OA: 'אולימפיק', CY: 'סייפרוס', VS: 'וירג׳ין',
+};
+const airlineOf = (number) => {
+  const m = /^\s*([A-Z0-9]{2})\s*\d/i.exec(number || '');
+  return m ? AIRLINES[m[1].toUpperCase()] || '' : '';
+};
+const mins = (t) => (/^\d{2}:\d{2}$/.test(t || '') ? +t.slice(0, 2) * 60 + +t.slice(3) : null);
+// lands "tomorrow" when the landing hour is earlier than the takeoff hour — a guess that
+// only misses on a flight longer than a day or one that crosses back over the date line
+const nextDay = (dep, arr) => (mins(dep) != null && mins(arr) != null && mins(arr) < mins(dep) ? 1 : 0);
+
+// ---------- one end of the leg: its code big, its city small; a tap edits it in place ----------
+function End({ value, mode, canEdit, onChange, side }) {
+  const [edit, setEdit] = useState(false);
+  const [q, setQ] = useState('');
   const flight = mode === 'flight' && typeof AIRPORTS !== 'undefined';
-  const shownText = q !== null ? q : (flight ? (value.code ? `${value.name || ''} (${value.code})`.trim() : value.name) : value.name) || '';
-  const hits = flight && open && q ? AIRPORTS.search(q, 5) : [];
-  const pick = (a) => {
-    onChange({ ...value, code: a.code, name: a.city, lat: a.lat, lon: a.lon });
-    setQ(null); setOpen(false);
-  };
-  if (readOnly) {
+  const hits = flight && q ? AIRPORTS.search(q, 5) : [];
+  const done = () => { setEdit(false); setQ(''); };
+  if (edit) {
     return (
-      <div class="tr-end">
-        <span class="tr-end-l">{label}</span>
-        <b class="tr-code" dir="ltr">{value.code || '—'}</b>
-        <span class="tr-end-n">{value.name || ''}{value.where ? ` · ${whereLabel} ${value.where}` : ''}</span>
-      </div>
-    );
-  }
-  return (
-    <div class="tr-end">
-      <span class="tr-end-l">{label}</span>
-      <b class="tr-code" dir="ltr" aria-hidden="true">{value.code || (mode === 'flight' ? '···' : '')}</b>
-      <div class="tr-pick">
-        <input type="text" class="tr-in" value={shownText} maxLength={80} autocomplete="off"
+      <div class={`tr-end editing ${side}`}>
+        <input type="text" class="tr-in" value={q} maxLength={80} autocomplete="off" autoFocus
           placeholder={flight ? 'עיר או קוד שדה' : mode === 'ferry' ? 'נמל' : 'תחנה'}
-          onFocus={(e) => { setOpen(true); if (q === null) { setQ(''); e.currentTarget.value = ''; } }}
-          onInput={(e) => {
-            const v = e.currentTarget.value;
-            setQ(v);
-            if (!flight) onChange({ ...value, name: v, code: '' });
+          onInput={(e) => setQ(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') done();
+            if (e.key === 'Enter') { e.preventDefault(); if (hits[0]) { const a = hits[0]; onChange({ ...value, code: a.code, name: a.city, lat: a.lat, lon: a.lon }); } else if (!flight && q.trim()) onChange({ ...value, code: '', name: q.trim() }); done(); }
           }}
-          onBlur={() => setTimeout(() => {
-            setOpen(false);
-            if (flight && q) {
-              const exact = AIRPORTS.exact ? AIRPORTS.exact(q) : null;
-              if (exact) pick(exact); else setQ(null);
-            } else setQ(null);
-          }, 160)} />
+          onBlur={() => setTimeout(() => { if (!flight && q.trim()) onChange({ ...value, code: '', name: q.trim() }); done(); }, 180)} />
         {hits.length ? (
           <ul class="tr-hits" role="listbox">
             {hits.map((a) => (
-              <li key={a.code}><button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(a)}>
+              <li key={a.code}><button type="button" onMouseDown={(e) => e.preventDefault()}
+                onClick={() => { onChange({ ...value, code: a.code, name: a.city, lat: a.lat, lon: a.lon }); done(); }}>
                 <b dir="ltr">{a.code}</b><span>{AIRPORTS.label(a)}</span><small>{a.country}</small>
               </button></li>
             ))}
           </ul>
         ) : null}
       </div>
-      <input type="text" class="tr-in tr-where" value={value.where || ''} maxLength={40} placeholder={whereLabel}
-        aria-label={`${whereLabel} — ${label}`} onInput={(e) => onChange({ ...value, where: e.currentTarget.value })} />
-    </div>
-  );
-}
-
-function Field({ label, value, onInput, ph = '', dir, type = 'text', mode, max = 40, wide }) {
+    );
+  }
+  const big = value.code || (mode === 'flight' ? '' : value.name);
+  const small = value.code ? value.name : '';
   return (
-    <label class={`tr-f${wide ? ' wide' : ''}`}>
-      <span>{label}</span>
-      <input type={type} class="tr-in" value={value} placeholder={ph} dir={dir} maxLength={max}
-        inputMode={mode} autocomplete="off" onInput={(e) => onInput(e.currentTarget.value)} />
-    </label>
+    <button type="button" class={`tr-end ${side}${big ? '' : ' empty'}`} disabled={!canEdit} onClick={() => setEdit(true)}
+      aria-label={side === 'from' ? 'מאיפה' : 'לאן'}>
+      <b class="tr-code" dir={value.code ? 'ltr' : undefined}>{big || (side === 'from' ? 'מאיפה?' : 'לאן?')}</b>
+      <span class="tr-city">{small || ' '}</span>
+    </button>
   );
 }
 
@@ -191,128 +189,166 @@ function Tickets({ list, canEdit, ctx, onAdd, onRemove }) {
       if (typeof TripDocs === 'undefined') throw new Error('docs');
       await TripDocs.stash(ctx, f);
       onAdd({ name: f.name.slice(0, 120), size: f.size });
-    } catch { TripPages?.toast?.('לא הצלחנו לשמור את הכרטיס במכשיר'); }
+    } catch { window.TripPages?.toast?.('לא הצלחנו לשמור את הכרטיס במכשיר'); }
     setBusy(false);
   };
   if (!canEdit && !list.length) return null;
-  const missing = list.length - docs.length;
+  const elsewhere = list.length > docs.length;
   return (
     <div class="tr-tix">
-      <div class="tr-sec">כרטיס</div>
-      <div class="tr-tix-row">
-        {docs.map((d) => (
-          <div class="tr-tik" key={d.id}>
-            <button type="button" class="tr-tik-open" onClick={() => open(d)} aria-label={`פתיחת ${d.name}`}>
-              {d.thumb ? <img src={d.thumb} alt="" /> : <span class="tr-tik-pdf">PDF</span>}
-            </button>
-            {canEdit ? <button type="button" class="tr-tik-x" aria-label="הסרה מהנסיעה" onClick={() => onRemove(d.name)}>✕</button> : null}
-          </div>
-        ))}
-        {canEdit ? (
-          <button type="button" class="tr-tik-add" disabled={busy} onClick={() => input.current?.click()}>
-            <span aria-hidden="true">＋</span>{busy ? 'שומר…' : 'צירוף כרטיס'}
+      {docs.map((d) => (
+        <div class="tr-tik" key={d.id}>
+          <button type="button" class="tr-tik-open" onClick={() => open(d)} aria-label={`פתיחת ${d.name}`}>
+            {d.thumb ? <img src={d.thumb} alt="" /> : <span class="tr-tik-pdf">PDF</span>}
           </button>
-        ) : null}
-        <input ref={input} type="file" accept="image/*,application/pdf" hidden onChange={choose} />
-      </div>
-      <p class="tr-note">{missing > 0 ? 'הכרטיס שמור במכשיר אחר. ' : ''}הכרטיס נשמר רק בטלפון הזה, ונפתח גם בלי אינטרנט.</p>
+          {canEdit ? <button type="button" class="tr-tik-x" aria-label="הסרה מהנסיעה" onClick={() => onRemove(d.name)}>✕</button> : null}
+        </div>
+      ))}
+      {canEdit ? (
+        <button type="button" class={`tr-tik-add${docs.length ? ' more' : ''}`} disabled={busy} onClick={() => input.current?.click()}>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M13 5v2" /><path d="M13 17v2" /><path d="M13 11v2" /></svg>
+          <span>{busy ? 'שומר…' : docs.length ? 'עוד כרטיס' : 'צירוף כרטיס'}</span>
+          {!docs.length ? <small>נשמר רק בטלפון, נפתח גם בלי אינטרנט</small> : null}
+        </button>
+      ) : null}
+      {elsewhere && !docs.length ? <p class="tr-note">הכרטיס שמור במכשיר אחר.</p> : null}
+      <input ref={input} type="file" accept="image/*,application/pdf" hidden onChange={choose} />
     </div>
   );
 }
 
+// the details a leg may have beyond its ends and its clock — each shows only once it is
+// filled or asked for ("+ מושב"), so an empty leg is one card and one button
+const EXTRAS = (mode) => [
+  { k: 'seat', label: WORDS[mode].seat, dir: 'ltr', max: 20 },
+  { k: 'booking', label: 'קוד הזמנה', dir: 'ltr', max: 20 },
+  { k: 'where_from', label: `${WORDS[mode].where} ביציאה`, max: 40 },
+  { k: 'where_to', label: `${WORDS[mode].where} בהגעה`, max: 40 },
+  ...(mode === 'flight' ? [{ k: 'baggage', label: 'כבודה', max: 60, ph: 'מזוודה 23 ק״ג' }] : []),
+  ...(mode !== 'flight' ? [{ k: 'carrier', label: WORDS[mode].carrier, max: 60 }] : []),
+  { k: 'cost', label: 'מחיר', mode: 'decimal', max: 10 },
+  { k: 'notes', label: 'הערות', max: 300 },
+];
+const extraVal = (d, k) => (k === 'where_from' ? d.from.where : k === 'where_to' ? d.to.where : d[k]) || '';
+
 function TransitSheet({ ctx, item, close }) {
   const items = ctx.state.items;
   const [d, setD] = useState(() => draftFrom(items, item));
-  const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState('');
-  const set = (k) => (v) => setD((x) => ({ ...x, [k]: v }));
-  const w = WORDS[d.mode];
+  const [shown, setShown] = useState(() => new Set());
+  const [modes, setModes] = useState(false);
+  const [state, setState] = useState(''); // '', 'saving', 'saved', or an error
+  const touched = useRef(false);
+  const timer = useRef(null);
   const canEdit = !!ctx.canEdit;
-  const flightsOn = d.mode === 'flight' && typeof TripFlights !== 'undefined' && canEdit;
+  const w = WORDS[d.mode];
+  const mode = MODES.find((m) => m.key === d.mode);
+  const change = (fn) => { touched.current = true; setD((x) => fn(x)); };
+  const set = (k) => (v) => change((x) => (k === 'where_from' ? { ...x, from: { ...x.from, where: v } }
+    : k === 'where_to' ? { ...x, to: { ...x.to, where: v } } : { ...x, [k]: v }));
 
-  const payload = () => ({
-    mode: d.mode,
-    from: d.from, to: d.to, dep: d.dep, arr: d.arr, arr_days: d.arr_days,
-    carrier: d.carrier, number: d.number, booking: d.booking, seat: d.seat,
-    baggage: d.baggage, notes: d.notes, tickets: d.tickets,
-  });
-  const save = async (extra = {}, { quiet = false } = {}) => {
-    setSaving(true); setErr('');
+  // every change saves itself (a beat after the last keystroke); closing the sheet saves
+  // whatever is still waiting — there is no "שמירה" to forget
+  const save = async (x) => {
+    setState('saving');
     try {
-      const patch = { transit: payload(), ...extra };
-      if (d.dep && d.dep !== hhmm(item.time_label)) patch.time_label = d.dep;
-      const cost = d.cost === '' ? null : +d.cost;
-      if (Number.isFinite(cost) || cost === null) { if ((item.cost == null ? null : +item.cost) !== cost) patch.cost = cost; }
+      const carrier = x.mode === 'flight' ? (airlineOf(x.number) || x.carrier) : x.carrier;
+      const patch = {
+        transit: {
+          mode: x.mode, from: x.from, to: x.to, dep: x.dep, arr: x.arr, arr_days: nextDay(x.dep, x.arr),
+          carrier, number: x.number, booking: x.booking, seat: x.seat, baggage: x.baggage, notes: x.notes, tickets: x.tickets,
+        },
+      };
+      if (x.dep && x.dep !== hhmm(item.time_label)) patch.time_label = x.dep;
+      const cost = x.cost === '' ? null : +x.cost;
+      if ((cost === null || Number.isFinite(cost)) && (item.cost == null ? null : +item.cost) !== cost) patch.cost = cost;
       await ctx.saveItem(item, patch);
-      if (!quiet) close();
-    } catch (e) { setErr(e?.message || 'השמירה נכשלה'); }
-    setSaving(false);
+      setState('saved');
+    } catch (e) { setState(e?.message || 'השמירה נכשלה'); }
   };
-  // a ticket added or removed is saved straight away: it is on the phone already, and a
-  // sheet closed without "שמירה" must not leave a file the leg doesn't know about
-  const tickets = (next) => { setD((x) => ({ ...x, tickets: next })); };
+  const latest = useRef(d);
+  latest.current = d;
   useEffect(() => {
-    const same = JSON.stringify(d.tickets) === JSON.stringify((item.transit && item.transit.tickets) || []);
-    if (!same && canEdit) save({}, { quiet: true });
-  }, [JSON.stringify(d.tickets)]);
+    if (!touched.current || !canEdit) return undefined;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { timer.current = null; save(latest.current); }, 700);
+    return undefined;
+  }, [d]);
+  useEffect(() => () => { if (timer.current) { clearTimeout(timer.current); save(latest.current); } }, []);
 
   const day = ctx.dayDate ? ctx.dayDate(item.day_number) : null;
   const dayTxt = day ? day.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
-  const mode = MODES.find((m) => m.key === d.mode);
+  const plus = nextDay(d.dep, d.arr);
+  const airline = d.mode === 'flight' ? (airlineOf(d.number) || d.carrier) : d.carrier;
+  const extras = EXTRAS(d.mode);
+  const open = extras.filter((e) => shown.has(e.k) || extraVal(d, e.k));
+  const closed = extras.filter((e) => !open.includes(e));
+  const flightsOn = d.mode === 'flight' && typeof TripFlights !== 'undefined' && canEdit;
 
   return (
     <div class="tr-sheet">
-      <div class="sm-day">{mode.name} · יום {item.day_number}{dayTxt ? ` · ${dayTxt}` : ''}</div>
-      {canEdit ? (
-        <div class="seg seg-sm seg-quiet tr-modes" role="radiogroup" aria-label="סוג הנסיעה">
-          {MODES.map((m) => (
-            <button type="button" role="radio" aria-checked={m.key === d.mode} class={m.key === d.mode ? 'active' : ''} key={m.key}
-              onClick={() => setD((x) => ({ ...x, mode: m.key }))}>{m.ic} {m.name}</button>
-          ))}
+      <div class="tr-head">
+        <span class="sm-day">{mode.name} · יום {item.day_number}{dayTxt ? ` · ${dayTxt}` : ''}</span>
+        <span class={`tr-state${state && !/^(saving|saved)$/.test(state) ? ' err' : ''}`} aria-live="polite">
+          {state === 'saving' ? 'שומר…' : state === 'saved' ? 'נשמר' : state}
+        </span>
+      </div>
+
+      <div class="tr-pass">
+        <div class="tr-route">
+          <End side="from" value={d.from} mode={d.mode} canEdit={canEdit} onChange={set('from')} />
+          <div class="tr-mid">
+            <span class="tr-line" aria-hidden="true" />
+            <button type="button" class="tr-ic" disabled={!canEdit} aria-label={`${mode.name} — החלפת סוג`} onClick={() => setModes((v) => !v)}>{mode.ic}</button>
+            {modes ? (
+              <div class="tr-modes" role="menu">
+                {MODES.map((m) => (
+                  <button type="button" role="menuitemradio" aria-checked={m.key === d.mode} class={m.key === d.mode ? 'on' : ''} key={m.key}
+                    onClick={() => { setModes(false); if (m.key !== d.mode) change((x) => ({ ...x, mode: m.key })); }}>{m.ic} {m.name}</button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <End side="to" value={d.to} mode={d.mode} canEdit={canEdit} onChange={set('to')} />
         </div>
-      ) : <h2 class="sm-title">{mode.ic} {item.title}</h2>}
-
-      <div class="tr-route">
-        <EndField label="מ" value={d.from} mode={d.mode} readOnly={!canEdit} whereLabel={w.where} onChange={set('from')} />
-        <div class="tr-mid" aria-hidden="true"><span class="tr-line" /><span class="tr-ic">{mode.ic}</span></div>
-        <EndField label="אל" value={d.to} mode={d.mode} readOnly={!canEdit} whereLabel={w.where} onChange={set('to')} />
-      </div>
-
-      <div class="tr-times">
-        <label class="tr-f"><span>{w.dep}</span>
-          <input type="time" class="tr-in tr-t" value={d.dep} disabled={!canEdit} onInput={(e) => set('dep')(e.currentTarget.value)} /></label>
-        <label class="tr-f"><span>{w.arr}</span>
-          <input type="time" class="tr-in tr-t" value={d.arr} disabled={!canEdit} onInput={(e) => set('arr')(e.currentTarget.value)} /></label>
-        <button type="button" class={`tr-plus${d.arr_days ? ' on' : ''}`} disabled={!canEdit} aria-pressed={!!d.arr_days}
-          title="מגיעים למחרת" onClick={() => set('arr_days')(d.arr_days ? 0 : 1)}>+1</button>
-      </div>
-      <p class="tr-note">שעות מקומיות, כמו בכרטיס.</p>
-
-      <div class="tr-grid">
-        <Field label={w.carrier} value={d.carrier} onInput={set('carrier')} max={60} />
-        <Field label={w.number} value={d.number} onInput={set('number')} ph={w.ph} dir="ltr" max={20} />
-        <Field label="קוד הזמנה" value={d.booking} onInput={set('booking')} dir="ltr" max={20} />
-        <Field label={w.seat} value={d.seat} onInput={set('seat')} dir="ltr" max={20} />
-        {d.mode === 'flight' ? <Field label="כבודה" value={d.baggage} onInput={set('baggage')} ph="מזוודה 23 ק״ג" max={60} /> : null}
-        <Field label="מחיר" value={d.cost} onInput={set('cost')} type="number" mode="decimal" max={10} />
-        <Field label="הערות" value={d.notes} onInput={set('notes')} max={300} wide />
+        <div class="tr-clock">
+          <label class="tr-tf"><span>{w.dep}</span>
+            <input type="time" class="tr-t" value={d.dep} disabled={!canEdit} onInput={(e) => set('dep')(e.currentTarget.value)} /></label>
+          <label class="tr-tf"><span>{w.arr}{plus ? <sup> +1</sup> : null}</span>
+            <input type="time" class="tr-t" value={d.arr} disabled={!canEdit} onInput={(e) => set('arr')(e.currentTarget.value)} /></label>
+          <label class="tr-tf tr-num"><span>{airline || w.number}</span>
+            <input type="text" class="tr-t" dir="ltr" value={d.number} maxLength={20} disabled={!canEdit} autocomplete="off"
+              placeholder={w.ph || '—'} onInput={(e) => set('number')(e.currentTarget.value.toUpperCase())} /></label>
+        </div>
       </div>
 
       <Tickets list={d.tickets} canEdit={canEdit} ctx={ctx}
-        onAdd={(t) => tickets([...d.tickets.filter((x) => x.name !== t.name), t].slice(-4))}
-        onRemove={(name) => tickets(d.tickets.filter((x) => x.name !== name))} />
+        onAdd={(t) => change((x) => ({ ...x, tickets: [...x.tickets.filter((y) => y.name !== t.name), t].slice(-4) }))}
+        onRemove={(name) => change((x) => ({ ...x, tickets: x.tickets.filter((y) => y.name !== name) }))} />
 
-      {flightsOn ? (
-        <button type="button" class="tr-link" onClick={() => { close(); TripFlights.open({ ctx: { state: ctx.state, canEdit: ctx.canEdit, saveItem: ctx.saveItem }, item }); }}>
-          מחירי טיסות לקטע הזה ←
-        </button>
+      {open.length ? (
+        <div class="tr-rows">
+          {open.map((e) => (
+            <label class="tr-row" key={e.k}>
+              <span>{e.label}</span>
+              <input type="text" class="tr-in" value={extraVal(d, e.k)} dir={e.dir} maxLength={e.max} inputMode={e.mode}
+                placeholder={e.ph || ''} disabled={!canEdit} autocomplete="off" autoFocus={shown.has(e.k) && !extraVal(d, e.k)}
+                onInput={(ev) => set(e.k)(ev.currentTarget.value)} />
+            </label>
+          ))}
+        </div>
+      ) : null}
+      {canEdit && closed.length ? (
+        <div class="tr-chips">
+          {closed.map((e) => (
+            <button type="button" class="tr-chip" key={e.k} onClick={() => setShown((v) => new Set(v).add(e.k))}>+ {e.label}</button>
+          ))}
+        </div>
       ) : null}
 
-      {err ? <div class="form-error">{err}</div> : null}
       {canEdit ? (
-        <div class="sm-foot">
-          <button type="button" class="btn btn-amber se-save" disabled={saving} onClick={() => save()}>{saving ? 'שומר…' : 'שמירה'}</button>
-          <button type="button" class="btn btn-ghost" onClick={() => { close(); ctx.openAsStop && ctx.openAsStop(item); }}>עריכה כתחנה</button>
+        <div class="tr-foot">
+          {flightsOn ? <button type="button" class="tr-link" onClick={() => { close(); TripFlights.open({ ctx: { state: ctx.state, canEdit: ctx.canEdit, saveItem: ctx.saveItem }, item }); }}>מחירי טיסות</button> : null}
+          <button type="button" class="tr-link quiet" onClick={() => { close(); ctx.openAsStop && ctx.openAsStop(item); }}>יום, שם ומחיקה</button>
         </div>
       ) : null}
     </div>
