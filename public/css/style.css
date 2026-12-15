@@ -215,19 +215,6 @@ body {
   background: radial-gradient(circle, rgb(var(--mint-rgb) / 0.13), transparent 65%);
 }
 
-/* the status bar is the phone's, not the page's: in Safari the page runs up under it
-   (viewport-fit=cover), and the hero's globe showed above the floating header there
-   (Ofir, Dec 15: "רואים את הקצה של הגלובוס בכל דף"). A band of the page's own ink
-   covers exactly the inset and fades out under the header. Where there is no inset
-   (Android, desktop) it has no height at all. */
-@media (max-width: 640px) {
-  html::before {
-    content: ''; position: fixed; top: 0; left: 0; right: 0; z-index: 99; pointer-events: none;
-    height: calc(env(safe-area-inset-top, 0px) * 1.35);
-    background: linear-gradient(180deg, rgb(var(--ink-0-rgb)) 74%, rgb(var(--ink-0-rgb) / 0));
-  }
-}
-
 body::after {
   content: ''; position: fixed; inset: 0; z-index: 9999; pointer-events: none; opacity: .05;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
