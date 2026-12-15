@@ -2096,6 +2096,7 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
 .hp-fab span { white-space: nowrap; }
 .hp-fab.is-mini { padding: 0 16px; }
 .hp-fab.is-mini span { display: none; }
+.hp-fab.is-gone { display: none; }
 .hp-fab:active { transform: scale(.96); }
 .hp-fab .ic { width: 18px; height: 18px; stroke-width: 2.6; }
 @media (max-width: 640px) {

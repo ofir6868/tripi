@@ -348,8 +348,14 @@ const TripModals = (() => {
     // label sat on the first suggestion's "להזמנה". The suggestions arrive after this runs,
     // so the page is watched until they do.)
     if (fab) {
-      const mini = () => fab.classList.toggle('is-mini',
-        state.hotels.length > 0 || body.scrollTop > 40 || !!body.querySelector('.nc-hotel, .nc-skel'));
+      // A night still open has its own way in on its card ("כבר הזמנתי" opens the same
+      // stay sheet), so while one is on the page the floating button only covers what it
+      // duplicates — even as a bare +, it sat on a suggestion's save button (QA walk,
+      // Dec 15). It comes back when every night is covered, to add another stay.
+      const mini = () => {
+        fab.classList.toggle('is-gone', !!body.querySelector('[data-add-from]'));
+        fab.classList.toggle('is-mini', state.hotels.length > 0 || body.scrollTop > 40 || !!body.querySelector('.nc-hotel, .nc-skel'));
+      };
       body.onscroll = mini;
       fab.setAttribute('aria-label', 'הוספת מלון');
       requestAnimationFrame(mini);
