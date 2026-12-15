@@ -158,6 +158,8 @@ function scenes(own) {
     // on a 4× slower CPU in Chromium (Ofir, Dec 15: "באייפון זה טיפה תקוע כאילו fps נמוך")
     S('swipe-drag', T, { owner: true, steps: [swipeDrag(own.trip.share_code)] }),
     // the same drag on the deck as it was before Dec 15 (fixtures/), for a before/after
+    // the build screen as it was before its loading text came off (2026-12-15), for a before/after
+    S('swipe-drag-textbefore', T, { owner: true, oldUi: true, steps: [swipeDrag(own.trip.share_code)] }),
     S('swipe-drag-old', T, { owner: true, oldSwipe: true, steps: [swipeDrag(own.trip.share_code, true)] }),
   ];
 }
@@ -752,6 +754,12 @@ async function runScene(browser, sc, own) {
   const notchErr = sc.notch ? await notch(ctx, page) : null;
   if (sc.land) await ctx.addInitScript((code) => { try { sessionStorage.setItem('tm_land_route', code); } catch { /* */ } }, own.trip.share_code);
   if (sc.slowPhotos) await page.route(/\/api\/trips\/code\/[\w-]+\/photos/, async (route) => { await sleep(sc.slowPhotos); route.fallback(); });
+  if (sc.oldUi) {
+    const js = fs.readFileSync(path.join(__dirname, 'fixtures', 'ui-trip-before-notext.js'), 'utf8');
+    const css = fs.readFileSync(path.join(__dirname, 'fixtures', 'trip-css-before-notext.css'), 'utf8');
+    await page.route('**/js/ui/trip.js*', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body: js }));
+    await page.route('**/css/trip.css*', (route) => route.fulfill({ status: 200, contentType: 'text/css', body: css }));
+  }
   if (sc.oldSwipe) {
     const body = fs.readFileSync(path.join(__dirname, 'fixtures', 'build-swipe-before-2026-12-15.js'), 'utf8');
     await page.route('**/js/build-swipe.js*', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body }));
