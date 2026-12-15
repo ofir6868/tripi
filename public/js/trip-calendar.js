@@ -348,6 +348,8 @@ const TripCalendar = (() => {
         axis = Math.abs(mx) > Math.abs(my) * 1.2 ? 'x' : 'y';
         if (axis === 'y') { tracking = false; return; }
         x0 = t.clientX; // from here, so the day doesn't jump by the dead zone
+        // the finger is the day's now: a stop under it must not turn this into a long press
+        if (typeof TripArrange !== 'undefined') TripArrange.cancelPress?.();
       }
       if (e.cancelable) e.preventDefault(); // the day moves, not the page
       dx = t.clientX - x0;

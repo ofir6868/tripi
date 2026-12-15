@@ -308,6 +308,12 @@ const TripArrange = (() => {
     document.addEventListener('pointercancel', finish);
   }
 
+  // the press waiting to become a long press, if one is: another gesture that has taken
+  // the finger (the day swipe, trip-calendar.js) calls it off, so a swipe held still
+  // half-way never turns into arrange mode
+  let pressing = null;
+  const cancelPress = () => { if (pressing) pressing(); };
+
   function bindCard(card, opts) {
     const id = opts.idOf(card);
     if (!id) return;
@@ -320,6 +326,7 @@ const TripArrange = (() => {
       // scroll gesture competes for it.
       const timer = setTimeout(() => {
         cleanup();
+        pressing = null;
         activate();
         if (e.pointerType === 'mouse') startDrag(card, opts, id, e.pointerId, x0, y0);
       }, LONG_PRESS_MS);
@@ -327,11 +334,13 @@ const TripArrange = (() => {
         if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > DRIFT_PX) cleanup();
       };
       const cleanup = () => {
+        if (pressing === cleanup) pressing = null;
         clearTimeout(timer);
         card.removeEventListener('pointermove', onMove);
         card.removeEventListener('pointerup', cleanup);
         card.removeEventListener('pointercancel', cleanup);
       };
+      pressing = cleanup;
       card.addEventListener('pointermove', onMove);
       card.addEventListener('pointerup', cleanup);
       card.addEventListener('pointercancel', cleanup);
@@ -369,5 +378,5 @@ const TripArrange = (() => {
     refresh();
   }
 
-  return { attach, deactivate, isActive: () => state.active };
+  return { attach, deactivate, cancelPress, isActive: () => state.active };
 })();
