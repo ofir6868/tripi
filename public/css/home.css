@@ -105,7 +105,7 @@ html.tm-mine .home-trips {
    next card peeks in and says "there is more" without a word */
 .ht-rail {
   display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory; scroll-padding-inline: 18px; scrollbar-width: none;
+  scroll-snap-type: x proximity; scroll-padding-inline: 18px; scrollbar-width: none;
   margin-inline: -18px; padding: 2px 18px 6px;
 }
 .ht-rail::-webkit-scrollbar { display: none; }
