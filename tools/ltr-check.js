@@ -95,5 +95,37 @@ for (const file of pages) {
   if (/\shref="\/css\//.test(en.replace(/<link rel="preload"[^>]*>/g, ''))) fail(`${file}: the English page still links a stylesheet on /css/`);
 }
 
+// Google and the Hebrew reader (Dec 15 2026: "trip maker" brought up /en first): the Hebrew
+// home page carries the Latin brand too and is the one page that declares the WebSite;
+// an /en address opened from Israel or a Hebrew browser goes to its Hebrew twin, never
+// for a crawler or someone who chose English
+{
+  const raw = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
+  const he = i18n.localizePage(raw, 'he', { pathHe: '/', pathEn: '/en' });
+  const en = i18n.localizePage(raw, 'en', { pathHe: '/', pathEn: '/en' });
+  const title = (/<title>([^<]*)<\/title>/.exec(he) || [])[1] || '';
+  if (!/טריפ מייקר/.test(title) || !/TripMaker/.test(title)) fail(`the Hebrew home title lacks "טריפ מייקר" or "TripMaker": ${title}`);
+  if (!/"@type":"WebSite"/.test(he)) fail('the Hebrew home page lost its WebSite schema');
+  if (/"@type":"WebSite"/.test(en)) fail('the English home page declares the WebSite again');
+  if (!/hreflang="x-default" href="https:\/\/tripmaker\.co\.il\/"/.test(he)) fail('x-default is not the Hebrew home page');
+  if (/<title>[^<]*[\u0590-\u05FF]/.test(en)) fail('the English home title is not translated');
+  const go = (p, h = {}) => {
+    const req = { method: 'GET', path: p.split('?')[0], originalUrl: p, headers: h };
+    let to = null;
+    i18n.steerHebrew(req, { set() {}, redirect(_c, u) { to = u; } }, () => {});
+    return to;
+  };
+  const cases = [
+    ['/en', { 'cf-ipcountry': 'IL' }, '/'],
+    ['/en/destinations/rome', { 'accept-language': 'he-IL,he;q=0.9,en;q=0.8' }, '/destinations/rome'],
+    ['/en', { 'cf-ipcountry': 'IL', 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' }, null],
+    ['/en', { 'cf-ipcountry': 'IL', cookie: 'tm_lang=en' }, null],
+    ['/en?lang=en', { 'cf-ipcountry': 'IL' }, null],
+    ['/en', { 'cf-ipcountry': 'US', 'accept-language': 'en-US,en;q=0.9' }, null],
+    ['/destinations', { 'cf-ipcountry': 'IL' }, null],
+  ];
+  for (const [p, h, want] of cases) { const got = go(p, h); if (got !== want) fail(`steerHebrew ${p} ${JSON.stringify(h)}: ${got} instead of ${want}`); }
+}
+
 console.log(`ltr: ${sheets.length} stylesheets (${rules} blocks) mirror whole, ${pages.length} pages load their mirrors${bad ? `, ${bad} problems` : ''}`);
 process.exit(bad ? 1 : 0);
