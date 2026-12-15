@@ -249,15 +249,45 @@ const PlanMagic = (() => {
     // a phone's window moves when something lands above it (the saved-draft banner, the
     // fonts arriving): before the globe is up that is a jump, nobody sees it; after, a glide
     function reframe(instant) {
-      if (!map) return;
+      if (!map) { placePoster(); return; }
       map.setPadding(padding());
       if (!revealed) { map.jumpTo({ zoom: baseZoom() }); placePoster(); return; }
       apply(true, instant);
     }
 
+    // the screen changing under the globe, watched from the first moment the poster is up
+    function watchLayout() {
+      // A phone fires resize whenever its toolbar folds away or back as the page scrolls:
+      // that is not a new screen (the stage doesn't change size with it), so only a new
+      // width — a turned phone — re-frames, at once. A desktop window re-frames on any change.
+      let lastW = window.innerWidth;
+      let lastH = window.innerHeight;
+      let rt = 0;
+      window.addEventListener('resize', () => {
+        if (window.innerWidth === lastW && (!wide() || window.innerHeight === lastH)) return;
+        lastW = window.innerWidth; lastH = window.innerHeight;
+        clearTimeout(rt);
+        rt = setTimeout(() => reframe(true), 150);
+      });
+      if (!wide() && 'ResizeObserver' in window) {
+        let lastTop = padding().top;
+        const shell = document.querySelector('.wizard-shell');
+        if (shell) new ResizeObserver(() => {
+          if (wide()) return;
+          const p = padding();
+          if (Math.abs(p.top - lastTop) < (revealed ? 8 : 1)) return;
+          lastTop = p.top;
+          reframe(false);
+        }).observe(shell);
+      }
+      // the globe holds still under a scrolling finger, and turns on once it lets go
+      window.addEventListener('scroll', () => { scrollingUntil = performance.now() + 220; }, { passive: true });
+    }
+
     async function init(container) {
       el = container;
       placePoster();
+      watchLayout();
       try {
         loadCss('/vendor/maplibre/maplibre-gl.css');
         if (typeof maplibregl === 'undefined') await loadScript(stamped('/vendor/maplibre/maplibre-gl.js'));
@@ -326,31 +356,6 @@ const PlanMagic = (() => {
       // a globe whose style never loads (a GPU that says yes and draws nothing) is a
       // black hole behind the wizard — give it a while, then fall back
       setTimeout(() => { if (!ready) { console.warn('plan-magic: globe did not load in time'); flat(); } }, 15000);
-      // A phone fires resize whenever its toolbar folds away or back as the page scrolls:
-      // that is not a new screen (the stage doesn't change size with it), so only a new
-      // width — a turned phone — re-frames, at once. A desktop window re-frames on any change.
-      let lastW = window.innerWidth;
-      let lastH = window.innerHeight;
-      let rt = 0;
-      window.addEventListener('resize', () => {
-        if (window.innerWidth === lastW && (!wide() || window.innerHeight === lastH)) return;
-        lastW = window.innerWidth; lastH = window.innerHeight;
-        clearTimeout(rt);
-        rt = setTimeout(() => reframe(true), 150);
-      });
-      if (!wide() && 'ResizeObserver' in window) {
-        let lastTop = padding().top;
-        const shell = document.querySelector('.wizard-shell');
-        if (shell) new ResizeObserver(() => {
-          if (!map || wide()) return;
-          const p = padding();
-          if (Math.abs(p.top - lastTop) < 8) return;
-          lastTop = p.top;
-          reframe(false);
-        }).observe(shell);
-      }
-      // the globe holds still under a scrolling finger, and turns on once it lets go
-      window.addEventListener('scroll', () => { scrollingUntil = performance.now() + 220; }, { passive: true });
       raf = requestAnimationFrame(frame);
     }
 
