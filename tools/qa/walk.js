@@ -158,6 +158,8 @@ function scenes(own) {
     S('web-home', '/', { owner: true, notch: 'web', frames: [1500] }),
     S('web-trip', T, { owner: true, notch: 'web', frames: [3000], scrollShots: true }),
     S('web-my', '/my', { owner: true, notch: 'web', frames: [1500] }),
+    // the ask-צפי bubble out of the תכנון tab, and the shapes it was chosen from (?ask=)
+    ...['flag', 'ear', 'tail', 'old'].map((k) => S(`ask-${k}`, `${T}${T.includes('?') ? '&' : '?'}ask=${k}`, { owner: true, notch: 'web', steps: [askBubble] })),
     S('destinations', '/destinations', { frames: [300, 1500], full: true, scrollShots: true }),
     // the photo deck shown while a trip builds, dragged by a finger, frame times measured
     // on a 4× slower CPU in Chromium (Ofir, Dec 15: "באייפון זה טיפה תקוע כאילו fps נמוך")
@@ -514,6 +516,21 @@ async function renameWalk(page, shot) {
 
 // the view toggle: how long the tap holds the page, and how soon the highlight and the
 // new view show (Ofir, Dec 15: "יש דיליי כשמחליפים ביניהם")
+async function askBubble(page, shot) {
+  await page.locator('.cal-day-list').first().waitFor({ timeout: 20_000 });
+  await page.evaluate(() => scrollBy(0, 900));
+  await sleep(1200);
+  const st = await page.evaluate(() => {
+    const a = document.getElementById('ai-ask-cta'); const d = document.getElementById('action-bar');
+    return a ? `tucked=${a.classList.contains('is-tucked')} shaped=${a.classList.contains('ask-shaped')} dock=${d && d.className}` : 'no pill';
+  });
+  console.log('ask bubble: ' + st);
+  await shot('bubble', { check: true });
+  await page.evaluate(() => scrollBy(0, 600));
+  await sleep(900);
+  await shot('bubble-scrolled');
+}
+
 async function toggleWalk(page, shot) {
   await page.locator('.cal-day-list').first().waitFor({ timeout: 20_000 });
   await sleep(1500);

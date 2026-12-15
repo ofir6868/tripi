@@ -1652,6 +1652,30 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
     bottom: calc(var(--dock-h) + var(--dock-inset) + 18px);
     transition: opacity .22s ease, transform .3s cubic-bezier(.2, .8, .2, 1);
   }
+  /* the bubble out of the תכנון tab (ask-shape.js): one piece of glass with the dock. The
+     element spans the dock and the bubble above its end; only the bubble is glass (.fill,
+     cut to the shape), the outline round both is .rim, and only the bubble takes a tap.
+     While it is up the dock gives up its own border and its corner on that side. */
+  .ai-ask-cta.ask-shaped {
+    left: 0; bottom: auto; transform: none; padding: 0; border: 0; border-radius: 0;
+    background: none; box-shadow: none; animation: none; pointer-events: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none; z-index: 121;
+  }
+  .ai-ask-cta.ask-shaped::before, .ai-ask-cta.ask-shaped::after { display: none; }
+  .ai-ask-cta.ask-shaped .fill { position: absolute; inset: 0; }
+  .ai-ask-cta.ask-shaped .rim { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .ai-ask-cta.ask-shaped .rim path { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .ai-ask-cta.ask-shaped .rim .edge { stroke: var(--line-strong, rgba(255, 255, 255, .14)); }
+  .ai-ask-cta.ask-shaped .rim .glow { stroke: rgb(var(--accent-rgb) / .55); stroke-linecap: round; }
+  .ai-ask-cta.ask-shaped .hit { position: absolute; pointer-events: auto; border-radius: 22px; -webkit-tap-highlight-color: transparent; }
+  .ai-ask-cta.ask-shaped .body { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; pointer-events: none; color: var(--paper); font-weight: 700; font-size: .9rem; }
+  .ai-ask-cta.ask-shaped .aab-face { margin: 0; }
+  .ai-ask-cta.ask-shaped.is-tucked { opacity: 0; transform: translateY(10px); }
+  .ai-ask-cta.ask-shaped:active .fill { filter: brightness(1.25); }
+  .action-bar { transition: border-radius .25s ease, border-color .25s ease; }
+  .action-bar.ask-ear-left, .action-bar.ask-ear-right { border-color: transparent; }
+  .action-bar.ask-ear-left { border-top-left-radius: 0; }
+  .action-bar.ask-ear-right { border-top-right-radius: 0; }
   /* resting out of the way while the first screen's tab row is under it (trip.js) */
   .ai-ask-cta.is-tucked { opacity: 0; transform: translateX(-50%) translateY(10px); pointer-events: none; }
   body.page-open .ai-ask-cta, body.budget-open .ai-ask-cta, body.cal-full-open .ai-ask-cta { display: none; }
