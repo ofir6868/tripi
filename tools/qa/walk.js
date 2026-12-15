@@ -205,7 +205,7 @@ async function fastAddStop(page, shot) {
   await sleep(3000); await shot('5s', { check: true });
 }
 
-// mounts the real deck (BuildSwipe, the trip's own /swipe cards) in a loader overlay
+// mounts the real deck (the build screen, the trip's own /swipe cards) in a loader overlay
 // as trip-plan.js does, then drags the top print right, left and back, slowly enough not
 // to throw it, three times; every frame's length while the finger is down is kept
 const OLD_SWIPE_CSS = `.bs-card.top { transform: translate(var(--dx, 0px), 0) rotate(calc(var(--r) * .15 + var(--dr, 0deg))); will-change: auto; }
@@ -218,6 +218,13 @@ function swipeDrag(code, old) {
     if (old) await page.addStyleTag({ content: OLD_SWIPE_CSS });
     await page.evaluate(async (c) => {
       if (window.TripLate) await window.TripLate.start();
+      // since 2026-12-15 the build screen and its deck are one component (TripUI.buildScreen);
+      // the old fixture still has BuildSwipe.start
+      if (window.TripUI && window.TripUI.buildScreen && !(window.BuildSwipe && window.BuildSwipe.start)) {
+        const s = window.TripUI.buildScreen({ label: 'את הטיול', est: 30, code: c, deck: true, worth: () => true });
+        window.__qaDeck = { stop: () => s.remove() };
+        return;
+      }
       const o = document.createElement('div');
       o.className = 'ai-overlay open solid';
       o.innerHTML = '<div class="ai-overlay-content"><h2 class="ai-overlay-title">בונים את הטיול</h2></div>';

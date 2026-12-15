@@ -347,16 +347,36 @@ const PlanChat = (() => {
   // weeks"): a city is a short break, a country a week or two, several countries a long
   // trip. The default is set only while the traveller hasn't chosen a length themselves.
   let daysChosen = false;
+  // how far the trip is from home (Tel Aviv): a whole country across the world is not a
+  // five-day trip, and a city a long flight away is not a weekend (Dec 15: the chips are
+  // the likeliest answer, "10 ימים / שבועיים / 3 שבועות" for Thailand)
+  // within a short flight: Europe, the Mediterranean, the Caucasus, the Gulf
+  const NEAR_CC = new Set('al ad am at az ba be bg by ch cy cz de dk ee eg es fi fo fr gb ge gr hr hu ie is it jo li lt lu lv ma mc md me mk mt nl no pl pt ro rs se si sk sm tn tr ua va xk ae bh qa om sa'.split(' '));
+  function farFromHome(ds) {
+    const R = Math.PI / 180;
+    return ds.some((d) => {
+      const lat = d.lat == null ? NaN : +d.lat, lon = d.lon == null ? NaN : +d.lon;
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+        const cc = String(d.cc || (d.country && typeof COUNTRIES !== 'undefined' && COUNTRIES.ccByName ? COUNTRIES.ccByName(d.country) : '') || '').toLowerCase();
+        return !!cc && !NEAR_CC.has(cc);
+      }
+      const a = Math.sin((lat - 32.08) * R / 2) ** 2 + Math.cos(32.08 * R) * Math.cos(lat * R) * Math.sin((lon - 34.78) * R / 2) ** 2;
+      return 12742 * Math.asin(Math.sqrt(a)) > 4000;
+    });
+  }
   function dayScale(snap) {
     const ds = snap.destinations;
     const countries = new Set(ds.map((d) => d.cc || d.country || d.name)).size;
     const wholeCountry = ds.some((d) => d.kind === 'country' || (d.country && d.name === d.country));
+    const far = farFromHome(ds);
     if (countries >= 3) return { list: [14, 21, 30, 45, 60], def: 21 };
     if (countries === 2) return { list: [10, 14, 21, 30, 45], def: 14 };
-    if (wholeCountry || ds.length >= 3) return { list: [5, 7, 10, 14, 21], def: 7 };
-    if (ds.length === 2) return { list: [4, 5, 7, 10, 14], def: 7 };
-    return { list: [2, 3, 4, 5, 7], def: 4 };
+    if (wholeCountry || ds.length >= 3) return far ? { list: [7, 10, 14, 21, 30], def: 14 } : { list: [5, 7, 10, 14, 21], def: 7 };
+    if (ds.length === 2) return far ? { list: [5, 7, 10, 14, 21], def: 10 } : { list: [4, 5, 7, 10, 14], def: 7 };
+    return far ? { list: [4, 5, 7, 10, 14], def: 7 } : { list: [2, 3, 4, 5, 7], def: 4 };
   }
+  // a chip says a length the way people say it: שבוע, שבועיים, חודש
+  const chipDays = (n) => ({ 7: 'שבוע', 14: 'שבועיים', 21: '3 שבועות', 30: 'חודש', 45: 'חודש וחצי', 60: 'חודשיים' }[n] || daysLabel(n));
 
   const Q = {
     dest: {
@@ -382,7 +402,7 @@ const PlanChat = (() => {
         const days = PlanWizard.snapshot().days;
         const list = [...new Set([...scale.list, days])].sort((a, b) => a - b);
         w.insertAdjacentHTML('beforeend', `<div class="pc-sub">כמה ימים?</div>
-          <div class="pc-chips pc-days">${list.map((n) => `<button type="button" class="pc-chip${n === days ? ' is-on' : ''}" data-n="${n}">${esc(daysLabel(n))}</button>`).join('')}<label class="pc-chip pc-days-other"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" enterkeyhint="done" placeholder="אחר" aria-label="מספר ימים אחר (עד 60)"><span class="pc-days-unit" aria-hidden="true">ימים</span></label></div>`);
+          <div class="pc-chips pc-days">${list.map((n) => `<button type="button" class="pc-chip${n === days ? ' is-on' : ''}" data-n="${n}">${esc(chipDays(n))}</button>`).join('')}<label class="pc-chip pc-days-other"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" enterkeyhint="done" placeholder="אחר" aria-label="מספר ימים אחר (עד 60)"><span class="pc-days-unit" aria-hidden="true">ימים</span></label></div>`);
         const chips = [...w.querySelectorAll('.pc-days .pc-chip')];
         const other = w.querySelector('.pc-days-other');
         const box = other.querySelector('input');
