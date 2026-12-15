@@ -453,6 +453,12 @@
     try { savedViewModes = JSON.parse(localStorage.getItem('tripmaker_view_modes') || '{}') || {}; } catch { /* a fresh start */ }
     // older saves said 'list' / 'calendar'; both open on the day now
     let viewMode = ['month', 'days'].includes(savedViewModes[trip.share_code]) ? savedViewModes[trip.share_code] : 'day';
+    // a month grid earns its place only on a trip that has dates and runs past a week
+    // (Ofir, Dec 15: "בטיולים קצרים לא צריך לוח שנה"); a shorter one is read whole in
+    // "כל הימים", and the toggle keeps two choices. Asked again on every draw, since the
+    // dates and the length can change while the page is open.
+    const monthWanted = () => !!trip.start_date && (trip.days || 0) > 7;
+    if (viewMode === 'month' && !monthWanted()) viewMode = 'day';
     const viewToggle = document.getElementById('view-toggle');
     {
       viewToggle.innerHTML = `
@@ -862,6 +868,9 @@
 
     // every existing call site funnels through here, so both views stay fresh
     function renderItinerary() {
+      const monthBtn = viewToggle.querySelector('button[data-v="month"]');
+      if (monthBtn) monthBtn.style.display = monthWanted() ? '' : 'none';
+      if (viewMode === 'month' && !monthWanted()) viewMode = 'day';
       viewToggle.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.v === viewMode));
       // the sidebar map lives outside #days-container, so this is its one repaint
       // hook — add/edit/delete/drag all pass through here (no-op before init)

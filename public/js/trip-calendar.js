@@ -411,7 +411,6 @@ const TripCalendar = (() => {
       if (t >= 70) { keep = { d: r.dataset.day, t }; break; }
     }
     body.innerHTML = `
-      ${edit ? `<p class="dv-hint">${icPen}<span>נוגעים בשם כדי לשנות אותו${ctx.judgeDayTitle ? '. כותבים מקום אחר, וצפי יציע לבנות סביבו את היום' : ''}</span></p>` : ''}
       <div class="dv-list" role="list">
         ${Array.from({ length: trip.days }, (_, i) => i + 1).map((d) => {
           const items = byDay.get(d) || [];

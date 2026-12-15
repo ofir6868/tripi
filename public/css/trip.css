@@ -1047,8 +1047,8 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
   min-height: 1.6em; transition: opacity .4s ease;
 }
 .ai-overlay-sub.swap { opacity: 0; }
-/* a build's overlay (trip-plan.js showOverlay with days): the bar, the estimate, and
-   the quips demoted to a quiet last line under the step that is actually running */
+/* a build's overlay (web/src/trip/build.jsx): the title and the bar, and a line only
+   when something was said or the pile of places ran out before the build did */
 .ai-progress {
   width: min(320px, 78vw); height: 8px; margin: 18px auto 0; border-radius: 999px; overflow: hidden;
   background: rgba(255, 255, 255, .14); direction: rtl;
@@ -1057,13 +1057,6 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
   display: block; height: 100%; width: 0; border-radius: inherit;
   background: linear-gradient(to left, var(--amber), var(--accent-soft)); transition: width .5s linear;
 }
-.ai-overlay-eta {
-  margin: 14px auto 0; max-width: 300px; color: var(--paper); font-size: .92rem; line-height: 1.55; font-weight: 400;
-}
-.ai-overlay-quip {
-  margin: 14px 0 0; min-height: 1.5em; color: var(--paper-dim); font-size: .85rem; transition: opacity .4s ease;
-}
-.ai-overlay-quip.swap { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .ai-progress span { transition: none; } }
 
 /* the deck of places while the trip builds (build-swipe.js). Tzafi steps back and the
@@ -1074,7 +1067,7 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
    rises in (.bs-in) as the title and the bar fade back over it. Nothing moves on screen. */
 .ai-overlay .ai-overlay-content > * { transition: opacity .26s ease; }
 .ai-overlay.deck-swap .ai-overlay-content > * { opacity: 0; }
-.ai-overlay.has-deck .ai-tzafi, .ai-overlay.has-deck .ai-overlay-eta { display: none; }
+.ai-overlay.has-deck .ai-tzafi { display: none; }
 .ai-overlay.has-deck .ai-overlay-title { font-size: clamp(1.25rem, 4.6vw, 1.8rem); }
 .bs { opacity: 0; transform: translateY(14px) scale(.97); outline: none; }
 .bs.bs-in { opacity: 1; transform: none; transition: opacity .34s ease, transform .5s cubic-bezier(.2, .8, .2, 1); }
@@ -6166,10 +6159,11 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
 .dv-ask { color: rgb(var(--accent-rgb) / .9); }
 .dv-ask .ic, .dv-open .ic { width: 18px; height: 18px; }
 .dv-grip { width: 34px; }
-/* the name reads as a field: a pencil beside it and a line under it; touched, a frame */
+/* the name reads as a field with no words to say so (ux-rules R16): a pencil beside it
+   and a line under it; touched, a frame */
 .dv-namebox { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; cursor: text; }
 .dv-namebox .dv-name { flex: 0 1 auto; width: auto; max-width: 100%; field-sizing: content; min-width: 4ch;
-  border-bottom: 1px dashed rgb(255 255 255 / .22); border-radius: 6px 6px 0 0; }
+  border-bottom: 1px solid rgb(255 255 255 / .16); border-radius: 6px 6px 0 0; }
 .dv-pen { flex: none; display: inline-grid; place-items: center; color: var(--paper-dim); }
 .dv-pen .ic { width: 14px; height: 14px; }
 .dv-namebox:focus-within .dv-pen { opacity: 0; }
@@ -6178,17 +6172,15 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
 .dv-list { padding-bottom: 8px; }
 .dv-copy {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 14px 0 150px;
-  min-height: 44px; border-radius: 14px; background: transparent; border: 1px dashed var(--glass-border);
+  min-height: 44px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-border);
   color: var(--paper-dim); font-family: var(--font-body); font-size: .9rem;
 }
 .dv-copy .ic { width: 16px; height: 16px; }
 @media (hover: hover) { .dv-row:hover { border-color: var(--line-strong, var(--glass-border)); } .dv-ask:hover { color: var(--paper); } }
-@media print { .dv-grip, .dv-ask, .dv-open, .dv-hint, .dv-prop, .dv-copy, .dv-pen { display: none !important; } }
+@media print { .dv-grip, .dv-ask, .dv-open, .dv-prop, .dv-copy, .dv-pen { display: none !important; } }
 /* a name that asks for another day: צפי's proposal sits under the line it belongs to,
    inside the same card, and is the only thing on it with the accent */
 .dv-row { flex-wrap: wrap; }
-.dv-hint { display: flex; gap: 6px; align-items: flex-start; margin: 0 4px 10px; font-family: var(--font-body); font-size: .82rem; line-height: 1.45; color: var(--paper-dim); }
-.dv-hint .ic { flex: none; width: 14px; height: 14px; margin-top: 3px; }
 .dv-prop {
   flex-basis: 100%; margin: 4px 0 2px; padding: 10px 12px; border-radius: 12px; cursor: default;
   background: rgb(0 0 0 / .18); border: 1px solid rgb(var(--accent-rgb) / .35);

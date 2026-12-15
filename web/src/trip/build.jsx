@@ -19,14 +19,12 @@ const QUIPS = [
   'מדפדף במדריכי טיולים…', 'בוחר את המסעדות הכי שוות…', 'מסדר את הימים בסדר הגיוני…',
   'מוסיף נקודות תצפית…', 'מצייר את המסלול על המפה…', 'שוקל בין שוק למוזיאון…', 'עוד רגע קטן — מלטש פרטים…',
 ];
-// the bar runs on the clock, not on word from the server (one request, no stream), so
-// the line under the title names the step the bar has reached
-const STEPS = [
-  [0, 'כותבים את הימים, אחד אחד'],
-  [0.45, 'מאמתים כל מקום על המפה'],
-  [0.85, 'בודקים שעות פתיחה ומרחקים'],
-];
-const estimateWords = (sec) => (sec < 45 ? 'כחצי דקה' : sec < 80 ? 'כדקה' : 'כשתי דקות');
+// A build says nothing while it runs: the bar and the pile of places are the screen.
+// An estimate, the step the bar had reached and the quips under it were text nobody
+// read beside the pile (Ofir, 2026-12-15: "אין מה לכתוב יותר בזמן הטעינה … זה פשוט
+// טקסט לא קשור"). One line comes, and only once the pile ran out with the build still
+// going, so a traveller who got to the end knows it is a moment more, not stuck.
+const RAN_OUT = 'עברת על כל המקומות — עוד רגע המסלול מוכן';
 
 const AUTO_MS = 4200; // the deck moves on by itself every few seconds
 const PAUSE_MS = 9000; // ...but not for a while after the traveller touched it
@@ -279,6 +277,7 @@ function BuildScreen({ o, api }) {
     finished: false,
     quip: 0,
     swap: false, // the quip line between two quips
+    ranOut: false, // the pile ran out while the build is still going
     deck: { phase: 'off', queue: [], gone: [], liked: readLikes(o.code).map((c) => c.q) },
     risen: false,
     open: false,
@@ -294,7 +293,7 @@ function BuildScreen({ o, api }) {
   const entry = (c) => ({ id: ++ids.current, c });
   const setDeck = (fn) => update((st) => ({ deck: { ...st.deck, ...fn(st.deck) } }));
 
-  // ---- the line under the title, the bar, the quips ----
+  // ---- the bar, and the quips of a loader without one ----
   useEffect(() => {
     if (!est || s.finished) return undefined;
     const tick = setInterval(() => {
@@ -306,9 +305,9 @@ function BuildScreen({ o, api }) {
     }, 500);
     return () => clearInterval(tick);
   }, [s.finished]);
-  // the quips cycle on their own line; without a bar they are the line under the title,
+  // the quips are the loader without a bar (a build with one says nothing while it runs),
   // and a said line stops them — with the next quip's swap cancelled, not left to land on it
-  const quipsOn = est || !s.said;
+  const quipsOn = !est && !s.said;
   useEffect(() => {
     if (!quipsOn) return undefined;
     let t = 0;
@@ -334,6 +333,7 @@ function BuildScreen({ o, api }) {
   // the pile ran out: the same crossfade back to the plain loader
   const finish = () => {
     setDeck(() => ({ phase: 'out' }));
+    update(() => ({ ranOut: true }));
     later(() => {
       setDeck(() => ({ phase: 'back', gone: [] }));
       // a frame, or a short timer where frames are held back
@@ -498,8 +498,9 @@ function BuildScreen({ o, api }) {
   const { phase } = s.deck;
   const hasDeck = phase === 'mount' || phase === 'on' || phase === 'out';
   const swapping = phase === 'in' || phase === 'mount' || phase === 'out' || phase === 'back';
-  const step = STEPS.filter(([at]) => s.p >= at).pop()[1] + '…';
-  const sub = s.said != null ? s.said : est ? step : QUIPS[s.quip];
+  // with a bar: nothing under the title but what was said, or the pile running out
+  // before the build did; without one (no deck either) the quips are the whole loader
+  const sub = s.said != null ? s.said : est ? (s.ranOut && !s.finished ? RAN_OUT : '') : QUIPS[s.quip];
   return (
     <div class={`ai-overlay open${o.booted ? ' solid boot-in' : ''}${hasDeck ? ' has-deck' : ''}${swapping ? ' deck-swap' : ''}`} aria-live="polite">
       <div class="ai-glow g1" /><div class="ai-glow g2" />
@@ -508,14 +509,12 @@ function BuildScreen({ o, api }) {
         <h2 class="ai-overlay-title">צפי בונה {o.label}</h2>
         {/* the pile is a child of the content itself: the crossfade (.deck-swap) fades each child */}
         {hasDeck ? <Pure of={DeckView} deck={s.deck} risen={s.risen} open={s.open} leaving={s.ready === 'busy'} act={act.current} /> : null}
-        <div class={`ai-overlay-sub${!est && s.swap && s.said == null ? ' swap' : ''}`}>{sub}</div>
+        <div class={`ai-overlay-sub${(!est && s.swap && s.said == null) || !sub ? ' swap' : ''}`}>{sub}</div>
         {est ? (
           <>
             <div class="ai-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={String(Math.round(s.p * 100))} aria-label="התקדמות הבנייה">
               <span style={{ width: `${(s.p * 100).toFixed(1)}%` }} />
             </div>
-            <p class="ai-overlay-eta">{o.long ? `טיול של ${o.long} ימים נבנה בחלקים: קודם הימים הראשונים, והשאר בזמן שקוראים אותם. ` : ''}זה לוקח {estimateWords(est)}. אפשר להשאיר את הדף פתוח ולחזור — המסלול יחכה כאן.</p>
-            <p class={`ai-overlay-quip${s.swap ? ' swap' : ''}`}>{QUIPS[s.quip]}</p>
           </>
         ) : null}
       </div>
