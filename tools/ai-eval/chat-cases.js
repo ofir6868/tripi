@@ -22,9 +22,32 @@ const D = {
   barcelona: { name: 'ברצלונה', country: 'ספרד', lat: 41.39, lon: 2.17 },
   london: { name: 'לונדון', country: 'בריטניה', lat: 51.51, lon: -0.13 },
   athens: { name: 'אתונה', country: 'יוון', lat: 37.98, lon: 23.73 },
+  thailand: { name: 'תאילנד', country: 'תאילנד', lat: 15.87, lon: 100.99 },
+  budapest: { name: 'בודפשט', country: 'הונגריה', lat: 47.5, lon: 19.04 },
 };
 
 module.exports = [
+  {
+    id: 'thailand-chips',
+    title: 'תאילנד שבועיים',
+    why: 'The chips under each answer (Dec 15): after a question they are its likeliest answers, after a proposal a yes and a concrete other way, on a built trip edits of this trip — never generic, never what is already known.',
+    dests: [D.thailand], days: 14, start: '2027-01-10', end: '2027-01-23', build: true,
+    turns: [
+      { say: 'אני רוצה יותר זמן בצפון', change: true, good: 'moves days to Chiang Mai / Pai; chips: a yes and a concrete alternative, not "לשנות משהו"' },
+      { say: 'מה יש לעשות בפאי?', change: false, good: 'real places as cards; chips name places or days of this trip' },
+      { say: 'תוסיף יום מנוחה על החוף', change: true, good: 'a beach rest day; chips are edits of this trip' },
+    ],
+  },
+  {
+    id: 'budapest-weekend',
+    title: 'סופ״ש בבודפשט',
+    why: 'A three-day weekend: chips must fit a short city break (an evening, a bath, a restaurant), not a long trip.',
+    dests: [D.budapest], days: 3, start: '2027-02-04', end: '2027-02-06', build: true,
+    turns: [
+      { say: 'איפה כדאי לאכול ארוחת ערב ביום הראשון?', change: false, good: 'real restaurants; chips: add one of them, or another evening idea' },
+      { say: 'תוסיף מרחצאות ביום 2', change: true, good: 'Széchenyi or Gellért on day 2' },
+    ],
+  },
   {
     id: 'asia-3-flights',
     title: 'בנגקוק, בייג׳ינג וטוקיו',

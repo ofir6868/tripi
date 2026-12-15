@@ -33,10 +33,10 @@ const TripPlan = (() => {
     // the trip's own name, description and destinations
     trip: { em: '🧭', label: 'פרטי הטיול' },
   };
-  const FILL_CHIP = '✨ להשלים את שאר הימים אוטומטית';
+  const FILL_CHIP = 'להשלים את שאר הימים';
   // a long trip is built a week at a time (routes/plan.js BUILD_WHOLE_MAX / BUILD_WEEK):
   // the next week is this chip, and the waiting screen counts a week, not the month
-  const NEXT_WEEK_CHIP = '✨ לבנות את השבוע הבא';
+  const NEXT_WEEK_CHIP = 'לבנות את השבוע הבא';
   const BUILD_WHOLE_MAX = 10;
   const BUILD_WEEK = 7;
   const BUILD_FIRST = 5;
@@ -830,7 +830,7 @@ const TripPlan = (() => {
       chips.className = choosing ? 'chat-chips chips-choice' : 'chat-chips';
       chips.innerHTML = sugg.map((q) => `<button type="button" class="chat-chip${choosing ? ' chip-choice' : ''}">${esc(q)}</button>`).join('') +
         (fill ? `<button type="button" class="chat-chip chip-build" id="plan-fill">${esc(moreWeeks ? NEXT_WEEK_CHIP : FILL_CHIP)}</button>` : '') +
-        (reopenFlights ? '<button type="button" class="chat-chip chip-flights" id="plan-flights-edit">✈️ עדכון הטיסות</button>' : '');
+        (reopenFlights ? '<button type="button" class="chat-chip chip-flights" id="plan-flights-edit">עדכון הטיסות</button>' : '');
       chips.querySelectorAll('.chat-chip:not(.chip-build):not(.chip-flights)').forEach((b) => { b.onclick = () => send(b.textContent); });
       chips.querySelector('#plan-fill')?.addEventListener('click', () => build(true));
       chips.querySelector('#plan-flights-edit')?.addEventListener('click', () => { flightsOpen = true; paint(); });

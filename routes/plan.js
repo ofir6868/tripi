@@ -29,6 +29,7 @@
 // The moment the draft is published the tab becomes the recommendations chat, and
 // every route here answers 409 — a saved trip is edited on its page, not planned.
 const express = require('express');
+const chips = require('../lib/chat-chips');
 const { randomUUID } = require('crypto');
 const { pool } = require('../lib/db');
 const { authRequired } = require('../lib/auth');
@@ -175,6 +176,9 @@ async function loadThread(tripId) {
   );
   return rows.reverse();
 }
+// a chip that says what the traveller just said, word for word, is no next step
+const sameWords = (a, b) => !!b && String(a).replace(/[\s.,!?׳'"״־–—-]+/g, '') === String(b).replace(/[\s.,!?׳'"״־–—-]+/g, '');
+
 async function addMessage(client, tripId, userId, role, text, payload = {}) {
   const { rows } = await client.query(
     `INSERT INTO trip_plan_messages (trip_id, user_id, role, text, payload) VALUES ($1,$2,$3,$4,$5) RETURNING ${ROW_FIELDS}`,
@@ -276,7 +280,7 @@ async function openingMessage(client, trip, userId) {
     state.opened = true;
     const row = await addMessage(client, trip.id, null, 'ai',
       `היי, זה צפי! הטיול ל${where} כבר בנוי — ${trip.days} ימים. מה לשנות? אפשר לבקש ממני להוסיף טיסות, להזיז ימים או להחליף מקומות.`,
-      {});
+      { suggestions: chips.editChips({ trip, items: await loadItems(client, trip.id), hotels: await actions.loadHotels(client, trip.id), areas: state.areas }) });
     await saveState(client, trip.id, state);
     return row;
   }
@@ -497,7 +501,11 @@ approve_pending: כשבהקשר למטה כתובה "הצעה ממתינה" וה
 
 trip_ready: true רק כשהטיול נראה מגובש — האזורים והטיסות סגורים ולרוב הימים יש לפחות עוגן אחד (או שנבנה כולו). אז המטיילים יקבלו הצעה להזמין חברים לתכנון משותף; אל תכתבו את ההצעה הזו בעצמכם ב-text.
 facts: הרשימה המלאה והמעודכנת של מה שכבר הוסכם או נודע (העדפות, תשובות, החלטות, טיסות) — עד 20 שורות קצרות. שמרו את הקיימות והוסיפו חדשות; זו הזיכרון שלכם.
-suggestions: 0-3 תשובות קצרות (עד 5 מילים) שסביר שהמטיילים ירצו לענות עכשיו — לא שאלות שלכם.
+suggestions: 2-3 צ'יפים — ההודעה הבאה שהכי סביר שהמטיילים ישלחו עכשיו, בדיוק במילים שלהם; לחיצה שולחת את הצ'יפ כמו שהוא, אז כל צ'יפ הוא הודעה שלמה שעובדת לבד. עד 4 מילים, בעברית, בלי אימוג'י.
+  - שאלתם שאלה → הצ'יפים הם התשובות הסבירות לה, ספציפיות לטיול הזה (לשאלה כמה ימים בצפון: "3 ימים", "4 ימים", "שבוע" — לא "כמה שצריך"; לשאלה איזה אזור: שמות אמיתיים).
+  - הצעתם שינוי (commit=false) → הראשון מאשר ("מאשרים"), והשני חלופה קונקרטית ("רק את יום 3", "משהו רגוע יותר") — לעולם לא "לשנות משהו" או "רוצה לשנות".
+  - הטיול כבר בנוי ולא שאלתם דבר → עריכות שימושיות לטיול הזה בשמות ובימים שלו ("פחות נסיעות ביום 3", "מסעדות ליד המלון", "עוד יום בצ'יאנג מאי") — לא שאלות פתיחה.
+  - אף צ'יפ לא שואל על מה שכבר ידוע (יעד, תאריכים, מספר ימים, מי נוסע, מה שב-facts) ולא סותר אותו; אין שניים שאומרים אותו דבר; לא צ'יפ שדורש עוד פרט כדי להיות מובן ("נשלח כתובת"); לא שאלות שלכם.
 areas: [] כשאין שינוי בחלוקה; אחרת החלוקה המלאה. day_from/day_to בין 1 ל-${trip.days}.
 flights: [] בכל שלב שאינו flights, וגם ב-flights ברגע שהכרטיס כבר מולא — ממלאים אותו פעם אחת, והתיקונים של המטיילים בכרטיס גוברים על כל הצעה שלכם.
 
@@ -671,12 +679,14 @@ async function planTurn({ trip, items, state, side, history, message, pendingPro
   }
   return {
     text,
+    said: message,
     stage: PLAN_STAGES.includes(raw.stage) ? raw.stage : state.stage,
     // several countries never build in one shot, whatever the model answered
     buildNow: !!raw.build_now && !stepwise,
     approvePending: !!raw.approve_pending,
     tripReady: !!raw.trip_ready,
-    suggestions: (raw.suggestions || []).slice(0, 3).map((s) => String(s).slice(0, 60).trim()).filter(Boolean),
+    // held to what a chip is (lib/chat-chips.js); one that repeats what was just said goes too
+    suggestions: chips.cleanChips(raw.suggestions).filter((c) => !sameWords(c, message)),
     facts: (raw.facts || []).slice(0, 24).map((s) => String(s).slice(0, 160).trim()).filter(Boolean),
     pendingQuestions: (raw.pending_questions || []).map((s) => String(s).slice(0, 200).trim()).filter(Boolean),
     // a split for the trip as this turn's dates_set leaves it — a 23-day split beside
@@ -760,6 +770,13 @@ async function recordTurn(client, trip, state, items, turn, waiting, side = null
     }
   }
   if (areasLater && turn.areas.every((a) => a.to <= trip.days)) state.areas = turn.areas;
+  // a built trip never leaves the traveller without a next step: when the model offered
+  // none (and nothing waits for a yes), the edits this trip itself suggests
+  if (state.stage === 'done' && !payload.suggestions.length && payload.decision !== 'pending') {
+    const hotels = (freshSide && freshSide.hotels) || (side && side.hotels) || await actions.loadHotels(client, trip.id);
+    payload.suggestions = chips.editChips({ trip, items: fresh || items, hotels, areas: state.areas })
+      .filter((c) => !sameWords(c, turn.said));
+  }
   // the basics just landed: this turn closes the stage instead of opening the next one,
   // a second message from the AI marks it, and the dock arrives under that. Stored rows,
   // not a flourish the client invents — they have to still be there after a reload, and
@@ -1378,11 +1395,16 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     // message (once), so it is there when they come back to the chat
     const invite = !state.invited;
     state.invited = true;
+    // the route is there: what to do with it next, from the route itself (a week still
+    // to write has its own chip on the page, and that one is the next step)
+    const edits = part && part.more ? [] : chips.editChips({
+      trip, items: await loadItems(client, trip.id), hotels: await actions.loadHotels(client, trip.id), areas: state.areas,
+    });
     const row = await addMessage(client, trip.id, null, 'ai',
       part ? partBuiltText(part, n, trip.days, fill)
       : fill ? `השלמתי את שאר הימים — נוספו ${n} תחנות סביב מה שכבר קבענו. עברו על המסלול, וכל מה שלא מתאים אפשר לשנות כאן או ידנית.`
         : `בניתי את הטיול — ${n} תחנות על פני ${trip.days} ימים. עברו על המסלול; מכאן אפשר להמשיך לשנות איתי כל דבר, או לערוך ידנית.`,
-      { built: part ? { count: n, fill, ...part } : { count: n, fill }, invite });
+      { built: part ? { count: n, fill, ...part } : { count: n, fill }, invite, suggestions: edits });
     await saveState(client, trip.id, state);
     await client.query('COMMIT');
     // written: the connection goes back before the reads that follow ask the pool again

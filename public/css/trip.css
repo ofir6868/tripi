@@ -3148,7 +3148,6 @@ body.page-open { overflow: hidden; }
 .fl-add-leg { margin-top: 12px; }
 .pc-flights .pc-foot { margin-top: 14px; flex-wrap: wrap; }
 /* the chip that brings the card back — flight hours arrive weeks after the flights do */
-.chat-chip.chip-flights { border-color: rgba(127, 184, 255, .5); background: rgba(127, 184, 255, .1); color: #7fb8ff; }
 @media (max-width: 480px) {
   /* a phone gets one airport per line, and the two hours keep sharing theirs */
   .fl-airports { flex-wrap: wrap; }
@@ -3209,8 +3208,8 @@ body.page-open { overflow: hidden; }
 }
 .chat-msg.user { flex-direction: column; align-items: flex-end; }
 .chat-chips[hidden] { display: none; }
-/* the one chip that acts instead of replying: the automatic completion of the rest */
-.chat-chip.chip-build { border-color: rgb(var(--mint-rgb) / .5); background: rgb(var(--mint-rgb) / .1); color: var(--mint); }
+/* the chips that act (the automatic completion, the flights card) look like the rest:
+   one row, one accent (Dec 15) */
 /* the build choice — שלב אחרי שלב / בבת אחת — is the question itself, not a hint at an
    answer: the two share the row as full buttons, so nothing about them says "optional" */
 .chat-chips.chips-choice { gap: 10px; overflow-x: visible; padding-bottom: 6px; }
