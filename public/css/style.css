@@ -1721,6 +1721,13 @@ a:focus-visible, button:focus-visible, [role="button"]:focus-visible, [tabindex]
 @media (max-width: 640px) {
   /* under the dock, so the tabs stay reachable over a page; above the site header */
   .trip-page { z-index: 115; padding-bottom: calc(var(--dock-h) + var(--dock-inset) + 4px); }
+  /* Safari 26 draws the page above the top of the viewport too, under the clock: a layer that
+     covers the screen carries its own colour 240px up, or the trip's title shows there */
+  .trip-page { box-shadow: 0 -240px 0 0 var(--ink-2); }
+  .trip-page.tp-top { box-shadow: 0 -240px 0 0 var(--ink-2), 0 0 48px rgba(0, 0, 0, .55); }
+  .map-card.map-full, .tt-wrap .tt-body > .map-card.map-full { box-shadow: 0 -240px 0 0 var(--ink); }
+  .cal-wrap.cal-full { box-shadow: 0 -240px 0 0 rgb(var(--ink-3-rgb)); }
+  .dp-viewer { box-shadow: 0 -240px 0 0 #030706; }
   .tp-tools .btn span { display: none; }
   .tp-tools .btn { width: 40px; height: 40px; padding: 0; justify-content: center; border-radius: 50%; }
 }
@@ -1816,4 +1823,9 @@ a:focus-visible, button:focus-visible, [role="button"]:focus-visible, [tabindex]
   color: inherit; cursor: pointer; flex: none;
 }
 .tm-lang:hover { background: rgba(255,255,255,.14); }
+/* a phone's header is full (logo, account, +, my trips): the way back to Hebrew is a quiet
+   word there, not a fifth pill pressed against the logo (Dec 15 2026) */
+@media (max-width: 480px) {
+  .header-actions .tm-lang { min-width: 30px; padding: 0 4px; border-color: transparent; background: none; opacity: .8; }
+}
 .tm-lang-float { position: fixed; top: 12px; inset-inline-end: 12px; z-index: 60; background: rgba(12,14,28,.55); color: #f5efe3; }

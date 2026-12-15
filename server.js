@@ -29,6 +29,7 @@ app.use(require('./lib/canonical-origin').canonicalOrigin);
 
 // Which language this request is in (Hebrew, or the English version) — read once here and
 // carried to the AI calls without any route passing it along. See lib/i18n.js.
+app.use(require('./lib/i18n').steerHebrew); // an /en address opened by a Hebrew reader → its Hebrew twin
 app.use(require('./lib/i18n').middleware);
 
 // 100kb (the default) is not enough for a long AI-built trip saved in one POST — a
