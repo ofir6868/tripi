@@ -236,7 +236,7 @@ body::after {
      sits above the header in a standalone PWA (black-translucent), so without the
      top inset the logo runs under the clock and the notch. */
   position: fixed;
-  top: calc(14px + env(safe-area-inset-top));
+  top: max(14px, env(safe-area-inset-top));
   right: calc(14px + env(safe-area-inset-right));
   left: calc(14px + env(safe-area-inset-left));
   max-width: 1120px; margin: 0 auto;
@@ -357,7 +357,7 @@ body::after {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   /* bottom clearance covers the scroll cue (absolute, 26px up) now that the popular
      strip sits under the search box and the content can reach the hero's floor */
-  text-align: center; padding: calc(120px + env(safe-area-inset-top)) 20px 84px;
+  text-align: center; padding: calc(110px + max(10px, env(safe-area-inset-top))) 20px 84px;
   /* z-index lifts the hero above the sections below, so the search dropdown can
      spill past the hero's bottom edge instead of being clipped by it */
   isolation: isolate; z-index: 5;
@@ -772,7 +772,7 @@ button.chip { font-family: var(--font-body); color: var(--paper); cursor: pointe
    which now sits below the notch, or the first heading slides under it */
 .page-shell {
   width: min(880px, calc(100% - 32px)); margin: 0 auto;
-  padding: calc(120px + env(safe-area-inset-top)) 0 60px;
+  padding: calc(110px + max(10px, env(safe-area-inset-top))) 0 60px;
 }
 .page-shell > h1 { font-family: var(--font-display); font-weight: var(--fw-display); font-size: clamp(2rem, 5vw, 3rem); }
 .page-shell > .page-sub { color: var(--paper-dim); font-weight: 300; margin: 8px 0 30px; }
@@ -1142,7 +1142,7 @@ button.dest-chip.dc-add .ic { width: 15px; height: 15px; }
      with it, or it drops the ones the base rule set and puts the header back
      under the notch on exactly the devices that have one */
   .site-header {
-    top: calc(10px + env(safe-area-inset-top));
+    top: max(10px, env(safe-area-inset-top));
     right: calc(10px + env(safe-area-inset-right));
     left: calc(10px + env(safe-area-inset-left));
     padding: 8px 12px;
@@ -1152,7 +1152,7 @@ button.dest-chip.dc-add .ic { width: 15px; height: 15px; }
   .gal-ph { width: 102px; height: 76px; }
   .logo .logo-he { display: none; }
   .btn { padding: 8px 14px; font-size: .88rem; }
-  .hero { min-height: 88vh; padding-top: calc(100px + env(safe-area-inset-top)); }
+  .hero { min-height: 88vh; padding-top: calc(90px + max(10px, env(safe-area-inset-top))); }
   .trip-card { flex-basis: 248px; }
   .tc-media { height: 300px; }
   .skl-tripcard { flex-basis: 248px; height: 302px; }

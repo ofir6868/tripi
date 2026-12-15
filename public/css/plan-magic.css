@@ -473,7 +473,7 @@ html.mg-launching .site-footer { opacity: 0; transition: opacity .6s ease; }
   html.magic-on .wizard-shell {
     width: min(1400px, calc(100% - 56px));
     display: grid; grid-template-columns: minmax(0, 560px) minmax(40px, 1fr) minmax(320px, 390px);
-    align-items: start; column-gap: 24px; padding-top: calc(112px + env(safe-area-inset-top));
+    align-items: start; column-gap: 24px; padding-top: calc(102px + max(10px, env(safe-area-inset-top)));
   }
   html.magic-on .wizard-shell > * { grid-column: 1; }
   html.magic-on .wizard-shell > .mg-preview { grid-column: 3; grid-row: 1 / span 12; position: sticky; top: 106px; }
@@ -488,7 +488,7 @@ html.mg-launching .site-footer { opacity: 0; transition: opacity .6s ease; }
     background:
       linear-gradient(to bottom, rgb(var(--ink-0-rgb) / .5) 0%, transparent 16%, transparent 36%, rgb(var(--ink-0-rgb) / .8) 58%, rgb(var(--ink-0-rgb) / .96) 75%);
   }
-  html.magic-on .wizard-shell { padding-top: calc(98px + env(safe-area-inset-top)); }
+  html.magic-on .wizard-shell { padding-top: calc(88px + max(10px, env(safe-area-inset-top))); }
   html.magic-on .wizard-shell > h1 { font-size: 1.85rem; text-align: center; }
   html.magic-on .wizard-shell > .page-sub { text-align: center; font-size: .92rem; margin: 6px 0 0; }
   .mg-preview { margin-top: calc(14vh - 30px); animation: none; }
@@ -573,7 +573,7 @@ html.magic-on .site-footer { position: relative; }
    preview card, and the field you have to fill started under the fold. The title now
    speaks with the home page's voice and the gap is a breath, not a screen. */
 @media (max-width: 999px) {
-  html.magic-on .wizard-shell { padding-top: calc(84px + env(safe-area-inset-top)); }
+  html.magic-on .wizard-shell { padding-top: calc(74px + max(10px, env(safe-area-inset-top))); }
   html.magic-on .wizard-shell > h1 { font-size: clamp(2.1rem, 9vw, 2.6rem); font-weight: 800; line-height: 1.08; letter-spacing: -.02em; }
   .mg-preview { margin-top: 18px; }
   .mg-progress { margin-top: 22px; }

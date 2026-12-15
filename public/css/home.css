@@ -87,9 +87,11 @@ html.aaa-motion .search-box {
 .next-trip.is-draft .nt-text small { color: var(--paper-dim); }
 .next-trip.is-draft .nt-when { background: rgb(var(--paper-rgb, 255 255 255) / .06); border-color: rgb(var(--paper-rgb, 255 255 255) / .14); }
 .next-trip.is-draft .nt-when b { color: var(--paper); }
-.next-trip .nt-x { position: absolute; top: -7px; inset-inline-end: -7px; width: 26px; height: 26px; font-size: .72rem;
+.next-trip.is-draft { padding-inline-end: 42px; }
+.next-trip .nt-x { position: absolute; top: 50%; inset-inline-end: 8px; margin-top: -13px; width: 26px; height: 26px; font-size: .72rem;
   background: rgb(var(--ink-rgb) / .92); border: 1px solid var(--line); color: var(--paper-dim); }
-@media (max-width: 640px) { .home-trips { margin-top: 30px; } .next-trip { margin-top: 30px; } .home-trips .next-trip { margin-top: 0; } }  /* clears the fixed share flag at the left edge */
+/* room for the share flag at the left edge, only while it shows */
+@media (max-width: 640px) { body:has(#share-flag:not([hidden])) .home-trips, body:has(#share-flag:not([hidden])) .hx > .next-trip { margin-top: 30px; } }
 @media (prefers-reduced-motion: reduce) { .next-trip, .nt-dot { animation: none; } }
 
 /* ---------- search widget ---------- */
@@ -379,7 +381,7 @@ html.aaa-motion .search-box {
    accessibility widget's button, which owns the bottom-right corner. */
 .share-flag {
   position: fixed; z-index: 90;
-  top: calc(92px + env(safe-area-inset-top)); left: 0;
+  top: calc(82px + max(10px, env(safe-area-inset-top))); left: 0;
   display: flex; align-items: stretch;
   /* LTR for the same reason .nav-actions is: a flex row lays its children along the
      WRITING direction, so under dir="rtl" the tab landed at the right end of the
@@ -467,7 +469,7 @@ html.aaa-motion .search-box {
 .share-flag-act.is-failed { color: var(--danger); }
 
 @media (max-width: 560px) {
-  .share-flag { top: calc(86px + env(safe-area-inset-top)); }
+  .share-flag { top: calc(76px + max(10px, env(safe-area-inset-top))); }
   .share-flag-tab { padding: 7px 9px 7px 8px; }
   .share-flag-tab .ic { width: 16px; height: 16px; }
   .share-flag-act { width: 32px; height: 32px; }
@@ -488,7 +490,9 @@ html.aaa-motion .share-flag-rail { animation: none; }
    ============================================================ */
 
 /* ---------- hero: the photos ---------- */
-.hx { min-height: 100vh; min-height: 100svh; padding: calc(92px + env(safe-area-inset-top)) 18px 76px; justify-content: center; }
+/* the first thing under the header starts 12px below it: header top + its 56px + 12
+   (Ofir, 2026-12-15: "הרווח למעלה גדול מידי") */
+.hx { min-height: 100vh; min-height: 100svh; padding: calc(68px + max(10px, env(safe-area-inset-top))) 18px 76px; justify-content: center; }
 .hx .hx-slide { opacity: 0; transition: opacity 1.4s ease; }
 .hx .hx-slide.is-on { opacity: 1; }
 /* a second veil: warm light from the top corner, deeper shade behind the copy */
@@ -697,7 +701,7 @@ html.hx-reveal [data-reveal].in { opacity: 1; transform: none; }
 
 /* ---------- wider screens ---------- */
 @media (min-width: 900px) {
-  .hx { padding-top: calc(110px + env(safe-area-inset-top)); }
+  .hx { padding-top: calc(100px + max(10px, env(safe-area-inset-top))); }
   .hx-demo { grid-template-columns: 1fr 1fr; gap: 60px; padding-top: 90px; }
   .hx-demo-copy { text-align: start; }
   .hx-demo-copy p { margin-inline: 0; }

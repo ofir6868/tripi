@@ -22,7 +22,7 @@
    every other trip is a 76px row — seven trips fit on one screen instead of seven.
    Wider screens get the rows in two columns and the card laid out sideways. */
 
-.my-shell { width: min(1040px, calc(100% - 32px)); padding-top: calc(104px + env(safe-area-inset-top)); }
+.my-shell { width: min(1040px, calc(100% - 32px)); padding-top: calc(94px + max(10px, env(safe-area-inset-top))); }
 .my-head h1 { font-family: var(--font-display); font-weight: var(--fw-display); font-size: clamp(1.9rem, 6vw, 2.8rem); line-height: 1.1; }
 .my-head h1 span { color: var(--amber); }
 .my-sub { color: var(--paper-dim); font-weight: 400; margin: 6px 0 22px; font-size: .98rem; }

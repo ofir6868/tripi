@@ -27,7 +27,7 @@
 
 .trip-hero {
   position: relative; min-height: 62vh; display: flex; align-items: flex-end;
-  isolation: isolate; overflow: hidden; padding: calc(130px + env(safe-area-inset-top)) 20px 40px;
+  isolation: isolate; overflow: hidden; padding: calc(120px + max(10px, env(safe-area-inset-top))) 20px 40px;
 }
 .trip-hero-inner { width: min(1120px, 100%); margin: 0 auto; position: relative; }
 .trip-hero .crumb {
@@ -1558,7 +1558,7 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   .action-btn { padding: 9px 8px; font-size: .84rem; gap: 6px; }
 }
 @media (max-width: 640px) {
-  .trip-hero { min-height: 48vh; padding: calc(100px + env(safe-area-inset-top)) 16px 12px; }
+  .trip-hero { min-height: 48vh; padding: calc(90px + max(10px, env(safe-area-inset-top))) 16px 12px; }
   /* the action bar sits at the foot of the screen here, so what follows the chips is
      the description itself: one caption gap after them, like every other gap below */
   .trip-layout { width: calc(100% - 24px); margin-top: 0; }
@@ -5915,8 +5915,8 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
 /* the hero is as tall as the band and the title, no more: its min-height would push the
    title down (flex-end) and leave a dead stretch of photo under the globe. The default
    top clears the floating header with the notch until the measured one is set. */
-.trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 78px); --g-h: min(64vw, 255px); min-height: 0; padding-top: calc(var(--g-top, var(--g-top0)) + var(--g-h)); }
-@media (min-width: 641px) { .trip-hero.has-route { --g-top0: calc(env(safe-area-inset-top) + 92px); --g-h: 380px; } }
+.trip-hero.has-route { --g-top0: calc(68px + max(10px, env(safe-area-inset-top))); --g-h: min(64vw, 255px); min-height: 0; padding-top: calc(var(--g-top, var(--g-top0)) + var(--g-h)); }
+@media (min-width: 641px) { .trip-hero.has-route { --g-top0: calc(82px + max(10px, env(safe-area-inset-top))); --g-h: 380px; } }
 .trip-hero.has-route > .hero-globe { inset: auto; top: var(--g-top, var(--g-top0)); left: 0; right: 0; height: var(--g-h); }
 /* no layer of its own over the photo: the band is see-through, and its top and bottom
    edges are masked out, so whatever the canvas draws near them (the atmosphere's glow)
