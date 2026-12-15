@@ -33,5 +33,5 @@ assert.throws(() => parseFirstJson('{"text":'), 'a cut answer still fails');
 
 // a yes beside a proposal card that has its own אישור (routes/plan.js planTurn)
 const { APPROVE } = require('../lib/chat-chips');
-for (const c of ['מאשרים', 'מאשרים את הצמצום', 'כן, ביום 4', 'סבבה']) assert(APPROVE.test(c), `approves: ${c}`);
+for (const c of ['מאשרים', 'מאשרים את הצמצום', 'כן, ביום 4', 'סבבה', 'לאשר את הפחתת העומס', 'אשרו הפחתת עומס']) assert(APPROVE.test(c), `approves: ${c}`);
 for (const c of ['רק את יום 3', 'להשאיר את בנגקוק', 'כנרת ביום 2', 'משהו רגוע יותר']) assert(!APPROVE.test(c), `not a yes: ${c}`);
