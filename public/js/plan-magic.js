@@ -281,25 +281,28 @@ const PlanMagic = (() => {
       return satProtocol;
     }
     // the tiles the map will draw with the camera at `center`/`zoom`: the screen around
-    // the centre at that zoom's tile level (a 256 tile on the globe is drawn ~256 css px
-    // wide there), then the level above it, which covers the rest of the screen and the
-    // far side of a tilted view
+    // the centre at the tile level the map picks there, then the level above it, which
+    // covers the far side of a tilted view. On the globe that level is a 256 tile's
+    // zoom (+1) plus the Mercator stretch of the centre's latitude — Rome at 5.4 is
+    // drawn from level 7, not 6 (seen in tools/qa/globe-pick.js). On a phone the camera's
+    // centre sits in the window near the top, so most of what shows is below it.
     function prefetchSat(center, zoom, tilted = false) {
       if (!satProtocol) return;
-      const tz = Math.max(0, Math.min(SAT_MAX, Math.round(zoom + 1)));
       const r = Math.PI / 180;
       const lat = Math.max(-85, Math.min(85, center[1]));
+      const tz = Math.max(0, Math.min(SAT_MAX, Math.round(zoom + 1 + Math.log2(1 / Math.cos(lat * r)))));
       const at = (z) => {
         const n = 2 ** z;
         return [((center[0] + 180) / 360) * n, ((1 - Math.log(Math.tan(lat * r) + 1 / Math.cos(lat * r)) / Math.PI) / 2) * n];
       };
       const keys = [];
+      const below = wide() ? 0 : 1;
       const ring = (z, rx, ry) => {
         const n = 2 ** z;
         const [fx, fy] = at(z);
         const cx = Math.floor(fx); const cy = Math.floor(fy);
         const list = [];
-        for (let dy = -ry; dy <= ry; dy++) for (let dx = -rx; dx <= rx; dx++) {
+        for (let dy = -ry + below; dy <= ry + below; dy++) for (let dx = -rx; dx <= rx; dx++) {
           const y = cy + dy;
           if (y < 0 || y >= n) continue;
           const x = (((cx + dx) % n) + n) % n;
@@ -307,7 +310,7 @@ const PlanMagic = (() => {
         }
         list.sort((a, b) => a[0] - b[0]).forEach(([, k]) => { if (!keys.includes(k)) keys.push(k); });
       };
-      ring(tz, 1, 2);
+      ring(tz, 2, 2);
       if (tz > 0) ring(tz - 1, 1, 1);
       if (tilted && tz > 1) ring(tz - 2, 1, 1); // the horizon of a tilted camera
       keys.forEach((k) => satGet(k, true));

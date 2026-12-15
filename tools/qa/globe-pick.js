@@ -159,7 +159,7 @@ async function once(browser, i, film) {
     sentHead: (g.sent || []).slice(0, 8),
     // after the pick: tiles sent for ahead, tiles the map asked for, and how many of those
     // it had to wait for (not sent for ahead), by tile level
-    sentAhead: (g.sent || []).filter((x) => x[0] >= p0 && x[2]).map((x) => `${x[0] - p0}:${x[1]}`),
+    sentAhead: (g.sent || []).filter((x) => x[0] >= p0 - 300 && x[2]).map((x) => `${x[0] - p0}:${x[1]}`),
     asked: (g.asked || []).filter((x) => x[0] >= p0).map((x) => `${x[0] - p0}:${x[1]}`),
     askedNotAhead: (() => {
       const ahead = new Set((g.sent || []).filter((x) => x[2]).map((x) => x[1]));
