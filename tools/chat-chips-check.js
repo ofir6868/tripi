@@ -30,3 +30,10 @@ const { parseFirstJson } = require('../lib/first-json');
 eq(parseFirstJson('{"text":"a}"}\n{"text":"b"}'), { text: 'a}' }, 'second answer after the first');
 eq(parseFirstJson(' {"text":"a"} '), { text: 'a' }, 'a plain answer');
 assert.throws(() => parseFirstJson('{"text":'), 'a cut answer still fails');
+
+// a yes beside a proposal card that has its own אישור (routes/plan.js planTurn)
+const { APPROVE } = require('../lib/chat-chips');
+for (const c of ['מאשרים', 'מאשרים את הצמצום', 'כן, ביום 4', 'סבבה', 'לאשר את הפחתת העומס', 'אשרו הפחתת עומס']) assert(APPROVE.test(c), `approves: ${c}`);
+for (const c of ['רק את יום 3', 'להשאיר את בנגקוק', 'כנרת ביום 2', 'משהו רגוע יותר']) assert(!APPROVE.test(c), `not a yes: ${c}`);
+
+eq(cleanChips(['להשאיר את יום 3 כך', 'להשאיר את המסלול', 'להשאיר את בנגקוק', 'תוסיף את LunEur']), ['להשאיר את בנגקוק', 'תוסיף את LunEur'], 'chips that change nothing');

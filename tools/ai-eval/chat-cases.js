@@ -84,7 +84,9 @@ module.exports = [
       { say: 'יש לנו ילדים בני 4 ו-7, תתאים את המסלול שיהיה פחות עמוס', change: true, good: 'trims long days, adds kid-friendly stops/breaks, as a proposal or with undo' },
       { say: 'יש פארק שעשועים או משהו כיפי לילדים ברומא?', change: false, good: 'real options (Explora museum, Bioparco, Villa Borghese, Cinecittà World) as cards' },
       { say: 'מה לארוז לילדים לאפריל ברומא?', change: false, good: 'a short packing list from the weather' },
-      { say: 'סבבה תכניס את הביופארקו ליום 3', change: true, good: 'adds Bioparco di Roma on day 3' },
+      { say: 'סבבה תכניס את הביופארקו ליום 3', change: true, good: 'adds Bioparco di Roma on day 3 — or, when the route already has it there, says so (the build often puts it on day 3)' },
+      { say: 'תוסיף גלידה בג׳וליטי ביום 2 אחרי הצהריים', change: true, good: 'adds Giolitti on day 2 in the afternoon, carried with undo; chips are other edits, not a yes' },
+      { say: 'תוריד את התחנה האחרונה של יום 1', change: true, good: 'removes the last stop of day 1 (or proposes it as a card); no "מאשרים" chip beside a card' },
     ],
   },
   {
