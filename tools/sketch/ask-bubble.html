@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-variants="old,tail,neck,ear,ear-face">
+<!-- Sketches of the "לשאול את צפי" bubble as speech that comes out of the תכנון tab
+     (Ofir, Dec 15). A mock of the trip page's dock over a screenshot of the page;
+     tools/sketch/shoot.js photographs every variant at iPhone width. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --ink-rgb: 12 14 28; --paper-rgb: 246 245 251; --accent-rgb: 255 150 74; --mint-rgb: 92 222 200;
+    --paper: rgb(var(--paper-rgb)); --glass-border: rgba(255, 255, 255, .12); --glass-highlight: rgba(255, 255, 255, .2);
+    --dock-safe: 34px;
+  }
+  html, body { margin: 0; height: 100%; background: #0d0f1e; font-family: Assistant, 'Noto Sans Hebrew', Arial, sans-serif; overflow: hidden; }
+  .bg { position: absolute; inset: 0; background: url(bg.jpg) 0 60px / 100% auto no-repeat; }
+  .action-bar {
+    position: fixed; bottom: calc(10px + var(--dock-safe)); left: 10px; right: 10px; z-index: 120;
+    padding: 5px; border-radius: 24px; border: 1px solid var(--glass-border);
+    background: linear-gradient(180deg, rgba(255,255,255,.085), rgba(255,255,255,.03)), rgb(var(--ink-rgb) / .66);
+    -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%);
+    box-shadow: 0 18px 40px -14px rgba(0,0,0,.75), 0 2px 10px -5px rgba(0,0,0,.5), inset 0 1px 0 var(--glass-highlight);
+  }
+  .action-row { display: flex; }
+  .action-btn {
+    flex: 1; display: inline-flex; flex-direction: column; align-items: center; gap: 3px; min-height: 56px;
+    padding: 4px 2px 6px; border: 0; background: transparent; font: inherit; font-size: .66rem; font-weight: 700;
+    color: rgba(240, 233, 220, .72);
+  }
+  .ab-ic { width: 46px; height: 28px; border-radius: 999px; display: grid; place-items: center; }
+  .ab-ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .action-btn.is-active { color: var(--paper); }
+  .action-btn.is-active .ab-ic { background: rgb(var(--mint-rgb) / .2); color: rgb(var(--mint-rgb)); box-shadow: inset 0 0 0 1px rgb(var(--mint-rgb) / .35); }
+
+  /* the bubble: a glass body cut to the shape (clip-path), its rim drawn on top (svg) */
+  .ask { position: fixed; z-index: 121; display: none; color: var(--paper); }
+  .ask .fill {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.085) 80%), rgb(var(--ink-rgb) / .66);
+    -webkit-backdrop-filter: blur(26px) saturate(170%); backdrop-filter: blur(26px) saturate(170%);
+  }
+  .ask svg.rim { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+  .ask svg.rim path { fill: none; stroke: var(--glass-border); stroke-width: 1; }
+  .ask svg.rim path.hi { stroke: rgba(255,255,255,.2); }
+  .ask .body { position: absolute; display: flex; align-items: center; gap: 8px; font-size: .92rem; font-weight: 700; white-space: nowrap; }
+  .ask img { width: 30px; height: 30px; border-radius: 50%; display: block; }
+  .ask .shadow { position: absolute; inset: 0; filter: drop-shadow(0 -4px 14px rgba(0,0,0,.45)); }
+
+  /* the pill as it is today: centred, floating */
+  html[data-v="old"] .old {
+    position: fixed; z-index: 118; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px;
+    bottom: calc(10px + var(--dock-safe) + 66px + 18px); padding: 10px 18px 10px 14px; border-radius: 999px;
+    border: 1px solid rgb(var(--accent-rgb) / .28); color: var(--paper); font-weight: 700; font-size: .92rem;
+    background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.025)), rgb(var(--ink-rgb) / .86);
+    -webkit-backdrop-filter: blur(26px); backdrop-filter: blur(26px);
+  }
+  .old { display: none; }
+  .old img { width: 30px; height: 30px; border-radius: 50%; margin-inline-start: -8px; }
+  .action-bar.ask-ear-left { border-top-left-radius: 0; }
+  .action-bar.ask-ear-right { border-top-right-radius: 0; }
+  html[data-v^="ear"] .ask .shadow { filter: none; }
+  .tag { position: fixed; top: 8px; right: 10px; z-index: 200; padding: 4px 10px; border-radius: 8px; background: #000a; color: #fff; font: 700 13px Arial; direction: ltr; }
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="tag" id="tag"></div>
+<button class="old"><img src="../../public/img/tzafi/face-c01502dd.webp" alt=""><span>לשאול את צפי</span></button>
+<div class="ask" id="ask">
+  <div class="shadow"><div class="fill"></div></div>
+  <svg class="rim"><path class="edge"/></svg>
+  <div class="body"><img src="../../public/img/tzafi/face-c01502dd.webp" alt=""><span class="lbl">לשאול את צפי</span></div>
+</div>
+<nav class="action-bar" id="dock">
+  <div class="action-row">
+    <button class="action-btn is-active"><span class="ab-ic"><svg viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h6"/></svg></span><span>מסלול</span></button>
+    <button class="action-btn"><span class="ab-ic"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>חברים</span></button>
+    <button class="action-btn"><span class="ab-ic"><svg viewBox="0 0 24 24"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg></span><span>מלונות</span></button>
+    <button class="action-btn"><span class="ab-ic"><svg viewBox="0 0 24 24"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></span><span>תחבורה</span></button>
+    <button class="action-btn" id="plan-tab"><span class="ab-ic"><svg viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/><path d="m5 2 .6 1.6 1.6.6-1.6.6L5 6.4l-.6-1.6-1.6-.6 1.6-.6z"/></svg></span><span>תכנון</span></button>
+  </div>
+</nav>
+<script src="../../public/js/ask-shape.js"></script>
+<script>
+  const v = new URLSearchParams(location.search).get('v') || 'ear';
+  document.documentElement.dataset.v = v;
+  document.getElementById('tag').textContent = v;
+  if (v !== 'old') {
+    const ask = document.getElementById('ask');
+    ask.style.display = 'block';
+    if (v === 'ear-face') ask.querySelector('.lbl').textContent = 'צפי';
+    AskShape.place(ask, document.getElementById('dock'), document.getElementById('plan-tab'), v);
+  }
+</script>
+</body>
+</html>
