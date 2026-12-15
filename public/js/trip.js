@@ -1675,9 +1675,16 @@
       const city = stops[stops.length - 1]?.area || (pageCtx.defaultArea ? pageCtx.defaultArea(day) : null) || '';
       dayAddWatch = { day, ids: new Set(tripItems.map((it) => it.id)), until: Date.now() + 15 * 60 * 1000 };
       TRIPMAKER.track?.('ai_agent_open', { code: trip.share_code, page: 'day-add', from: 'day-add' });
+      const dateText = date ? date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+      // the sheet's title says the one thing it is for: adding a stop, changing the day
+      // (from the days view's ✦), or a covered swap for a rainy day
+      const name = TripCalendar.dayName ? TripCalendar.dayName(calCtx, day, tripItems.filter((it) => it.day_number === day)).text : '';
+      const dayLabel = `יום ${day}${name ? ` · ${name}` : ''}`;
+      const mode = rain ? { title: `חלופה ליום גשום · ${dayLabel}`, sub: dateText, ask: `חלופה מקורה ליום ${day}` }
+        : change ? { title: dayLabel, sub: dateText ? `${dateText} · מה לשנות ביום הזה?` : 'מה לשנות ביום הזה?', ask: `מה לשנות ביום ${day}`, manualLabel: 'להוסיף תחנה ידנית' }
+        : { title: `הוספת תחנה · ${dayLabel}`, sub: dateText, ask: `מה להוסיף ליום ${day}` };
       TripRecs.dayAdd(pageCtx, {
-        day, city,
-        dateText: date ? date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) : '',
+        day, city, dateText, ...mode,
         text: rain ? `${prefix}חלופה מקורה ליום גשום${city ? ` ב${city}` : ''}, קרוב לשאר התחנות של היום` : prefix,
         autoSend: rain,
         chips: change

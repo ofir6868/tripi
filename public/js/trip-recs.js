@@ -651,7 +651,11 @@ const TripRecs = (() => {
   // an ordinary /recs turn (same quota, same last-one and out messages), asked with no
   // history, and both sides of it are kept in the המלצות thread for later. Once a stop
   // lands on the day the page closes the sheet and shows it (trip.js, dayAddLanded).
-  function dayAdd(ctx, { day, city = '', dateText = '', text = '', chips = [], manual = null, autoSend = false }) {
+  // The sheet says what it is for (Ofir, Dec 15: "זה לא צריך להיות קרוי הוספת תחנה אם הוא
+  // מציע יום רגוע יותר"): the caller names it — adding a stop, changing the day, a rainy-day
+  // swap — and the title, the field's label and the manual link follow that one purpose.
+  function dayAdd(ctx, { day, city = '', dateText = '', text = '', chips = [], manual = null, autoSend = false,
+    title = '', sub = '', ask = '', manualLabel = 'להוסיף ידנית, בלי צפי' }) {
     const items = [];            // this sheet's own turns, shown here only
     let busy = false;
     let stopPoll = null;
@@ -670,17 +674,17 @@ const TripRecs = (() => {
       if (k >= 0) { all[k] = m; saveThread(ctx, all); }
     };
     TripPages.sheet('day-add-sheet', {
-      title: `הוספת תחנה ליום ${day}${city ? ` · ${esc(city)}` : ''}`,
-      sub: esc(dateText),
+      title: title ? esc(title) : `הוספת תחנה ליום ${day}${city ? ` · ${esc(city)}` : ''}`,
+      sub: esc(sub || dateText),
       cls: 'day-add-card',
       html: `
         <div class="das-thread" aria-live="polite"></div>
         <div class="das-chips">${chips.map((c, i) => `<button type="button" class="chat-chip das-chip" data-i="${i}">${esc(c.label)}</button>`).join('')}</div>
         <form class="das-form">
-          <textarea class="das-input" rows="1" maxlength="300" enterkeyhint="send" aria-label="מה להוסיף ליום ${day}"></textarea>
+          <textarea class="das-input" rows="1" maxlength="300" enterkeyhint="send" aria-label="${esc(ask || `מה להוסיף ליום ${day}`)}"></textarea>
           <button type="submit" class="das-send" aria-label="שליחה">${ChatUI.ICON.up}</button>
         </form>
-        ${manual ? '<div class="das-foot"><button type="button" class="das-manual">להוסיף ידנית, בלי צפי</button></div>' : ''}`,
+        ${manual ? '<div class="das-foot"><button type="button" class="das-manual">${esc(manualLabel)}</button></div>' : ''}`,
       onOpen: (body) => {
         const thread = body.querySelector('.das-thread');
         const chipRow = body.querySelector('.das-chips');

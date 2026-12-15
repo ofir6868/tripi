@@ -132,6 +132,7 @@ function scenes(own) {
     S('trip-owner-strip', T, { owner: true, steps: [stripWalk] }),
     S('trip-owner-days', T, { owner: true, steps: [daysWalk] }),
     S('trip-owner-build', '/', { owner: true, steps: [buildWalk] }),
+    S('trip-owner-dayask', T, { owner: true, steps: [dayAskWalk] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
     // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
     S('trip-owner-fast-recs', T, { owner: true, early: true, steps: [fastTab(/✨|צפי|המלצ/)] }),
@@ -395,6 +396,28 @@ async function daysWalk(page, shot) {
   await page.locator('.dv-row[data-day="1"]').click({ position: { x: 30, y: 20 } }).catch(() => {});
   await sleep(900);
   await shot('day-open', { check: true });
+}
+
+// the ✦ on a day of "כל הימים" opens צפי on changing that day: the sheet's title says so
+async function dayAskWalk(page, shot) {
+  await page.locator('.cal-day-list').first().waitFor({ timeout: 20_000 });
+  await page.locator('#view-toggle button[data-v="days"]').click();
+  await page.locator('.dv-row .dv-ask').first().waitFor({ timeout: 8000 });
+  await page.locator('.dv-row[data-day="1"] .dv-ask').click();
+  await page.locator('.day-add-card').first().waitFor({ timeout: 15_000 });
+  await sleep(900);
+  await shot('change-sheet', { check: true });
+  await page.keyboard.press('Escape').catch(() => {});
+  await sleep(500);
+  await page.locator('#view-toggle button[data-v="day"]').click();
+  const add = page.locator('.day-add-stop:visible').first();
+  if (await add.count()) {
+    await add.scrollIntoViewIfNeeded();
+    await add.click();
+    await page.locator('.day-add-card').first().waitFor({ timeout: 15_000 });
+    await sleep(900);
+    await shot('add-sheet', { check: true });
+  }
 }
 
 async function openAddStop(page, shot) {
