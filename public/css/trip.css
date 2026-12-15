@@ -274,7 +274,6 @@
 }
 .map-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .map-btn:hover { background: rgb(var(--ink-rgb) / .92); color: #fff; }
-.map-btn:active { transform: scale(.94); }
 .map-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .map-btn.on { background: var(--mint); color: var(--ink); border-color: transparent; }
 .map-btn.busy svg { animation: map-spin 1s linear infinite; }
@@ -525,7 +524,6 @@
 .map-stop.enter { animation: rise-in .38s ease backwards; }
 .map-stop:hover { background: var(--glass-strong); }
 .map-stop.active { border-color: color-mix(in srgb, var(--day, var(--amber)) 70%, transparent); background: color-mix(in srgb, var(--day, var(--amber)) 13%, transparent); box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--day, var(--amber)) 60%, transparent); }
-.map-stop:active { transform: scale(.98); }
 /* the photo tile: the same photo as the pin, the number in its corner */
 .ms-photo {
   position: relative; flex: none; width: 58px; height: 58px; border-radius: 12px; overflow: hidden;
@@ -714,7 +712,6 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
 }
 .map-open-pill svg { width: 15px; height: 15px; fill: none; stroke: var(--amber); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .map-open-pill:hover { background: rgb(var(--ink-rgb) / .95); }
-.map-open-pill:active { transform: scale(.96); }
 .map-open-pill[hidden] { display: none; }
 /* the 3D film: the warm one of the two, so it reads as the treat */
 .map-fly-pill { background: linear-gradient(135deg, rgb(var(--accent-rgb) / .95), rgba(240, 140, 70, .95)); color: var(--on-accent); border-color: transparent; }
@@ -755,7 +752,6 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
   transition: border-color .15s ease, transform .15s ease;
 }
 .mp-fly:hover { border-color: var(--amber); }
-.mp-fly:active { transform: scale(.98); }
 .mp-fly svg { flex: none; width: 26px; height: 26px; fill: none; stroke: var(--amber); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mp-fly b { display: block; font-size: .9rem; }
 .mp-fly small { display: block; color: var(--paper-dim); font-size: .74rem; margin-top: 1px; }
@@ -1212,7 +1208,6 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
 }
 .bs-act .bs-yes svg { fill: currentColor; width: 26px; height: 26px; }
 .bs-act button:hover { transform: translateY(-2px) scale(1.04); }
-.bs-act button:active { transform: scale(.88); }
 .bs-act button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .bs-hint { min-width: 0; flex: 0 1 170px; color: var(--paper); font-size: .86rem; line-height: 1.35; opacity: .85; }
 /* the trip is ready: one clear way in, over the stack, the cards still live behind it */
@@ -1238,7 +1233,6 @@ html[dir="ltr"] .bs-ready.in:not(.busy) svg { animation-name: bs-nudge-ltr; }
 .bs-ready.busy svg { animation: bs-spin .8s linear infinite; stroke-dasharray: 40 20; }
 @keyframes bs-spin { to { transform: rotate(-360deg); } }
 .bs.leaving { opacity: .35; filter: blur(2px); transition: opacity .35s ease, filter .35s ease; pointer-events: none; }
-.bs-ready:active { transform: translate(-50%, 0) scale(.95); }
 .bs-ready:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 /* room under the stack from the moment it opens, so the button lands in it later
    without covering ♥ and ✕ or moving anything */
@@ -1624,7 +1618,7 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   }
   /* touch has no hover — the pressed pill is the only feedback that means anything */
   .action-btn:active { background: transparent; color: var(--paper); transform: none; }
-  .action-btn:active .ab-ic { background: var(--glass-strong); transform: scale(.92); }
+  .action-btn:active .ab-ic { background: var(--glass-strong); }
   /* the secondary actions fold into the "עוד" sheet; the phone-only tabs come out */
   .action-btn.secondary { display: none; }
   .action-btn.phone-only { display: inline-flex; }
@@ -1806,7 +1800,6 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
 /* the day's overnight point: a tap opens the hotel's card on the hotels page */
 .night-booked.is-tap { cursor: pointer; min-height: 52px; transition: background .15s ease; -webkit-tap-highlight-color: transparent; }
 .night-booked.is-tap:hover, .night-booked.is-tap:focus-visible { background: rgb(var(--ink-0-rgb) / .48); }
-.night-booked.is-tap:active { transform: scale(.99); }
 .night-booked.is-idea { border-style: solid; border-inline-start-style: solid; background: rgb(var(--ink-0-rgb) / .18); }
 .nb-ic {
   position: relative; flex: none; width: 34px; height: 34px; border-radius: 10px; overflow: hidden;
@@ -1933,7 +1926,6 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   background: var(--glass); border: 1px solid var(--glass-border); color: var(--paper); font-family: var(--font-body);
   transition: transform .15s ease;
 }
-.hp-night:active { transform: scale(.94); }
 .hp-night:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .hn-top { color: var(--paper-dim); font-size: .7rem; font-weight: 600; }
 .hn-big { font-size: .92rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -2006,7 +1998,6 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
 }
 .st-act .ic { width: 19px; height: 19px; color: var(--mint); }
 .st-act:hover { background: var(--glass-strong); }
-.st-act:active { transform: scale(.96); }
 .st-alts { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--glass-border); }
 .st-alts-t { padding-inline-start: 4px; color: var(--paper-dim); font-size: .8rem; font-weight: 700; }
 
@@ -2027,7 +2018,6 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   background: var(--amber); border: 0; color: var(--on-accent);
   font: 800 .82rem var(--font-body); box-shadow: 0 4px 12px -4px rgb(var(--accent-rgb) / .55);
 }
-.hi-book:active { transform: scale(.97); }
 
 /* an open night */
 .hp-gap {
@@ -2106,7 +2096,6 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
 .hp-fab.is-mini { padding: 0 16px; }
 .hp-fab.is-mini span { display: none; }
 .hp-fab.is-gone { display: none; }
-.hp-fab:active { transform: scale(.96); }
 .hp-fab .ic { width: 18px; height: 18px; stroke-width: 2.6; }
 @media (max-width: 640px) {
   body:has(.action-bar):not(.dock-veiled) .page-hotels .tp-foot { bottom: calc(var(--dock-h) + var(--dock-inset) + 4px); padding-bottom: 10px; }
@@ -2836,7 +2825,6 @@ body.page-open { overflow: hidden; }
   box-shadow: 0 6px 16px -8px rgb(var(--accent-rgb) / .8);
   transition: transform .12s ease;
 }
-.rec-add:active { transform: scale(.97); }
 .rec-added { flex: 1; text-align: center; color: var(--mint); font-weight: 700; font-size: .86rem; }
 .rec-add-all {
   align-self: flex-start; display: inline-flex; align-items: center; gap: 6px;
@@ -2900,7 +2888,6 @@ body.page-open { overflow: hidden; }
   font: inherit; font-weight: 800; font-size: .82rem;
   box-shadow: 0 6px 16px -8px rgb(var(--accent-rgb) / .8); transition: transform .12s ease;
 }
-.dr-add:active { transform: scale(.97); }
 .dr-add:disabled { opacity: .6; cursor: default; }
 .dr-add .ic { width: 15px; height: 15px; stroke-width: 2.5; }
 .dr-map {
@@ -2962,7 +2949,6 @@ body.page-open { overflow: hidden; }
   background: linear-gradient(180deg, var(--amber), var(--amber-deep));
   box-shadow: 0 6px 16px -8px rgb(var(--accent-rgb) / .8);
 } /* the paper plane flies the RTL way */
-.chat-send:active { transform: scale(.94); }
 
 /* ---------- תכנון: the composer floats over the thread ----------
    The footer stops being a bar across the bottom and becomes a layer over the thread
@@ -3014,7 +3000,6 @@ body.page-open { overflow: hidden; }
   font-family: var(--font-body); font-size: .92rem; font-weight: 700; white-space: nowrap;
   animation: aab-spin 9s linear infinite;
 }
-.ai-ask-cta:active { transform: translateX(-50%) scale(.97); }
 .ai-ask-cta[hidden] { display: none !important; }
 .ai-ask-cta .aab-spark { font-size: 1.05rem; line-height: 1; filter: drop-shadow(0 0 6px rgb(var(--accent-rgb) / .5)); }
 /* צפי's own face in place of the sparkle (Dec 14, Ofir): a small round avatar at the start of the pill */
@@ -3181,7 +3166,6 @@ body.page-open { overflow: hidden; }
 }
 .chat-plus .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .chat-plus:hover { color: var(--paper); border-color: rgb(var(--accent-rgb) / .5); background: var(--glass-strong); }
-.chat-plus:active { transform: scale(.94); }
 .chat-plus.has-files { color: var(--amber); border-color: rgb(var(--accent-rgb) / .55); }
 .chat-plus.is-spent { opacity: .45; }
 /* the documents waiting to go with the next turn, above the composer */
@@ -3557,7 +3541,7 @@ body.page-open { overflow: hidden; }
   color: var(--paper); font: inherit; cursor: pointer;
   transition: border-color .15s ease, transform .12s ease;
 }
-.doc-tile:active { transform: scale(.98); }@media (hover: hover) { .doc-tile:hover { border-color: rgb(var(--accent-rgb) / .4); }
+@media (hover: hover) { .doc-tile:hover { border-color: rgb(var(--accent-rgb) / .4); }
 }
 
 .dt-thumb {
@@ -3925,7 +3909,6 @@ body.budget-open { overflow: hidden; }
 }
 .cl-check svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .cl-check:hover { transform: scale(1.08); border-color: var(--amber); }
-.cl-check:active { transform: scale(.92); }
 .cl-check[aria-pressed="true"] { background: var(--mint); border-color: var(--mint); color: var(--ink); animation: clPop .3s ease; }
 .cl-check:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 @keyframes clPop { 0% { transform: scale(.8); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
@@ -4222,13 +4205,9 @@ body.budget-open { overflow: hidden; }
 
 @media print { .cl-widget { display: none !important; } }
 
-/* a day (or week) reached by a swipe slides in from the side the thumb pulled it from —
-   RTL: the next day comes in from the left, the previous one from the right */
-.cal-slide-next { animation: calSlideNext .28s cubic-bezier(.2, .8, .3, 1) both; }
-.cal-slide-prev { animation: calSlidePrev .28s cubic-bezier(.2, .8, .3, 1) both; }
-@keyframes calSlideNext { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
-@keyframes calSlidePrev { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .cal-slide-next, .cal-slide-prev { animation: none; } }
+/* a day follows the thumb and slides in from the side it lives on: js/motion.js
+   (TMMotion.slideIn / slideOut, driven by trip-calendar.js attachSwipe) */
+.cal-day-list { position: relative; }
 
 /* "שמירת הטיול" between the tap and the answer: visibly working, not a dead button */
 .action-btn.is-saving, .btn.is-saving { cursor: progress; animation: sendBusy 1.4s ease-in-out infinite; }
@@ -4363,7 +4342,6 @@ body.budget-open { overflow: hidden; }
 .cp-plus .ic, .cp-send .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
 .cp-plus { color: var(--paper-dim); background: rgba(255, 255, 255, .06); }
 .cp-plus:hover { color: var(--paper); background: rgba(255, 255, 255, .11); }
-.cp-plus:active { transform: scale(.92); }
 .cp-plus.has-files { color: var(--amber); box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / .5); }
 .cp-send {
   position: relative; color: var(--on-accent);
@@ -4371,7 +4349,6 @@ body.budget-open { overflow: hidden; }
   box-shadow: 0 6px 18px -6px rgb(var(--accent-rgb) / .9), inset 0 1px 0 rgba(255, 255, 255, .35);
 }
 .cp-send:not(.has-text):not(.is-busy) { background: rgba(255, 255, 255, .1); color: var(--paper-dim); box-shadow: none; }
-.cp-send:active { transform: scale(.92); }
 .cp-send .cp-send-ic { display: grid; place-items: center; transition: opacity .15s ease, transform .2s ease; }
 .cp-ring { position: absolute; inset: 7px; border-radius: 50%; border: 2.5px solid rgba(42, 21, 0, .25); border-top-color: var(--on-accent); opacity: 0; transition: opacity .15s ease; }
 .cp-send.is-busy { background: linear-gradient(180deg, var(--amber), var(--amber-deep)); }
@@ -4452,7 +4429,6 @@ body.budget-open { overflow: hidden; }
   transition: background .15s ease, border-color .15s ease, transform .15s ease;
 }
 .ch-card:hover { background: var(--glass-strong); border-color: rgb(var(--accent-rgb) / .4); }
-.ch-card:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) { .ch-orb { animation: none; } }
 /* the assistant is Tzafi: his face as the avatar, and Tzafi waving on an empty thread */
 .chat-msg.ai .chat-avatar.tz, .chat-avatar.tz {
@@ -4484,7 +4460,6 @@ body.budget-open { overflow: hidden; }
 }
 .imp-mode[data-mode="fix"] { border-color: var(--glass-border); background: var(--glass); }
 .imp-mode:hover:not(:disabled) { border-color: rgb(var(--accent-rgb) / .7); background: rgb(var(--accent-rgb) / .14); }
-.imp-mode:active:not(:disabled) { transform: scale(.98); }
 .imp-mode:disabled { opacity: .45; cursor: default; }
 .imp-mode.is-picked { opacity: 1; border-color: var(--amber); }
 .im-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgb(var(--accent-rgb) / .14); color: var(--amber); }
@@ -4741,7 +4716,6 @@ body.budget-open { overflow: hidden; }
   border: 1px solid var(--glass-border); background: var(--glass); color: var(--paper); font: inherit;
   transition: border-color .15s ease, transform .12s ease;
 }
-.mo-row:active { transform: scale(.99); }
 @media (hover: hover) { .mo-row:hover { border-color: rgb(var(--accent-rgb) / .4); } }
 .mo-row.is-soon { border-color: var(--amber); box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / .5); }
 .mo-row.is-past { opacity: .6; }
@@ -4842,7 +4816,6 @@ body.budget-open { overflow: hidden; }
   border: 1px solid rgb(var(--accent-rgb) / .28); background: rgb(var(--accent-rgb) / .09);
   transition: background .15s, transform .1s;
 }
-.mo-docadd:active { transform: scale(.98); }
 @media (hover: hover) { .mo-docadd:hover { background: rgb(var(--accent-rgb) / .15); } }
 .mo-docadd span { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .mo-docadd .ic { width: 18px; height: 18px; }
@@ -5103,7 +5076,6 @@ body.tt-on .trip-side { display: none; }
 .tt-gear:hover { background: rgb(var(--ink-rgb) / .45); color: var(--paper); }
 .tt-gear .ic { width: 18px; height: 18px; }
 body.tt-on .trip-hero .crumb { display: inline-block; max-width: calc(100% - 46px); }
-.tt-gear:active { transform: scale(.94); }
 
 /* a panel: one button for a head, the summary line under the title, a chevron */
 .tt-rail { display: flex; flex-direction: column; gap: 10px; margin: 4px 0 18px; }
@@ -5331,7 +5303,6 @@ body.tt-on .tt-rail > .draft-card .draft-share { grid-column: 1 / -1; margin-top
   font: 700 .82rem var(--font-body); min-width: 64px;
   transition: background .18s, border-color .18s, color .18s, transform .12s;
 }
-.mx-paid:active { transform: scale(.95); }
 .mx-paid.arm { background: var(--amber); border-color: transparent; color: var(--on-accent); }
 .mx-paid:disabled { opacity: .5; }
 .mx-foot-note { color: var(--paper-dim); font-size: .78rem; line-height: 1.5; margin: 0 2px; }
@@ -5446,7 +5417,6 @@ body:has(#budget-page:not([hidden]) .mx-fab:not([hidden])) .tm-toast { bottom: 8
   background: var(--glass); border: 1px solid var(--glass-border); color: var(--paper-dim); font: 600 .9rem var(--font-body);
   transition: background .15s, border-color .15s, color .15s, transform .12s; -webkit-tap-highlight-color: transparent;
 }
-.mx-chip:active { transform: scale(.96); }
 .mx-chip .mx-ava { transition: background .15s, color .15s; }
 .mx-chip .mx-ava { width: 32px; height: 32px; }
 .mx-chip.on { background: rgb(var(--accent-rgb) / .14); border-color: rgb(var(--accent-rgb) / .6); color: var(--paper); }
@@ -5586,7 +5556,6 @@ body:has(#budget-page:not([hidden]) .mx-fab:not([hidden])) .tm-toast { bottom: 8
 }
 .share-ask .sa-send svg { width: 26px; height: 26px; }
 .share-ask .sa-send:hover { box-shadow: 0 16px 32px -12px rgba(37, 211, 102, .95); }
-.share-ask .sa-send:active { transform: scale(.98); }
 .share-ask .sa-send:focus-visible { outline: 3px solid rgb(var(--paper-rgb) / .9); outline-offset: 3px; }
 .share-ask .sa-invite {
   display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 12px 14px; text-align: start;
@@ -5857,7 +5826,6 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
   background: none; border: 0; border-radius: 16px; text-align: center;
   color: var(--paper-dim); transition: color .25s ease;
 }
-.tt-tabset > .tt-panel > .tt-head:active { transform: scale(.97); transition: transform .12s ease; }
 .tt-tabset > .tt-panel > .tt-head .tt-ic { display: none; }
 .tt-tabset > .tt-panel > .tt-head .tt-chev { display: none; }
 .tt-tabset > .tt-panel > .tt-head .tt-titles { align-items: center; width: 100%; gap: 1px; }

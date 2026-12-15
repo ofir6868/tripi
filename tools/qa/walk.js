@@ -121,6 +121,9 @@ function scenes(own) {
     // "צפוי גשם · להחליף עם יום N", the swap, and its undo (public/js/trip-rain.js)
     S('trip-owner-rain', T, { owner: true, steps: [rainDay] }),
     S('trip-owner-add-stop', T, { owner: true, steps: [openAddStop] }),
+    // how the day moves under a finger (public/js/motion.js): a stop opening out of its card,
+    // the sheet pulled down, a delete and its undo, a later day tapped, a day swiped
+    S('trip-owner-motion', T, { owner: true, steps: [motionWalk] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
     // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
     S('trip-owner-fast-recs', T, { owner: true, early: true, steps: [fastTab(/✨|צפי|המלצ/)] }),
@@ -171,6 +174,67 @@ async function eachTab(page, shot) {
     await sleep(250); await shot(`tab${i}-0.25s`, { label });
     await sleep(1500); await shot(`tab${i}-1.8s`, { label, check: true });
   }
+}
+
+// Frames a few tens of milliseconds apart: motion is judged by its in-between, not its end.
+// Touch is driven through CDP where there is one (Chromium); WebKit gets the taps only.
+async function motionWalk(page, shot) {
+  const card = page.locator('.cal-devt[data-item]:visible').first();
+  await card.waitFor({ timeout: 20_000 });
+  await card.scrollIntoViewIfNeeded();
+  await sleep(800);
+  await shot('day');
+  const cdp = ENGINE === 'chromium' ? await page.context().newCDPSession(page).catch(() => null) : null;
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  // 1. a stop opens out of its own card
+  await card.click();
+  await sleep(60); await shot('open-60ms');
+  await sleep(110); await shot('open-170ms');
+  await sleep(500); await shot('open', { check: true });
+  // 2. pulled down from its grab bar, it goes away (WebKit: the ✕, closing back into the card)
+  if (cdp) {
+    const g = await page.locator('#stop-modal.open .sheet-grab').boundingBox();
+    const x = g.x + g.width / 2, y = g.y + g.height / 2;
+    await touch('touchStart', x, y);
+    for (let i = 1; i <= 14; i++) { await touch('touchMove', x, y + i * 18); await sleep(16); }
+    await shot('pulled');
+    await touch('touchEnd');
+    await sleep(90); await shot('pull-let-go-90ms');
+  } else {
+    await page.locator('#stop-modal.open .modal-close').click();
+    await sleep(120); await shot('close-120ms');
+  }
+  await sleep(600); await shot('closed');
+  // 3. a stop deleted with its ✕ leaves, and ביטול brings it back
+  const del = page.locator('.cal-devt .item-del:visible').first();
+  if (await del.count()) {
+    await del.click();
+    await sleep(120); await shot('deleted-120ms');
+    await sleep(500); await shot('deleted', { check: true });
+    await page.locator('.tm-undo.in .tu-act').click();
+    await sleep(150); await shot('put-back-150ms');
+    await sleep(600); await shot('put-back');
+  } else res('no ✕ on the stops');
+  // 4. a later day, tapped on the strip, comes in from the left
+  const d2 = page.locator('.cds-btn[data-day="2"]');
+  if (await d2.count()) {
+    await d2.click();
+    await sleep(70); await shot('day2-70ms');
+    await sleep(150); await shot('day2-220ms');
+    await sleep(500); await shot('day2');
+  }
+  // 5. a swipe: the day follows the finger, then the next one comes in
+  if (cdp) {
+    const l = await page.locator('.cal-day-list').boundingBox();
+    const x0 = 110, y = Math.min(l.y + 60, 700);
+    await touch('touchStart', x0, y);
+    for (let i = 1; i <= 15; i++) { await touch('touchMove', x0 + i * 11, y + i); await sleep(16); }
+    await shot('swipe-held');
+    await touch('touchEnd');
+    await sleep(100); await shot('swipe-100ms');
+    await sleep(500); await shot('swiped', { check: true });
+  }
+  function res(m) { throw new Error(m); }
 }
 
 async function openAddStop(page, shot) {

@@ -170,6 +170,19 @@ const TripCalendar = (() => {
     const showFull = !phoneMq.matches;
     if (!showFull && view.full) { view.full = false; document.body.classList.remove('cal-full-open'); }
 
+    // the same day painted again (a stop added, deleted, put back, moved by the rain
+    // button, reordered): its cards glide from where they were (js/motion.js). And the
+    // day strip keeps its scroll, so a tap on a chip doesn't jump it back to the start.
+    const sig = `${view.mode}:${view.anchor}`;
+    const sameDay = view.mode === 'day' && render.sig === sig && container.querySelector('.cal-day-list');
+    const before = sameDay && typeof TMMotion !== 'undefined'
+      ? TMMotion.snapshot(container, '.cal-devt[data-item]', (el) => el.dataset.item) : null;
+    const rainBefore = sameDay ? (container.querySelector('.rain-line')?.textContent || '') : null;
+    const prevStrip = container.querySelector('.cal-day-strip');
+    view.stripScroll = prevStrip ? prevStrip.scrollLeft : null;
+    view.prevDay = render.sig?.startsWith('day:') ? +render.sig.slice(4) : null;
+    render.sig = sig;
+
     container.innerHTML = `
       <div class="cal-wrap${view.full ? ' cal-full' : ''}${view.fullEntering ? ' cal-full-in' : ''}">
         <div class="cal-toolbar">
@@ -206,6 +219,15 @@ const TripCalendar = (() => {
     const body = container.querySelector('.cal-body');
     if (view.mode === 'month') renderMonth(body, ctx);
     else renderDay(body, ctx);
+    if (before) {
+      const list = body.querySelector('.cal-day-list');
+      TMMotion.play(body, '.cal-devt[data-item]', (el) => el.dataset.item, before, { ghostHost: list });
+      // the rain line that just turned into "הועבר ליום 3 · ביטול" (or back) says so softly
+      const rain = body.querySelector('.rain-line');
+      if (rain && rainBefore != null && rain.textContent !== rainBefore) {
+        TMMotion.run(rain, [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: TMMotion.DUR.base });
+      }
+    }
   }
 
   function calTitle(ctx) {
@@ -293,36 +315,95 @@ const TripCalendar = (() => {
   // swipe — that is the long-press that picks a stop up to drag it (trip-arrange.js), and
   // the day strip and the photo strips scroll sideways on their own, so a swipe starting
   // there is theirs.
+  //
+  // The day under the thumb follows it sideways (the head and the stops; the strip stays
+  // put), and lets go into the next day past a third of the way or on a flick, or springs
+  // back. At the first or last day it gives a little and comes back. Under reduced motion
+  // it is the old flick: nothing moves until the finger lifts.
   const SWIPE_MIN_PX = 60;
   const SWIPE_MAX_MS = 600;
-  function attachSwipe(el, onSwipe) {
+  function attachSwipe(el, onSwipe, canGo) {
     if (!phoneMq.matches) return;
-    let x0 = 0, y0 = 0, t0 = 0, tracking = false;
+    const M = typeof TMMotion !== 'undefined' && !TMMotion.reduced() ? TMMotion : null;
+    const movers = () => el.querySelectorAll(':scope > .cal-day-head, :scope > .cal-day-list, :scope > .night-card');
+    let x0 = 0, y0 = 0, t0 = 0, tracking = false, axis = null, dx = 0, samples = [];
+    const busy = () => document.body.classList.contains('dragging') || document.body.classList.contains('arrange-mode');
+    const place = (x) => movers().forEach((m) => { m.style.transform = x ? `translateX(${x}px)` : ''; });
     el.addEventListener('touchstart', (e) => {
       tracking = e.touches.length === 1
-        && !e.target.closest('.cal-day-strip, .rec-strip, .night-card, input, textarea, select');
+        && !e.target.closest('.cal-day-strip, .rec-strip, .night-card, input, textarea, select')
+        && !inSideScroller(e.target, el);
+      axis = null; dx = 0;
       if (!tracking) return;
       x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+      samples = [{ x: x0, t: performance.now() }];
     }, { passive: true });
-    el.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+    el.addEventListener('touchmove', (e) => {
+      if (!tracking || !M) return;
+      if (busy()) { tracking = false; place(0); return; }
+      const t = e.touches[0];
+      const mx = t.clientX - x0, my = t.clientY - y0;
+      if (!axis) {
+        if (Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+        axis = Math.abs(mx) > Math.abs(my) * 1.2 ? 'x' : 'y';
+        if (axis === 'y') { tracking = false; return; }
+        x0 = t.clientX; // from here, so the day doesn't jump by the dead zone
+      }
+      if (e.cancelable) e.preventDefault(); // the day moves, not the page
+      dx = t.clientX - x0;
+      // RTL: a finger moving right (+) brings in the NEXT day
+      const step = dx > 0 ? 1 : -1;
+      const shown = canGo(step) ? dx : dx * 0.3; // the end of the trip gives, and holds
+      place(shown);
+      samples.push({ x: t.clientX, t: performance.now() });
+      if (samples.length > 6) samples.shift();
+    }, { passive: false });
+    el.addEventListener('touchcancel', () => { if (tracking && axis === 'x') place(0); tracking = false; }, { passive: true });
     el.addEventListener('touchend', (e) => {
       if (!tracking) return;
       tracking = false;
-      if (document.body.classList.contains('dragging') || document.body.classList.contains('arrange-mode')) return;
+      if (busy()) { place(0); return; }
       const t = e.changedTouches[0];
-      const dx = t.clientX - x0, dy = t.clientY - y0;
-      if (Date.now() - t0 > SWIPE_MAX_MS || Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.6) return;
-      onSwipe(dx > 0 ? 1 : -1);
+      if (!M) {
+        const fx = t.clientX - x0, fy = t.clientY - y0;
+        if (Date.now() - t0 > SWIPE_MAX_MS || Math.abs(fx) < SWIPE_MIN_PX || Math.abs(fx) < Math.abs(fy) * 1.6) return;
+        const step = fx > 0 ? 1 : -1;
+        if (canGo(step)) onSwipe(step);
+        return;
+      }
+      if (axis !== 'x') return;
+      const a = samples[0], b = samples[samples.length - 1];
+      const v = b && a && b.t > a.t ? (b.x - a.x) / (b.t - a.t) : 0; // px per ms
+      const step = dx > 0 ? 1 : -1;
+      const w = el.getBoundingClientRect().width || innerWidth;
+      const go = canGo(step) && (Math.abs(dx) > w / 3 || (Math.abs(v) > 0.35 && Math.sign(v) === step && Math.abs(dx) > 24));
+      const shown = canGo(step) ? dx : dx * 0.3;
+      place(0);
+      if (go) {
+        M.slideOut(movers(), step, shown).then(() => onSwipe(step));
+      } else {
+        movers().forEach((m) => M.run(m, [{ transform: `translateX(${shown}px)` }, { transform: 'translateX(0)' }],
+          { duration: M.DUR.release, easing: M.EASE.spring }));
+      }
     }, { passive: true });
   }
-  // the view that a swipe landed on slides in from the side it came from
+  // a row of photos or chips that scrolls sideways on its own takes the swipe itself
+  function inSideScroller(node, root) {
+    for (let n = node; n && n !== root && n.nodeType === 1; n = n.parentElement) {
+      if (n.scrollWidth > n.clientWidth + 2) {
+        const ox = getComputedStyle(n).overflowX;
+        if (ox === 'auto' || ox === 'scroll') return true;
+      }
+    }
+    return false;
+  }
+  // the day that came in slides from the side it lives on: a swipe or a tap on a later
+  // day brings it from the left (RTL), an earlier one from the right
   function slideIn(body) {
     const dir = view.swiped;
     view.swiped = 0;
-    if (!dir) return;
-    body.querySelectorAll('.cal-day-head, .cal-day-list').forEach((el) => {
-      el.classList.add(dir > 0 ? 'cal-slide-next' : 'cal-slide-prev');
-    });
+    if (!dir || typeof TMMotion === 'undefined') return;
+    TMMotion.slideIn(body.querySelectorAll(':scope > .cal-day-head, :scope > .cal-day-list, :scope > .night-card'), dir);
   }
 
   // ---------- day: scrollable day strip + the full stop list of one day ----------
@@ -382,13 +463,28 @@ const TripCalendar = (() => {
     // under the header, a second or two after the page drew (QA walk, 2026-12-15; R11).
     const activeDay = body.querySelector('.cds-btn.active');
     const strip = activeDay?.closest('.cal-day-strip');
+    const moving = typeof TMMotion !== 'undefined' && !TMMotion.reduced();
     if (activeDay && strip && strip.scrollWidth > strip.clientWidth) {
+      // the strip picks up where the last paint left it, then glides the new day to the
+      // middle (a first paint jumps straight there: nothing moves before the page is read)
+      const glide = view.stripScroll != null && moving;
+      if (view.stripScroll != null) strip.scrollLeft = view.stripScroll;
       // by the difference of the two centres: works the same in RTL, where scrollLeft runs negative
       const a = activeDay.getBoundingClientRect(); const st = strip.getBoundingClientRect();
-      strip.scrollBy({ left: (a.left + a.width / 2) - (st.left + st.width / 2), behavior: 'auto' });
+      strip.scrollBy({ left: (a.left + a.width / 2) - (st.left + st.width / 2), behavior: glide ? 'smooth' : 'auto' });
+    }
+    // the chosen day's highlight lands with a small spring when the day changed
+    if (activeDay && moving && view.prevDay && view.prevDay !== d) {
+      TMMotion.run(activeDay, [{ scale: '0.86' }, { scale: '1' }], { duration: TMMotion.DUR.release, easing: TMMotion.EASE.spring });
     }
     body.querySelectorAll('.cds-btn').forEach((b) => {
-      b.onclick = () => { view.anchor = +b.dataset.day; render(lastContainer, ctx); };
+      b.onclick = () => {
+        const n = +b.dataset.day;
+        if (n === view.anchor) return;
+        view.swiped = Math.sign(n - view.anchor);
+        view.anchor = n;
+        render(lastContainer, ctx);
+      };
     });
     slideIn(body);
     attachSwipe(body, (step) => {
@@ -397,7 +493,7 @@ const TripCalendar = (() => {
       view.anchor = next;
       view.swiped = step;
       render(lastContainer, ctx);
-    });
+    }, (step) => d + step >= 1 && d + step <= trip.days);
     // the closed-door marks, over the day's stops (public/js/trip-hours.js)
     TripHours.apply(body, ctx.state.trip.share_code);
     // the road between them, and the stops it puts out of reach (public/js/trip-travel.js)
@@ -413,11 +509,13 @@ const TripCalendar = (() => {
         catch (err) { alert(err.message); b.disabled = false; }
       };
     });
+    // the ✕ takes the stop out at once; the undo at the bottom puts it back (trip.js softDelete)
+    const removeStop = (it) => (ctx.softDelete || ctx.deleteItem)(it);
     body.querySelectorAll('.cal-devt .item-del').forEach((b) => {
       b.onclick = async () => {
-        if (b.disabled || !confirm('למחוק את התחנה?')) return;
+        if (b.disabled) return;
         b.disabled = true;
-        try { await ctx.deleteItem(ctx.state.items.find((x) => x.id === +b.dataset.id)); }
+        try { await removeStop(ctx.state.items.find((x) => x.id === +b.dataset.id)); }
         catch (err) { alert(err.message); b.disabled = false; }
       };
     });
@@ -443,7 +541,7 @@ const TripCalendar = (() => {
       commit: ctx.arrangeCommit,
       dayTargets: [{ selector: '.cds-btn', getDay: (el) => +el.dataset.day }],
       moveToDay: ctx.moveItemToDay,
-      deleteStop: (id) => ctx.deleteItem(ctx.state.items.find((x) => x.id === id)),
+      deleteStop: (id) => removeStop(ctx.state.items.find((x) => x.id === id)),
       rerender: () => render(lastContainer, lastCtx),
     });
   }
@@ -471,12 +569,52 @@ const TripCalendar = (() => {
   // `dirty` = the form has unsaved keystrokes; a stray backdrop tap then asks first
   const sheet = { dirty: false };
 
-  function closeStop(force) {
+  // On a phone the sheet opened out of the card that was tapped, and it closes back into
+  // it (or, when that card is off screen or leaving, drops away down): js/motion.js.
+  // how.from = where a finger let go of it, when a pull down is what closes it.
+  const M = () => (typeof TMMotion !== 'undefined' && !TMMotion.reduced() && phoneMq.matches ? TMMotion : null);
+  function stopCardOnPage(wrap) {
+    const o = wrap.tmOrigin;
+    if (o && o.isConnected) return o;
+    return wrap.tmItem ? document.querySelector(`.cal-devt[data-item="${wrap.tmItem}"], .item-card[data-item-id="${wrap.tmItem}"]`) : null;
+  }
+  function closeStop(force, how = {}) {
     const wrap = document.getElementById('stop-modal');
-    if (!wrap) return;
+    if (!wrap || !wrap.classList.contains('open') || wrap.tmClosing) return;
     if (sheet.dirty && !force && !confirm('יש שינויים שלא נשמרו. לסגור בכל זאת?')) return;
     sheet.dirty = false;
-    wrap.classList.remove('open');
+    const modal = wrap.querySelector('.modal-stop');
+    const token = {};
+    wrap.tmClosing = token;
+    const finish = () => {
+      if (wrap.tmClosing !== token) return; // opened again on the way out
+      wrap.tmClosing = null;
+      wrap.classList.remove('open');
+      modal.style.animation = '';
+    };
+    const m = M();
+    if (!m) { finish(); return; }
+    const out = how.from != null || how.drop
+      ? m.dropSheet(modal, how.from, wrap)
+      : m.collapse(stopCardOnPage(wrap), modal, wrap);
+    out.then(finish);
+  }
+  // the sheet is (re)opening: a close still on its way out is called off
+  function showSheet(wrap, origin, itemId, fill) {
+    const modal = wrap.querySelector('.modal-stop');
+    const wasOpen = wrap.classList.contains('open') && !wrap.tmClosing;
+    if (wrap.tmClosing) {
+      wrap.tmClosing = null;
+      [modal, wrap].forEach((el) => el.getAnimations?.().forEach((a) => a.cancel()));
+    }
+    wrap.tmOrigin = origin || null;
+    wrap.tmItem = itemId || null;
+    if (wasOpen) { wrap.classList.add('open'); fill?.(); return; }
+    modal.style.animation = '';
+    wrap.classList.add('open');
+    fill?.(); // filled while shown (focus() is a no-op on a hidden form), measured after
+    const m = M();
+    if (m) m.expandFrom(origin, modal, wrap);
   }
 
   function stopSheet() {
@@ -492,6 +630,19 @@ const TripCalendar = (() => {
         <div class="sm-body"></div>
       </div>`;
     document.body.appendChild(wrap);
+    // a pull down from the grab bar (or from the top of the sheet) closes it, iOS-style;
+    // unsaved edits ask first, and a "no" springs it back
+    if (typeof TMMotion !== 'undefined') {
+      TMMotion.sheetDrag(wrap.querySelector('.modal-stop'), {
+        handle: '.sheet-grab',
+        onDismiss: ({ from }) => {
+          if (!phoneMq.matches) return false;
+          if (sheet.dirty && !confirm('יש שינויים שלא נשמרו. לסגור בכל זאת?')) return false;
+          closeStop(true, { from });
+          return true;
+        },
+      });
+    }
     wrap.querySelector('.modal-close').onclick = () => closeStop();
     wrap.addEventListener('click', (e) => { if (e.target === wrap) closeStop(); });
     // Esc closes the sheet before the fullscreen calendar behind it (which checks
@@ -511,10 +662,12 @@ const TripCalendar = (() => {
       TripTransit.open({ ...ctx, openAsStop: (leg) => openStop(ctx, leg.id, true) }, it);
       return;
     }
+    // the card that was tapped, if one was: the sheet grows out of it
+    const origin = typeof TMMotion !== 'undefined' ? TMMotion.origin('.cal-devt, .cal-evt, .item-card, .map-stop') : null;
     const wrap = stopSheet();
     sheet.dirty = false;
     renderStopView(ctx, it);
-    wrap.classList.add('open');
+    showSheet(wrap, origin, it.id);
   }
 
   // a new stop is the same form over a blank draft — one screen to learn, not two
@@ -524,10 +677,10 @@ const TripCalendar = (() => {
       area: ctx.defaultArea ? ctx.defaultArea(day) : null,
       note: null, place_query: null, lat: null, lon: null, cost: null,
     };
+    const origin = typeof TMMotion !== 'undefined' ? TMMotion.origin('.day-add-row, .day-add-stop') : null;
     const wrap = stopSheet();
     sheet.dirty = false;
-    wrap.classList.add('open'); // before the render: focus() is a no-op while hidden
-    renderStopEdit(ctx, draft, null, true);
+    showSheet(wrap, origin, null, () => renderStopEdit(ctx, draft, null, true));
   }
 
   // The hours the place keeps on THIS stop's day, when we hold them. Shown for open and
@@ -929,11 +1082,11 @@ const TripCalendar = (() => {
     const delBtn = body.querySelector('.sm-del');
     if (delBtn) delBtn.onclick = async (e) => {
       if (e.currentTarget.disabled) return;
-      if (!confirm(`למחוק את "${it.title}"?`)) return;
       e.currentTarget.disabled = true;
       try {
-        await ctx.deleteItem(it);
-        closeStop(true);
+        // the sheet goes first, so the card it closes into is the one leaving the day
+        closeStop(true, { drop: true });
+        await (ctx.softDelete || ctx.deleteItem)(it);
       } catch (ex) {
         err.textContent = ex.message;
         e.currentTarget.disabled = false;

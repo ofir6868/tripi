@@ -38,7 +38,6 @@
   animation: rise .5s cubic-bezier(.2, .8, .3, 1) both;
   -webkit-tap-highlight-color: transparent;
 }
-.my-next:active { transform: scale(.99); }
 /* the next trip gets the same ⋯ sheet as the rows (open, share, delete) */
 .my-next-wrap { position: relative; margin-bottom: 30px; transition: opacity .25s ease, transform .25s ease; }
 .my-next-wrap .my-next { margin-bottom: 0; }

@@ -430,3 +430,47 @@ button.tr-end:not(:disabled):active { background: var(--glass); }
 .tr-link { padding: 4px 0; background: none; border: 0; font: inherit; font-size: .86rem; color: var(--mint); }
 .tr-link.quiet { color: var(--paper-dim); margin-inline-start: auto; }
 
+/* ---------- motion (js/motion.js) ----------
+   A pressed thing scales from js (the `scale` property, which stacks on any transform it
+   already has), so no :active rule here or anywhere scales by itself. */
+.seg { position: relative; isolation: isolate; }
+.tm-pill { position: absolute; z-index: 0; pointer-events: none; display: block; }
+.tm-gliding > :not(.tm-pill) { position: relative; z-index: 1; }
+.tm-glide-to { background: transparent !important; box-shadow: none !important; }
+.tm-leaving { transition: none !important; }
+[data-count] { font-variant-numeric: tabular-nums; }
+
+/* undo: "X נמחקה · ביטול", above the dock, with a line that runs out with the time */
+.tm-undo {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 710;
+  transform: translate(-50%, 0); max-width: calc(100% - 24px); min-width: min(320px, calc(100% - 24px));
+  display: none; align-items: center; gap: 12px; overflow: hidden;
+  padding: 6px 6px 6px 16px; padding-inline-start: 18px; border-radius: 999px;
+  background: rgb(var(--ink-rgb) / .96); border: 1px solid var(--glass-border); color: var(--paper);
+  box-shadow: var(--shadow-soft); touch-action: none;
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+}
+.tm-undo.in { display: flex; }
+.tm-undo .tu-txt {
+  flex: 1; min-width: 0; font-size: .9rem; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tm-undo .tu-act {
+  flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px;
+  background: rgb(var(--accent-rgb) / .16); color: var(--amber);
+  font: inherit; font-family: var(--font-display); font-weight: 700; font-size: .92rem; cursor: pointer;
+}
+.tm-undo .tu-bar {
+  position: absolute; inset-inline: 14px; bottom: 0; height: 2px; border-radius: 2px;
+  background: rgb(var(--accent-rgb) / .7); transform-origin: right center;
+}
+@media (max-width: 640px) {
+  .tm-undo { bottom: calc(var(--dock-h) + 22px + env(safe-area-inset-bottom)); }
+  body:has(.ai-ask-cta):not(.page-open) .tm-undo { bottom: calc(var(--dock-h) + 84px + env(safe-area-inset-bottom)); }
+  /* while an undo is up the plain toast would sit on it */
+  body:has(.tm-undo.in) .tm-toast.in { opacity: 0; }
+}
+@media print { .tm-undo { display: none !important; } }
+@media (prefers-reduced-motion: reduce) {
+  .tm-undo .tu-bar { display: none; }
+}

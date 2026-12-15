@@ -58,22 +58,43 @@ const TripArrange = (() => {
   // it ended up. The jiggle is suspended while dragging (.dragging), so the
   // transform channel is free for these slides.
   function flipMove(scope, cardsSel, mutate) {
+    const M = typeof TMMotion !== 'undefined' ? TMMotion : null;
     const cards = [...scope.querySelectorAll(cardsSel)];
+    // measured where they SHOW, mid-glide included, so a card overtaken twice in a row
+    // turns around from where it is instead of jumping back to its slot first
     const before = new Map(cards.map((el) => [el, el.getBoundingClientRect()]));
+    cards.forEach((el) => el.getAnimations?.().forEach((a) => { if (a.id === 'tm-flip') a.cancel(); }));
     mutate();
+    if (!M || M.reduced()) return;
     for (const el of cards) {
       const b = before.get(el);
       if (!b) continue;
       const a = el.getBoundingClientRect();
       const dx = b.left - a.left, dy = b.top - a.top;
-      if (!dx && !dy) continue;
-      el.style.transition = 'none';
-      el.style.transform = `translate(${dx}px, ${dy}px)`;
-      requestAnimationFrame(() => {
-        el.style.transition = 'transform .15s ease';
-        el.style.transform = '';
-      });
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) continue;
+      const anim = el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+        { duration: M.DUR.base - 40, easing: M.EASE.move });
+      anim.id = 'tm-flip';
     }
+  }
+
+  // the card in the air settles into its slot (or into the bin) before the list is
+  // repainted under it, so the finger's last move ends where the card ends
+  function landGhost(ghost, target, binned) {
+    const M = typeof TMMotion !== 'undefined' ? TMMotion : null;
+    if (!M || M.reduced() || !ghost.animate) return Promise.resolve();
+    const g = ghost.getBoundingClientRect();
+    const t = target?.getBoundingClientRect?.();
+    if (!t || !t.width) return Promise.resolve();
+    const now = ghost.style.transform || 'none';
+    const x0 = parseFloat(ghost.style.left) || 0, y0 = parseFloat(ghost.style.top) || 0;
+    const frames = binned
+      ? [{ transform: now, scale: getComputedStyle(ghost).scale, opacity: 0.7 },
+        { transform: `translate(${t.left + t.width / 2 - x0 - g.width / 2}px, ${t.top + t.height / 2 - y0 - g.height / 2}px)`, scale: '0.2', opacity: 0 }]
+      : [{ transform: now, scale: getComputedStyle(ghost).scale },
+        { transform: `translate(${t.left - x0}px, ${t.top - y0}px)`, scale: '1' }];
+    const a = ghost.animate(frames, { duration: binned ? M.DUR.fast + 40 : M.DUR.base - 20, easing: binned ? M.EASE.in : M.EASE.move, fill: 'forwards' });
+    return a.finished.catch(() => {});
   }
 
   function clearHints() {
@@ -90,14 +111,18 @@ const TripArrange = (() => {
     ghost.style.left = rect.left + 'px';
     ghost.style.top = rect.top + 'px';
     document.body.appendChild(ghost);
+    if (typeof TMMotion !== 'undefined' && !TMMotion.reduced() && ghost.animate) {
+      ghost.animate([{ scale: '1', boxShadow: '0 0 0 rgba(0,0,0,0)' }, { scale: '1.04', boxShadow: '0 14px 34px rgba(0, 0, 0, 0.4)' }],
+        { duration: TMMotion.DUR.base, easing: TMMotion.EASE.spring });
+    }
     // the card itself becomes the dashed placeholder and is MOVED through the DOM
     // as the live preview — on drop, the DOM order IS the new arrangement
     card.classList.add('drag-src');
     document.body.classList.add('dragging');
     if (card.setPointerCapture) try { card.setPointerCapture(pointerId); } catch { /* gone mid-gesture */ }
     // the bin: a fixed strip across the top of the screen, there only while a
-    // card is in the air — carrying a stop up to it deletes the stop (after the
-    // same confirm the trash buttons ask for). Hit-tested by geometry like the
+    // card is in the air — carrying a stop up to it deletes the stop, with the same
+    // undo the trash buttons give (trip.js softDelete). Hit-tested by geometry like the
     // day containers, so it never intercepts the pointer itself.
     let trash = null;
     let overTrash = false;
@@ -245,20 +270,24 @@ const TripArrange = (() => {
       scrollDir = 0;
       if (scrollRaf) cancelAnimationFrame(scrollRaf);
       if (evalTimer) clearTimeout(evalTimer);
+      const chip = chipDay;
+      const binned = overTrash && ev.type !== 'pointercancel';
+      // a drop on a day chip flies to the chip; a drop in the list, to its slot
+      const chipEl = chip != null && opts.dayTargets
+        ? opts.dayTargets.map((t) => [...document.querySelectorAll(t.selector)].find((el) => t.getDay(el) === chip)).find(Boolean)
+        : null;
+      if (ev.type !== 'pointercancel') await landGhost(ghost, binned ? trash : chipEl || card, binned);
       document.body.classList.remove('dragging');
       ghost.remove();
       if (trash) trash.remove();
       card.classList.remove('drag-src');
-      const chip = chipDay;
-      const binned = overTrash && ev.type !== 'pointercancel';
       clearHints();
       refresh();
       try {
         if (ev.type === 'pointercancel') opts.rerender(); // undo the preview
         else if (binned) {
-          // a drop in the bin, declined, is just a cancelled drag
-          if (confirm('למחוק את התחנה?')) await opts.deleteStop(id);
-          else opts.rerender();
+          // the bin deletes at once; the undo at the bottom brings it back (trip.js)
+          await opts.deleteStop(id);
         }
         else if (chip != null && opts.moveToDay) await opts.moveToDay(id, chip);
         else if (opts.containers) {

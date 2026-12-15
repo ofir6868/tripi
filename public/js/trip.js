@@ -541,15 +541,54 @@
       return item;
     }
 
-    async function deleteItem(item) {
+    async function deleteItem(item, opts = {}) {
       await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/items/${item.id}`, {
         method: 'DELETE', headers: canEditHeaders,
+        // keepalive: a delete whose undo ran out as the page was closing still reaches the server
+        ...(opts.keepalive ? { keepalive: true } : {}),
       });
       tripItems = tripItems.filter((x) => x.id !== item.id);
       TripModals.clearItemPersonalCost(state, item.id);
       renderItinerary();
       updateAmbient();
       noteEdit();
+    }
+
+    // A stop deleted by hand (its ✕, the sheet's מחיקה, the bin in arrange mode) leaves the
+    // day at once and the cards close over its place; "X נמחקה · ביטול" holds the server's
+    // delete back for a few seconds, and ביטול puts it back where it was. It replaces the
+    // confirm() these paths asked before: undo after is quicker than a question before, and
+    // the question was answered "yes" by reflex anyway. The AI's tool still deletes at once.
+    const pendingGone = new Set();
+    function softDelete(item) {
+      if (!item) return Promise.resolve();
+      if (typeof TMMotion === 'undefined') return deleteItem(item);
+      pendingGone.add(item.id);
+      tripItems = tripItems.filter((x) => x.id !== item.id);
+      renderItinerary();
+      updateAmbient();
+      const name = String(item.title || 'התחנה').trim();
+      const short = name.length > 26 ? `${name.slice(0, 24).trim()}…` : name;
+      const putBack = () => {
+        pendingGone.delete(item.id);
+        if (tripItems.some((x) => x.id === item.id)) return;
+        tripItems = [...tripItems, item];
+        sortItems();
+        renderItinerary();
+        updateAmbient();
+      };
+      TMMotion.undoToast(`"${short}" נמחקה`, {
+        onUndo: putBack,
+        onExpire: () => {
+          deleteItem(item, { keepalive: true })
+            .then(() => pendingGone.delete(item.id))
+            .catch((err) => {
+              putBack();
+              TripPages.toast(err?.message ? `לא נמחקה: ${err.message}` : 'המחיקה לא הצליחה — התחנה חזרה למקומה');
+            });
+        },
+      });
+      return Promise.resolve();
     }
 
     // arrange-mode commit: the DOM order of each visible day, exactly as the drag
@@ -603,7 +642,7 @@
       // a stop's own coordinates beat the trip's, so the picker searches near it
       bias: (it) => ({ lat: it?.lat ?? dests[0]?.lat, lon: it?.lon ?? dests[0]?.lon }),
       defaultArea: (day) => (multiDest() ? defaultAreaForDay(day) : tripDests[0]?.name || null),
-      saveItem, addItem, deleteItem,
+      saveItem, addItem, deleteItem, softDelete,
       // "+ הוספת תחנה ליום N" at the end of a day: צפי, on that day (openDayAdd)
       // { rain: true }: the day's "צפוי גשם · חלופה מקורה" (trip-rain.js) — צפי already asking
       addStop: (day, o) => openDayAdd(day, o),
@@ -1071,13 +1110,10 @@
 
       if (editMode) {
         container.querySelectorAll('.item-del').forEach((b) => {
-          b.onclick = async () => {
+          b.onclick = () => {
             if (b.disabled) return;
-            if (!confirm('למחוק את התחנה?')) return;
             b.disabled = true;
-            try {
-              await deleteItem(tripItems.find((it) => it.id === +b.dataset.id));
-            } catch (e) { alert(e.message); b.disabled = false; }
+            softDelete(tripItems.find((it) => it.id === +b.dataset.id));
           };
         });
         container.querySelectorAll('.day-add-stop').forEach((b) => {
@@ -1099,7 +1135,7 @@
         commit: applyArrangement,
         dayTargets: [{ selector: '.day-block', getDay: (el) => +el.dataset.day }],
         moveToDay: moveStopToDay,
-        deleteStop: (id) => deleteItem(tripItems.find((it) => it.id === id)),
+        deleteStop: (id) => softDelete(tripItems.find((it) => it.id === id)),
         rerender: renderItinerary,
       });
     }
@@ -1882,7 +1918,8 @@
       // the planning chat writes stops server-side and hands back the whole list —
       // one swap, same repaint path as every other edit
       replaceItems: (list) => {
-        tripItems = list;
+        // a stop whose undo is still counting down stays gone
+        tripItems = list.filter((x) => !pendingGone.has(x.id));
         sortItems();
         syncDraftShare(); // a route that has just been built can be sent at once
         // new stops, new ids: the closed-door marks and the photos are asked for again

@@ -1684,9 +1684,9 @@ const TripModals = (() => {
       let meHtml = '';
       if (meBal && m.count) {
         meHtml = meBal.net > 0.009
-          ? `<div class="mx-me owed"><small>בסך הכל</small><b>מגיע לך ${money(meBal.net, cur)}</b></div>`
+          ? `<div class="mx-me owed"><small>בסך הכל</small><b>מגיע לך <span data-count="owed" data-v="${meBal.net}">${money(meBal.net, cur)}</span></b></div>`
           : meBal.net < -0.009
-            ? `<div class="mx-me owes"><small>בסך הכל</small><b>עליך להעביר ${money(-meBal.net, cur)}</b></div>`
+            ? `<div class="mx-me owes"><small>בסך הכל</small><b>עליך להעביר <span data-count="owes" data-v="${-meBal.net}">${money(-meBal.net, cur)}</span></b></div>`
             : '<div class="mx-me even"><small>בסך הכל</small><b>אצלך הכל סגור ✓</b></div>';
       }
 
@@ -1729,7 +1729,7 @@ const TripModals = (() => {
         const tone = m.spent > cap ? 'over' : pct >= 80 ? 'warn' : '';
         budgetHtml = `
           <button type="button" class="mx-budget glass ${tone}" data-act="settings">
-            <div class="mx-budget-row"><span>הוצאתם <b>${money(m.spent, cur)}</b> מתוך ${money(cap, cur)}</span><span class="mx-budget-pct">${pct}%</span></div>
+            <div class="mx-budget-row"><span>הוצאתם <b data-count="spent" data-v="${m.spent}">${money(m.spent, cur)}</b> מתוך ${money(cap, cur)}</span><span class="mx-budget-pct">${pct}%</span></div>
             <div class="mx-meter"><i style="width:${Math.min(100, pct)}%"></i></div>
             <small>${m.spent > cap ? `חריגה של ${money(m.spent - cap, cur)}` : `נשארו ${money(cap - m.spent, cur)}`}</small>
           </button>`;
@@ -1792,6 +1792,11 @@ const TripModals = (() => {
           <div class="mx-day">${esc(dayTitle(g.k))}</div>
           <div class="mx-list glass">${g.list.map(rowHtml).join('')}</div>`).join('')}` : '';
 
+      // the sums that a new or edited expense changed count to their new value, and the
+      // budget bar grows to its new length (js/motion.js): the change is seen, not just
+      // the result. Only on a repaint of this same screen, never on its first paint.
+      const counted = new Map([...body.querySelectorAll('[data-count]')].map((el) => [el.dataset.count, +el.dataset.v]));
+      const meterWas = body.querySelector('.mx-meter i')?.style.width || null;
       body.innerHTML = `
         <div class="mx">
           ${meHtml}
@@ -1802,6 +1807,18 @@ const TripModals = (() => {
           ${cap || !m.count ? '' : `<button type="button" class="mx-set-budget" data-act="settings">${BICON.wallet}<span>רוצים תקציב? אפשר להגדיר מספר ולראות את ההוצאות מולו (לא חובה)</span></button>`}
         </div>`;
 
+      if (typeof TMMotion !== 'undefined') {
+        body.querySelectorAll('[data-count]').forEach((el) => {
+          const was = counted.get(el.dataset.count);
+          const to = +el.dataset.v;
+          if (was == null || Math.abs(was - to) < 0.005) return;
+          TMMotion.countTo(el, to, { from: was, format: (v) => money(Math.abs(v - to) < 0.005 ? to : Math.round(v), cur) });
+        });
+        const meter = body.querySelector('.mx-meter i');
+        if (meter && meterWas && meterWas !== meter.style.width) {
+          TMMotion.run(meter, [{ width: meterWas }, { width: meter.style.width }], { duration: TMMotion.DUR.slow + 160 });
+        }
+      }
       body.querySelectorAll('[data-act="settings"]').forEach((b) => { b.onclick = () => page.querySelector('.bp-settings-btn').click(); });
       body.querySelectorAll('.mx-row').forEach((b) => {
         b.onclick = () => {

@@ -61,7 +61,6 @@ html.aaa-motion .search-box {
   border-color: rgb(var(--accent-rgb) / .35); background: rgb(var(--ink-rgb) / .55);
 }
 .next-trip.is-now { border-color: rgb(var(--mint-rgb) / .45); }
-.next-trip:active { transform: scale(.98); }
 .nt-thumb { position: relative; flex: none; width: 56px; height: 56px; border-radius: 14px; overflow: hidden;
   display: grid; place-items: center; font-size: 1.5rem; background: var(--ink-3); }
 .nt-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
@@ -120,7 +119,6 @@ html.tm-mine .home-trips {
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   transition: transform .15s ease;
 }
-.ht-tile:active { transform: scale(.97); }
 .ht-cover {
   position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; margin-bottom: 5px;
   border-radius: 13px; overflow: hidden; background: var(--ink-3); font-size: 1.7rem;
@@ -508,7 +506,6 @@ html.tm-mine .hx .search-box { margin-top: 18px; }
   transition: background .18s ease, transform .18s ease;
 }
 .share-flag-act:hover { background: rgba(255, 255, 255, .2); }
-.share-flag-act:active { transform: scale(.94); }
 .share-flag-act:disabled { opacity: .5; cursor: wait; pointer-events: none; }
 .share-flag-act .ic, .share-flag-act .wa-icon { width: 17px; height: 17px; }
 .sfa-wa { background: linear-gradient(135deg, var(--amber), var(--amber-deep)); color: var(--on-accent); }
@@ -614,7 +611,6 @@ html.aaa-motion .share-flag-rail { animation: none; }
   background: linear-gradient(100deg, transparent, rgb(255 255 255 / .35), transparent);
   transform: skewX(-18deg); animation: hx-sheen 4.5s ease-in-out 1.6s infinite;
 }
-.hx .hx-go:active { transform: scale(.98); }
 .hx .hx-go:disabled { cursor: wait; opacity: .7; }
 
 .hx-proof {
