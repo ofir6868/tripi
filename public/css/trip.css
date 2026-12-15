@@ -6179,6 +6179,10 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
 .dv-namebox input.dv-name:focus { border-radius: 8px; border-bottom-style: solid; }
 @supports not (field-sizing: content) { .dv-namebox .dv-name { width: 100%; } }
 .dv-list { padding-bottom: 8px; }
+.dv-note {
+  display: flex; align-items: flex-start; gap: 8px; margin: 16px 4px 0; font-size: .86rem; line-height: 1.45; color: var(--paper-dim);
+}
+.dv-note .ic, .dv-note svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--amber, #f0a04b); }
 .dv-copy {
   display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 14px 0 150px;
   min-height: 44px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-border);

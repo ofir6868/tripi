@@ -442,6 +442,7 @@ const TripCalendar = (() => {
           </div>`;
         }).join('')}
       </div>
+      ${edit ? `<p class="dv-note">${icSpark}<span>אפשר לשנות את המסלול מכאן: כתבו ליום שם חדש, למשל מקום שרוצים להגיע אליו, וצפי יציע איך לבנות אותו.</span></p>` : ''}
       <button type="button" class="dv-copy">${icCopy}להעתיק את הימים כטקסט</button>`;
     if (typing) {
       const inp = body.querySelector(`input.dv-name[data-day-name="${typing.d}"]`);
