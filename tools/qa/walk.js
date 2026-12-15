@@ -299,10 +299,24 @@ async function openLeg(page, shot) {
   // it saves itself; the head says נשמר once the server took it (or the error, if not)
   await page.waitForFunction(() => { const t = (document.querySelector('#transit-modal .tr-state') || {}).textContent || ''; return t && !/שומר/.test(t); }, null, { timeout: 12000 }).catch(() => {});
   await sleep(300); await shot('saved');
+  // a ticket: kept on this phone and sent to the trip's copy (routes/trip-files.js)
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await sheet.locator('input[type=file]').setInputFiles({ name: 'boarding-pass.png', mimeType: 'image/png', buffer: png });
+  await page.locator('#transit-modal .tr-tik').first().waitFor({ timeout: 8000 }).catch(() => {});
+  await page.waitForFunction(() => { const t = (document.querySelector('#transit-modal .tr-state') || {}).textContent || ''; return /נשמר/.test(t); }, null, { timeout: 12000 }).catch(() => {});
+  await sleep(400); await shot('ticket');
   await page.locator('#transit-modal .modal-close').click();
   await sleep(1500);
   await row.scrollIntoViewIfNeeded().catch(() => {});
   await shot('row-after', { check: true });
+  // another phone: nothing on this one, so the ticket has to come from the trip's copy
+  await page.evaluate((n) => new Promise((r) => { const q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = () => r(); }), 'tripmaker-docs').catch(() => {});
+  await page.reload(); await sleep(2500);
+  const again = page.locator('.stop-card.travel:not(.arrive)').filter({ hasText: /→/ }).first();
+  await again.scrollIntoViewIfNeeded().catch(() => {});
+  await again.click();
+  await page.locator('#transit-modal.open .tr-tik').first().waitFor({ timeout: 10000 }).catch(() => {});
+  await sleep(500); await shot('other-phone', { check: true });
 }
 
 async function openShare(page, shot) {
