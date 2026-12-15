@@ -180,7 +180,13 @@ async function runScene(browser, sc, own) {
     // header, a hero that collapsed — the numbers say it when the picture is ambiguous
     const probe = await page.evaluate(() => {
       const r = (sel) => { const el = document.querySelector(sel); if (!el) return null; const b = el.getBoundingClientRect(); return [Math.round(b.top), Math.round(b.height)]; };
-      return { scrollY: Math.round(window.scrollY), h1: r('h1'), header: r('header, .site-header, nav'), hero: r('.trip-hero, .hero, [class*="hero"]') };
+      const ask = document.getElementById('ai-ask-cta');
+      return {
+        scrollY: Math.round(window.scrollY), h1: r('h1'), header: r('header, .site-header, nav'), hero: r('.trip-hero, .hero, [class*="hero"]'),
+        // the floating ask pill: [top, height], tucked or not, and the tab row it waits for
+        ask: ask ? { at: r('#ai-ask-cta'), tucked: ask.classList.contains('is-tucked'), shown: getComputedStyle(ask).display !== 'none' } : null,
+        tabset: r('.tt-tabset'),
+      };
     }).catch(() => null);
     res.shots.push({ tag, file, label: o.label, probe });
     if (o.check) res.findings.push(...(await runChecks(page, `${sc.name}/${tag}`)));
