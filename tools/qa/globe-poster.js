@@ -4,17 +4,17 @@
 // phone shows the globe with the page's first paint while the map library and its tiles
 // are still on their way (js/plan-magic.js swaps the live map in over it, unseen).
 //
-// It is drawn by the page's own map — /plan itself, with its own style — not a copy of
-// it: the map is caught as it is made, the imagery is held back (the live globe shows the
-// relief first and fades the imagery in later), the spin is stopped, and the canvas is
-// put at the poster's size and camera before it is read.
-//
-// Two sizes, each at the zoom its screens draw the globe at, so the tiles (and so the
-// relief's detail) are the ones the live map will show in its place:
-//   s — phones: the globe ~170 css px wide, at 2.4 device pixels per css pixel
-//   l — wide screens: the globe at zoom 1.45 (~500 css px), at 1.6
-// Writes <out>/globe-poster-<size>.webp (+ .png to look at) and poster.json, the zoom and
-// size each was drawn at — js/plan-magic.js scales a poster by 2^(its zoom − poster zoom).
+// It is drawn by the page's own map, in place — /plan itself at a phone's and a desktop's
+// size, its own style, padding and zoom — not a copy of it: the map is caught as it is
+// made, the imagery is held back (the live globe shows the relief first and fades the
+// imagery in later), the spin is stopped at the starting camera, and the square around
+// the globe (centred where the padding centres it) is cut out of the canvas.
+//   s  — a phone (390×664), sharpened to 2.4 device pixels per css pixel
+//   s2 — a taller phone (390×844), only to check the globe's size there matches s
+//   l  — a desktop (1280×900), at 1.6
+// Writes <out>/globe-poster-<size>.webp (+ .png to look at) and poster.json: the zoom it
+// was drawn at, its side and the globe's diameter in css px — js/plan-magic.js scales a
+// poster by 2^(its zoom − poster zoom).
 //
 // Run:  node tools/qa/globe-poster.js --out poster-out [--base https://tripmaker.co.il]
 const fs = require('fs');
@@ -29,72 +29,91 @@ fs.mkdirSync(OUT, { recursive: true });
 
 // where the live globe starts (plan-magic.js: HOME.lon - 8, HOME.lat - 4)
 const CENTER = [34.88 - 8, 32.01 - 4];
-// the globe fills this much of the picture; the rest is the atmosphere's glow
-const FILL = 0.72;
 const SIZES = [
-  { name: 's', globeCss: 170, ratio: 2.4 },
-  { name: 'l', zoom: 1.45, ratio: 1.6 },
+  { name: 's', viewport: { width: 390, height: 664 }, dpr: 3, ratio: 2.4 },
+  { name: 's2', viewport: { width: 390, height: 844 }, dpr: 3, ratio: 2.4 },
+  { name: 'l', viewport: { width: 1280, height: 900 }, dpr: 1, ratio: 1.6 },
 ];
-const zoomFor = (dCss) => Math.log2((dCss * Math.PI * Math.cos(CENTER[1] * Math.PI / 180)) / 512);
-const diameterAt = (z) => (512 * 2 ** z) / (Math.PI * Math.cos(CENTER[1] * Math.PI / 180));
 
 (async () => {
   const browser = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1, serviceWorkers: 'block', locale: 'he-IL' });
-  await ctx.addInitScript(() => {
-    try { localStorage.setItem('tm_analytics_optout', '1'); } catch { /* none */ }
-    // catch the map as the page makes it, with a drawing buffer that can be read back
-    let lib;
-    Object.defineProperty(window, 'maplibregl', {
-      configurable: true,
-      get() { return lib; },
-      set(v) {
-        const M = v.Map;
-        v.Map = class extends M {
-          constructor(o) {
-            super({ ...o, preserveDrawingBuffer: true, canvasContextAttributes: { ...(o.canvasContextAttributes || {}), preserveDrawingBuffer: true } });
-            window.__posterMap = this;
-          }
-        };
-        lib = v;
-      },
-    });
-  });
-  // the relief alone: the imagery is laid over it later, on the live globe
-  await ctx.route(/server\.arcgisonline\.com/, (r) => r.abort());
-  const page = await ctx.newPage();
-  page.on('pageerror', (e) => console.log('pageerror:', e.message));
-  await page.goto(`${BASE}/plan`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.waitForFunction(() => window.__posterMap && document.querySelector('.mg-globe.is-ready'), null, { timeout: 60000 });
-  await page.waitForTimeout(3000); // the page's own first camera move is over
-  const meta = { center: CENTER, fill: FILL, sizes: {} };
+  const meta = { center: CENTER, sizes: {} };
   for (const s of SIZES) {
-    const zoom = s.zoom != null ? s.zoom : zoomFor(s.globeCss);
-    const dCss = diameterAt(zoom);
-    const sideCss = Math.round(dCss / FILL);
-    const url = await page.evaluate(async ({ zoom, sideCss, ratio, center }) => {
+    const ctx = await browser.newContext({ viewport: s.viewport, deviceScaleFactor: s.dpr, serviceWorkers: 'block', locale: 'he-IL' });
+    await ctx.addInitScript(() => {
+      try { localStorage.setItem('tm_analytics_optout', '1'); } catch { /* none */ }
+      // catch the map as the page makes it, with a drawing buffer that can be read back
+      let lib;
+      Object.defineProperty(window, 'maplibregl', {
+        configurable: true,
+        get() { return lib; },
+        set(v) {
+          const M = v.Map;
+          v.Map = class extends M {
+            constructor(o) {
+              super({ ...o, preserveDrawingBuffer: true, canvasContextAttributes: { ...(o.canvasContextAttributes || {}), preserveDrawingBuffer: true } });
+              window.__posterMap = this;
+            }
+          };
+          lib = v;
+        },
+      });
+    });
+    // the relief alone: the imagery is laid over it later, on the live globe
+    await ctx.route(/server\.arcgisonline\.com/, (r) => r.abort());
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => console.log('pageerror:', e.message));
+    await page.goto(`${BASE}/plan`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.waitForFunction(() => window.__posterMap && document.querySelector('.mg-globe.is-ready'), null, { timeout: 60000 });
+    await page.waitForTimeout(3500); // the page's own first camera move is over
+    const got = await page.evaluate(async ({ ratio, center }) => {
+      window.scrollTo(0, 0);
       const map = window.__posterMap;
       const jump = map.constructor.prototype.jumpTo.bind(map);
       map.jumpTo = function () { return this; }; // the page's spin stops here
       map.easeTo = function () { return this; };
       map.flyTo = function () { return this; };
-      const el = map.getContainer();
-      el.style.cssText = `position:fixed;left:0;top:0;width:${sideCss}px;height:${sideCss}px;opacity:1;transform:none;transition:none;z-index:99`;
       map.setPixelRatio(ratio);
-      map.resize();
-      // setPadding goes through jumpTo, which is stopped above: the padding rides on our jump
-      jump({ center, zoom, pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
-      await new Promise((r) => { map.once('idle', r); map.triggerRepaint(); });
-      await new Promise((r) => setTimeout(r, 400));
-      await new Promise((r) => { map.once('idle', r); map.triggerRepaint(); });
-      return map.getCanvas().toDataURL('image/webp', 0.86);
-    }, { zoom, sideCss, ratio: s.ratio, center: CENTER });
-    const buf = Buffer.from(url.split(',')[1], 'base64');
+      const zoom = map.getZoom();
+      jump({ center, zoom, pitch: 0, bearing: 0 });
+      const idle = () => new Promise((r) => { map.once('idle', r); map.triggerRepaint(); });
+      await idle(); await new Promise((r) => setTimeout(r, 400)); await idle();
+      const el = map.getContainer();
+      const W = el.clientWidth, H = el.clientHeight;
+      const p = map.getPadding();
+      const cx = (p.left + W - p.right) / 2, cy = (p.top + H - p.bottom) / 2;
+      const gl = map.getCanvas();
+      const k = gl.width / W; // device pixels per css pixel on the canvas
+      const c2 = document.createElement('canvas');
+      c2.width = gl.width; c2.height = gl.height;
+      const x2 = c2.getContext('2d', { willReadFrequently: true });
+      x2.drawImage(gl, 0, 0);
+      // the globe's width along the row through its centre, and its height along the column
+      const row = x2.getImageData(0, Math.round(cy * k), c2.width, 1).data;
+      let a = -1, b = -1;
+      for (let x = 0; x < c2.width; x++) if (row[x * 4 + 3] > 8) { if (a < 0) a = x; b = x; }
+      const col = x2.getImageData(Math.round(cx * k), 0, 1, c2.height).data;
+      let t = -1, u = -1;
+      for (let y = 0; y < c2.height; y++) if (col[y * 4 + 3] > 8) { if (t < 0) t = y; u = y; }
+      const dDev = Math.max(b - a, u - t);
+      const side = Math.round(dDev * 1.1);
+      const out = document.createElement('canvas');
+      out.width = side; out.height = side;
+      out.getContext('2d').drawImage(c2, Math.round(cx * k - side / 2), Math.round(cy * k - side / 2), side, side, 0, 0, side, side);
+      return {
+        zoom, W, H, padding: p, cx, cy, k,
+        globeCss: +(dDev / k).toFixed(2), globeX: [a / k, b / k], globeY: [t / k, u / k], sideCss: +(side / k).toFixed(3),
+        webp: out.toDataURL('image/webp', 0.84), png: out.toDataURL('image/png'),
+      };
+    }, { ratio: s.ratio, center: CENTER });
+    const buf = Buffer.from(got.webp.split(',')[1], 'base64');
     fs.writeFileSync(path.join(OUT, `globe-poster-${s.name}.webp`), buf);
-    const png = await page.evaluate(() => window.__posterMap.getCanvas().toDataURL('image/png'));
-    fs.writeFileSync(path.join(OUT, `globe-poster-${s.name}.png`), Buffer.from(png.split(',')[1], 'base64'));
-    meta.sizes[s.name] = { zoom: +zoom.toFixed(4), sideCss, px: Math.round(sideCss * s.ratio), bytes: buf.length };
-    console.log(`poster ${s.name}: zoom ${zoom.toFixed(3)}, ${sideCss} css px, ${buf.length} bytes`);
+    fs.writeFileSync(path.join(OUT, `globe-poster-${s.name}.png`), Buffer.from(got.png.split(',')[1], 'base64'));
+    await page.screenshot({ path: path.join(OUT, `page-${s.name}.png`) });
+    delete got.webp; delete got.png;
+    meta.sizes[s.name] = { ...got, zoom: +got.zoom.toFixed(4), bytes: buf.length };
+    console.log(`poster ${s.name}:`, JSON.stringify(meta.sizes[s.name]));
+    await ctx.close();
   }
   fs.writeFileSync(path.join(OUT, 'poster.json'), JSON.stringify(meta, null, 2));
   await browser.close();
