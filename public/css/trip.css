@@ -6099,3 +6099,69 @@ body.tt-on .rain-line { margin: 4px 4px 0; }
 .das-manual:hover { color: var(--paper); text-decoration: underline; text-underline-offset: 3px; }
 
 @media print { .day-title .day-route, .cal-day-head .day-route { display: none !important; } .day-info .day-chip { border-color: #ccc; color: #333; background: none; } }
+
+/* ===================================================================
+   A day's name (2026-12-15): "יום 1" and beside it what the day is about,
+   "קולוסיאום ופורום", with the date in a small line under it. The name is
+   the traveller's own if they typed one, else the trip's (TripCalendar.dayName).
+   =================================================================== */
+.day-title .day-text, .cal-day-head .day-text {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.25;
+}
+.day-text .day-name {
+  min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-family: var(--font-body); font-size: 1rem; font-weight: 700; color: var(--paper);
+}
+.day-text .day-name[hidden] { display: none; }
+.day-title .day-text .day-name:not([hidden]) + .day-date,
+.cal-day-head .day-text .day-name:not([hidden]) + .day-date {
+  font-size: .8rem; font-weight: 500; color: var(--paper-dim);
+}
+body.tt-on .day-title .day-text .day-name { font-size: .9rem; font-weight: 600; }
+
+/* ===================================================================
+   All the days (TripCalendar.renderDays): the trip one line a day. One
+   accent only: the day that is today. The name is a field for whoever may
+   edit, drawn as plain text until it is touched; 16px so iPhone won't zoom.
+   =================================================================== */
+.dv-list { display: flex; flex-direction: column; gap: 8px; }
+.dv-row {
+  display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 8px 8px 8px 6px;
+  border-radius: 16px; background: var(--glass); border: 1px solid var(--glass-border);
+  cursor: pointer; position: relative; -webkit-tap-highlight-color: transparent;
+}
+.dv-row.now { border-color: rgb(var(--accent-rgb) / .55); }
+.dv-row.dv-dragging {
+  z-index: 2; background: var(--glass-strong, var(--glass)); box-shadow: 0 14px 30px -14px rgb(0 0 0 / .7);
+  transition: none;
+}
+.dv-grip {
+  flex: none; display: inline-grid; place-items: center; width: 30px; height: 44px; margin: -4px 0;
+  padding: 0; border: 0; background: none; color: var(--paper-dim); cursor: grab; touch-action: none;
+}
+.dv-grip .ic { width: 18px; height: 18px; fill: currentColor; stroke: none; }
+.dv-num {
+  flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  font-family: var(--font-display); font-weight: 700; font-size: .95rem; color: var(--paper);
+  background: rgb(255 255 255 / .06); border: 1px solid var(--glass-border); font-variant-numeric: tabular-nums;
+}
+.dv-row.now .dv-num { background: var(--accent-grad, var(--amber)); color: var(--on-accent, #1d0c02); border-color: transparent; }
+.dv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dv-name {
+  width: 100%; min-width: 0; padding: 2px 4px; margin: -2px -4px; border-radius: 8px;
+  font-family: var(--font-body); font-size: 16px; font-weight: 700; color: var(--paper);
+  background: transparent; border: 1px solid transparent; outline: none;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+input.dv-name { cursor: text; }
+input.dv-name::placeholder { color: var(--paper-dim); font-weight: 500; }
+input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--accent-rgb) / .6); }
+.dv-meta { font-family: var(--font-body); font-size: .8rem; color: var(--paper-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dv-ask, .dv-open {
+  flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border-radius: 50%; background: transparent; border: 1px solid transparent; color: var(--paper-dim);
+}
+.dv-ask { border-color: var(--glass-border); }
+.dv-ask .ic, .dv-open .ic { width: 17px; height: 17px; }
+@media (hover: hover) { .dv-row:hover { border-color: var(--line-strong, var(--glass-border)); } .dv-ask:hover { color: var(--paper); } }
+@media print { .dv-grip, .dv-ask, .dv-open { display: none !important; } }

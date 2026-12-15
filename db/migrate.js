@@ -536,6 +536,16 @@ async function migrate(pool, log = console.log) {
   await pool.query(`ALTER TABLE trip_expenses ADD COLUMN IF NOT EXISTS orig_amount NUMERIC(14,2)`);
   await pool.query(`ALTER TABLE trip_expenses ADD COLUMN IF NOT EXISTS orig_currency TEXT`);
 
+  log('Migration 37: a day can carry a name its travellers gave it...');
+  // { "3": "פרוורי רומא" }. Every day already reads with a short name worked out from its
+  // own stops (public/js/trip-calendar.js dayName), so it follows a stop moved to another
+  // day; this holds only the names somebody typed over it, and those always win.
+  await pool.query(`ALTER TABLE trips ADD COLUMN IF NOT EXISTS day_titles JSONB`);
+  // { "3": { "t": "פרוורי רומא", "a": 812 } }: the short name the model gave each day
+  // (lib/day-names.js), with the stop it hangs on. A name whose stop has left the day is
+  // stale: the page reads the day's own stops instead until it is named again.
+  await pool.query(`ALTER TABLE trips ADD COLUMN IF NOT EXISTS day_names JSONB`);
+
   log('Done.');
 }
 

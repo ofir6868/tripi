@@ -685,6 +685,103 @@ router.put('/api/trips/code/:code/dates', authOptional, async (req, res) => {
   }
 });
 
+// ---- a day's name ----
+// Every day reads with a short name worked out from its own stops (public/js/
+// trip-calendar.js dayName), so a stop moved to another day moves the name with it.
+// A traveller may type their own over it ("פרוורי רומא"): that one is kept here and
+// always wins; an empty title takes it back to the worked-out one.
+router.put('/api/trips/code/:code/day-titles', authOptional, async (req, res) => {
+  try {
+    const trip = await tripWithEditAuth(req, res);
+    if (!trip) return;
+    const b = req.body || {};
+    const day = parseInt(b.day, 10);
+    if (!Number.isInteger(day) || day < 1 || day > (trip.days || 0)) return res.status(400).json({ error: 'יום לא תקין' });
+    const title = String(b.title == null ? '' : b.title).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const { rows } = await pool.query(
+      title
+        ? `UPDATE trips SET day_titles = COALESCE(day_titles, '{}'::jsonb) || jsonb_build_object($2::text, $3::text)
+           WHERE id = $1 RETURNING day_titles`
+        : `UPDATE trips SET day_titles = NULLIF(COALESCE(day_titles, '{}'::jsonb) - $2::text, '{}'::jsonb)
+           WHERE id = $1 RETURNING day_titles`,
+      title ? [trip.id, String(day), title] : [trip.id, String(day)]
+    );
+    res.json({ day_titles: (rows[0] && rows[0].day_titles) || {} });
+    pingEdit(req, trip);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+// the model's short names for the days that have none, or whose stop has left them
+// (lib/day-names.js). Asked by the page after it has drawn; any viewer may ask, since
+// the names are for reading, and the library holds a trip to one call per 45 seconds.
+router.post('/api/trips/code/:code/day-names', authOptional, async (req, res) => {
+  try {
+    const { rows } = await pool.query(`SELECT ${tripFields} FROM trips WHERE share_code = $1`, [req.params.code]);
+    const trip = rows[0];
+    if (!trip) return res.status(404).json({ error: 'הטיול לא נמצא' });
+    const r = await require('../lib/day-names').fill(trip);
+    res.json({ day_names: r.day_names || {}, named: r.named || 0 });
+  } catch (err) {
+    console.error('day-names', err.message);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+// ---- the order of the days ----
+// The days view (trip-calendar.js renderDays) drags a whole day to another place: its
+// stops, its expenses, its free-day picks and its name go with it; the dates, the
+// hotels' nights and the day's own photos stay where they are, because those belong
+// to the calendar, not to the plan. order[i] = the day that becomes day i+1.
+router.put('/api/trips/code/:code/days/order', authOptional, async (req, res) => {
+  let client = null;
+  try {
+    const trip = await tripWithEditAuth(req, res);
+    if (!trip) return;
+    const n = trip.days || 0;
+    const order = Array.isArray((req.body || {}).order) ? req.body.order.map((x) => parseInt(x, 10)) : [];
+    const ok = order.length === n && new Set(order).size === n && order.every((d) => Number.isInteger(d) && d >= 1 && d <= n);
+    if (!ok) return res.status(400).json({ error: 'סדר הימים לא תקין' });
+    const pairs = order.map((from, i) => [from, i + 1]).filter(([from, to]) => from !== to);
+    if (!pairs.length) return res.json({ ok: true, moved: 0 });
+    const froms = pairs.map((p) => p[0]);
+    const tos = pairs.map((p) => p[1]);
+    client = await pool.connect();
+    await client.query('BEGIN');
+    // through an offset, so a swap never meets the (trip, day) key of the day it swaps with
+    const remap = async (table) => {
+      await client.query(
+        `UPDATE ${table} t SET day_number = m.to_day + 100000
+         FROM unnest($2::int[], $3::int[]) AS m(from_day, to_day)
+         WHERE t.trip_id = $1 AND t.day_number = m.from_day`, [trip.id, froms, tos]);
+      await client.query(`UPDATE ${table} SET day_number = day_number - 100000 WHERE trip_id = $1 AND day_number > 100000`, [trip.id]);
+    };
+    await remap('trip_items');
+    await remap('trip_expenses');
+    await remap('trip_day_recs');
+    const { rows } = await client.query('SELECT day_titles, day_names FROM trips WHERE id = $1', [trip.id]);
+    const move = (old) => {
+      const out = {};
+      order.forEach((from, i) => { if (old && old[from]) out[i + 1] = old[from]; });
+      return Object.keys(out).length ? out : null;
+    };
+    const titles = move(rows[0] && rows[0].day_titles);
+    const names = move(rows[0] && rows[0].day_names);
+    await client.query('UPDATE trips SET day_titles = $2, day_names = $3 WHERE id = $1', [trip.id, titles, names]);
+    await client.query('COMMIT');
+    res.json({ ok: true, moved: pairs.length, day_titles: titles || {}, day_names: names || {} });
+    pingEdit(req, trip);
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    console.error(err);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  } finally {
+    if (client) client.release();
+  }
+});
+
 // ---- shared budget (one row per trip) ----
 
 const BUDGET_CURRENCIES = ['ILS', 'USD', 'EUR', 'GBP', 'JPY', 'THB', 'CHF'];

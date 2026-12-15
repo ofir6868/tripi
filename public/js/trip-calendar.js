@@ -82,6 +82,73 @@ const TripCalendar = (() => {
     return ctx.weather()[TRIPMAKER.isoDate(date)] || null;
   }
 
+  // ---- a day's name: "יום 1 · קולוסיאום" (Ofir, Dec 15) ----
+  // A name a traveller typed (trip.day_titles) wins. Then the model's name (trip.day_names,
+  // lib/day-names.js) while the stop it hangs on is still on that day. Else one read off
+  // the day's own stops, so a day never waits for a name and a moved stop takes its name
+  // along at once; the model's name comes in over it when the page asks (trip.js).
+  const NAME_SKIP = new Set(['אוכל', 'נסיעה', 'לינה']);
+  const NAME_FIRST = ['אטרקציה', 'היסטוריה', 'תרבות', 'אמנות', 'נוף', 'טבע', 'ים', 'עיר'];
+  function cutName(title) {
+    let t = String(title || '').trim();
+    const verb = /^(מתחילים|פותחים|מסיימים|ממשיכים|יורדים|עולים|מטיילים|מטפסים|בוקר|ערב|צהריים|לילה|סיבוב|טיול|ביקור|שיטוט|טבילה|תצפית|שקיעה|זריחה|הפלגה|פסק זמן|רגע של \S+|ארוחת \S+)\s+/;
+    if (verb.test(t)) {
+      t = t.replace(verb, '');
+      t = t.replace(/^(בין|על|אל|מול|ליד|לאורך|דרך|לשכבות)\s+/, '');
+      t = t.replace(/^[בלמ](?=[\u05d0-\u05ea]{2})/, ''); // "בקולוסיאום" → "קולוסיאום"
+    }
+    t = t.split(/\s+(?:עם|בשעות|בשקיעה|בבוקר|בערב|בלילה|מקרוב)\s|\s*[(:,–—-]\s*/)[0].trim();
+    if (t.length > 22) t = t.slice(0, 22).replace(/\s+\S*$/, '');
+    return t;
+  }
+  function derivedName(ctx, d, items) {
+    const stops = items.filter((it) => !NAME_SKIP.has(it.category));
+    if (!stops.length) {
+      const ride = items.find((it) => it.category === 'נסיעה');
+      if (!ride) return '';
+      if (d === ctx.trip.days) return 'חזרה הביתה';
+      const to = ride.transit && ride.transit.to && (ride.transit.to.city || ride.transit.to.name);
+      return to ? `הגעה ל${String(to).slice(0, 16)}` : 'יום של דרכים';
+    }
+    const rank = (it) => { const i = NAME_FIRST.indexOf(it.category); return i < 0 ? 99 : i < 2 ? 0 : 1; };
+    const anchor = stops.slice().sort((a, b) => rank(a) - rank(b))[0];
+    return cutName(anchor.title);
+  }
+  function dayName(ctx, d, items) {
+    const trip = ctx.trip;
+    const own = trip.day_titles && trip.day_titles[d];
+    if (own) return { text: own, src: 'user' };
+    const auto = trip.day_names && trip.day_names[d];
+    if (auto && auto.t && items.some((it) => it.id === auto.a)) return { text: auto.t, src: 'auto' };
+    return { text: derivedName(ctx, d, items), src: 'derived' };
+  }
+  // the days the page should ask a name for (lib/day-names.js staleDays, the same rule)
+  function namesWanted(ctx) {
+    const byDay = itemsByDay(ctx);
+    for (let d = 1; d <= ctx.trip.days; d++) {
+      const items = byDay.get(d) || [];
+      if (!items.some((it) => !NAME_SKIP.has(it.category))) continue;
+      if (dayName(ctx, d, items).src === 'derived') return true;
+    }
+    return false;
+  }
+  // the names came in: every name on the page that isn't a traveller's own takes its
+  // new words in place, with a short fade, and nothing around it moves
+  function paintNames(ctx) {
+    const byDay = itemsByDay(ctx);
+    document.querySelectorAll('[data-day-name]').forEach((el) => {
+      const d = +el.dataset.dayName;
+      const n = dayName(ctx, d, byDay.get(d) || []);
+      const cur = el.tagName === 'INPUT' ? el.value : el.textContent;
+      if (n.src === 'user' || cur === n.text || (el.tagName === 'INPUT' && document.activeElement === el)) return;
+      if (el.tagName === 'INPUT') { el.value = n.text; el.dataset.shown = n.text; } else el.textContent = n.text;
+      el.hidden = !n.text;
+      if (typeof TMMotion !== 'undefined' && !TMMotion.reduced()) {
+        TMMotion.run(el, [{ opacity: 0.2 }, { opacity: 1 }], { duration: TMMotion.DUR.base });
+      }
+    });
+  }
+
   const stopEmoji = (it) => it.category === 'נסיעה' ? TripModals.travelIcon(it) : (CAT_EMOJI[it.category] || '📍');
 
   // A stop in the itinerary, drawn in the free day's recommendation row's clothes
@@ -98,7 +165,7 @@ const TripCalendar = (() => {
   // second is what the day holds, as quiet chips of one size and one style — the
   // weather, the cost, the hotel — data only, nothing to press. Adding a stop is not a
   // header control any more: it is a row at the end of the day's stops (addRowHtml).
-  function dayHeadHtml({ cls = 'day-title', day, date, w, cost = null, cur, routeUrl, hotelLines = [], note = '' }) {
+  function dayHeadHtml({ cls = 'day-title', day, date, name = '', w, cost = null, cur, routeUrl, hotelLines = [], note = '' }) {
     const chips = [];
     if (w) chips.push(`<span class="day-chip day-weather" title="${esc(GEO.weatherLabel(w.code))}${w.est ? ' · ממוצע היסטורי' : ''}">${GEO.weatherIcon(w.code)} ${w.max}°</span>`);
     if (cost) chips.push(`<span class="day-chip day-cost" title="עלות משוערת של היום (בלי לינה)">${TripModals.fmt(cost, cur)}</span>`);
@@ -106,7 +173,10 @@ const TripCalendar = (() => {
     return `
       <div class="${cls}">
         <span class="day-badge">יום ${day}</span>
-        ${date ? `<span class="day-date">${date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^יום /, '')}</span>` : '<span class="day-date"></span>'}
+        <span class="day-text">
+          <span class="day-name" data-day-name="${day}"${name ? '' : ' hidden'}>${esc(name)}</span>
+          ${date ? `<span class="day-date">${date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^יום /, '')}</span>` : ''}
+        </span>
         ${routeUrl ? `<a class="day-route" target="_blank" rel="noopener" href="${esc(routeUrl)}"
           aria-label="המסלול של יום ${day} בגוגל מפות (נפתח בחלון חדש)" title="המסלול בגוגל מפות">${TRIPMAKER.routeIcon}</a>` : ''}
       </div>
@@ -167,7 +237,7 @@ const TripCalendar = (() => {
     lastCtx = ctx;
     if (!view.anchor) view.anchor = currentTripDay(ctx) || 1;
     view.anchor = Math.min(Math.max(view.anchor, 1), ctx.trip.days);
-    if (view.mode !== 'month') view.mode = 'day';
+    if (view.mode !== 'month' && view.mode !== 'days') view.mode = 'day';
     const showFull = !phoneMq.matches;
     if (!showFull && view.full) { view.full = false; document.body.classList.remove('cal-full-open'); }
 
@@ -219,6 +289,7 @@ const TripCalendar = (() => {
 
     const body = container.querySelector('.cal-body');
     if (view.mode === 'month') renderMonth(body, ctx);
+    else if (view.mode === 'days') renderDays(body, ctx);
     else renderDay(body, ctx);
     if (before) {
       const list = body.querySelector('.cal-day-list');
@@ -305,6 +376,148 @@ const TripCalendar = (() => {
       c.onclick = open;
       c.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(e); } };
     });
+  }
+
+  // ---------- all the days: the trip at a glance, one line a day (Ofir, Dec 15) ----------
+  // The day view works stop by stop; this is the same plan one level up, for its shape:
+  // "יום 3 · ה׳ 16.1 · המדרגות הספרדיות · 4 תחנות". A name is edited where it stands
+  // (saved when the field is left; empty takes it back to the trip's own name), a day is
+  // dragged by its grip to another place (its stops, costs and name go with it, the dates
+  // stay; 5s to undo), ✦ asks צפי about that day, and the line itself opens the day.
+  const icGrip = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
+  const icSpark = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.9L19 9.7l-5.2 1.8L12 16.5l-1.8-5L5 9.7l5.2-1.8Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/></svg>';
+  function stopsText(items) {
+    const n = items.filter((it) => it.category !== 'נסיעה').length;
+    return n === 0 ? 'יום פנוי' : n === 1 ? 'תחנה אחת' : `${n} תחנות`;
+  }
+  const shortDate = (dt) => (dt ? `${DOW[dt.getDay()]} ${dt.getDate()}.${dt.getMonth() + 1}` : '');
+
+  function renderDays(body, ctx) {
+    const { trip } = ctx;
+    const byDay = itemsByDay(ctx);
+    const today = currentTripDay(ctx);
+    const edit = !!ctx.canEdit;
+    body.innerHTML = `
+      <div class="dv-list" role="list">
+        ${Array.from({ length: trip.days }, (_, i) => i + 1).map((d) => {
+          const items = byDay.get(d) || [];
+          const n = dayName(ctx, d, items);
+          const meta = [shortDate(ctx.dayDate(d)), stopsText(items)].filter(Boolean).join(' · ');
+          return `
+          <div class="dv-row${d === today ? ' now' : ''}" role="listitem" data-day="${d}">
+            ${edit ? `<button type="button" class="dv-grip" aria-label="גרירת יום ${d} למקום אחר">${icGrip}</button>` : ''}
+            <span class="dv-num" aria-hidden="true">${d}</span>
+            <span class="dv-main">
+              ${edit
+                ? `<input class="dv-name" data-day-name="${d}" value="${esc(n.text)}" data-shown="${esc(n.text)}" placeholder="שם ליום ${d}"
+                    maxlength="40" enterkeyhint="done" autocomplete="off" aria-label="השם של יום ${d}">`
+                : `<span class="dv-name" data-day-name="${d}">${esc(n.text || `יום ${d}`)}</span>`}
+              <span class="dv-meta">${esc(meta)}</span>
+            </span>
+            ${edit ? `<button type="button" class="dv-ask" aria-label="לשנות את יום ${d} עם צפי" title="לשנות עם צפי">${icSpark}</button>` : ''}
+            <button type="button" class="dv-open" aria-label="לפתוח את יום ${d}">${chevNext}</button>
+          </div>`;
+        }).join('')}
+      </div>`;
+
+    const open = (d) => {
+      view.mode = 'day';
+      view.anchor = d;
+      ctx.onMode?.('day');
+      render(lastContainer, ctx);
+    };
+    body.querySelectorAll('.dv-row').forEach((row) => {
+      const d = +row.dataset.day;
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('input, .dv-grip, .dv-ask') || row.classList.contains('dv-dragging')) return;
+        open(d);
+      });
+      row.querySelector('.dv-ask')?.addEventListener('click', () => ctx.askDay?.(d));
+      const input = row.querySelector('input.dv-name');
+      if (input) {
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+          if (e.key === 'Escape') { input.value = input.dataset.shown; input.blur(); }
+        });
+        input.addEventListener('blur', async () => {
+          const v = input.value.replace(/\s+/g, ' ').trim();
+          if (v === input.dataset.shown) return;
+          const own = trip.day_titles && trip.day_titles[d];
+          if (!v && !own) { input.value = input.dataset.shown; return; }
+          try {
+            await ctx.saveDayTitle?.(d, v);
+            const n = dayName(ctx, d, byDay.get(d) || []);
+            input.value = n.text; input.dataset.shown = n.text;
+          } catch (err) {
+            input.value = input.dataset.shown;
+            if (err && err.message) alert(err.message);
+          }
+        });
+      }
+    });
+    if (edit) dragDays(body, ctx);
+  }
+
+  // a day by its grip: the line follows the finger, the others make room, and the new
+  // order is saved on release (trip.js reorderDays, with its undo)
+  function dragDays(body, ctx) {
+    const list = body.querySelector('.dv-list');
+    list.querySelectorAll('.dv-grip').forEach((grip) => {
+      grip.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        const row = grip.closest('.dv-row');
+        const rows = [...list.querySelectorAll('.dv-row')];
+        const from = rows.indexOf(row);
+        const rects = rows.map((r) => r.getBoundingClientRect());
+        const step = rects.length > 1 ? rects[1].top - rects[0].top : rects[0].height;
+        const y0 = e.clientY;
+        let to = from;
+        grip.setPointerCapture(e.pointerId);
+        row.classList.add('dv-dragging');
+        document.body.classList.add('dragging');
+        rows.forEach((r) => { if (r !== row) r.style.transition = 'transform .18s ease'; });
+        const move = (ev) => {
+          const dy = Math.max(rects[0].top - rects[from].top, Math.min(rects[rows.length - 1].top - rects[from].top, ev.clientY - y0));
+          row.style.transform = `translateY(${dy}px)`;
+          to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / step)));
+          rows.forEach((r, i) => {
+            if (r === row) return;
+            const shift = from < to && i > from && i <= to ? -step : from > to && i < from && i >= to ? step : 0;
+            r.style.transform = shift ? `translateY(${shift}px)` : '';
+          });
+        };
+        const up = () => {
+          grip.removeEventListener('pointermove', move);
+          grip.removeEventListener('pointerup', up);
+          grip.removeEventListener('pointercancel', up);
+          document.body.classList.remove('dragging');
+          rows.forEach((r) => { r.style.transform = ''; r.style.transition = ''; });
+          setTimeout(() => row.classList.remove('dv-dragging'), 0);
+          if (to === from) return;
+          const order = rows.map((r) => +r.dataset.day);
+          const [moved] = order.splice(from, 1);
+          order.splice(to, 0, moved);
+          ctx.reorderDays?.(order);
+        };
+        grip.addEventListener('pointermove', move);
+        grip.addEventListener('pointerup', up);
+        grip.addEventListener('pointercancel', up);
+      });
+    });
+  }
+
+  // the trip as text, one line a day, the way it's kept in a notes app:
+  // "יום 1 · ה׳ 14.1 · קולוסיאום ופורום"
+  function daysText(ctx) {
+    const byDay = itemsByDay(ctx);
+    const head = ctx.trip.title || '';
+    const lines = Array.from({ length: ctx.trip.days }, (_, i) => i + 1).map((d) => {
+      const items = byDay.get(d) || [];
+      const n = dayName(ctx, d, items).text;
+      return [`יום ${d}`, shortDate(ctx.dayDate(d)), n || stopsText(items)].filter(Boolean).join(' · ');
+    });
+    return (head ? `${head}\n\n` : '') + lines.join('\n');
   }
 
   // ---------- swipe: a trip is a run of days, and a thumb moves along it ----------
@@ -475,7 +688,7 @@ const TripCalendar = (() => {
           </button>`;
         }).join('')}
       </div>
-      ${dayHeadHtml({ cls: 'cal-day-head', day: d, date, w, cost: dayCost, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(ctx, d) : '' })}
+      ${dayHeadHtml({ cls: 'cal-day-head', day: d, date, name: dayName(ctx, d, items).text, w, cost: dayCost, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(ctx, d) : '' })}
       <div class="cal-day-list tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(d) : '#ff964a'}">
         ${items.map((it) => stopCardHtml(ctx, it, {
           cls: 'cal-devt',
@@ -1128,7 +1341,7 @@ const TripCalendar = (() => {
   // openStop/openNewStop are shared with the list view — the stop sheet is the ONE
   // details/edit surface for a stop, whichever view it was tapped in
   // the page's switch sets the view; a leg on the overview page jumps to its stop's day
-  const setMode = (m) => { view.mode = m === 'month' ? 'month' : 'day'; };
+  const setMode = (m) => { view.mode = m === 'month' || m === 'days' ? m : 'day'; };
   function focusItem(id) {
     const it = lastCtx?.state.items.find((x) => x.id === +id);
     if (!it || !lastContainer) return;
@@ -1138,5 +1351,5 @@ const TripCalendar = (() => {
     render(lastContainer, lastCtx);
     openStop(lastCtx, it.id);
   }
-  return { render, exitFull, openStop, openNewStop, stopCardHtml, dayHeadHtml, addRowHtml, setMode, focusItem };
+  return { render, exitFull, openStop, openNewStop, stopCardHtml, dayHeadHtml, addRowHtml, setMode, focusItem, dayName, namesWanted, paintNames, daysText };
 })();

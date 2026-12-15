@@ -482,6 +482,7 @@ const TripPages = (() => {
     { id: 'map-open-btn', group: 'trip', title: 'מפת הטיול', desc: 'כל התחנות על מפה במסך מלא — יום אחרי יום, או כל הטיול יחד' },
     { id: 'wa-share', group: 'share', title: 'שיתוף בוואטסאפ', desc: 'שולחים את המסלול לחברים' },
     { id: 'copy-link', group: 'share', title: 'העתקת קישור', desc: 'קישור למסלול, להדבקה בכל מקום' },
+    { id: 'copy-days', group: 'share', title: 'העתקת המסלול כטקסט', desc: 'שורה לכל יום, להדבקה בפתקים או בהודעה' },
     { id: 'ics-btn', group: 'share', title: 'ייצוא ליומן', desc: 'קובץ ICS — גוגל קלנדר, אאוטלוק או יומן אפל' },
     { id: 'print-btn', group: 'share', title: 'PDF / הדפסה', desc: 'המסלול המלא כמסמך' },
     { id: 'clone-btn', group: 'share', title: 'שכפול הטיול', desc: 'עותק אישי שאפשר לערוך בחופשיות' },

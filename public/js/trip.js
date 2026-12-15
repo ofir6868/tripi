@@ -452,14 +452,18 @@
     let savedViewModes = {};
     try { savedViewModes = JSON.parse(localStorage.getItem('tripmaker_view_modes') || '{}') || {}; } catch { /* a fresh start */ }
     // older saves said 'list' / 'calendar'; both open on the day now
-    let viewMode = savedViewModes[trip.share_code] === 'month' ? 'month' : 'day';
+    let viewMode = ['month', 'days'].includes(savedViewModes[trip.share_code]) ? savedViewModes[trip.share_code] : 'day';
     const viewToggle = document.getElementById('view-toggle');
     {
       viewToggle.innerHTML = `
         <div class="seg view-seg">
           <button type="button" data-v="day">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-            רשימה
+            לפי יום
+          </button>
+          <button type="button" data-v="days">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1.5"/><rect x="3" y="10" width="18" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>
+            כל הימים
           </button>
           <button type="button" data-v="month">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
@@ -657,6 +661,45 @@
       }
     }
 
+    // a whole day dragged to another place in the days view: the server moves its stops,
+    // costs, free-day picks and name (routes/trips.js …/days/order); the dates stay where
+    // they are. Drawn at once, saved behind it, and 5s to put it back.
+    async function reorderDays(order, { undo = true } = {}) {
+      if (!(await ensureEditRights())) return;
+      const to = new Map(order.map((from, i) => [from, i + 1]));
+      const remap = (rows) => rows.forEach((r) => { if (to.has(r.day_number)) r.day_number = to.get(r.day_number); });
+      const before = { items: tripItems.map((it) => [it, it.day_number]), exp: state.expenses.map((x) => [x, x.day_number]),
+        titles: trip.day_titles, names: trip.day_names };
+      const moveKeys = (o) => {
+        if (!o) return o;
+        const out = {};
+        order.forEach((from, i) => { if (o[from]) out[i + 1] = o[from]; });
+        return out;
+      };
+      remap(tripItems); remap(state.expenses);
+      trip.day_titles = moveKeys(trip.day_titles); trip.day_names = moveKeys(trip.day_names);
+      renderItinerary();
+      try {
+        const r = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/days/order`, {
+          method: 'PUT', headers: canEditHeaders || {}, body: JSON.stringify({ order }),
+        });
+        trip.day_titles = r.day_titles || {}; trip.day_names = r.day_names || {};
+      } catch (err) {
+        before.items.forEach(([it, d]) => { it.day_number = d; });
+        before.exp.forEach(([x, d]) => { x.day_number = d; });
+        trip.day_titles = before.titles; trip.day_names = before.names;
+        renderItinerary();
+        alert(err.message || 'סדר הימים לא נשמר, אפשר לנסות שוב');
+        return;
+      }
+      TRIPMAKER.track('days_reordered', { trip_id: trip.id, days: trip.days });
+      if (!undo || typeof TMMotion === 'undefined') return;
+      const moved = order.map((from, i) => [from, i + 1]).filter(([a, b]) => a !== b);
+      const text = moved.length === 2 ? `יום ${moved[0][0]} ויום ${moved[1][0]} התחלפו` : 'סדר הימים השתנה';
+      const back = order.map((_, i) => order.indexOf(i + 1) + 1);
+      TMMotion.undoToast(text, { onUndo: () => reorderDays(back, { undo: false }) });
+    }
+
     async function moveStopToDay(id, day) {
       const it = tripItems.find((x) => x.id === id);
       if (!it || it.day_number === day) return;
@@ -720,7 +763,19 @@
         cast: (id, v) => castVote(id, v),
       },
       multiDest: () => multiDest(),
-      // a day opened from the month grid: the page's switch moves to "רשימה" with it
+      // the days view (trip-calendar.js renderDays): a day's own name, the days' order, and
+      // צפי asked about one day
+      saveDayTitle: async (day, title) => {
+        if (!(await ensureEditRights())) throw new Error('');
+        const r = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/day-titles`, {
+          method: 'PUT', headers: canEditHeaders || {}, body: JSON.stringify({ day, title }),
+        });
+        trip.day_titles = r.day_titles || {};
+        TRIPMAKER.track('day_title_set', { trip_id: trip.id, cleared: !title });
+      },
+      reorderDays: (order) => reorderDays(order),
+      askDay: (day) => openDayAdd(day, { change: true }),
+      // a day opened from the month grid: the page's switch moves to "לפי יום" with it
       onMode: (m) => {
         viewMode = m;
         viewToggle.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.v === viewMode));
@@ -734,6 +789,22 @@
       lateAfterPaint().then(() => window.TripTransit?.syncTickets?.(calCtx)).catch(() => {});
     }
 
+    // the model's short name for each day (lib/day-names.js), asked once the page has
+    // drawn and again after a change has left a day without one (a stop moved, the days
+    // reordered); until it comes, the day reads a name off its own stops
+    let namesTimer = null, namesBusy = false;
+    function askDayNames() {
+      clearTimeout(namesTimer);
+      namesTimer = setTimeout(async () => {
+        if (namesBusy || !tripItems.length || !TripCalendar.namesWanted(calCtx)) return;
+        namesBusy = true;
+        try {
+          const r = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/day-names`, { method: 'POST' });
+          if (r && r.day_names) { trip.day_names = r.day_names; TripCalendar.paintNames(calCtx); }
+        } catch { /* the stops' own names stay */ } finally { namesBusy = false; }
+      }, 1500);
+    }
+
     // every existing call site funnels through here, so both views stay fresh
     function renderItinerary() {
       viewToggle.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.v === viewMode));
@@ -743,6 +814,7 @@
       try { TripMap.refresh(); scheduleLocate(); } catch (e) { console.warn('map refresh', e); }
       TripCalendar.setMode(viewMode);
       TripCalendar.render(container, calCtx);
+      askDayNames();
       // a stop added, moved, edited or deleted by hand arrives here exactly like one
       // the AI wrote — this is the funnel. The free days' picks are chosen around the
       // neighbouring days, so the server hears about the change from here too
@@ -1085,7 +1157,7 @@
         const routeUrl = TRIPMAKER.mapsRouteUrl(byDay.get(day));
         return `
         <div class="day-block" data-day="${day}">
-          ${TripCalendar.dayHeadHtml({ day, date, w, cost: editMode ? dayCosts[day] : null, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(calCtx, day) : '' })}
+          ${TripCalendar.dayHeadHtml({ day, date, name: TripCalendar.dayName(calCtx, day, byDay.get(day) || []).text, w, cost: editMode ? dayCosts[day] : null, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(calCtx, day) : '' })}
           <div class="timeline tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(day) : '#ff964a'}">
             ${byDay.get(day).map((it) => TripCalendar.stopCardHtml(calCtx, it, {
               cls: 'item-card tappable',
@@ -1594,9 +1666,10 @@
         : { label: 'פינה פחות תיירותית', ask: `פינה פחות תיירותית${inCity}` });
       return chips;
     }
-    async function openDayAdd(day, { rain = false } = {}) {
+    async function openDayAdd(day, { rain = false, change = false } = {}) {
       await TripLate.start(); // the sheet is a chat with צפי: chat-ui.js and trip-plan.js come after the itinerary
-      const prefix = `תוסיף ליום ${day} `;
+      // from the days view's ✦: anything about that day, not only a stop to add
+      const prefix = change ? `ביום ${day} ` : `תוסיף ליום ${day} `;
       const date = dayDate(day);
       const stops = tripItems.filter((it) => it.day_number === day && it.category !== 'נסיעה');
       const city = stops[stops.length - 1]?.area || (pageCtx.defaultArea ? pageCtx.defaultArea(day) : null) || '';
@@ -1607,7 +1680,13 @@
         dateText: date ? date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) : '',
         text: rain ? `${prefix}חלופה מקורה ליום גשום${city ? ` ב${city}` : ''}, קרוב לשאר התחנות של היום` : prefix,
         autoSend: rain,
-        chips: dayAddChips(day).map((c) => ({ label: c.label, text: prefix + c.ask })),
+        chips: change
+          ? [
+            { label: 'יום רגוע יותר', text: `${prefix}תוריד תחנה או שתיים, שיהיה יום רגוע יותר` },
+            { label: 'להחליף תחנה', text: `${prefix}תחליף את התחנה הכי פחות מעניינת במשהו אחר באזור` },
+            { label: 'להוסיף ארוחת ערב', text: `${prefix}תוסיף ארוחת ערב טובה קרוב לתחנה האחרונה` },
+          ]
+          : dayAddChips(day).map((c) => ({ label: c.label, text: prefix + c.ask })),
         manual: () => { dayAddWatch = null; TripCalendar.openNewStop(calCtx, day); },
       });
     }
@@ -2332,6 +2411,13 @@
     });
     const waShare = (surface) => (shareInvite ? sendInvite(surface) : sendRoute(surface));
     document.getElementById('wa-share').onclick = () => waShare('share_panel');
+    // the plan as a few lines of text, one a day, for a notes app or a message
+    const copyDays = document.getElementById('copy-days');
+    if (copyDays) copyDays.onclick = async () => {
+      await TRIPMAKER.copy(TripCalendar.daysText(calCtx));
+      TRIPMAKER.track('days_text_copied', { trip_id: trip.id, days: trip.days });
+      flash('המסלול הועתק כטקסט ✓');
+    };
     document.getElementById('copy-link').onclick = async () => {
       trackShare('copy');
       await TRIPMAKER.copy(shareInvite ? inviteLink() : tripLink());

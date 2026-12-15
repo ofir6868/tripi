@@ -130,6 +130,7 @@ function scenes(own) {
     S('trip-owner-motion', T, { owner: true, steps: [motionWalk] }),
     // quick swipes both ways (taps on WebKit): one chip lit, the day on screen, inside the row
     S('trip-owner-strip', T, { owner: true, steps: [stripWalk] }),
+    S('trip-owner-days', T, { owner: true, steps: [daysWalk] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
     // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
     S('trip-owner-fast-recs', T, { owner: true, early: true, steps: [fastTab(/✨|צפי|המלצ/)] }),
@@ -305,6 +306,45 @@ async function stripWalk(page, shot) {
     for (let n = go; n >= 1; n--) { await page.locator(`.cds-btn[data-day="${n}"]`).click(); await sleep(150); }
     await check('back');
   }
+}
+
+// "כל הימים": one line per day; a typed title saves and shows on the day; a day dragged
+// by its grip takes its stops with it, and the toast offers to undo (Dec 15)
+async function daysWalk(page, shot) {
+  await page.locator('.cal-day-list').first().waitFor({ timeout: 20_000 });
+  await page.locator('#view-toggle button[data-v="days"]').click();
+  await page.locator('.dv-row').first().waitFor({ timeout: 8000 });
+  await sleep(2500); // the model's names land a moment after
+  await page.locator('.dv-list').scrollIntoViewIfNeeded();
+  await shot('overview', { check: true });
+  const rows = await page.locator('.dv-row').count();
+  const days = await page.evaluate(() => (window.TRIP_DATA && TRIP_DATA.days) || 0).catch(() => 0);
+  const names = await page.$$eval('.dv-row', (rs) => rs.map((r) => (r.querySelector('.dv-name')?.value || r.querySelector('.dv-name')?.textContent || '').trim()));
+  if (!rows || names.some((n) => !n)) throw new Error(`overview: rows ${rows} days ${days} names ${JSON.stringify(names)}`);
+  const input = page.locator('.dv-row[data-day="2"] input.dv-name');
+  if (await input.count()) {
+    await input.click();
+    await input.fill('בדיקת כותרת');
+    await page.keyboard.press('Enter');
+    await sleep(1200);
+    await shot('title-typed');
+  }
+  const g1 = page.locator('.dv-row[data-day="1"] .dv-grip');
+  const r2 = await page.locator('.dv-row[data-day="2"]').boundingBox();
+  if (await g1.count() && r2) {
+    const b = await g1.boundingBox();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + (r2.height + 8) * i / 10); await sleep(20); }
+    await page.mouse.up();
+    await sleep(900);
+    await shot('day-moved', { check: true });
+    const first = await page.$$eval('.dv-row .dv-name', (n) => n.map((x) => (x.value || x.textContent || '').trim()).slice(0, 2));
+    if (first[0] !== 'בדיקת כותרת') throw new Error(`drag: ${JSON.stringify(first)} (expected the typed title first)`);
+  }
+  await page.locator('.dv-row[data-day="1"]').click({ position: { x: 30, y: 20 } }).catch(() => {});
+  await sleep(900);
+  await shot('day-open', { check: true });
 }
 
 async function openAddStop(page, shot) {
