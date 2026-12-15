@@ -350,6 +350,7 @@
     rail.innerHTML = shown.slice(0, RAIL_MAX).map(tile).join('')
       + (more > 0 ? `<a class="ht-tile ht-more" role="listitem" href="/my"><span class="ht-cover"><span aria-hidden="true">+${more}</span></span><b>כל הטיולים</b><small>${total} טיולים</small></a>` : '');
     rail.hidden = !rail.children.length;
+    rail.scrollLeft = 0; // Safari otherwise opens an RTL rail snapped one card in
     tripsEl.classList.add('is-drawn');
   }
 
