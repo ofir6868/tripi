@@ -265,12 +265,16 @@ const PlanMagic = (() => {
     }
     function useSatProtocol() {
       if (satProtocol || !maplibregl.addProtocol) return satProtocol;
-      // The map lets 16 tile pictures be on their way at once (8 while the camera moves),
-      // the relief's and the imagery's together, the relief's first: at a picked place the
-      // imagery's tiles sat in that line for two seconds behind the relief's, though they
-      // were already here (tools/qa/globe-pick.js). Ours come from memory and the browser
-      // queues the rest by host itself, so the line is made long enough not to matter.
-      try { maplibregl.setMaxParallelImageRequests?.(64); } catch { /* the default line */ }
+      // The map lets 16 tile pictures be on their way at once, and only 8 while the camera
+      // moves — the relief's and the imagery's in one line, the relief's first — and the
+      // line moves on only when one of them arrives: at a picked place the imagery's tiles,
+      // already here, waited one to two seconds after the camera stopped behind relief
+      // tiles still on a slow network (tools/qa/globe-pick.js). Ours come from memory, so
+      // the line is made long enough that they never wait behind the network's.
+      try {
+        maplibregl.setMaxParallelImageRequests?.(32);
+        if (maplibregl.config && 'MAX_PARALLEL_IMAGE_REQUESTS_PER_FRAME' in maplibregl.config) maplibregl.config.MAX_PARALLEL_IMAGE_REQUESTS_PER_FRAME = 32;
+      } catch { /* the default line */ }
       try {
         maplibregl.addProtocol('tmsat', (params, abort) => {
           const k = params.url.replace('tmsat://', '');
