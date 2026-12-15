@@ -32,6 +32,8 @@ const TripPlan = (() => {
     moment: { em: '⏰', label: 'תזכורת' },
     // the trip's own name, description and destinations
     trip: { em: '🧭', label: 'פרטי הטיול' },
+    // a flight / train / bus / ferry and its ticket, written into the leg (lib/transit.js)
+    leg: { em: '🎫', label: 'כרטיס' },
   };
   const FILL_CHIP = '✨ להשלים את שאר הימים אוטומטית';
   // a long trip is built a week at a time (routes/plan.js BUILD_WHOLE_MAX / BUILD_WEEK):
@@ -467,7 +469,7 @@ const TripPlan = (() => {
     }[p.decision] || 'שינויים';
     const rows = changes.map((c) => {
       const k = KIND[c.kind] || KIND.update;
-      const detail = c.changes && c.changes.length ? ` — ${c.changes.join(', ')}` : ((c.kind === 'hotel' || c.kind === 'moment') && c.note ? c.note : '');
+      const detail = c.changes && c.changes.length ? ` — ${c.changes.join(', ')}` : ((c.kind === 'hotel' || c.kind === 'moment' || c.kind === 'leg') && c.note ? c.note : '');
       return `<li class="pc-row pc-${c.kind}"><span class="pc-em" aria-hidden="true">${k.em}</span>
         <span class="pc-text"><b>${esc(c.title || '')}</b>${c.when ? `<small>${esc(c.when)}</small>` : ''}${detail ? `<span class="pc-detail">${esc(detail)}</span>` : ''}</span></li>`;
     }).join('');
