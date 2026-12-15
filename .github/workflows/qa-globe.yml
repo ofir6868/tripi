@@ -2,8 +2,10 @@ name: qa-globe
 
 # The /plan globe on a phone (tools/qa/globe.js): how soon it shows, whether it is ever out
 # of shape, and whether it holds still while the page scrolls with Safari's toolbar folding
-# away and back. Run by hand before and after a change to the planning page's globe;
-# results go to the qa-reports branch under globe/<time>-<engine>-<label>/.
+# away and back. Run by hand before and after a change to the planning page's globe.
+# poster=1 draws the globe's poster instead (tools/qa/globe-poster.js). Results go to the
+# qa-globe branch, globe/<time>-<engine>-<label>/ (only this workflow writes it, so it
+# never races the walker's force-push of qa-reports).
 on:
   workflow_dispatch:
     inputs:
@@ -19,9 +21,13 @@ on:
         description: 'this branch’s page and scripts against the live data (tools/qa/local-assets.js): 1 = yes'
         required: false
         default: ''
+      poster:
+        description: 'draw the globe poster instead of timing (tools/qa/globe-poster.js): 1 = yes'
+        required: false
+        default: ''
 
 concurrency:
-  group: qa-walk
+  group: qa-globe
   cancel-in-progress: false
 
 permissions:
@@ -44,8 +50,13 @@ jobs:
           cd tools/visual && npm ci --no-audit --no-fund
           npx playwright install --with-deps ${{ matrix.engine }}
       - name: time the globe
+        if: inputs.poster != '1'
         env: { NODE_PATH: tools/visual/node_modules, LOCAL_ASSETS: "${{ inputs.local }}" }
         run: node tools/qa/globe.js --out globe-out --engine ${{ matrix.engine }} --runs "${{ inputs.runs }}"
+      - name: draw the poster
+        if: inputs.poster == '1' && matrix.engine == 'chromium'
+        env: { NODE_PATH: tools/visual/node_modules }
+        run: node tools/qa/globe-poster.js --out globe-out && echo '{}' > globe-out/globe.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -60,13 +71,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { pattern: qa-globe-*, path: got }
-      - name: publish to qa-reports
+      - name: publish to the qa-globe branch
         run: |
           stamp=$(date -u +%Y-%m-%dT%H%M)
           label="${{ inputs.label }}"
-          git clone -q --depth 1 -b qa-reports "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub
+          git clone -q --depth 1 -b qa-globe "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub || mkdir -p pub
+          [ "${{ inputs.poster }}" = 1 ] && label="poster${label:+-$label}"
           mkdir -p pub/globe
-          ls -1d pub/globe/*/ 2>/dev/null | sort | head -n -20 | xargs -r rm -rf
+          ls -1d pub/globe/*/ 2>/dev/null | sort | head -n -30 | xargs -r rm -rf
           for d in got/qa-globe-*; do
             [ -f "$d/globe.json" ] || continue
             engine=${d##*qa-globe-}
@@ -74,7 +86,7 @@ jobs:
             cp -r "$d"/* "$dst"/
             echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > "$dst/RUN.txt"
           done
-          cd pub && rm -rf .git && git init -q -b qa-reports
+          cd pub && rm -rf .git && git init -q -b qa-globe
           git config user.name "qa-walk"; git config user.email "qa-walk@users.noreply.github.com"
           git add -A && git commit -qm "qa globe $stamp${label:+ $label}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-reports
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-globe
