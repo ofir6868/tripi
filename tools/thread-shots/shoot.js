@@ -1,5 +1,6 @@
 // Before/after pictures for the "הטיולים שלי" change (Dec 15). Runs in Actions only
 // (thread-shots.yml): the mock preview of the build before (BEFORE) and after (AFTER).
+// Run 2: after the 375px and Safari fixes.
 const { chromium, webkit } = require('playwright');
 const fs = require('fs');
 const path = require('path');
