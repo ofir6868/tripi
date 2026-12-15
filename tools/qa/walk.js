@@ -591,8 +591,18 @@ function swipeDrag(code, old) {
     const sorted = [...all].sort((a, b) => a - b);
     const q = (p) => Math.round(sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] * 10) / 10;
     const label = `frames ${all.length}, median ${q(0.5)}ms, p90 ${q(0.9)}ms, max ${q(1)}ms, over 20ms ${all.filter((x) => x > 20).length}, over 34ms ${all.filter((x) => x > 34).length}${cost}`;
-    await page.evaluate(() => { try { window.__qaDeck.stop(); } catch { /* */ } });
     await shot('after-drags', { label });
+    // the pile run out with the build still going: the one line the screen says while it waits
+    // (Ofir, 2026-12-15: "אם כבר רק בסוף אם סיימתי את ההחלקות")
+    if (!old) {
+      for (let i = 0; i < 40 && (await page.locator('.bs-card.top .bs-no, .bs-no').count()) && (await page.locator('.bs-card.top').count()); i++) {
+        await page.locator('.bs-no').first().click().catch(() => {});
+        await sleep(450);
+      }
+      await sleep(1800);
+      await shot('ran-out', { label: (await page.locator('.ai-overlay-sub').textContent().catch(() => '')) || '(empty)' });
+    }
+    await page.evaluate(() => { try { window.__qaDeck.stop(); } catch { /* */ } });
   };
 }
 
