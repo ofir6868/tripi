@@ -1709,7 +1709,10 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   body.cal-full-open .action-bar > .ai-ask-cta.ask-shaped { display: block; }
   /* the floating shapes (neck, tail) keep the dock's own border */
   .ai-ask-cta.ask-shaped.ask-own .rim .dock-edge { display: none; }
-  .action-bar:has(> .ai-ask-cta.ask-shaped:not(.ask-own)) { border-color: transparent; transition: border-radius .22s ease; }
+  /* the ear and the dock are one solid piece: a see-through dock let the page show through
+     sharp where the ear's fill lay over it (WebKit drops the blur under a painted child) */
+  .action-bar:has(> .ai-ask-cta.ask-shaped:not(.ask-own)) { border-color: transparent; transition: border-radius .22s ease;
+    background: rgb(var(--ink-0-rgb)); -webkit-backdrop-filter: none; backdrop-filter: none; }
   .action-bar:has(> .ai-ask-cta.ask-shaped:not(.ask-own):not(.is-tucked):not(.side-right)) { border-top-left-radius: 0; }
   .action-bar:has(> .ai-ask-cta.ask-shaped.side-right:not(.ask-own):not(.is-tucked)) { border-top-right-radius: 0; }
   @media (prefers-reduced-motion: reduce) {
