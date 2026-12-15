@@ -1,0 +1,76 @@
+name: qa-load
+
+# How long a shared trip link takes to show the trip on a phone, first visit, no cache
+# (tools/qa/load.js): Chromium throttled like a phone on 4G, WebKit at the runner's speed.
+# Run by hand before and after a change to what the trip page loads; results go to the
+# qa-reports branch under load/<time>-<engine>-<label>/ (load.json + a filmstrip).
+on:
+  workflow_dispatch:
+    inputs:
+      label:
+        description: 'a name for this run (e.g. before, after)'
+        required: false
+        default: ''
+      runs:
+        description: 'timed loads per engine'
+        required: false
+        default: '7'
+
+concurrency:
+  group: qa-walk
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  load:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: install the browser (tools/visual's pinned Playwright)
+        run: |
+          cd tools/visual && npm ci --no-audit --no-fund
+          npx playwright install --with-deps ${{ matrix.engine }}
+      - name: time the loads
+        env: { NODE_PATH: tools/visual/node_modules }
+        run: node tools/qa/load.js --out load-out --engine ${{ matrix.engine }} --runs "${{ inputs.runs }}" --film
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-load-${{ matrix.engine }}
+          path: load-out
+          retention-days: 7
+
+  publish:
+    needs: load
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: qa-load-*, path: got }
+      - name: publish to qa-reports
+        run: |
+          stamp=$(date -u +%Y-%m-%dT%H%M)
+          label="${{ inputs.label }}"
+          git clone -q --depth 1 -b qa-reports "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub
+          mkdir -p pub/load
+          ls -1d pub/load/*/ 2>/dev/null | sort | head -n -20 | xargs -r rm -rf
+          for d in got/qa-load-*; do
+            [ -f "$d/load.json" ] || continue
+            engine=${d##*qa-load-}
+            dst="pub/load/${stamp}-${engine}${label:+-$label}"; mkdir -p "$dst"
+            cp -r "$d"/* "$dst"/
+            echo "run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > "$dst/RUN.txt"
+          done
+          cd pub && rm -rf .git && git init -q -b qa-reports
+          git config user.name "qa-walk"; git config user.email "qa-walk@users.noreply.github.com"
+          git add -A && git commit -qm "qa load $stamp${label:+ $label}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-reports
