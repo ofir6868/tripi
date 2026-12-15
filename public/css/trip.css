@@ -1619,6 +1619,19 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   /* while the save pill is in the dock, six items overcrowd it — the budget tab folds
      into "עוד" (trip-pages.js lists a row for whatever the dock hides) */
   .action-bar.has-finish #budget-btn { display: none; }
+  /* the floor under the dock. The dock floats above the bottom of the screen, and in
+     Safari the page runs on under it, behind the address bar: the day strip and its lit
+     day showed there, cut by the bar (Ofir, Dec 15, Safari not from the home screen).
+     A band of ink from the dock's middle down to the screen's edge is what a native tab
+     bar stands on; the address bar floats over it, and nothing of the page shows below
+     the dock. While the dock is veiled (the chat runs to its own composer) there is no floor. */
+  html:has(.action-bar)::after {
+    content: ''; position: fixed; left: 0; right: 0; bottom: 0; z-index: 119; pointer-events: none;
+    height: calc(var(--dock-inset) + var(--dock-h) / 2);
+    background: rgb(var(--ink-0-rgb));
+    transition: opacity .3s ease;
+  }
+  html:has(.action-bar.dock-veiled)::after { opacity: 0; }
   /* the dock floats, so the page has to end above it — not behind it */
   body:has(.action-bar) { padding-bottom: calc(var(--dock-h) + 34px + env(safe-area-inset-bottom)); }
   /* …and while the dock is still veiled there is nothing to end above: the chat runs

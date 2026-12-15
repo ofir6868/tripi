@@ -486,23 +486,59 @@
       // (Ofir, Dec 15: "יש דיליי כשמחליפים ביניהם כאילו אין טרנזישן"): drawing a long
       // trip's days took the tap's whole frame, so the highlight waited for it and then
       // jumped. Now the tap only marks the choice; the glide (motion.js glidePill) starts on
-      // the next frame and the days are drawn after it has, and arrive with a short fade.
+      // the next frame and the days are drawn after it has (the slide below).
       let viewSwap = 0;
       viewToggle.onclick = (e) => {
         const b = e.target.closest('button[data-v]');
         if (!b || b.dataset.v === viewMode) return;
+        const prevView = viewMode;
         viewMode = b.dataset.v;
         viewToggle.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
         savedViewModes[trip.share_code] = viewMode;
         try { localStorage.setItem('tripmaker_view_modes', JSON.stringify(savedViewModes)); } catch { /* this visit only */ }
         const mine = ++viewSwap;
+        // the view slides, from the side of the segment that was tapped (Ofir, Dec 15: the
+        // fade "מרגיש לא רספונסיבי"). The old view leaves on the tap's own frame, as a copy
+        // that the compositor moves while the new one is drawn underneath, unseen; the new
+        // one then comes in from the other side. Drawing a long trip never holds the motion.
+        const order = [...viewToggle.querySelectorAll('button[data-v]')].map((x) => x.dataset.v);
+        const rtl = (document.documentElement.dir || 'rtl') === 'rtl';
+        const dir = Math.sign(order.indexOf(viewMode) - order.indexOf(prevView)) * (rtl ? 1 : -1);
+        const moving = typeof TMMotion !== 'undefined' && !TMMotion.reduced() && dir;
+        if (moving) viewLeave(dir);
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (mine !== viewSwap) return; // a second tap already chose another view
           renderItinerary();
           dispatchEvent(new Event('scroll')); // the ask pill reads which view is up
-          if (typeof TMMotion !== 'undefined') TMMotion.run(container, [{ opacity: 0.35 }, { opacity: 1 }], { duration: 180 });
+          if (!moving) return;
+          TMMotion.run(container, [
+            { transform: `translateX(${-dir * 36}px)`, opacity: 0 },
+            { transform: 'translateX(0)', opacity: 1 },
+          ], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)', interruptible: false });
+          container.style.opacity = '';
         }));
       };
+      // the leaving view: a copy of what is on screen, laid exactly over it, that slides
+      // out and is gone; the real container goes blank at once and is drawn into unseen
+      function viewLeave(dir) {
+        document.querySelectorAll('.view-ghost').forEach((g) => g.remove());
+        const host = container.offsetParent;
+        if (!host) return;
+        const g = container.cloneNode(true);
+        g.removeAttribute('id');
+        g.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
+        g.classList.add('view-ghost');
+        g.setAttribute('aria-hidden', 'true');
+        g.style.cssText = `position:absolute;top:${container.offsetTop}px;left:${container.offsetLeft}px;width:${container.offsetWidth}px;margin:0;pointer-events:none;`;
+        host.appendChild(g);
+        container.style.opacity = '0';
+        const a = g.animate([
+          { transform: 'translateX(0)', opacity: 1 },
+          { transform: `translateX(${dir * 44}px)`, opacity: 0 },
+        ], { duration: 170, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+        a.finished.catch(() => {}).then(() => g.remove());
+        setTimeout(() => g.remove(), 900); // never left behind
+      }
     }
 
     // clocked HH:MM first (by minutes, so 9:00 beats 16:00), then a free-text
