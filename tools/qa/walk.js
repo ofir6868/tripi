@@ -131,6 +131,7 @@ function scenes(own) {
     // quick swipes both ways (taps on WebKit): one chip lit, the day on screen, inside the row
     S('trip-owner-strip', T, { owner: true, steps: [stripWalk] }),
     S('trip-owner-days', T, { owner: true, steps: [daysWalk] }),
+    S('trip-owner-build', '/', { owner: true, steps: [buildWalk] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
     // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
     S('trip-owner-fast-recs', T, { owner: true, early: true, steps: [fastTab(/✨|צפי|המלצ/)] }),
@@ -294,17 +295,66 @@ async function stripWalk(page, shot) {
     await touch('touchEnd');
     await sleep(420); // quick, before the last one has settled
   };
-  const go = Math.min(days - 1, 5);
+  const go = Math.min(days - 1, 9);
+  const bad = [];
+  const look = async (label, keep) => { // every stop, quick; a picture at the marked ones
+    await sleep(keep ? 500 : 260);
+    const s = await state();
+    if (!(s.lit.length === 1 && s.lit[0] === s.head && s.inside && Math.abs(s.scroll) <= s.max + 1)) bad.push(`${label} ${JSON.stringify(s)}`);
+    if (keep) await shot(label, { check: true });
+  };
   if (cdp) {
-    for (let i = 0; i < go; i++) await swipe(1);
-    await check('forward');
-    for (let i = 0; i < go; i++) await swipe(-1);
-    await check('back');
+    for (let i = 1; i <= go; i++) { await swipe(1); await look(`f${i}`, i === 2 || i === go); }
+    for (let i = 1; i <= go; i++) { await swipe(-1); await look(`b${i}`, i === go - 1 || i === go); }
   } else {
-    for (let n = 2; n <= go + 1; n++) { await page.locator(`.cds-btn[data-day="${n}"]`).click(); await sleep(150); }
-    await check('forward');
-    for (let n = go; n >= 1; n--) { await page.locator(`.cds-btn[data-day="${n}"]`).click(); await sleep(150); }
-    await check('back');
+    for (let n = 2; n <= go + 1; n++) { await page.locator(`.cds-btn[data-day="${n}"]`).click(); await look(`f${n - 1}`, n === 3 || n === go + 1); }
+    for (let n = go; n >= 1; n--) { await page.locator(`.cds-btn[data-day="${n}"]`).click(); await look(`b${go + 1 - n}`, n <= 2); }
+  }
+  if (bad.length) throw new Error(`strip: ${bad.length}/${go * 2} stops wrong: ${bad.slice(0, 4).join(' | ')}`);
+}
+
+// How long from the route being written to the traveller standing on it (Ofir, Dec 15:
+// "אין מה לחכות להמלצות"). A 14-day trip built by the real build screen: the first days
+// are written, the rest are free, so the free days' picks are started — the case that
+// used to hold the screen 15–20 s. The shot labels carry the seconds.
+async function buildWalk(page, shot) {
+  if (ENGINE !== 'chromium') return; // one real build per run is enough
+  const src = await api(`/api/trips/code/${SOURCE_TRIP}`);
+  const t = src.trip;
+  const start = new Date(Date.now() + 30 * 86400e3);
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const days = 14;
+  const trip = await api('/api/trips', {
+    method: 'POST', token: OWN.token,
+    body: {
+      title: t.title, destination: t.destination, country: t.country, cover_image: t.cover_image, emoji: t.emoji,
+      destinations: t.destinations, days, start_date: iso(start), end_date: iso(new Date(start.getTime() + (days - 1) * 86400e3)),
+      draft: true, items: [], plan_state: { interests: [], notes: '', mode: 'manual', autobuild: true, quick: true },
+    },
+  });
+  let tResp = 0, tLand = 0;
+  page.on('requestfinished', (q) => { if (!tResp && /\/plan\/build$/.test(q.url()) && q.method() === 'POST') tResp = Date.now(); });
+  page.on('framenavigated', (f) => { if (f === page.mainFrame() && tResp && !tLand && new URL(f.url()).pathname === `/trip/${trip.share_code}` && !new URL(f.url()).hash) tLand = Date.now(); });
+  try {
+    await page.evaluate((c) => { try { sessionStorage.setItem('tm_build_curtain', c); } catch {} }, trip.share_code);
+    const t0 = Date.now();
+    await page.goto(`${BASE}/trip/${trip.share_code}#plan`);
+    const until = Date.now() + 150_000;
+    let tReady = 0;
+    while (Date.now() < until && !tLand) {
+      if (tResp && !tReady && await page.locator('.bs-ready.in').count()) {
+        tReady = Date.now();
+        await page.locator('.bs-ready.in').click().catch(() => {});
+      }
+      await sleep(100);
+    }
+    if (!tResp) throw new Error('build: no answer from the build in 150 s');
+    await page.locator('.cal-day-list').first().waitFor({ timeout: 20_000 }).catch(() => {});
+    const s = (x) => ((x - tResp) / 1000).toFixed(1);
+    await shot(`built-${((tResp - t0) / 1000).toFixed(0)}s_ready-${tReady ? s(tReady) : 'none'}s_landed-${tLand ? s(tLand) : 'none'}s`, { check: true });
+    console.log(`build timing: build ${((tResp - t0) / 1000).toFixed(1)}s, then ready +${tReady ? s(tReady) : '-'}s, landed +${tLand ? s(tLand) : '-'}s`);
+  } finally {
+    await api(`/api/trips/${trip.id}`, { method: 'DELETE', token: OWN.token }).catch((e) => console.error('build trip delete failed:', e.message));
   }
 }
 
