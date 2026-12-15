@@ -514,7 +514,8 @@ trip_ready: true רק כשהטיול נראה מגובש — האזורים וה
 facts: הרשימה המלאה והמעודכנת של מה שכבר הוסכם או נודע (העדפות, תשובות, החלטות, טיסות) — עד 20 שורות קצרות. שמרו את הקיימות והוסיפו חדשות; זו הזיכרון שלכם.
 suggestions: 2-3 צ'יפים — ההודעה הבאה שהכי סביר שהמטיילים ישלחו עכשיו, בדיוק במילים שלהם; לחיצה שולחת את הצ'יפ כמו שהוא, אז כל צ'יפ הוא הודעה שלמה שעובדת לבד. עד 4 מילים, בעברית, בלי אימוג'י.
   - שאלתם שאלה → הצ'יפים הם התשובות הסבירות לה, ספציפיות לטיול הזה (לשאלה כמה ימים בצפון: "3 ימים", "4 ימים", "שבוע" — לא "כמה שצריך"; לשאלה איזה אזור: שמות אמיתיים).
-  - הצעתם שינוי (commit=false) → הראשון מאשר ("מאשרים"), והשני חלופה קונקרטית ("רק את יום 3", "משהו רגוע יותר") — לעולם לא "לשנות משהו" או "רוצה לשנות".
+  - הצעתם שינוי בכרטיס (commit=false) או שהצעה עדיין ממתינה → לכרטיס יש כפתור אישור משלו, אז בלי צ'יפ מאשר; רק חלופות קונקרטיות ("רק את יום 3", "משהו רגוע יותר") — לעולם לא "לשנות משהו" או "רוצה לשנות".
+  - הצעתם במילים בלבד, בלי כרטיס → הראשון מאשר ("מאשרים"), והשני חלופה קונקרטית.
   - הטיול כבר בנוי ולא שאלתם דבר → עריכות שימושיות לטיול הזה בשמות ובימים שלו ("פחות נסיעות ביום 3", "מסעדות ליד המלון", "עוד יום בצ'יאנג מאי") — לא שאלות פתיחה.
   - אף צ'יפ לא שואל על מה שכבר ידוע (יעד, תאריכים, מספר ימים, מי נוסע, מה שב-facts) ולא סותר אותו; אין שניים שאומרים אותו דבר; לא צ'יפ שדורש עוד פרט כדי להיות מובן ("נשלח כתובת"); לא שאלות שלכם.
 areas: [] כשאין שינוי בחלוקה; אחרת החלוקה המלאה. day_from/day_to בין 1 ל-${trip.days}.
@@ -688,7 +689,7 @@ async function planTurn({ trip, items, state, side, history, message, pendingPro
   if (claimsDone && !writes && !raw.approve_pending) {
     console.warn(`plan: trip ${trip.id} — the reply says a change was made, but carried none: "${text.slice(0, 120)}"`);
   }
-  return {
+  const turn = {
     text,
     said: message,
     stage: PLAN_STAGES.includes(raw.stage) ? raw.stage : state.stage,
@@ -716,6 +717,12 @@ async function planTurn({ trip, items, state, side, history, message, pendingPro
     // what it looked up on the way — shown under the answer, kept on the row
     tools: progress ? progress.summary() : [],
   };
+  // A proposal card has its own אישור / לא עכשיו: a "מאשרים" chip beside it is the same
+  // yes twice, and under a later answer it read as stale (Rome eval, Dec 15). While a
+  // card waits, the chips are only concrete other ways.
+  const cardWaits = (writes && !turn.commit) || (!!pendingProposal && !turn.approvePending);
+  if (cardWaits) turn.suggestions = turn.suggestions.filter((c) => !chips.APPROVE.test(c));
+  return turn;
 }
 
 // what a turn does to the trip and its memory, inside one transaction: facts, areas

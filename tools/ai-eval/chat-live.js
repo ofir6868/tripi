@@ -67,7 +67,11 @@ function flagsFor(turn, r) {
   // a build that starts counts as the change carried (the route answers build: 'once')
   const changes = (p.changes || []).length + (p.build ? 1 : 0);
   const wants = turn.change === true || (turn.change !== false && ASKED_CHANGE.test(turn.say.trim()));
-  if (wants && !changes) f.push('asked a change, none carried');
+  // "already on day 3" is an honest answer to an add, not a change it dropped
+  const already = /כבר (מופיע|נמצא|יש|במסלול|קיים)/.test(msg.text || '');
+  if (wants && !changes) f.push(already ? 'already there (no change needed)' : 'asked a change, none carried');
+  // a proposal card has its own אישור: a yes chip beside it is the same button twice
+  if (p.decision === 'pending' && (p.suggestions || []).some((c) => /^(מאשר|כן|סבבה|אישור)/.test(c))) f.push('yes chip beside a proposal card');
   if (turn.change === false && changes) f.push(`changed unasked (${changes})`);
   if (p.decision === 'rejected') f.push(`change rejected${p.skipped ? ': ' + p.skipped.map((s) => s.reason).join('; ') : ''}`);
   if ((msg.text || '').split(/\s+/).length > 130) f.push('long answer');
