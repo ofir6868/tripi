@@ -174,19 +174,94 @@ function End({ value, mode, canEdit, onChange, side }) {
 }
 
 // ---------- the ticket: a file on this phone, found again by name and size ----------
+// ---------- a ticket's copy for the trip's people (routes/trip-files.js) ----------
+// The file stays on this phone (trip-docs.js, opens without signal) and a copy goes to
+// the server for everyone who edits the trip. A photo is shrunk first: a ticket reads
+// fine at 2000px, and the free database has room for a lot more of them that way.
+const MAX_UP = 3.4 * 1024 * 1024;
+async function shrink(file) {
+  if (!/^image\//.test(file.type) || file.size < 900 * 1024) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close?.();
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+    return blob && blob.size < file.size ? blob : file;
+  } catch { return file; }
+}
+const filesUrl = (ctx, id) => `/api/trips/code/${ctx.trip.share_code}/files${id ? `/${id}` : ''}`;
+const authHeaders = () => (TRIPMAKER.token ? { Authorization: 'Bearer ' + TRIPMAKER.token } : {});
+async function upload(ctx, file, name) {
+  const body = await shrink(file);
+  if (body.size > MAX_UP) return null;
+  const res = await fetch(`${filesUrl(ctx)}?name=${encodeURIComponent(name)}`, {
+    method: 'POST', body, headers: { 'Content-Type': body.type || file.type || 'application/octet-stream', ...authHeaders() },
+  });
+  if (!res.ok) return null;
+  const r = await res.json().catch(() => null);
+  return r && r.id ? r.id : null;
+}
+// the server's copy, kept on this phone from then on
+async function fetchDown(ctx, t) {
+  const res = await fetch(filesUrl(ctx, t.file), { headers: authHeaders() });
+  if (!res.ok) return null;
+  const blob = await res.blob();
+  const f = new File([blob], t.name, { type: blob.type || 'application/octet-stream' });
+  await TripDocs.stash(ctx, f);
+  return f;
+}
+const sameDoc = (t, d) => t.name === d.name && (!t.size || t.size === d.size || !!t.file);
+
+// Tickets added before they had a server copy (or by צפי from a chat upload, which keeps
+// the file on the phone that sent it) go up from the phone that has them, quietly, the
+// next time the trip opens there — then every member sees them.
+export async function syncTickets(ctx) {
+  if (!ctx || !ctx.canEdit || !TRIPMAKER.user) return;
+  const legs = (ctx.state.items || []).filter((it) => it.transit && Array.isArray(it.transit.tickets)
+    && it.transit.tickets.some((t) => !t.file));
+  if (!legs.length) return;
+  if (window.TripLate && !TripLate.done) await TripLate.start();
+  if (typeof TripDocs === 'undefined') return;
+  for (const it of legs) {
+    let changed = false;
+    const tickets = [];
+    for (const t of it.transit.tickets) {
+      if (t.file) { tickets.push(t); continue; }
+      const [d] = (await TripDocs.find(ctx, [t.name]).catch(() => [])).filter((x) => sameDoc(t, x));
+      const id = d ? await upload(ctx, d.blob, t.name).catch(() => null) : null;
+      if (id) changed = true;
+      tickets.push(id ? { ...t, size: t.size || d.size, file: id } : t);
+    }
+    if (changed) await ctx.saveItem(it, { transit: { ...it.transit, tickets } }).catch(() => {});
+  }
+}
+
 function Tickets({ list, canEdit, ctx, onAdd, onRemove }) {
   const [docs, setDocs] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [missing, setMissing] = useState(false);
   const input = useRef(null);
-  const key = list.map((t) => `${t.name}|${t.size}`).join(',');
+  const key = list.map((t) => `${t.name}|${t.size}|${t.file || ''}`).join(',');
   useEffect(() => {
     let off = false;
-    if (!list.length) { setDocs([]); return undefined; }
+    if (!list.length) { setDocs([]); setMissing(false); return undefined; }
     (async () => {
       if (window.TripLate && !TripLate.done) await TripLate.start();
       if (typeof TripDocs === 'undefined') return;
-      const found = await TripDocs.find(ctx, list.map((t) => t.name)).catch(() => []);
-      if (!off) setDocs(found.filter((d) => list.some((t) => t.name === d.name && (!t.size || t.size === d.size))));
+      const local = () => TripDocs.find(ctx, list.map((t) => t.name)).catch(() => []);
+      let found = (await local()).filter((d) => list.some((t) => sameDoc(t, d)));
+      if (!off) setDocs(found);
+      // what this phone doesn't have yet comes down from the trip's copy
+      const absent = list.filter((t) => t.file && !found.some((d) => sameDoc(t, d)));
+      if (absent.length) {
+        await Promise.all(absent.map((t) => fetchDown(ctx, t).catch(() => null)));
+        found = (await local()).filter((d) => list.some((t) => sameDoc(t, d)));
+        if (!off) setDocs(found);
+      }
+      if (!off) setMissing(list.some((t) => !found.some((d) => sameDoc(t, d))));
     })();
     return () => { off = true; };
   }, [key]);
@@ -201,16 +276,23 @@ function Tickets({ list, canEdit, ctx, onAdd, onRemove }) {
     e.currentTarget.value = '';
     if (!f) return;
     setBusy(true);
+    const name = f.name.slice(0, 120);
     try {
       if (window.TripLate && !TripLate.done) await TripLate.start();
       if (typeof TripDocs === 'undefined') throw new Error('docs');
       await TripDocs.stash(ctx, f);
-      onAdd({ name: f.name.slice(0, 120), size: f.size });
-    } catch { window.TripPages?.toast?.('לא הצלחנו לשמור את הכרטיס במכשיר'); }
+      const id = await upload(ctx, f, name).catch(() => null);
+      onAdd({ name, size: f.size, ...(id ? { file: id } : {}) });
+      if (!id) window.TripPages?.toast?.('הכרטיס נשמר בטלפון הזה. נעלה אותו לחברי הטיול כשתהיה רשת');
+    } catch { window.TripPages?.toast?.('לא הצלחנו לשמור את הכרטיס'); }
     setBusy(false);
   };
+  const remove = (d) => {
+    const t = list.find((x) => sameDoc(x, d));
+    if (t && t.file) fetch(filesUrl(ctx, t.file), { method: 'DELETE', headers: authHeaders() }).catch(() => {});
+    onRemove(d.name);
+  };
   if (!canEdit && !list.length) return null;
-  const elsewhere = list.length > docs.length;
   return (
     <div class="tr-tix">
       {docs.map((d) => (
@@ -218,17 +300,17 @@ function Tickets({ list, canEdit, ctx, onAdd, onRemove }) {
           <button type="button" class="tr-tik-open" onClick={() => open(d)} aria-label={`פתיחת ${d.name}`}>
             {d.thumb ? <img src={d.thumb} alt="" /> : <span class="tr-tik-pdf">PDF</span>}
           </button>
-          {canEdit ? <button type="button" class="tr-tik-x" aria-label="הסרה מהנסיעה" onClick={() => onRemove(d.name)}>✕</button> : null}
+          {canEdit ? <button type="button" class="tr-tik-x" aria-label="הסרה מהנסיעה" onClick={() => remove(d)}>✕</button> : null}
         </div>
       ))}
       {canEdit ? (
         <button type="button" class={`tr-tik-add${docs.length ? ' more' : ''}`} disabled={busy} onClick={() => input.current?.click()}>
           <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M13 5v2" /><path d="M13 17v2" /><path d="M13 11v2" /></svg>
           <span>{busy ? 'שומר…' : docs.length ? 'עוד כרטיס' : 'צירוף כרטיס'}</span>
-          {!docs.length ? <small>נשמר רק בטלפון, נפתח גם בלי אינטרנט</small> : null}
+          {!docs.length ? <small>כל חברי הטיול רואים, נפתח גם בלי אינטרנט</small> : null}
         </button>
       ) : null}
-      {elsewhere && !docs.length ? <p class="tr-note">הכרטיס שמור במכשיר אחר.</p> : null}
+      {missing && !docs.length ? <p class="tr-note">הכרטיס עוד לא הגיע מהטלפון שצירף אותו.</p> : null}
       <input ref={input} type="file" accept="image/*,application/pdf" hidden onChange={choose} />
     </div>
   );
@@ -410,4 +492,4 @@ function routeLine(it) {
   return left || right ? `${left || '…'} → ${right || '…'}` : '';
 }
 
-export const TripTransit = { isLeg, modeOf, open, close: closeSheet, arrivalOf, legFor, routeLine, isArrival };
+export const TripTransit = { syncTickets, isLeg, modeOf, open, close: closeSheet, arrivalOf, legFor, routeLine, isArrival };
