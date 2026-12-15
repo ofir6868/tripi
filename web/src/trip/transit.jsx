@@ -32,11 +32,15 @@ export const modeOf = (it) => it?.transit?.mode || ICON_MODE[travelIcon(it)] || 
 const isArrival = (it) => it?.category === 'נסיעה' && /^\s*(נחיתה|הגעה|landing|arriv)/i.test(it.title || '');
 
 // the day's arrival row that belongs to a departure ("טיסה ל…" then "נחיתה ב…")
+// the "נחיתה ב…" row a leg ends in: the first arrival after it that day, before any other
+// leg (a stop can sit between them when its hour was written earlier than the landing)
 export function arrivalOf(items, it) {
   const day = items.filter((x) => x.day_number === it.day_number);
-  const i = day.indexOf(it);
-  const next = day[i + 1];
-  return next && isArrival(next) ? next : null;
+  for (let j = day.indexOf(it) + 1; j < day.length; j++) {
+    if (isArrival(day[j])) return day[j];
+    if (isLeg(day[j])) return null;
+  }
+  return null;
 }
 // and the other way: an arrival row opens the leg it ends
 export function legFor(items, it) {
@@ -45,7 +49,7 @@ export function legFor(items, it) {
   const i = day.indexOf(it);
   for (let j = i - 1; j >= 0; j--) {
     if (isLeg(day[j]) && !isArrival(day[j])) return day[j];
-    if (day[j].category !== 'נסיעה') break;
+    if (isArrival(day[j])) break;
   }
   return it;
 }
@@ -90,6 +94,19 @@ function draftFrom(items, it) {
     }
   }
   return d;
+}
+
+// an hour as the ticket prints it (24h, "06:10", whatever the phone's locale), with the
+// phone's own wheel picker under it: the native input is see-through and takes the tap
+function Clock({ value, disabled, onChange }) {
+  const v = /^\d{2}:\d{2}/.test(value || '') ? value.slice(0, 5) : '';
+  return (
+    <div class={'tr-t tr-clockv' + (v ? '' : ' empty')} dir="ltr">
+      {v || '--:--'}
+      <input type="time" step="60" value={v} disabled={disabled} aria-label="שעה"
+        onInput={(e) => onChange((e.currentTarget.value || '').slice(0, 5))} />
+    </div>
+  );
 }
 
 // the airline a flight number names — enough of the ones Israelis fly to say it in words
@@ -312,9 +329,9 @@ function TransitSheet({ ctx, item, close }) {
         </div>
         <div class="tr-clock">
           <label class="tr-tf"><span>{w.dep}</span>
-            <input type="time" class="tr-t" value={d.dep} disabled={!canEdit} onInput={(e) => set('dep')(e.currentTarget.value)} /></label>
+            <Clock value={d.dep} disabled={!canEdit} onChange={set('dep')} /></label>
           <label class="tr-tf"><span>{w.arr}{plus ? <sup> +1</sup> : null}</span>
-            <input type="time" class="tr-t" value={d.arr} disabled={!canEdit} onInput={(e) => set('arr')(e.currentTarget.value)} /></label>
+            <Clock value={d.arr} disabled={!canEdit} onChange={set('arr')} /></label>
           <label class="tr-tf tr-num"><span>{airline || w.number}</span>
             <input type="text" class="tr-t" dir="ltr" value={d.number} maxLength={20} disabled={!canEdit} autocomplete="off"
               placeholder={w.ph || '—'} onInput={(e) => set('number')(e.currentTarget.value.toUpperCase())} /></label>

@@ -394,6 +394,9 @@ button.tr-end:not(:disabled):active { background: var(--glass); }
 .tr-t::placeholder { color: rgb(var(--paper-dim-rgb) / .55); font-weight: 500; }
 .tr-t:disabled { opacity: 1; -webkit-text-fill-color: var(--paper); border-bottom-color: transparent; }
 .tr-num .tr-t { text-align: left; }
+.tr-clockv { position: relative; display: block; line-height: 34px; text-align: start; font-variant-numeric: tabular-nums; }
+.tr-clockv.empty { color: rgb(var(--paper-dim-rgb) / .55); font-weight: 500; }
+.tr-clockv input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; margin: 0; font-size: 16px; -webkit-appearance: none; appearance: none; }
 .tr-tix { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
 .tr-tik { position: relative; }
 .tr-tik-open { display: block; width: 52px; height: 52px; padding: 0; border-radius: 12px; overflow: hidden; border: 1px solid var(--glass-border); background: var(--ink-2); }

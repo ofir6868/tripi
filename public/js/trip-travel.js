@@ -85,7 +85,13 @@ const TripTravel = (() => {
       // under it says: that row folds into it (still in the trip, still routed from)
       g.cards.forEach((c, i) => {
         if (!c.classList.contains('arrive') || !i) return;
-        const t = byId.get(idOf(g.cards[i - 1]))?.transit;
+        // the leg it ends: the nearest leg above it (a stop can sit between them)
+        let t = null;
+        for (let j = i - 1; j >= 0; j--) {
+          const it = byId.get(idOf(g.cards[j]));
+          if (g.cards[j].classList.contains('arrive')) break;
+          if (it && (it.transit || g.cards[j].classList.contains('leg'))) { t = it.transit; break; }
+        }
         c.classList.toggle('folded', !!(t && (t.arr || (t.to && (t.to.code || t.to.name)))));
       });
       const stops = g.cards.map((c) => byId.get(idOf(c))).filter(Boolean);
