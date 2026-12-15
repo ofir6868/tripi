@@ -924,6 +924,7 @@ const I18N_EN = {
   "חודש לפני": "1 month before",
   "חודשי": "Monthly",
   "חודשיים": "2 months",
+  "חודש וחצי": "6 weeks",
   "חודשיים לפני": "2 months before",
   "חודשים": "months",
   "חום קיצוני": "Extreme heat",
