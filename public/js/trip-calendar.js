@@ -622,39 +622,6 @@ const TripCalendar = (() => {
     TMMotion.slideIn(body.querySelectorAll(':scope > .cal-day-head, :scope > .cal-day-list, :scope > .night-card'), dir);
   }
 
-  // The strip glides the chosen day to its middle. Its own little animation, not
-  // scrollBy({ behavior: 'smooth' }): iPhone Safari ran that smooth scroll on an RTL row
-  // past its ends and dropped it halfway, so a quick run of swipes left the row off to
-  // one side, days 1-2 out of sight while day 2 was the one on screen (Ofir, Dec 15:
-  // "משהו קורה לימים כשמחליקים ... עושים גליץ׳"). Here the target is worked out once,
-  // held inside the row's real range (RTL runs 0 → -max, LTR 0 → max), and a finger on
-  // the row stops the glide where it is.
-  function centreChip(strip, chip, from, glide) {
-    const max = strip.scrollWidth - strip.clientWidth;
-    if (from != null) strip.scrollLeft = from;
-    if (max <= 1) { strip.scrollLeft = 0; return; }
-    const rtl = getComputedStyle(strip).direction === 'rtl';
-    const a = chip.getBoundingClientRect(), st = strip.getBoundingClientRect();
-    const lo = rtl ? -max : 0, hi = rtl ? 0 : max;
-    const start = Math.min(hi, Math.max(lo, strip.scrollLeft));
-    const target = Math.min(hi, Math.max(lo, start + (a.left + a.width / 2) - (st.left + st.width / 2)));
-    if (!glide || Math.abs(target - start) < 2) { strip.scrollLeft = target; return; }
-    strip.scrollLeft = start;
-    const t0 = performance.now(), dur = 280;
-    let stop = false;
-    const halt = () => { stop = true; };
-    strip.addEventListener('touchstart', halt, { once: true, passive: true });
-    strip.addEventListener('wheel', halt, { once: true, passive: true });
-    const step = (now) => {
-      if (stop || !strip.isConnected) return;
-      const k = Math.min(1, (now - t0) / dur);
-      const e = 1 - Math.pow(1 - k, 3);
-      strip.scrollLeft = start + (target - start) * e;
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-
   // ---------- day: scrollable day strip + the full stop list of one day ----------
 
   function renderDay(body, ctx) {
@@ -713,7 +680,15 @@ const TripCalendar = (() => {
     const activeDay = body.querySelector('.cds-btn.active');
     const strip = activeDay?.closest('.cal-day-strip');
     const moving = typeof TMMotion !== 'undefined' && !TMMotion.reduced();
-    if (activeDay && strip) centreChip(strip, activeDay, view.stripScroll, view.stripScroll != null && moving);
+    if (activeDay && strip && strip.scrollWidth > strip.clientWidth) {
+      // the strip picks up where the last paint left it, then glides the new day to the
+      // middle (a first paint jumps straight there: nothing moves before the page is read)
+      const glide = view.stripScroll != null && moving;
+      if (view.stripScroll != null) strip.scrollLeft = view.stripScroll;
+      // by the difference of the two centres: works the same in RTL, where scrollLeft runs negative
+      const a = activeDay.getBoundingClientRect(); const st = strip.getBoundingClientRect();
+      strip.scrollBy({ left: (a.left + a.width / 2) - (st.left + st.width / 2), behavior: glide ? 'smooth' : 'auto' });
+    }
     // the chosen day's highlight lands with a small spring when the day changed
     if (activeDay && moving && view.prevDay && view.prevDay !== d) {
       TMMotion.run(activeDay, [{ scale: '0.86' }, { scale: '1' }], { duration: TMMotion.DUR.release, easing: TMMotion.EASE.spring });
