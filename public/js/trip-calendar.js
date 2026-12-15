@@ -127,7 +127,7 @@ const TripCalendar = (() => {
       votes,
     ].join('');
     return `
-      <div class="stop-card ${cls}${travel ? ' travel' : ''}" ${attrs}
+      <div class="stop-card ${cls}${travel ? ' travel' : ''}${travel && /^\s*(נחיתה|הגעה|landing|arriv)/i.test(it.title || '') ? ' arrive' : ''}" ${attrs}
         role="button" tabindex="0" title="לחיצה לפרטי התחנה">
         <span class="sc-media" aria-hidden="true" data-photo-stop="${it.id}"><i class="sc-emoji">${stopEmoji(it)}</i></span>
         <span class="sc-body">

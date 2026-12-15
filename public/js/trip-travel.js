@@ -31,6 +31,13 @@ const TripTravel = (() => {
   }
   const cardFor = (g, id) => g.list.querySelector(`.stop-card[data-item-id="${id}"], .stop-card[data-item="${id}"]`);
 
+  // a flight, train, bus or ferry carries the traveller to the next stop by itself: the road
+  // between its two ends is not driven, and its hours are not hours behind the wheel (Ofir,
+  // 2026-12-15: a "🚗 8:32 שע׳ · 666 ק״מ" drawn between a takeoff and its landing, and the
+  // day's "נסיעה" chip counting the flight)
+  const longHaul = (it) => !!it && it.category === 'נסיעה' && typeof TripModals !== 'undefined' && TripModals.travelIcon
+    && /✈️|🚆|🚌|⛴️/.test(TripModals.travelIcon(it));
+
   // consecutive stops with coordinates — a coordless stop breaks the chain
   function locatedRuns(stops) {
     const runs = [];
@@ -79,8 +86,12 @@ const TripTravel = (() => {
       if (!runs.length) continue;
       let totalMin = 0;
       await Promise.all(runs.map(async (r) => {
-        const legs = await GEO.routeLegs(r).catch(() => null);
-        if (!legs || !g.list.isConnected) return; // the list may have re-rendered since this began
+        const routed = await GEO.routeLegs(r).catch(() => null);
+        if (!routed || !g.list.isConnected) return; // the list may have re-rendered since this began
+        // the leg out of a flight or a train is the ride itself: its time is already in the
+        // stops' own hours, so it costs nothing on the road
+        // (a copy: the router's answer is cached and shared with the map)
+        const legs = routed.map((leg, i) => (longHaul(r[i]) ? { ...leg, minutes: 0, km: 0 } : leg));
         legs.forEach((leg, i) => {
           totalMin += leg.minutes;
           if (leg.minutes < TRAVEL_RULES.MIN_LEG_MINUTES) return; // a hop across the street isn't worth a row

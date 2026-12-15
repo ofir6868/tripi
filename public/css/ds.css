@@ -283,3 +283,36 @@ body::after { opacity: .025; }
 }
 .cal-day-list.tm-route > .travel-leg { margin-top: -6px; margin-bottom: -4px; }
 @media print { .tm-route::after { display: none; } }
+
+/* A flight, train, bus or ferry is the line between stops, not a stop: one thin row on the
+   route (its mode on the node, the hour, where to, the price), no tile, no description.
+   The landing that follows it hangs under it as a second, quieter line on the same ride.
+   Ofir, 2026-12-15: "הטיסה נראית יותר מידי כמו תחנה ותופס הרבה מרחב אנכי קריטי". The
+   description, the map link and the rest are one tap away, in the stop sheet. */
+.tm-route > .stop-card.travel {
+  align-items: center; flex-wrap: nowrap; gap: 8px; min-height: 40px; padding: 6px 4px;
+  background: transparent; border-color: transparent; box-shadow: none;
+}
+.tm-route > .stop-card.travel:hover { border-color: rgb(var(--mint-rgb) / .25); }
+.tm-route > .stop-card.travel > .sc-media,
+.tm-route > .stop-card.travel .sc-note,
+.tm-route > .stop-card.travel .sc-cat,
+.tm-route > .stop-card.travel .sc-area,
+.tm-route > .stop-card.travel .sc-map { display: none; }
+.tm-route > .stop-card.travel > .sc-body { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.tm-route > .stop-card.travel .sc-top { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; flex-wrap: nowrap; }
+.tm-route > .stop-card.travel .sc-name {
+  min-width: 0; font-size: .9rem; font-weight: 700; color: var(--paper);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tm-route > .stop-card.travel .sc-meta { flex: none; flex-wrap: nowrap; margin: 0; }
+.tm-route > .stop-card.travel::before,
+.tm-route > .stop-card.travel:is(.ph-card, :has(.sc-media.ph-box))::before { top: calc(50% - 14px); }
+.tm-route > .stop-card.travel.arrive { min-height: 30px; margin-top: -8px; padding-block: 2px; }
+.tm-route > .stop-card.travel.arrive .sc-name { font-weight: 600; color: var(--paper-dim); }
+.tm-route > .stop-card.travel.arrive::before,
+.tm-route > .stop-card.travel.arrive:is(.ph-card, :has(.sc-media.ph-box))::before {
+  content: ''; width: 10px; height: 10px; top: calc(50% - 5px); right: -33px;
+  background: rgb(var(--mint-rgb)); box-shadow: 0 0 0 4px var(--ink);
+}
+.tm-route > .stop-card.travel > .sc-body:has(.flight-rights) { flex-wrap: wrap; }
