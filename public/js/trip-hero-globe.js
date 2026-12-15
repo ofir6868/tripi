@@ -140,8 +140,10 @@
     // into the blurred photo (Ofir, Dec 15: "רגרסיה למפה שטוחה", "הפייד לא מחמיא"). The
     // sphere fits inside the band's unmasked middle, so nothing of it is ever faded.
     const whole = Math.log2((0.88 * win.h * Math.PI * Math.cos(c.lat * R)) / 512);
+    // fit: the camera that fills the band with the route itself — where a double tap goes
+    const fit = Math.max(0, Math.min(zoom, 6));
     zoom = Math.min(zoom, whole);
-    return { center: [c.lon, c.lat], zoom: Math.max(0, Math.min(zoom, 5.2)) };
+    return { center: [c.lon, c.lat], zoom: Math.max(0, Math.min(zoom, 5.2)), fit };
   }
 
   function style() {
@@ -228,6 +230,30 @@
     const springV = { lon: 0, lat: 0 }; // deg/s — the spring's own speed
 
     const wrap = (d) => ((d + 540) % 360) - 180;
+    // zoom, over the whole-globe view: two fingers pinch it, a double tap goes in to the
+    // route's own region and a second double tap back out to the whole globe (Ofir, Dec 15:
+    // "תאפשר לעשות זום על כדור הארץ לתצוגה יותר אזורית", "לחיצה נוספת תחזיר"). While
+    // zoomed in, the globe stays where the traveller left it instead of turning home.
+    const MAX_IN = 5;
+    let pinch = null;
+    let lastTap = null;
+    const zoomedIn = () => map && map.getZoom() > home().zoom + 0.25;
+    const ease = (opts) => {
+      phase = 'idle'; if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      map.easeTo({ duration: REDUCED ? 0 : 700, easing: (x) => 1 - Math.pow(1 - x, 3), essential: true, ...opts });
+    };
+    const toggle = (x, y) => {
+      if (!map) return;
+      map.stop();
+      const cam = home();
+      if (zoomedIn()) { ease({ center: cam.center, zoom: cam.zoom }); return; }
+      const b = el.getBoundingClientRect();
+      const at = map.unproject([x - b.left, y - b.top]);
+      const z = Math.min(cam.zoom + MAX_IN, Math.max(cam.zoom + 1.6, cam.fit));
+      // in towards the route, leaning to where the finger was
+      const mid = [cam.center[0] + wrap(at.lng - cam.center[0]) * 0.35, cam.center[1] + (at.lat - cam.center[1]) * 0.35];
+      ease({ center: mid, zoom: z });
+    };
     const scale = () => {
       // the sphere's radius on screen (Mercator scale of the centre's latitude, as in
       // frame()), so the point under the finger stays under it
@@ -245,7 +271,8 @@
         vel.lon *= f; vel.lat *= f;
         if (Math.hypot(vel.lon, vel.lat) < 0.004) { phase = 'rest'; restUntil = now + REST_MS; }
       } else if (phase === 'rest') {
-        if (now >= restUntil) { phase = 'home'; springV.lon = 0; springV.lat = 0; }
+        if (zoomedIn()) phase = 'idle';
+        else if (now >= restUntil) { phase = 'home'; springV.lon = 0; springV.lat = 0; }
       } else if (phase === 'home') {
         const cam = home();
         const s = dt / 1000;
@@ -308,11 +335,30 @@
 
     // touch: the axis is picked in the first few pixels
     el.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2 && map) {
+        if (drag) { drag = null; el.classList.remove('is-dragging'); }
+        map.stop(); phase = 'idle';
+        const [a, b] = e.touches; const r = el.getBoundingClientRect();
+        pinch = {
+          d0: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, z0: map.getZoom(),
+          around: map.unproject([(a.clientX + b.clientX) / 2 - r.left, (a.clientY + b.clientY) / 2 - r.top]),
+        };
+        lastTap = null;
+        return;
+      }
       if (e.touches.length !== 1) { if (drag) release(); return; }
       const t = e.touches[0];
       begin(t.clientX, t.clientY, true);
     }, { passive: true });
     el.addEventListener('touchmove', (e) => {
+      if (pinch && e.touches.length === 2) {
+        if (e.cancelable) e.preventDefault(); // the globe zooms, not the page
+        const [a, b] = e.touches;
+        const cam = home();
+        const z = Math.max(cam.zoom, Math.min(cam.zoom + MAX_IN, pinch.z0 + Math.log2(Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch.d0)));
+        map.easeTo({ zoom: z, around: pinch.around, duration: 0 });
+        return;
+      }
       if (!drag || e.touches.length !== 1) return;
       const t = e.touches[0];
       if (!drag.locked) {
@@ -330,8 +376,24 @@
       if (e.cancelable) e.preventDefault(); // this touch turns the globe; the page stays put
       move(t.clientX, t.clientY);
     }, { passive: false });
-    el.addEventListener('touchend', release, { passive: true });
-    el.addEventListener('touchcancel', release, { passive: true });
+    el.addEventListener('touchend', (e) => {
+      if (pinch) { if (e.touches.length < 2) pinch = null; return; }
+      const d = drag;
+      release();
+      // a tap that never moved: two of them close together toggle the zoom
+      if (!d || d.locked || e.touches.length) return;
+      const t = e.changedTouches[0]; const now = performance.now();
+      if (!t || now - d.trail[0].t > 300) { lastTap = null; return; }
+      if (lastTap && now - lastTap.t < 320 && Math.hypot(t.clientX - lastTap.x, t.clientY - lastTap.y) < 36) {
+        lastTap = null;
+        if (e.cancelable) e.preventDefault();
+        toggle(t.clientX, t.clientY);
+        return;
+      }
+      lastTap = { t: now, x: t.clientX, y: t.clientY };
+    }, { passive: false });
+    el.addEventListener('dblclick', (e) => { e.preventDefault(); toggle(e.clientX, e.clientY); });
+    el.addEventListener('touchcancel', () => { pinch = null; lastTap = null; release(); }, { passive: true });
 
     // mouse: both axes, from the first pixel
     el.addEventListener('pointerdown', (e) => {

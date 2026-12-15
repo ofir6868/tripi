@@ -104,6 +104,8 @@ function scenes(own) {
     S('plan-type-dest', '/plan', { steps: [typeInPlan('רומא')], full: false }),
     S('trip-owner', T, { owner: true, globe: true, frames: [300, 900, 2000, 4000, 7000], full: true, scrollShots: true }),
     S('trip-owner-tabs', T, { owner: true, steps: [eachTab] }),
+    // a double tap goes in to the route's region, a second one back out to the whole globe
+    S('trip-owner-globe-zoom', T, { owner: true, globe: true, steps: [globeZoom] }),
     S('trip-owner-add-stop', T, { owner: true, steps: [openAddStop] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
     // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
@@ -252,6 +254,18 @@ function swipeDrag(code, old) {
     await page.evaluate(() => { try { window.__qaDeck.stop(); } catch { /* */ } });
     await shot('after-drags', { label });
   };
+}
+
+async function globeZoom(page, shot) {
+  const g = page.locator('.trip-hero .hero-globe.is-ready');
+  await g.waitFor({ timeout: 12_000 });
+  await sleep(4500); // the route draws first
+  await shot('whole');
+  const b = await g.boundingBox();
+  await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
+  await sleep(1200); await shot('zoomed-in', { check: true });
+  await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2);
+  await sleep(1200); await shot('back-out');
 }
 
 async function openShare(page, shot) {
