@@ -10,6 +10,7 @@ const TripPhotos = (() => {
   let pending = null;  // one request in flight, however many renders ask for it
   let follow = null;   // the timer of a follow-up ask while the server is still looking
   let tries = 0;
+  const seen = new Map(); // photo (and tile size) -> the file this page showed for it
   const painted = new Set(); // the containers apply() has drawn into, for a follow-up to redraw
 
   function fetchPhotos(code, ids) {
@@ -176,7 +177,12 @@ const TripPhotos = (() => {
     else img.loading = 'lazy';
     // a stop with a photo opens on it across the whole card (ds.css), up to ~560px wide on a
     // 3x phone — the 330px thumb is the tile's, the 960px copy is the card's
-    if (photo.large && photo.large !== photo.url) {
+    // a photo this page has already shown, drawn again (the day redrawn after a delete,
+    // a move, an undo, a day tapped back to): the very file the browser picked last time,
+    // without srcset — a srcset is picked a beat later, a plain src the browser holds is
+    // on in this frame, so the card never blinks back to its emoji
+    const again = seen.get(`${photo.url}|${wide ? 'w' : 's'}`);
+    if (!again && photo.large && photo.large !== photo.url) {
       img.srcset = `${photo.url} 330w, ${photo.large} 960w`;
       img.sizes = wide ? '(max-width: 560px) 92vw, 560px' : '64px';
     }
@@ -193,13 +199,12 @@ const TripPhotos = (() => {
         tile.addEventListener('animationend', () => tile.classList.remove('ph-open'), { once: true });
       }
       tile.classList.add('has-photo');
+      if (img.currentSrc || img.src) seen.set(`${photo.url}|${wide ? 'w' : 's'}`, img.currentSrc || img.src);
     };
     img.onload = () => { (img.decode ? img.decode() : Promise.resolve()).then(show, show); };
     img.onerror = () => { img.remove(); tile.querySelector('.ph-note')?.remove(); tile.classList.remove('photo-sm', 'ph-box', 'ph-generic'); tile.closest('.stop-card')?.classList.remove('ph-card'); };
-    img.src = photo.url;
+    img.src = again || photo.url;
     tile.appendChild(img);
-    // already in the browser's memory (the same day drawn again after a delete, a move, an
-    // undo): on in this frame, so the cards never blink back to their emoji for a beat
     if (img.complete && img.naturalWidth) show();
     // a picture of the activity, not of this very place (lib/generic-photos.js): it says so
     if (photo.generic) {
