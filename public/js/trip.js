@@ -578,12 +578,13 @@
         const rtl = (document.documentElement.dir || 'rtl') === 'rtl';
         const dir = Math.sign(order.indexOf(viewMode) - order.indexOf(prevView)) * (rtl ? 1 : -1);
         const moving = typeof TMMotion !== 'undefined' && !TMMotion.reduced() && dir;
-        if (moving) viewLeave(dir);
+        const leave = moving ? viewLeave(dir) : null;
         requestAnimationFrame(() => requestAnimationFrame(() => {
           if (mine !== viewSwap) return; // a second tap already chose another view
           renderItinerary();
           dispatchEvent(new Event('scroll')); // the ask pill reads which view is up
           if (!moving) return;
+          leave?.();
           TMMotion.run(container, [
             { transform: `translateX(${-dir * 36}px)`, opacity: 0 },
             { transform: 'translateX(0)', opacity: 1 },
@@ -591,8 +592,9 @@
           container.style.opacity = '';
         }));
       };
-      // the leaving view: a copy of what is on screen, laid exactly over it, that slides
-      // out and is gone; the real container goes blank at once and is drawn into unseen
+      // the leaving view: a copy of what is on screen, laid exactly over it, that stays
+      // until the new view is drawn underneath and then slides out as the new one slides
+      // in — never a blank page between the two (a slow draw used to show one, Dec 16)
       function viewLeave(dir) {
         document.querySelectorAll('.view-ghost').forEach((g) => g.remove());
         const host = container.offsetParent;
@@ -605,12 +607,15 @@
         g.style.cssText = `position:absolute;top:${container.offsetTop}px;left:${container.offsetLeft}px;width:${container.offsetWidth}px;margin:0;pointer-events:none;`;
         host.appendChild(g);
         container.style.opacity = '0';
-        const a = g.animate([
-          { transform: 'translateX(0)', opacity: 1 },
-          { transform: `translateX(${dir * 44}px)`, opacity: 0 },
-        ], { duration: 170, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
-        a.finished.catch(() => {}).then(() => g.remove());
-        setTimeout(() => g.remove(), 900); // never left behind
+        setTimeout(() => g.remove(), 1500); // never left behind
+        return () => {
+          if (!g.isConnected) return;
+          const a = g.animate([
+            { transform: 'translateX(0)', opacity: 1 },
+            { transform: `translateX(${dir * 44}px)`, opacity: 0 },
+          ], { duration: 170, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+          a.finished.catch(() => {}).then(() => g.remove());
+        };
       }
     }
 

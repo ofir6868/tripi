@@ -668,9 +668,10 @@ async function toggleWalk(page, shot) {
       b.click();
       const tap = performance.now() - t0;
       const lit = b.classList.contains('active');
-      // the old view starts leaving on the tap's own frame (a sliding copy), not after the draw
+      // the old view is held as a copy on the tap's own frame, and slides out as the new one
+      // comes in (Dec 16: no blank page between them)
       const ghost = document.querySelector('.view-ghost');
-      const moving = !!(ghost && ghost.getAnimations().length);
+      const moving = !!ghost;
       // the thumb under the choices slides on the tap (Dec 16), not a frame later
       const th = document.querySelector('#view-toggle .seg-thumb');
       const glide = !!(th && th.getAnimations().length);
