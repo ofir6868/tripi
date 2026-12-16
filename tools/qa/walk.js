@@ -705,6 +705,29 @@ async function toggleWalk(page, shot) {
   // the slide itself, frame by frame: from כל הימים back to לפי יום
   await page.evaluate(() => document.querySelector('#view-toggle button[data-v="days"]').click());
   await sleep(900);
+  // frame by frame from the tap, what shows under the switch: the old view's copy, the new
+  // view, or neither (a blank page between them is an in-between state, R1)
+  const tl = await page.evaluate(() => new Promise((done) => {
+    const c = document.getElementById('days-container');
+    const b = document.querySelector('#view-toggle button[data-v="day"]');
+    const t0 = performance.now();
+    const rows = [];
+    b.click();
+    const look = () => {
+      const g = document.querySelector('.view-ghost');
+      const go = g ? +getComputedStyle(g).opacity : 0;
+      const co = +getComputedStyle(c).opacity;
+      rows.push([Math.round(performance.now() - t0), Math.round(go * 100) / 100, Math.round(co * 100) / 100]);
+      if (performance.now() - t0 < 900) requestAnimationFrame(look); else done(rows);
+    };
+    requestAnimationFrame(look);
+  }));
+  let blank = 0;
+  for (let i = 1; i < tl.length; i++) if (tl[i][1] < 0.25 && tl[i][2] < 0.25) blank += tl[i][0] - tl[i - 1][0];
+  console.log('toggle frames [ms, old, new]: ' + JSON.stringify(tl));
+  await shot(`swap-blank-${blank}ms`, { label: JSON.stringify(tl.filter((_, i) => i % 3 === 0)) });
+  await page.evaluate(() => document.querySelector('#view-toggle button[data-v="days"]').click());
+  await sleep(900);
   // a real tap this time (pointerdown moves the thumb, the click switches the view)
   await page.locator('#view-toggle button[data-v="day"]').tap();
   for (let i = 1; i <= 4; i++) await shot(`slide-${i}`); // as fast as shots come, about 100ms apart
