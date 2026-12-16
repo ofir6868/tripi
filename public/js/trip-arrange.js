@@ -14,7 +14,7 @@
 const TripArrange = (() => {
   const LONG_PRESS_MS = 450;
   const DRIFT_PX = 8; // finger drift a long-press survives; more than this is a scroll
-  const state = { active: false };
+  const state = { active: false, lifting: false };
   let doneBtn = null;
   let current = null; // { scope, opts } of the view rendered last
 
@@ -119,6 +119,7 @@ const TripArrange = (() => {
     // as the live preview — on drop, the DOM order IS the new arrangement
     card.classList.add('drag-src');
     document.body.classList.add('dragging');
+    state.lifting = true;
     if (card.setPointerCapture) try { card.setPointerCapture(pointerId); } catch { /* gone mid-gesture */ }
     // the bin: a fixed strip across the top of the screen, there only while a
     // card is in the air — carrying a stop up to it deletes the stop, with the same
@@ -264,6 +265,7 @@ const TripArrange = (() => {
 
     const finish = async (ev) => {
       if (ev.pointerId !== pointerId) return;
+      state.lifting = false;
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', finish);
       document.removeEventListener('pointercancel', finish);
@@ -314,13 +316,35 @@ const TripArrange = (() => {
   let pressing = null;
   const cancelPress = () => { if (pressing) pressing(); };
 
+  // Ofir, Dec 16: "הגרירה קורת בגלילה ללא רצון ומחליפה תחנות". In arrange mode every
+  // card took the finger on contact (touch-action: none, the drag on pointerdown), and the
+  // cards fill the screen, so a scroll anywhere lifted a stop and dropped it somewhere else.
+  // Now a card in arrange mode is lifted by a short still hold, and a finger that moves
+  // first scrolls the page (touch-action: pan-y); once a card is up, its own touchmove
+  // (cancelable: the card had the listener when the touch began) holds the page still.
+  const LIFT_MS = 180;
   function bindCard(card, opts) {
     const id = opts.idOf(card);
     if (!id) return;
+    card.addEventListener('touchmove', (ev) => { if (state.lifting && ev.cancelable) ev.preventDefault(); }, { passive: false });
     card.addEventListener('pointerdown', (e) => {
       if (e.button != null && e.button !== 0) return;
       const x0 = e.clientX, y0 = e.clientY;
-      if (state.active) { startDrag(card, opts, id, e.pointerId, x0, y0); return; }
+      if (state.active && e.pointerType === 'mouse') { startDrag(card, opts, id, e.pointerId, x0, y0); return; }
+      if (state.active) {
+        const lift = setTimeout(() => { stop(); startDrag(card, opts, id, e.pointerId, x0, y0); }, LIFT_MS);
+        const drift = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > DRIFT_PX) stop(); };
+        const stop = () => {
+          clearTimeout(lift);
+          card.removeEventListener('pointermove', drift);
+          card.removeEventListener('pointerup', stop);
+          card.removeEventListener('pointercancel', stop);
+        };
+        card.addEventListener('pointermove', drift);
+        card.addEventListener('pointerup', stop);
+        card.addEventListener('pointercancel', stop);
+        return;
+      }
       // a still press this long is the enter gesture; drift means scrolling. A mouse
       // press gets the full iPhone move — enter AND lift in one hold — because no
       // scroll gesture competes for it.

@@ -441,22 +441,66 @@ async function daysWalk(page, shot) {
     const first = await page.$$eval('.dv-row .dv-name', (n) => n.map((x) => (x.value || x.textContent || '').trim()).slice(0, 2));
     if (first[0] !== 'בדיקת כותרת') throw new Error(`drag: ${JSON.stringify(first)} (expected the typed title first)`);
   }
-  await page.locator('.dv-row[data-day="1"]').click({ position: { x: 30, y: 20 } }).catch(() => {});
+  // a finger (Chromium only: the touch comes in through the devtools protocol): a scroll
+  // that starts on a grip scrolls the page and moves no day; a still hold lifts the day
+  // (Ofir, Dec 16: "הגרירה גם קורת בגלילה ללא רצון ומחליפה")
+  if (ENGINE === 'chromium' && await g1.count()) {
+    const cdp = await page.context().newCDPSession(page);
+    const order = () => page.$$eval('.dv-row .dv-name', (n) => n.map((x) => (x.value || x.textContent || '').trim()));
+    const before = await order();
+    await page.evaluate(() => { const l = document.querySelector('.dv-list'); if (l) scrollBy(0, l.getBoundingClientRect().top - 140); });
+    await sleep(400);
+    const y0 = await page.evaluate(() => scrollY);
+    const gb = await page.locator('.dv-row[data-day="2"] .dv-grip').boundingBox();
+    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(gb.x + gb.width / 2), y: Math.round(gb.y + gb.height / 2), yDistance: -260, gestureSourceType: 'touch', speed: 900 });
+    await sleep(900);
+    const y1 = await page.evaluate(() => scrollY);
+    const afterScroll = await order();
+    if (JSON.stringify(afterScroll) !== JSON.stringify(before)) throw new Error(`a scroll from a grip moved a day: ${JSON.stringify(afterScroll.slice(0, 3))}`);
+    if (Math.abs(y1 - y0) < 60) throw new Error(`a scroll from a grip did not scroll the page (${y0} → ${y1})`);
+    await page.evaluate(() => { const l = document.querySelector('.dv-list'); if (l) scrollBy(0, l.getBoundingClientRect().top - 140); });
+    await sleep(400);
+    const hb = await page.locator('.dv-row[data-day="1"] .dv-grip').boundingBox();
+    const rb = await page.locator('.dv-row[data-day="2"]').boundingBox();
+    const tx = hb.x + hb.width / 2, ty = hb.y + hb.height / 2;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tx, y: ty }] });
+    await sleep(450);
+    for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: tx, y: ty + (rb.height + 8) * i / 10 }] }); await sleep(24); }
+    await shot('touch-lifted');
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(1000);
+    const afterHold = await order();
+    if (afterHold[0] === before[0]) throw new Error(`a held day did not move: ${JSON.stringify(afterHold.slice(0, 3))}`);
+  }
+  // every line wears a picture or its day's sign, never an empty box (Dec 16)
+  const bare = await page.$$eval('.dv-row .dv-media', (ms) => ms.filter((m) => !m.querySelector('img.on') && !m.classList.contains('ph-none')).length);
+  if (bare) await sleep(4000);
+  const still = await page.$$eval('.dv-row .dv-media', (ms) => ms.filter((m) => !m.querySelector('img.on') && !m.classList.contains('ph-none')).length);
+  if (still) throw new Error(`${still} day pictures still empty`);
+  await page.locator('.dv-row[data-day="1"] .dv-open').click().catch(() => {});
   await sleep(900);
   await shot('day-open', { check: true });
 }
 
-// the ✦ on a day of "כל הימים" opens צפי on changing that day: the sheet's title says so
+// a day opened from "כל הימים" has its way back: the line at its top, and the phone's back,
+// both return to the list where it was (Ofir, Dec 16: "אי אפשר לחזור אחורה")
 async function dayAskWalk(page, shot) {
   await page.locator('.cal-day-list').first().waitFor({ timeout: 20_000 });
   await page.locator('#view-toggle button[data-v="days"]').click();
-  await page.locator('.dv-row .dv-ask').first().waitFor({ timeout: 8000 });
-  await page.locator('.dv-row[data-day="1"] .dv-ask').click();
-  await page.locator('.day-add-card').first().waitFor({ timeout: 15_000 });
-  await sleep(900);
-  await shot('change-sheet', { check: true });
-  await page.keyboard.press('Escape').catch(() => {});
-  await sleep(500);
+  await page.locator('.dv-row').first().waitFor({ timeout: 8000 });
+  await page.locator('.dv-row[data-day="2"]').scrollIntoViewIfNeeded();
+  await page.locator('.dv-row[data-day="2"] .dv-open').click();
+  await page.locator('.cal-back').first().waitFor({ timeout: 8000 });
+  await sleep(700);
+  await shot('opened-from-list', { check: true });
+  await page.locator('.cal-back').first().click();
+  await page.locator('.dv-row').first().waitFor({ timeout: 8000 });
+  await page.locator('.dv-row[data-day="3"] .dv-open').click();
+  await page.locator('.cal-back').first().waitFor({ timeout: 8000 });
+  await page.goBack();
+  await page.locator('.dv-row').first().waitFor({ timeout: 8000 });
+  await sleep(700);
+  await shot('back-to-list', { check: true });
   await page.locator('#view-toggle button[data-v="day"]').click();
   const add = page.locator('.day-add-stop:visible').first();
   if (await add.count()) {
@@ -622,9 +666,12 @@ async function toggleWalk(page, shot) {
       // the old view starts leaving on the tap's own frame (a sliding copy), not after the draw
       const ghost = document.querySelector('.view-ghost');
       const moving = !!(ghost && ghost.getAnimations().length);
+      // the thumb under the choices slides on the tap (Dec 16), not a frame later
+      const th = document.querySelector('#view-toggle .seg-thumb');
+      const glide = !!(th && th.getAnimations().length);
       const want = { days: '.dv-row', month: '.cal-grid', day: '.cal-day-list' }[v];
       const look = () => {
-        if (document.querySelector(`#days-container ${want}`)) return done({ v, tap: Math.round(tap), lit, moving, shown: Math.round(performance.now() - t0) });
+        if (document.querySelector(`#days-container ${want}`)) return done({ v, tap: Math.round(tap), lit, moving, glide, shown: Math.round(performance.now() - t0) });
         if (performance.now() - t0 > 5000) return done({ v, tap: Math.round(tap), lit, moving, shown: -1 });
         requestAnimationFrame(look);
       };
@@ -639,7 +686,8 @@ async function toggleWalk(page, shot) {
   // the slide itself, frame by frame: from כל הימים back to לפי יום
   await page.evaluate(() => document.querySelector('#view-toggle button[data-v="days"]').click());
   await sleep(900);
-  await page.evaluate(() => document.querySelector('#view-toggle button[data-v="day"]').click());
+  // a real tap this time (pointerdown moves the thumb, the click switches the view)
+  await page.locator('#view-toggle button[data-v="day"]').tap();
   for (let i = 1; i <= 4; i++) await shot(`slide-${i}`); // as fast as shots come, about 100ms apart
 }
 

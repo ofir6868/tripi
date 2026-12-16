@@ -2697,7 +2697,7 @@ html:not(.tl-on) .trip-loader * { animation-play-state: paused; }
 .arrange-mode .jiggle {
   animation: arr-jiggle 0.3s ease-in-out infinite;
   animation-delay: var(--jd, 0ms);
-  touch-action: none;
+  touch-action: pan-y; /* a moving finger scrolls; a still hold lifts the card (trip-arrange.js) */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -6202,26 +6202,47 @@ body.tt-on .day-title .day-text .day-name { font-size: .9rem; font-weight: 600; 
    =================================================================== */
 .dv-list { display: flex; flex-direction: column; gap: 8px; }
 .dv-row {
-  display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 8px 8px 8px 6px;
-  border-radius: 16px; background: var(--glass); border: 1px solid var(--glass-border);
+  display: flex; align-items: center; gap: 10px; min-height: 84px; padding: 8px 4px 8px 6px;
+  border-radius: 18px; background: var(--glass); border: 1px solid var(--glass-border);
   cursor: pointer; position: relative; -webkit-tap-highlight-color: transparent;
 }
 .dv-row.now { border-color: rgb(var(--accent-rgb) / .55); }
 .dv-row.dv-dragging {
-  z-index: 2; background: var(--glass-strong, var(--glass)); box-shadow: 0 14px 30px -14px rgb(0 0 0 / .7);
+  z-index: 2; background: var(--glass-strong, var(--glass)); box-shadow: 0 18px 34px -14px rgb(0 0 0 / .75);
   transition: none;
 }
+/* the grip lifts a day only after a still hold (trip-calendar.js dragDays): a finger that
+   moves first scrolls the page, wherever on the row it lands */
 .dv-grip {
-  flex: none; display: inline-grid; place-items: center; width: 30px; height: 44px; margin: -4px 0;
-  padding: 0; border: 0; background: none; color: var(--paper-dim); cursor: grab; touch-action: none;
+  flex: none; display: inline-grid; place-items: center; width: 26px; height: 64px; margin: 0 -2px;
+  padding: 0; border: 0; background: none; color: var(--paper-dim); cursor: grab; touch-action: pan-y;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .dv-grip .ic { width: 18px; height: 18px; fill: currentColor; stroke: none; }
-.dv-num {
-  flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
-  font-family: var(--font-display); font-weight: 700; font-size: .95rem; color: var(--paper);
-  background: rgb(255 255 255 / .06); border: 1px solid var(--glass-border); font-variant-numeric: tabular-nums;
+/* the day's picture (trip-photos.js paintDays): its most telling stop, in the room it
+   holds from the first frame; the map's colour for that day under it until the photo
+   has arrived and decoded, and as the tile itself, with the day's sign, if none comes */
+.dv-media {
+  flex: none; position: relative; width: 68px; height: 68px; border-radius: 14px; overflow: hidden;
+  display: grid; place-items: center; isolation: isolate;
+  background: rgb(255 255 255 / .05);
+  background: color-mix(in srgb, var(--day, #ff964a) 20%, rgb(255 255 255 / .03));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06);
 }
-.dv-row.now .dv-num { background: var(--accent-grad, var(--amber)); color: var(--on-accent, #1d0c02); border-color: transparent; }
+.dv-media img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0;
+  opacity: 0; transition: opacity .35s var(--ease-out, ease-out);
+}
+.dv-media img.on { opacity: 1; }
+.dv-emoji { font-style: normal; font-size: 28px; line-height: 1; opacity: 0; transition: opacity .25s ease; }
+.dv-media.ph-none .dv-emoji { opacity: .9; }
+.dv-media .dv-num {
+  position: absolute; top: 5px; inset-inline-start: 5px; z-index: 1;
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: inline-grid; place-items: center;
+  font-family: var(--font-display); font-weight: 700; font-size: .78rem; color: #fff; font-variant-numeric: tabular-nums;
+  background: rgb(10 12 24 / .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+.dv-row.now .dv-num { background: var(--accent-grad, var(--amber)); color: var(--on-accent, #1d0c02); }
 .dv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dv-name {
   width: 100%; min-width: 0; padding: 2px 4px; margin: -2px -4px; border-radius: 8px;
@@ -6235,16 +6256,16 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
 .dv-meta { font-family: var(--font-body); font-size: .8rem; color: var(--paper-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* the day's controls: one size, one look, bare (the card is the box) — the grip, צפי
    for this day, and the way into it */
-.dv-ask, .dv-open {
-  flex: none; display: inline-grid; place-items: center; width: 40px; height: 44px; padding: 0; margin: -4px 0;
+.dv-open {
+  flex: none; display: inline-grid; place-items: center; width: 34px; height: 64px; padding: 0;
   border-radius: 12px; background: transparent; border: 0; color: var(--paper-dim);
 }
-.dv-ask { color: rgb(var(--accent-rgb) / .9); }
-.dv-ask .ic, .dv-open .ic { width: 18px; height: 18px; }
-.dv-grip { width: 34px; }
+.dv-open .ic { width: 18px; height: 18px; }
 /* the name reads as a field with no words to say so (ux-rules R16): a pencil beside it
    and a line under it; touched, a frame */
-.dv-namebox { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; cursor: text; }
+/* the whole line of the name is the place to rename (a tap beside the words used to open
+   the day: Ofir, Dec 16); the line under it and the picture open the day */
+.dv-namebox { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 38px; cursor: text; }
 .dv-namebox .dv-name { flex: 0 1 auto; width: auto; max-width: 100%; field-sizing: content; min-width: 4ch;
   border-bottom: 1px solid rgb(255 255 255 / .16); border-radius: 6px 6px 0 0; }
 .dv-pen { flex: none; display: inline-grid; place-items: center; color: var(--paper-dim); }
@@ -6272,8 +6293,15 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
   color: var(--paper-dim); font-family: var(--font-body); font-size: .9rem;
 }
 .dv-copy .ic { width: 16px; height: 16px; }
-@media (hover: hover) { .dv-row:hover { border-color: var(--line-strong, var(--glass-border)); } .dv-ask:hover { color: var(--paper); } }
-@media print { .dv-grip, .dv-ask, .dv-open, .dv-prop, .dv-copy, .dv-pen, .dv-ok { display: none !important; } }
+@media (hover: hover) { .dv-row:hover { border-color: var(--line-strong, var(--glass-border)); } }
+@media print { .dv-grip, .dv-open, .dv-prop, .dv-copy, .dv-pen, .dv-ok { display: none !important; } }
+/* a day opened from "כל הימים": the way back, where an iPhone puts it (trip-calendar.js) */
+.cal-back {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 40px; margin: 0 -6px 6px; padding: 0 6px;
+  border: 0; background: none; color: var(--paper); font-family: var(--font-body); font-size: .95rem; font-weight: 600;
+  -webkit-tap-highlight-color: transparent; cursor: pointer;
+}
+.cal-back .ic { width: 20px; height: 20px; color: var(--paper-dim); }
 /* a name that asks for another day: צפי's proposal sits under the line it belongs to,
    inside the same card, and is the only thing on it with the accent */
 .dv-row { flex-wrap: wrap; }
@@ -6292,3 +6320,22 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
 .dv-prop-warn { display: flex; align-items: flex-start; gap: 6px; font-size: .84rem; line-height: 1.4; color: var(--paper-dim); }
 .dv-prop-warn .ic { flex: none; width: 15px; height: 15px; margin-top: 2px; color: var(--amber, #f0a04b); }
 .dv-prop-acts .btn { min-height: 40px; padding: 8px 14px; font-size: .9rem; }
+
+/* the route's view switch: one thumb that slides under the choices (trip.js placeThumb).
+   It carries the chosen look; the buttons only change their text colour, softly, so the
+   word and the thumb arrive together (Ofir, Dec 16: "טרנזישן אמיתי כמו באייפון") */
+.seg.has-thumb { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.seg-thumb {
+  position: absolute; left: 0; top: 0; z-index: 0; display: block; pointer-events: none;
+  transform-origin: 50% 50%; opacity: 0; will-change: transform;
+  background: var(--accent-grad); box-shadow: 0 4px 14px -6px rgb(var(--accent-deep-rgb) / .8);
+  transition: scale .18s ease, opacity .15s ease;
+}
+.seg-thumb.pressed { scale: .96; }
+.seg.has-thumb > button { position: relative; z-index: 1; transition: color .24s ease; }
+.seg.has-thumb > button .ic { transition: color .24s ease; }
+.seg.has-thumb > button.active { background: transparent !important; box-shadow: none !important; }
+body.tt-on .tt-foldbar .view-seg .seg-thumb {
+  background: var(--glass-strong); box-shadow: inset 0 0 0 1px var(--glass-border);
+}
+@media (prefers-reduced-motion: reduce) { .seg-thumb { transition: none; } }

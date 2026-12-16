@@ -90,8 +90,9 @@ const TripPhotos = (() => {
     if (!cache || !cache.more) return;
     if (round > 2) { if (container.isConnected) settle(container); return; }
     const want = [];
-    container.querySelectorAll('.sc-media[data-photo-stop]').forEach((tile) => {
-      const id = tile.dataset.photoStop;
+    const ids = [...container.querySelectorAll('.sc-media[data-photo-stop]')].map((tile) => tile.dataset.photoStop);
+    container.querySelectorAll('.dv-media[data-day-stops]').forEach((tile) => dayCands(tile).slice(0, 3).forEach((c) => ids.push(c.id)));
+    ids.forEach((id) => {
       if (cache.stops[id] || (!round && asked.has(id)) || want.includes(id)) return;
       if (round && !asked.has(id)) return;
       want.push(id);
@@ -179,6 +180,9 @@ const TripPhotos = (() => {
     container.querySelectorAll('.tm-route .sc-media.ph-box:not(.has-photo)').forEach((tile) => {
       if (!tile.querySelector('img')) tile.classList.add('ph-none');
     });
+    container.querySelectorAll('.dv-media[data-day-stops]').forEach((tile) => {
+      if (!tile.querySelector('img')) tile.classList.add('ph-none');
+    });
   }
 
   function paint(tile, photo, known) {
@@ -243,6 +247,71 @@ const TripPhotos = (() => {
     if (photo.credit) tile.title = `📷 ${photo.credit}`;
   }
 
+  // ---- "כל הימים": one picture a day (TripCalendar.renderDays) ----
+  // Each day's tile lists its stops with a score (trip-calendar.js dayPhotoCandidates,
+  // lower is better); the best one with a photo is the day's picture, an illustration
+  // counted 60 worse than a real photo. The 330px copy fills a 68px tile at 3x. A tile
+  // keeps its room and its day's colour until the picture has decoded, then it fades in;
+  // a later, better answer (a stop the server was still looking up) replaces it the same way.
+  const dayShown = new Map(); // photo url -> the decoded <img> a day tile showed it in
+  function dayCands(tile) {
+    return (tile.dataset.dayStops || '').split(',').filter(Boolean).map((p) => {
+      const [id, sc] = p.split(':');
+      return { id, s: +sc || 0 };
+    }).sort((a, b) => a.s - b.s);
+  }
+  function pickDay(tile) {
+    const stops = cache && cache.stops;
+    if (!stops) return null;
+    let best = null, bs = Infinity;
+    for (const c of dayCands(tile)) {
+      const p = stops[c.id];
+      if (!p || !p.url) continue;
+      const s = c.s + (p.generic ? 60 : 0);
+      if (s < bs) { bs = s; best = p; }
+    }
+    return best;
+  }
+  function paintDay(tile, photo, known) {
+    if (tile.dataset.shown === photo.url) return;
+    tile.dataset.shown = photo.url;
+    tile.classList.remove('ph-none');
+    const old = [...tile.querySelectorAll('img')];
+    const prev = dayShown.get(photo.url);
+    if (prev && !prev.isConnected && prev.complete && prev.naturalWidth) {
+      // the list drawn again (a name saved, a day moved): the picture it showed moves in as it was
+      tile.insertBefore(prev, tile.firstChild);
+      old.forEach((o) => o.remove());
+      return;
+    }
+    const img = new Image();
+    img.alt = '';
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+    if (!known) img.loading = 'lazy';
+    const show = () => {
+      if (!img.isConnected) return;
+      img.classList.add('on');
+      dayShown.set(photo.url, img);
+      setTimeout(() => old.forEach((o) => o.remove()), 400);
+    };
+    img.onload = () => { (img.decode ? img.decode() : Promise.resolve()).then(show, show); };
+    img.onerror = () => {
+      img.remove();
+      if (tile.dataset.shown === photo.url) delete tile.dataset.shown;
+      if (!tile.querySelector('img')) tile.classList.add('ph-none');
+    };
+    img.src = photo.url;
+    tile.insertBefore(img, tile.firstChild);
+    if (photo.credit) tile.title = `📷 ${photo.credit}`;
+  }
+  function drawDays(container, known) {
+    container.querySelectorAll('.dv-media[data-day-stops]').forEach((tile) => {
+      const p = pickDay(tile);
+      if (p) paintDay(tile, p, known);
+    });
+  }
+
   function draw(container, known = false) {
     const stops = cache && cache.stops;
     if (!stops) return;
@@ -250,6 +319,7 @@ const TripPhotos = (() => {
       const photo = stops[tile.dataset.photoStop];
       if (photo && photo.url) paint(tile, photo, known);
     });
+    drawDays(container, known);
     // the server's whole answer for this trip is in: what has no photo now won't get one
     if (fresh && !cache.pending && !cache.more) settle(container);
   }

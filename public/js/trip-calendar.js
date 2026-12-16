@@ -399,6 +399,40 @@ const TripCalendar = (() => {
   }
   const shortDate = (dt) => (dt ? `${DOW[dt.getDay()]} ${dt.getDate()}.${dt.getMonth() + 1}` : '');
 
+  // ---- the day's picture: its most telling stop (Ofir, Dec 16: "תמונה שמתארת טוב את
+  // היום כולו, כנראה התמונה של התחנה הכי משמעותית ביום") ----
+  // Every stop of the day is a candidate with a score, lower is better; trip-photos.js
+  // takes the best one that has a photo (a picture "להמחשה" counts 60 worse, so a real
+  // photo of another sight beats an illustration of the named one, and still beats a
+  // real photo of lunch). In order: the stop the traveller named the day after, the stop
+  // the model's name for the day rests on (trip.day_names[d].a), then what the stop is:
+  // a view, a sight, a landmark first, food last. A ride and a hotel never have a photo.
+  const PHOTO_RANK = { 'נוף': 0, 'טבע': 0, 'אטרקציה': 0, 'היסטוריה': 0, 'תרבות': 1, 'אמנות': 1, 'ים': 1, 'עיר': 1, 'חיי לילה': 2, 'קניות': 2, 'אוכל': 3 };
+  const bare = (s) => String(s || '').replace(/["'׳״`]/g, '').replace(/\s+/g, ' ').trim();
+  function dayPhotoCandidates(ctx, d, items) {
+    const stops = items.filter((it) => it.category !== 'נסיעה' && it.category !== 'לינה');
+    const own = bare(ctx.trip.day_titles && ctx.trip.day_titles[d]);
+    const auto = ctx.trip.day_names && ctx.trip.day_names[d];
+    return stops.map((it, i) => {
+      let s = (PHOTO_RANK[it.category] ?? 2) * 10 + i * 0.1;
+      const t = bare(it.title), cut = bare(cutName(it.title));
+      if (own.length >= 3 && (t.includes(own) || (cut.length >= 3 && own.includes(cut)))) s -= 50;
+      if (auto && auto.a === it.id) s -= 40;
+      return `${it.id}:${Math.round(s * 10) / 10}`;
+    }).join(',');
+  }
+  // the tile when no photo comes: the day's sign on its own colour (the map's colour for
+  // that day) — the main stop's kind, the ride of a travel day, a palm for a free day
+  function dayEmoji(items) {
+    const stops = items.filter((it) => it.category !== 'נסיעה' && it.category !== 'לינה');
+    if (stops.length) {
+      const best = stops.slice().sort((a, b) => (PHOTO_RANK[a.category] ?? 2) - (PHOTO_RANK[b.category] ?? 2))[0];
+      return CAT_EMOJI[best.category] || '📍';
+    }
+    const ride = items.find((it) => it.category === 'נסיעה');
+    return ride ? stopEmoji(ride) : '🌴';
+  }
+
   function renderDays(body, ctx) {
     const { trip } = ctx;
     const byDay = itemsByDay(ctx);
@@ -425,10 +459,11 @@ const TripCalendar = (() => {
           const items = byDay.get(d) || [];
           const n = dayName(ctx, d, items);
           const meta = [shortDate(ctx.dayDate(d)), stopsText(items)].filter(Boolean).join(' · ');
+          const color = typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(d) : '#ff964a';
           return `
           <div class="dv-row${d === today ? ' now' : ''}" role="listitem" data-day="${d}">
-            ${edit ? `<button type="button" class="dv-grip" aria-label="גרירת יום ${d} למקום אחר">${icGrip}</button>` : ''}
-            <span class="dv-num" aria-hidden="true">${d}</span>
+            ${edit ? `<button type="button" class="dv-grip" aria-label="גרירת יום ${d} למקום אחר (לחיצה ארוכה)">${icGrip}</button>` : ''}
+            <span class="dv-media" aria-hidden="true" style="--day:${color}" data-day-stops="${dayPhotoCandidates(ctx, d, items)}"><i class="dv-emoji">${dayEmoji(items)}</i><b class="dv-num">${d}</b></span>
             <span class="dv-main">
               ${edit
                 ? `<label class="dv-namebox"><input class="dv-name" data-day-name="${d}" value="${esc(n.text)}" data-shown="${esc(n.text)}" placeholder="שם ליום ${d}"
@@ -436,7 +471,6 @@ const TripCalendar = (() => {
                 : `<span class="dv-name" data-day-name="${d}">${esc(n.text || `יום ${d}`)}</span>`}
               <span class="dv-meta">${esc(meta)}</span>
             </span>
-            ${edit ? `<button type="button" class="dv-ask" aria-label="לשנות את יום ${d} עם צפי" title="לשנות עם צפי">${icSpark}</button>` : ''}
             <button type="button" class="dv-open" aria-label="לפתוח את יום ${d}">${chevNext}</button>
             ${edit ? propHtml(d) : ''}
           </div>`;
@@ -464,19 +498,14 @@ const TripCalendar = (() => {
       } catch { toast('ההעתקה לא הצליחה'); }
     });
 
-    const open = (d) => {
-      view.mode = 'day';
-      view.anchor = d;
-      ctx.onMode?.('day');
-      render(lastContainer, ctx);
-    };
     body.querySelectorAll('.dv-row').forEach((row) => {
       const d = +row.dataset.day;
       row.addEventListener('click', (e) => {
-        if (e.target.closest('.dv-namebox, .dv-grip, .dv-ask, .dv-prop') || row.classList.contains('dv-dragging')) return;
-        open(d);
+        if (e.target.closest('.dv-namebox, .dv-grip, .dv-prop') || row.classList.contains('dv-dragging')) return;
+        // a tap that only meant to leave a name being typed (the keyboard was up) closes it
+        if (Date.now() - (renderDays.blurAt || 0) < 350) return;
+        openFromList(d);
       });
-      row.querySelector('.dv-ask')?.addEventListener('click', () => ctx.askDay?.(d));
       const input = row.querySelector('input.dv-name');
       if (input) {
         input.addEventListener('keydown', (e) => {
@@ -484,6 +513,7 @@ const TripCalendar = (() => {
           if (e.key === 'Escape') { input.value = input.dataset.shown; input.blur(); }
         });
         input.addEventListener('blur', async () => {
+          renderDays.blurAt = Date.now();
           const v = input.value.replace(/\s+/g, ' ').trim();
           if (v === input.dataset.shown) return;
           const own = trip.day_titles && trip.day_titles[d];
@@ -519,6 +549,54 @@ const TripCalendar = (() => {
       bindProp(row, d, ctx);
     });
     if (edit) dragDays(body, ctx);
+    // each day's picture (trip-photos.js): in the same pass when this browser already has the answer
+    if (typeof TripPhotos !== 'undefined') TripPhotos.apply(body, ctx.trip.share_code);
+  }
+
+  // ---------- a day opened from "כל הימים", and the way back to it ----------
+  // Ofir, Dec 16: a tap that meant to rename sometimes opened the day, "ובגלל שאי אפשר
+  // לחזור אחורה זה לא אינטואיטיבי" — the way back was the switch at the top of the list,
+  // scrolled away. Now a day opened from the list is a step, the way an iPhone list opens
+  // a row: a "כל הימים" back button above the day, the phone's own back (the edge swipe,
+  // Android's back) does the same, and the list comes back where it was left.
+  let fromList = null; // { y, d } while the day on screen was opened from the list
+  function openFromList(d) {
+    fromList = { y: window.scrollY, d };
+    try { history.pushState({ ...(history.state || {}), tmDaysBack: true }, ''); } catch { /* no history: the button still works */ }
+    view.mode = 'day';
+    view.anchor = d;
+    lastCtx?.onMode?.('day');
+    render(lastContainer, lastCtx);
+    // the day starts at its top: the long list left the page scrolled far below it
+    const top = lastContainer.getBoundingClientRect().top + window.scrollY - 96;
+    if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top) });
+  }
+  function backToList(viaHistory) {
+    if (!fromList) return;
+    if (!viaHistory && history.state && history.state.tmDaysBack) { history.back(); return; } // popstate comes back here
+    const was = fromList;
+    fromList = null;
+    view.mode = 'days';
+    lastCtx?.onMode?.('days');
+    render(lastContainer, lastCtx);
+    window.scrollTo({ top: was.y });
+    const row = lastContainer.querySelector(`.dv-row[data-day="${was.d}"]`);
+    if (row && typeof TMMotion !== 'undefined' && !TMMotion.reduced()) {
+      TMMotion.run(row, [{ boxShadow: '0 0 0 2px rgb(var(--accent-rgb) / .55)' }, { boxShadow: '0 0 0 2px rgb(var(--accent-rgb) / 0)' }], { duration: 900 });
+    }
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener('popstate', () => {
+      if (!fromList || (history.state && history.state.tmDaysBack)) return; // a sheet closing over the day
+      backToList(true);
+    });
+  }
+  // the page's switch took the traveller elsewhere (another view, the list itself): the
+  // step is over, and its history entry with it, so a later back leaves nothing behind
+  function dropStep() {
+    if (!fromList) return;
+    fromList = null;
+    if (history.state && history.state.tmDaysBack) history.back();
   }
 
   // ---------- a name that asks for another day ----------
@@ -678,51 +756,81 @@ const TripCalendar = (() => {
   }
 
   // a day by its grip: the line follows the finger, the others make room, and the new
-  // order is saved on release (trip.js reorderDays, with its undo)
+  // order is saved on release (trip.js reorderDays, with its undo).
+  // Ofir, Dec 16: "הגרירה קורת בגלילה ללא רצון ומחליפה" — the grip sat on the right
+  // edge, where a right thumb scrolls, and took the finger on contact (touch-action:
+  // none, the drag on pointerdown), so a scroll that began on it moved a day. On touch
+  // the day is lifted only by a still hold, the way an iPhone list reorders; a finger
+  // that moves first is a scroll, and the page scrolls (touch-action: pan-y). Once lifted,
+  // the page's scroll is held off by the grip's own touchmove (cancelable, since the grip
+  // had the listener when the touch began). A mouse still drags at once.
+  const HOLD_MS = 260, DRIFT_PX = 8;
   function dragDays(body, ctx) {
     const list = body.querySelector('.dv-list');
     list.querySelectorAll('.dv-grip').forEach((grip) => {
+      let lifted = false;
+      grip.addEventListener('touchmove', (ev) => { if (lifted && ev.cancelable) ev.preventDefault(); }, { passive: false });
+      grip.addEventListener('contextmenu', (ev) => ev.preventDefault());
       grip.addEventListener('pointerdown', (e) => {
         if (e.button !== 0) return;
-        e.preventDefault();
         const row = grip.closest('.dv-row');
-        const rows = [...list.querySelectorAll('.dv-row')];
-        const from = rows.indexOf(row);
-        const rects = rows.map((r) => r.getBoundingClientRect());
-        const step = rects.length > 1 ? rects[1].top - rects[0].top : rects[0].height;
-        const y0 = e.clientY;
-        let to = from;
-        grip.setPointerCapture(e.pointerId);
-        row.classList.add('dv-dragging');
-        document.body.classList.add('dragging');
-        rows.forEach((r) => { if (r !== row) r.style.transition = 'transform .18s ease'; });
-        const move = (ev) => {
-          const dy = Math.max(rects[0].top - rects[from].top, Math.min(rects[rows.length - 1].top - rects[from].top, ev.clientY - y0));
-          row.style.transform = `translateY(${dy}px)`;
-          to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / step)));
-          rows.forEach((r, i) => {
-            if (r === row) return;
-            const shift = from < to && i > from && i <= to ? -step : from > to && i < from && i >= to ? step : 0;
-            r.style.transform = shift ? `translateY(${shift}px)` : '';
-          });
-        };
-        const up = () => {
-          grip.removeEventListener('pointermove', move);
-          grip.removeEventListener('pointerup', up);
-          grip.removeEventListener('pointercancel', up);
-          document.body.classList.remove('dragging');
-          rows.forEach((r) => { r.style.transform = ''; r.style.transition = ''; });
-          setTimeout(() => row.classList.remove('dv-dragging'), 0);
-          if (to === from) return;
-          props.clear(); // a proposal hangs on a day number that is about to change
-          const order = rows.map((r) => +r.dataset.day);
-          const [moved] = order.splice(from, 1);
-          order.splice(to, 0, moved);
-          ctx.reorderDays?.(order);
-        };
-        grip.addEventListener('pointermove', move);
-        grip.addEventListener('pointerup', up);
-        grip.addEventListener('pointercancel', up);
+        if (e.pointerType === 'mouse') { e.preventDefault(); begin(e.clientY, e.pointerId); return; }
+        const x0 = e.clientX, y0 = e.clientY;
+        const timer = setTimeout(() => { off(); begin(y0, e.pointerId); }, HOLD_MS);
+        const drift = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > DRIFT_PX) quit(); };
+        const quit = () => { clearTimeout(timer); off(); };
+        function off() {
+          grip.removeEventListener('pointermove', drift);
+          grip.removeEventListener('pointerup', quit);
+          grip.removeEventListener('pointercancel', quit);
+        }
+        grip.addEventListener('pointermove', drift);
+        grip.addEventListener('pointerup', quit);
+        grip.addEventListener('pointercancel', quit);
+
+        function begin(yStart, pointerId) {
+          const rows = [...list.querySelectorAll('.dv-row')];
+          const from = rows.indexOf(row);
+          if (from < 0) return;
+          const rects = rows.map((r) => r.getBoundingClientRect());
+          const step = rects.length > 1 ? rects[1].top - rects[0].top : rects[0].height;
+          let to = from;
+          lifted = true;
+          try { grip.setPointerCapture(pointerId); } catch { /* the finger already left */ }
+          row.classList.add('dv-dragging');
+          document.body.classList.add('dragging');
+          try { navigator.vibrate?.(8); } catch { /* not on this phone */ }
+          rows.forEach((r) => { if (r !== row) r.style.transition = 'transform .18s ease'; });
+          const move = (ev) => {
+            const dy = Math.max(rects[0].top - rects[from].top, Math.min(rects[rows.length - 1].top - rects[from].top, ev.clientY - yStart));
+            row.style.transform = `translateY(${dy}px) scale(1.02)`;
+            to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / step)));
+            rows.forEach((r, i) => {
+              if (r === row) return;
+              const shift = from < to && i > from && i <= to ? -step : from > to && i < from && i >= to ? step : 0;
+              r.style.transform = shift ? `translateY(${shift}px)` : '';
+            });
+          };
+          const up = (ev) => {
+            lifted = false;
+            grip.removeEventListener('pointermove', move);
+            grip.removeEventListener('pointerup', up);
+            grip.removeEventListener('pointercancel', up);
+            document.body.classList.remove('dragging');
+            rows.forEach((r) => { r.style.transform = ''; r.style.transition = ''; });
+            setTimeout(() => row.classList.remove('dv-dragging'), 0);
+            if (to === from || ev.type === 'pointercancel') return;
+            props.clear(); // a proposal hangs on a day number that is about to change
+            const order = rows.map((r) => +r.dataset.day);
+            const [moved] = order.splice(from, 1);
+            order.splice(to, 0, moved);
+            ctx.reorderDays?.(order);
+          };
+          row.style.transform = 'scale(1.02)';
+          grip.addEventListener('pointermove', move);
+          grip.addEventListener('pointerup', up);
+          grip.addEventListener('pointercancel', up);
+        }
       });
     });
   }
@@ -893,6 +1001,7 @@ const TripCalendar = (() => {
     const spansMonths = !!(d1 && dN && (d1.getMonth() !== dN.getMonth() || d1.getFullYear() !== dN.getFullYear()));
 
     body.innerHTML = `
+      ${fromList ? `<button type="button" class="cal-back">${chevPrev}<span>כל הימים</span></button>` : ''}
       <div class="cal-day-strip">
         ${Array.from({ length: trip.days }, (_, i) => i + 1).map((n) => {
           const dt = ctx.dayDate(n);
@@ -921,6 +1030,7 @@ const TripCalendar = (() => {
       </div>
       ${TripModals.nightCardHtml(ctx.state, d, { suggest: items.length > 0 })}`;
 
+    body.querySelector('.cal-back')?.addEventListener('click', () => backToList(false));
     // night d is the night after day d — the day view ends where the day ends
     TripModals.mountNightCards(ctx, body);
     TripPhotos.apply(body, ctx.trip.share_code); // photos over the tiles, never blocking the render
@@ -1561,7 +1671,10 @@ const TripCalendar = (() => {
   // openStop/openNewStop are shared with the list view — the stop sheet is the ONE
   // details/edit surface for a stop, whichever view it was tapped in
   // the page's switch sets the view; a leg on the overview page jumps to its stop's day
-  const setMode = (m) => { view.mode = m === 'month' || m === 'days' ? m : 'day'; };
+  const setMode = (m) => {
+    view.mode = m === 'month' || m === 'days' ? m : 'day';
+    if (view.mode !== 'day') dropStep();
+  };
   function focusItem(id) {
     const it = lastCtx?.state.items.find((x) => x.id === +id);
     if (!it || !lastContainer) return;

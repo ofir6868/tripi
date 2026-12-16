@@ -194,6 +194,7 @@ const TMMotion = (() => {
       const btn = e.target.closest && e.target.closest('.seg button, .seg [role="radio"]');
       if (!btn || reduced()) return;
       const seg = btn.closest('.seg');
+      if (seg.classList.contains('has-thumb')) return; // it moves its own thumb (trip.js)
       const activeOf = (s) => s.querySelector('.active, [aria-checked="true"], [aria-pressed="true"], .on');
       const from = activeOf(seg);
       if (!from || from === btn) return;

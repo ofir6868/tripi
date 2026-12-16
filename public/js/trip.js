@@ -462,6 +462,8 @@
     const monthWanted = () => !!trip.start_date && (trip.days || 0) > 7;
     if (viewMode === 'month' && !monthWanted()) viewMode = 'day';
     const viewToggle = document.getElementById('view-toggle');
+    // marks the chosen view on the switch (set up below; renderItinerary and onMode call it)
+    let markView = () => {};
     {
       viewToggle.innerHTML = `
         <div class="seg view-seg">
@@ -479,23 +481,92 @@
           </button>
         </div>`;
       viewToggle.style.display = '';
+      // The highlight is one thumb that slides between the choices, as on an iPhone's
+      // segmented control (Ofir, Dec 16: "הייתי שמח שהיה טרנזישן אמיתי כמו באייפון"). It moves
+      // when the finger lands, not when it lifts, and by transform alone, so the compositor
+      // carries it even while the page draws the new view; lifting off another choice, or
+      // scrolling away, slides it back. Before this the active colour jumped on the tap, a
+      // copy of it flew in a frame later (motion.js glidePill), and the view's copy was
+      // made in that same frame — the lag he saw.
+      const viewSeg = viewToggle.querySelector('.view-seg');
+      const thumb = document.createElement('i');
+      thumb.className = 'seg-thumb';
+      thumb.setAttribute('aria-hidden', 'true');
+      viewSeg.prepend(thumb);
+      viewSeg.classList.add('has-thumb');
+      let thumbAnim = null, thumbAt = '';
+      const segBtn = (v) => viewSeg.querySelector(`button[data-v="${v}"]`);
+      function placeThumb(btn, animate) {
+        if (!btn || !btn.offsetWidth) { thumb.style.opacity = '0'; thumbAt = ''; return; }
+        const b = viewSeg.getBoundingClientRect();
+        const t = btn.getBoundingClientRect();
+        const x = t.left - b.left - viewSeg.clientLeft;
+        const y = t.top - b.top - viewSeg.clientTop;
+        const at = `${x}|${y}|${t.width}|${t.height}`;
+        if (at === thumbAt) return;
+        const from = thumb.getBoundingClientRect(); // where it shows now, mid-slide too
+        const shown = !!thumbAt;
+        if (thumbAnim) { thumbAnim.cancel(); thumbAnim = null; }
+        thumbAt = at;
+        Object.assign(thumb.style, {
+          width: `${t.width}px`, height: `${t.height}px`, opacity: '1',
+          transform: `translate(${x}px, ${y}px)`, borderRadius: getComputedStyle(btn).borderRadius,
+        });
+        if (!animate || !shown || !from.width || (typeof TMMotion !== 'undefined' && TMMotion.reduced())) return;
+        thumbAnim = thumb.animate([
+          // centred scale (the press shrinks it about its middle too, CSS .pressed)
+          { transform: `translate(${x + from.left - t.left + (from.width - t.width) / 2}px, ${y}px) scaleX(${from.width / t.width})` },
+          { transform: `translate(${x}px, ${y}px)` },
+        ], { duration: 340, easing: 'cubic-bezier(.3,1.16,.5,1)' });
+        thumbAnim.onfinish = () => { thumbAnim = null; };
+      }
+      // which choice reads as chosen, and the thumb under it
+      markView = (v, animate) => {
+        viewSeg.querySelectorAll('button[data-v]').forEach((x) => x.classList.toggle('active', x.dataset.v === v));
+        placeThumb(segBtn(v), animate);
+      };
+      // a font that loads late, the month choice showing, the row moving into the fold bar:
+      // the thumb follows without a slide
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => { thumbAt = ''; placeThumb(viewSeg.querySelector('button.active'), false); });
+        ro.observe(viewSeg);
+        viewSeg.querySelectorAll('button').forEach((x) => ro.observe(x));
+      }
+      let pressing = null;
+      viewSeg.addEventListener('pointerdown', (e) => {
+        const b = e.target.closest('button[data-v]');
+        if (!b || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        thumb.classList.add('pressed');
+        if (b.dataset.v === viewMode) return;
+        pressing = b;
+        markView(b.dataset.v, true);
+      });
+      const letGo = (cancel) => {
+        thumb.classList.remove('pressed');
+        const b = pressing;
+        pressing = null;
+        if (!b) return;
+        // the click that follows a lift commits the choice; with none (a scroll took the
+        // finger, or it slid off), the thumb goes back to what is shown
+        setTimeout(() => { if (b.dataset.v !== viewMode) markView(viewMode, true); }, cancel ? 0 : 90);
+      };
+      viewSeg.addEventListener('pointerup', () => letGo(false));
+      viewSeg.addEventListener('pointercancel', () => letGo(true));
+      viewSeg.addEventListener('pointerleave', () => thumb.classList.remove('pressed'));
       // one listener on the row, not one per button: the row moves (the tabbed page
       // carries it into its fold bar) and the view must switch both ways whatever happens
       // to the buttons. The view changes first and is remembered after — a full
       // localStorage (a phone with many trips on it) used to throw before the repaint,
       // so "רשימה" did nothing once the calendar was open (Dec 14)
-      // The highlight moves under the finger first and the view follows a frame later
-      // (Ofir, Dec 15: "יש דיליי כשמחליפים ביניהם כאילו אין טרנזישן"): drawing a long
-      // trip's days took the tap's whole frame, so the highlight waited for it and then
-      // jumped. Now the tap only marks the choice; the glide (motion.js glidePill) starts on
-      // the next frame and the days are drawn after it has (the slide below).
+      // The thumb is already on its way (pointerdown above); the click commits the view,
+      // and the days are drawn two frames later, behind the slide below.
       let viewSwap = 0;
       viewToggle.onclick = (e) => {
         const b = e.target.closest('button[data-v]');
         if (!b || b.dataset.v === viewMode) return;
         const prevView = viewMode;
         viewMode = b.dataset.v;
-        viewToggle.querySelectorAll('button').forEach((x) => x.classList.toggle('active', x === b));
+        markView(viewMode, true);
         savedViewModes[trip.share_code] = viewMode;
         try { localStorage.setItem('tripmaker_view_modes', JSON.stringify(savedViewModes)); } catch { /* this visit only */ }
         const mine = ++viewSwap;
@@ -878,7 +949,7 @@
       // a day opened from the month grid: the page's switch moves to "לפי יום" with it
       onMode: (m) => {
         viewMode = m;
-        viewToggle.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.v === viewMode));
+        markView(viewMode, true);
       },
     };
     // "צפוי גשם · להחליף עם יום N" under a wet day's header (trip-rain.js): one listener, both views
@@ -910,7 +981,7 @@
       const monthBtn = viewToggle.querySelector('button[data-v="month"]');
       if (monthBtn) monthBtn.style.display = monthWanted() ? '' : 'none';
       if (viewMode === 'month' && !monthWanted()) viewMode = 'day';
-      viewToggle.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.v === viewMode));
+      markView(viewMode, true);
       // the sidebar map lives outside #days-container, so this is its one repaint
       // hook — add/edit/delete/drag all pass through here (no-op before init)
       // a map hiccup must never keep the days from drawing
@@ -1866,8 +1937,8 @@
       const placeAsk = () => {
         askRaf = 0;
         const row = document.querySelector('.tt-tabset');
-        // the days view has צפי on every line (✦), and the pill floating over a line hid
-        // it (Ofir's screenshot, Dec 15: it covered day 6), so it stays tucked there
+        // in the days view the pill floating over a line hid it (Ofir's screenshot, Dec 15:
+        // it covered day 6) and its open and drag handles, so it stays tucked there
         let tuck = !!document.querySelector('#view-toggle button[data-v="days"].active');
         if (!tuck && row && row.offsetParent !== null) {
           const pill = askCta.getBoundingClientRect();
