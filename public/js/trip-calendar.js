@@ -486,6 +486,12 @@ const TripCalendar = (() => {
         try { inp.setSelectionRange(typing.a, typing.b); } catch { /* not a text field */ }
       }
     }
+    // the day that was open stays open through a redraw (a stop edited in its
+    // sheet, a name saved), opened before the page is held in place, so it is measured open
+    if (daysOpen && daysOpen <= trip.days) {
+      const r = body.querySelector(`.dv-row[data-day="${daysOpen}"]`);
+      if (r) expandDay(r, daysOpen, ctx, false);
+    } else daysOpen = null;
     if (keep) {
       const r = body.querySelector(`.dv-row[data-day="${keep.d}"]`);
       if (r) { const dy = r.getBoundingClientRect().top - keep.t; if (Math.abs(dy) > 2) window.scrollBy(0, dy); }
@@ -548,11 +554,6 @@ const TripCalendar = (() => {
       }
       bindProp(row, d, ctx);
     });
-    // the day that was open stays open through a redraw (a stop edited in its sheet, a name saved)
-    if (daysOpen && daysOpen <= trip.days) {
-      const r = body.querySelector(`.dv-row[data-day="${daysOpen}"]`);
-      if (r) expandDay(r, daysOpen, ctx, false);
-    } else daysOpen = null;
     if (edit) dragDays(body, ctx);
     // each day's picture (trip-photos.js): in the same pass when this browser already has the answer
     if (typeof TripPhotos !== 'undefined') TripPhotos.apply(body, ctx.trip.share_code);
