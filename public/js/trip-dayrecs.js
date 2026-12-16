@@ -193,13 +193,16 @@ const TripDayRecs = (() => {
     loadingDays.add(day);
     repaint([day]);
     try {
-      const r = await TRIPMAKER.api(`${base()}/refresh`, { method: 'POST', body: JSON.stringify({ day }) });
+      const extra = dayItems(day).length > 0; // a built day: ideas around its stops
+      const r = await TRIPMAKER.api(`${base()}/refresh`, { method: 'POST', body: JSON.stringify({ day, extra }) });
       const fresh = (r.days || {})[day];
       byDay[day] = fresh || { status: 'failed', cards: [] };
       running = !!r.running;
       TRIPMAKER.track?.('dayrecs_refresh', { code: ctx.trip.share_code, day });
     } catch (err) {
-      // the old picks stay — a failed swap is not a reason to show nothing
+      // the old picks stay — a failed swap is not a reason to show nothing; a day that
+      // had none (ideas asked for a built day) says so, with the retry button
+      if (!byDay[day]) byDay[day] = { status: 'failed', cards: [], message: failText(err) };
       TripPages.toast(err && err.quota ? err.message : failText(err));
     }
     loadingDays.delete(day);
@@ -265,7 +268,11 @@ const TripDayRecs = (() => {
   function blockHtml(day) {
     if (!ctx || !ctx.canEdit || held) return '';
     const hasStops = dayItems(day).length > 0;
-    if (hasStops && !sticky.has(day)) return '';
+    // a day that is already built offers its ideas behind one quiet row instead of
+    // three cards nobody asked for: the stops stay the day's, and more is one tap away
+    if (hasStops && !sticky.has(day)) {
+      return `<div class="dr-block dr-more-wrap" data-day="${day}"><button type="button" class="dr-more" data-day="${day}">✨ <span>עוד רעיונות ליום ${day}</span></button></div>`;
+    }
     const r = byDay[day];
     const area = ctx.defaultArea(day);
     const waiting = !loaded ? 'טוענים המלצות…'
@@ -293,7 +300,7 @@ const TripDayRecs = (() => {
     return `
       <div class="dr-block" data-day="${day}">
         <div class="dr-head">
-          <span class="dr-title">✨ המלצות ליום ${day}${area ? ` · ${esc(area)}` : ''}</span>
+          <span class="dr-title">✨ ${hasStops ? 'עוד רעיונות' : 'המלצות'} ליום ${day}${area ? ` · ${esc(area)}` : ''}</span>
           <button type="button" class="dr-refresh" data-day="${day}" ${busy ? 'disabled' : ''}
             title="להחליף להמלצות אחרות ליום הזה">${ICON.refresh}<span>המלצות אחרות</span></button>
         </div>
@@ -365,6 +372,14 @@ const TripDayRecs = (() => {
   // =================================================================
 
   function onClick(e) {
+    const more = e.target.closest('.dr-more');
+    if (more) {
+      const day = +more.dataset.day;
+      sticky.add(day);
+      TRIPMAKER.track?.('dayrecs_more', { code: ctx.trip.share_code, day, stops: dayItems(day).length });
+      refreshDay(day);
+      return;
+    }
     const refresh = e.target.closest('.dr-refresh, .dr-retry');
     if (refresh) { refreshDay(+refresh.dataset.day); return; }
     const add = e.target.closest('.dr-add');

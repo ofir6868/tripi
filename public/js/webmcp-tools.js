@@ -219,7 +219,7 @@
         },
         description: { type: 'string', description: 'A short paragraph about the trip, in Hebrew.' },
         emoji: { type: 'string', description: 'One emoji for the trip. Not a flag.' },
-        days: { type: 'integer', minimum: 1, maximum: 60, description: 'Length in days, 1–60.' },
+        days: { type: 'integer', minimum: 1, maximum: 365, description: 'Length in days, 1–365.' },
         start_date: { type: 'string', description: 'ISO date, YYYY-MM-DD.' },
         end_date: { type: 'string', description: 'ISO date, YYYY-MM-DD.' },
         cover_image: { type: 'string', description: 'Absolute URL of a cover image.' },

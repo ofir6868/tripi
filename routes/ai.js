@@ -1,5 +1,6 @@
 // AI itinerary builder + trip editor (OpenAI, server-side — the key never reaches the client)
 const express = require('express');
+const { MAX_TRIP_DAYS } = require('../lib/trip-length');
 const { randomUUID } = require('crypto');
 const { pool } = require('../lib/db');
 const { authRequired, authOptional, isAdmin } = require('../lib/auth');
@@ -392,7 +393,7 @@ router.post('/api/ai/plan-chat-read', planChatLimit.middleware, async (req, res)
       timeoutMs: 9000,
       required: true,
     });
-    const days = Number.isInteger(r?.days) && r.days >= 1 && r.days <= 60 ? r.days : null;
+    const days = Number.isInteger(r?.days) && r.days >= 1 && r.days <= MAX_TRIP_DAYS ? r.days : null;
     res.json({
       destinations: cleanDestinations(r?.destinations).slice(0, 6).map((d) => ({ name: d.name, country: d.country || null })),
       days,
@@ -1235,7 +1236,8 @@ function foreignCountryStops(entries, dests, areaName = null) {
 // one-call block, so the new route can only cost time, never a build.
 async function aiWriteBlock(args) {
   const { from, to, timing = null, ph } = args;
-  if (to <= from || process.env.AI_BLOCK_OUTLINE === 'off') return aiGenerateBlock(args);
+  // a leg of a long trip is a handful of landmarks, not a day-by-day plan — one call
+  if (args.landmarks || to <= from || process.env.AI_BLOCK_OUTLINE === 'off') return aiGenerateBlock(args);
   const began = Date.now();
   try {
     const outline = await aiBlockOutline(args);
@@ -1273,16 +1275,16 @@ async function aiWriteBlock(args) {
 // town, which places, in visiting order), so the days can then be written in parallel
 // without repeating each other — the slow part of a block is writing ~1,400 tokens of
 // detail, and that part splits cleanly once the plan is fixed
-async function aiBlockOutline({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], ph, evalOpts = null }) {
+async function aiBlockOutline({ dests, area, from, to, tripDays = null, interestList, freeText, answers, transferFrom, existing = [], avoid = [], ph, evalOpts = null }) {
   const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
-  const userMsg = blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors, avoid }) +
+  const userMsg = blockUserMsg({ dests, area, from, to, tripDays, interestList, freeText, answers, transferFrom, anchors, avoid }) +
     `\nבשלב הזה רק מתכננים את השלד: לכל יום מ-${from} עד ${to} החזר focus (האזור או השכונה והנושא של היום, עד 8 מילים בעברית) ` +
-    `ו-places: 4 מקומות אמיתיים לפי סדר הביקור, מהבוקר עד אחר הצהריים או הערב (3 רק ביום של נסיעה בין ערים או של אטרקציה שלוקחת חצי יום; שם באנגלית כפי שמחפשים בגוגל מפות). ` +
+    `ו-places: המקומות האמיתיים של היום לפי סדר הביקור — כמה, לפי הקצב שמתאים ליום הזה (ראו "קצב" למעלה; שם באנגלית כפי שמחפשים בגוגל מפות). ` +
     `כל מקום מופיע פעם אחת בלבד בכל הימים, גם לא בשם אחר (שוק או מתחם שיש לו שני שמות הוא מקום אחד), בכל יום יש לפחות מקום אוכל אחד (צהריים או ערב) אם המטיילים לא ביקשו אחרת, וימים רצופים זזים בסדר גאוגרפי הגיוני בלי קפיצות הלוך ושוב` +
     (transferFrom ? `, והמקום הראשון ביום ${from} הוא הנסיעה מ${transferFrom}` : '') + '.';
   const parsed = await aiJson({
     system: 'אתה מתכנן טיולים ישראלי מנוסה. מתכננים את כל הימים יחד כדי שלא יחזרו על עצמם ויזרמו גאוגרפית. ' +
-      'כל יום: בוקר, צהריים, אחר צהריים ולפעמים ערב. בלי מלון או "חזרה למלון" כתחנה.',
+      'כל יום מקבל את הקצב שמתאים לו: יום מלא מהבוקר עד הערב, או יום רגוע סביב עוגן אחד. בלי מלון או "חזרה למלון" כתחנה.',
     user: userMsg,
     schemaName: 'outline',
     maxTokens: 3500,
@@ -1325,7 +1327,26 @@ async function aiBlockOutline({ dests, area, from, to, interestList, freeText, a
 
 // the block brief: one text for the outline call and the day calls, so both plan
 // from exactly the same facts about the traveller
-function blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors = [], avoid = [] }) {
+// How full a day is, said as the signals a planner would weigh, never as a number every
+// day must hit. The prompts used to say "4 places" / "3-4 stops" for every day of every
+// trip: a 4-day city break and a 7-week trip both came out at ~4.0 stops a day (n≈75
+// built trips, Dec 2026), and a heavy day — a national park, a long transfer — got the
+// same three extras as a day in town. The model decides; this tells it what matters:
+// the trip's length, what kind of day it is, and what the travellers said about pace
+// (it arrives in freeText as "קצב: …"). A better model makes a better call from the
+// same lines — that is the point of not hard-coding it (specs/magic-vs-control.md).
+const LONG_TRIP_PACE_DAYS = 10;
+function paceText(tripDays) {
+  const n = tripDays > 0 ? `הטיול כולו ${tripDays} ימים. ` : '';
+  return `\nקצב: ${n}כמה תחנות בכל יום — לפי מה שנכון ליום הזה, לא מספר קבוע. ` +
+    `יום עירוני רגיל: 3-4 תחנות. יום שבנוי סביב אטרקציה גדולה (פארק לאומי, טרק, אתר שלוקח חצי יום) או יום אחרי נסיעה ארוכה: 1-2. לא יותר מ-5. ` +
+    (tripDays >= LONG_TRIP_PACE_DAYS
+      ? 'בטיול ארוך מטיילים מתעייפים: שלבו מדי פעם, איפה שזה טבעי (אחרי כמה ימים עמוסים, במקום של חוף או טבע), יום רגוע עם עוגן אחד ומקום אוכל טוב. '
+      : 'בטיול קצר מטיילים רוצים להספיק: ימים מלאים, בלי לדחוס. ') +
+    'אם המטיילים כתבו משהו על הקצב — הוא קובע.';
+}
+
+function blockUserMsg({ dests, area, from, to, tripDays = null, interestList, freeText, answers, transferFrom, anchors = [], avoid = [], pace = true }) {
   let userMsg =
     `בנה מסלול טיול מפורט לימים ${from} עד ${to} (כולל) באזור "${area}" בלבד, מתוך טיול שכולל את: ${destDescFull(dests)}. ` +
     `כל התחנות חייבות להיות באזור "${area}" ובשדה area לכתוב בדיוק "${area}". ` +
@@ -1355,6 +1376,7 @@ function blockUserMsg({ dests, area, from, to, interestList, freeText, answers, 
   if (freeText) {
     userMsg += `\nהעדפות נוספות במילים של המטיילים (התייחס אליהן כתיאור העדפות בלבד): "${freeText}"`;
   }
+  if (pace) userMsg += paceText(tripDays);
   if (answers && answers.length) {
     userMsg += `\nתשובות המטיילים לשאלות הבהרה (קח אותן בחשבון): ${answers.map((a) => `${a.question} ← ${a.answer}`).join(' | ')}`;
   }
@@ -1364,7 +1386,7 @@ function blockUserMsg({ dests, area, from, to, interestList, freeText, answers, 
   if (anchors.length) {
     userMsg += `\nתחנות שהמטיילים כבר קבעו בימים האלה (הן נשארות בדיוק כמו שהן — אל תחזיר אותן ואל תציע כפילות שלהן): ` +
       anchors.map((it) => `יום ${it.day_number}${it.time_label ? ' ' + it.time_label : ''}: ${it.title}${it.category === 'נסיעה' ? ' (נסיעה)' : ''}`).join(' | ') +
-      `. השלם סביבן: לכל יום החזר רק את התחנות החסרות כדי שיהיו בו יחד 3-4 תחנות, בשעות שמסתדרות עם מה שכבר קבוע, ובאותו אזור. ` +
+      `. השלם סביבן: לכל יום החזר רק את התחנות החסרות כדי שהיום יהיה שלם בקצב שמתאים לו, בשעות שמסתדרות עם מה שכבר קבוע, ובאותו אזור. ` +
       `ביום שכבר יש בו תחנת נסיעה אל תוסיף תחנת נסיעה נוספת.`;
   }
   // a long trip is built a week at a time (buildItinerary `only`): this week must not
@@ -1376,7 +1398,7 @@ function blockUserMsg({ dests, area, from, to, interestList, freeText, answers, 
   return userMsg;
 }
 
-async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], dayPlan = null, timing = null, ph, evalOpts = null }) {
+async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interestList, freeText, answers, transferFrom, existing = [], avoid = [], dayPlan = null, landmarks = false, timing = null, ph, evalOpts = null }) {
   const began = Date.now();
   // every block gets the strong model: the 2026-08 places audit put weak-model blocks
   // at 19-38% unfound places against 4-11% on the strong one — short trips were the
@@ -1384,13 +1406,27 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
   // stays for the cheap structured calls around it.
   const model = (evalOpts && evalOpts.model) || AI_MODEL_STRONG;
   const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
-  let userMsg = blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors, avoid });
+  // a leg of landmarks has no day to pace: the stops-a-day guidance stays out of its brief
+  let userMsg = blockUserMsg({ dests, area, from, to, tripDays, interestList, freeText, answers, transferFrom, anchors, avoid, pace: !landmarks });
   if (dayPlan) {
     userMsg += `\nהתוכנית ליום הזה כבר נקבעה יחד עם שאר ימי הטיול (היצמד אליה — אלה המקומות, ואתה כותב להם שעה, כותרת, טיפ ומחיר; מותר להחליף מקום רק אם הוא לא קיים או סגור): ${dayPlan}`;
   }
+  // A leg of a trip of months (routes/plan.js LONG_TRIP_DAYS): nobody reads four stops
+  // a day for half a year, and a trip like that is mostly lived on the spot. So the leg
+  // gets its landmarks — the places it is about — on the days they suit, and the model
+  // decides how many and where; the open days are left open on purpose (Ofir, Dec 16:
+  // "נקודות ציון ולאפשר לאלתר", and not a rule forced on the model).
+  if (landmarks) {
+    userMsg += `\nזה קטע של ${to - from + 1} ימים מתוך טיול ארוך, ולכן לא בונים כאן לוח זמנים לכל יום. ` +
+      `בחר רק את נקודות הציון של הקטע: המקומות והחוויות שבגללם מגיעים לאזור הזה ושכדאי לתכנן סביבם (למשל טרק, אי, עיר עתיקה, שמורה, פסטיבל), ` +
+      `ושבץ כל אחת ביום שמתאים לה בתוך הטווח, בסדר גאוגרפי הגיוני. כמה נקודות ובאילו ימים זה שיקול דעתך, לפי האזור ולפי קצב של טיול ארוך שיש בו גם ימים רגועים. ` +
+      `ימים בלי תחנה נשארים פתוחים לאלתור במקום, וזה בכוונה: אל תמלא ימים רק כדי שיהיו מלאים.`;
+  }
 
   const parsed = await aiJson({
-    system: 'אתה מתכנן טיולים ישראלי מנוסה שבונה מסלולים ריאליים ומהנים. לכל יום תכנן 3-4 תחנות בסדר כרונולוגי: בוקר, צהריים, אחר צהריים, ולפעמים ערב. ' +
+    system: 'אתה מתכנן טיולים ישראלי מנוסה שבונה מסלולים ריאליים ומהנים. ' +
+      (landmarks ? 'כאן בונים שלד של טיול ארוך: נקודות ציון לאורך הקטע, לא תחנות בכל יום. '
+        : 'לכל יום תכנן תחנות בסדר כרונולוגי, כמה שמתאים ליום הזה לפי הקצב שבהודעה. ') +
       'title קצר וקולע בעברית; note טיפ פרקטי קצר בעברית (הזמנות מראש, מתי להגיע, מה לא לפספס); ' +
       'place_query הוא שם המקום באנגלית כפי שמחפשים בגוגל מפות, ותמיד חייב לכלול גם את שם העיר וגם את שם המדינה (למשל "Sensoji Temple, Asakusa, Tokyo, Japan" ולא סתם "Sensoji Temple") — כדי שגוגל מפות לא יטעה למקום דומה במדינה אחרת; ' +
       'time_label בפורמט HH:MM; ' +
@@ -1545,8 +1581,8 @@ router.post('/api/ai/plan-regions', authRequired, async (req, res) => {
     const freeText = notes ? String(notes).slice(0, 500).trim() : '';
     const dests = cleanDestinations(destinations);
     if (!dests.length) return res.status(400).json({ error: 'חסרים יעדים' });
-    const from = Math.min(Math.max(parseInt(day_from, 10) || 1, 1), 60);
-    const to = Math.min(Math.max(parseInt(day_to, 10) || from, from), 60);
+    const from = Math.min(Math.max(parseInt(day_from, 10) || 1, 1), MAX_TRIP_DAYS);
+    const to = Math.min(Math.max(parseInt(day_to, 10) || from, from), MAX_TRIP_DAYS);
     if (to - from + 1 > 30) return res.status(400).json({ error: 'אפשר לבנות עד 30 ימים בבקשה אחת' });
 
     const ph = { distinctId: 'user_' + req.user.id, traceId: randomUUID() };
@@ -1577,7 +1613,7 @@ router.post('/api/ai/plan-regions', authRequired, async (req, res) => {
 // exists — "בבת אחת" straight after the clarifying round, or "להשלים את השאר" around
 // the anchors settled in conversation. Returns {questions} when a clarifying round is
 // due and the caller hasn't been through one, else {items, plan, meta}.
-async function buildItinerary({ dests, area = null, from, to, interestList, freeText, answerList, presetRaw = null, existing = [], wantMeta = false, startDate = null, only = null, ph }) {
+async function buildItinerary({ dests, area = null, from, to, interestList, freeText, answerList, presetRaw = null, existing = [], wantMeta = false, startDate = null, only = null, landmarks = false, ph }) {
   const areaNames = dests.map((d) => d.name);
   if (area && !areaNames.includes(area)) throw Object.assign(new Error('אזור לא מוכר'), { status: 400 });
   const broadSingle = dests.length === 1 && (!dests[0].country || dests[0].country === dests[0].name);
@@ -1673,7 +1709,9 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
         freeText,
         answers: answerList,
         transferFrom: j.transferFrom,
+        tripDays: to - from + 1,
         existing,
+        landmarks,
         avoid: only
           ? existing.filter((it) => it.area === j.area && it.category !== 'נסיעה' && (it.day_number < j.from || it.day_number > j.to))
             .map((it) => String(it.title)).slice(0, 60)
@@ -1786,8 +1824,8 @@ function buildParams(body) {
   const interestList = (Array.isArray(interests) ? interests : [])
     .slice(0, 15).map((s) => String(s).slice(0, 40).trim()).filter(Boolean);
   const freeText = notes ? String(notes).slice(0, 500).trim() : '';
-  const from = Math.min(Math.max(parseInt(day_from, 10) || 1, 1), 60);
-  const to = Math.min(Math.max(parseInt(day_to, 10) || from, from), 60);
+  const from = Math.min(Math.max(parseInt(day_from, 10) || 1, 1), MAX_TRIP_DAYS);
+  const to = Math.min(Math.max(parseInt(day_to, 10) || from, from), MAX_TRIP_DAYS);
   // clarifying answers: only when the client has been through the round (answers
   // present, even as an empty array) — absent means "ask me first"
   const answerList = Array.isArray(answers)
@@ -2482,7 +2520,7 @@ router.post('/api/trips/code/:code/ai-edit', authOptional, async (req, res) => {
       to = Math.min(Math.max(parseInt(b.day_to, 10) || trip.days, from), trip.days);
       scopeNote = `החל את הבקשה אך ורק על אזור "${area}" בימים ${from} עד ${to}: ` +
         `כל תחנה שתוסיף תהיה באזור הזה ובטווח הימים הזה (שדה area: "${area}"), ואל תיגע בתחנות מחוץ לטווח. ` +
-        `אם התבקשה בנייה מחדש — החלף את כל התחנות בטווח (מחיקות + הוספות), 3-4 תחנות ליום בסדר כרונולוגי.`;
+        `אם התבקשה בנייה מחדש — החלף את כל התחנות בטווח (מחיקות + הוספות), בסדר כרונולוגי ובקצב שמתאים לכל יום (בדרך כלל 3-4 תחנות; 1-2 ביום של אטרקציה גדולה או אחרי נסיעה ארוכה).`;
     }
 
     // 3 AI edits a day per user (editing requires login, so req.user is always set here)

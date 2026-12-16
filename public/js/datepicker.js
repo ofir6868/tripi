@@ -7,6 +7,9 @@
 // desktop one can't show a range at all, and the whole point here is seeing the trip
 // as a block of days on a month.
 const DATEPICKER = (() => {
+  // the longest trip, as the server's lib/trip-length.js keeps it: a year (2026-12-16 —
+  // it was 60 days, and the half-year trip could not be made)
+  const MAX_DAYS = 365;
   const DOW = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ש'];
   const DAY = 86400000;
 
@@ -41,7 +44,7 @@ const DATEPICKER = (() => {
   //   lost (Nov 1: "previous month" pressed eight times before anyone found January).
   function create(host, opts = {}) {
     const fixedDays = opts.fixedDays || null;
-    const maxDays = opts.maxDays || 60;
+    const maxDays = opts.maxDays || MAX_DAYS;
     const onChange = opts.onChange || (() => {});
     const today = startOfDay(new Date());
 
@@ -235,5 +238,5 @@ const DATEPICKER = (() => {
     };
   }
 
-  return { create, parse, iso };
+  return { create, parse, iso, MAX_DAYS };
 })();
