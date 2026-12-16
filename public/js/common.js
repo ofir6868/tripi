@@ -383,10 +383,11 @@ function renderHeader() {
   const el = document.createElement('header');
   el.className = 'site-header glass';
   const menuItems = [];
-  // the accessibility drawer (wcag22.js) opens from here only where its floating
-  // button is hidden — the trip page, where the FAB kept covering the dock and
-  // the stop cards. Everywhere else the FAB is the way in, and a second entry
-  // in the menu would just be noise. (wcag22.js runs before this file.)
+  // the accessibility drawer (wcag22.js) opens from here wherever its floating button
+  // is hidden: the trip page first (it covered the dock and the stop cards), and since
+  // Dec 16 home, /plan, /my and every guide too, where on a phone it sat over the text,
+  // the destination cards and the sticky build button. Admin pages keep the FAB.
+  // (wcag22.js runs before this file.)
   const a11yInMenu = !!(window.WCAG22 && window.WCAG22.hasFab === false);
   const a11yItem = a11yInMenu
     ? `<button type="button" class="nav-menu-item" id="nav-a11y">${NAV_ICON.a11y}<span>נגישות</span></button>`
