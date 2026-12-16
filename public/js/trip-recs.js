@@ -655,7 +655,7 @@ const TripRecs = (() => {
   // מציע יום רגוע יותר"): the caller names it — adding a stop, changing the day, a rainy-day
   // swap — and the title, the field's label and the manual link follow that one purpose.
   function dayAdd(ctx, { day, city = '', dateText = '', text = '', chips = [], manual = null, autoSend = false,
-    title = '', sub = '', ask = '', manualLabel = 'להוסיף ידנית, בלי צפי' }) {
+    title = '', sub = '', ask: askLabel = '', manualLabel = 'להוסיף ידנית, בלי צפי' }) {
     const items = [];            // this sheet's own turns, shown here only
     let busy = false;
     let stopPoll = null;
@@ -681,7 +681,7 @@ const TripRecs = (() => {
         <div class="das-thread" aria-live="polite"></div>
         <div class="das-chips">${chips.map((c, i) => `<button type="button" class="chat-chip das-chip" data-i="${i}">${esc(c.label)}</button>`).join('')}</div>
         <form class="das-form">
-          <textarea class="das-input" rows="1" maxlength="300" enterkeyhint="send" aria-label="${esc(ask || `מה להוסיף ליום ${day}`)}"></textarea>
+          <textarea class="das-input" rows="1" maxlength="300" enterkeyhint="send" aria-label="${esc(askLabel || `מה להוסיף ליום ${day}`)}"></textarea>
           <button type="submit" class="das-send" aria-label="שליחה">${ChatUI.ICON.up}</button>
         </form>
         ${manual ? `<div class="das-foot"><button type="button" class="das-manual">${esc(manualLabel)}</button></div>` : ''}`,
