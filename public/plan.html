@@ -134,10 +134,10 @@
       </div>
       <div class="form-grid">
         <div class="field field-row">
-          <label for="f-days">כמה ימים? <small>(עד 60)</small></label>
+          <label for="f-days">כמה ימים?</label>
           <div class="stepper">
             <button type="button" class="step-btn" id="days-minus">−</button>
-            <input id="f-days" type="number" min="1" max="60" value="4" inputmode="numeric">
+            <input id="f-days" type="number" min="1" max="365" value="4" inputmode="numeric">
             <button type="button" class="step-btn" id="days-plus">+</button>
           </div>
         </div>
@@ -149,6 +149,8 @@
           <button type="button" class="days-preset" data-days="14">שבועיים</button>
           <button type="button" class="days-preset" data-days="21">3 שבועות</button>
           <button type="button" class="days-preset" data-days="30">חודש</button>
+          <button type="button" class="days-preset" data-days="90">3 חודשים</button>
+          <button type="button" class="days-preset" data-days="180">חצי שנה</button>
         </div>
         <!-- the calendar and the stepper are two views of one thing: picking a range
              sets the number of days, and changing the number moves the return date -->

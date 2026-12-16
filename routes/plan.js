@@ -29,6 +29,7 @@
 // The moment the draft is published the tab becomes the recommendations chat, and
 // every route here answers 409 — a saved trip is edited on its page, not planned.
 const express = require('express');
+const { MAX_TRIP_DAYS, LONG_TRIP_DAYS } = require('../lib/trip-length');
 const chips = require('../lib/chat-chips');
 const { randomUUID } = require('crypto');
 const { pool } = require('../lib/db');
@@ -545,7 +546,7 @@ ${clock.promptBlock(trip, { tz })}
 ${tripPrefsBlock(state, { facts: false })}שלב נוכחי: ${state.stage}.
 מה שכבר הוסכם (facts):
 ${facts}
-חלוקת האזורים: ${areasLine}
+חלוקת האזורים: ${areasLine}${state.shape === 'outline' ? '\nצורת הטיול: שלד של טיול ארוך — קטעים ונקודות ציון, ושאר הימים פתוחים לאלתור בכוונה. לא ממלאים ימים פתוחים מיוזמתכם; קטע מפרטים יום אחרי יום כשהמטיילים מבקשים (בדף הטיול יש לכל קטע "לתכנן את הימים").' : ''}
 שאלות הבהרה שטרם נשאלו:
 ${pending}
 המסלול הנוכחי (כל שורה: #מזהה | יום | שעה | [קטגוריה] כותרת | מקום):
@@ -611,7 +612,7 @@ function plannedDays(trip, acts) {
     if (a.days) days = a.days;
     else if (a.end_date && trip.start_date) days = clock.dayDiff(clock.isoOf(trip.start_date), a.end_date) + 1;
   }
-  return Math.min(Math.max(days, 1), 60);
+  return Math.min(Math.max(days, 1), MAX_TRIP_DAYS);
 }
 
 // first person, past tense: what a reply says when it reports a change it made
@@ -1314,8 +1315,23 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     // one, or (fill) the week that starts at the first day still empty. The areas are
     // still planned for the whole trip, so the days not written yet are free days that
     // know where they are, and the free-day picks (routes/day-recs.js) fill them in.
+    // A trip of more than a month is built as a frame (lib/trip-length.js): its legs, the
+    // move between them and the landmarks of each, in one build. A leg's days are then
+    // filled on request — `range` is that leg — a week at a time, around its landmarks.
+    const outline = !fill && trip.days > LONG_TRIP_DAYS;
+    const rawRange = fill && req.body.range && typeof req.body.range === 'object' ? req.body.range : null;
+    const range = rawRange && Number.isInteger(rawRange.from) && Number.isInteger(rawRange.to)
+      && rawRange.from >= 1 && rawRange.to >= rawRange.from && rawRange.to <= trip.days ? { from: rawRange.from, to: rawRange.to } : null;
     let only = null;
-    if (trip.days > BUILD_WHOLE_MAX) {
+    if (range) {
+      const count = new Map();
+      for (const it of items) count.set(it.day_number, (count.get(it.day_number) || 0) + 1);
+      // a landmark alone does not make a day planned: the fill builds the day around it
+      let first = range.from;
+      while (first <= range.to && (count.get(first) || 0) >= 3) first++;
+      if (first > range.to) return res.status(409).json({ error: 'הימים האלה כבר מתוכננים', already: true });
+      only = { from: first, to: Math.min(range.to, first + BUILD_WEEK - 1) };
+    } else if (trip.days > BUILD_WHOLE_MAX && !outline) {
       // "still to write": an empty day once a build has run; before that (the chat settled
       // an anchor or two a day) any day that is not yet a full one
       const count = new Map();
@@ -1345,6 +1361,7 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
       // and move a stop off an hour the door is shut (lib/hours-fit.js)
       startDate: trip.start_date || null,
       only,
+      landmarks: outline,
       ph,
     });
     if (!built.items.length) return res.status(503).json({ error: 'ה-AI החזיר מסלול ריק — נסו שוב' });
@@ -1421,11 +1438,15 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     state.basics = true;
     state.build = fill ? state.build : 'once';
     state.areas = built.plan.map((b) => ({ area: b.area, from: b.from, to: b.to, cities: b.cities }));
+    if (outline) state.shape = 'outline';
+    else if (!fill) delete state.shape;
     const n = built.items.length;
     // what this build wrote, when it was a week of a long trip — and whether days are
     // still waiting, which is what keeps "the next week" one tap away in the chat
     let part = null;
-    if (only) {
+    if (range) {
+      part = { from: only.from, to: only.to, more: only.to < range.to, leg: true };
+    } else if (only) {
       const has = new Set([...(fill ? items : []), ...built.items].map((it) => it.day_number));
       let more = false;
       for (let d = 1; d <= trip.days; d++) if (!has.has(d)) { more = true; break; }
@@ -1441,7 +1462,9 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
       trip, items: await loadItems(client, trip.id), hotels: await actions.loadHotels(client, trip.id), areas: state.areas,
     });
     const row = await addMessage(client, trip.id, null, 'ai',
-      part ? partBuiltText(part, n, trip.days, fill)
+      outline ? `בניתי את השלד של הטיול: ${state.areas.length} קטעים ו-${n} נקודות ציון על פני ${trip.days} ימים. שאר הימים פתוחים לאלתור, וכל קטע אפשר לפרט יום אחרי יום כשתרצו.`
+      : part && part.leg ? `פירטתי את ${part.from === part.to ? `יום ${part.from}` : `ימים ${part.from}–${part.to}`} — נוספו ${n} תחנות.`
+      : part ? partBuiltText(part, n, trip.days, fill)
       : fill ? `השלמתי את שאר הימים — נוספו ${n} תחנות סביב מה שכבר קבענו. עברו על המסלול, וכל מה שלא מתאים אפשר לשנות כאן או ידנית.`
         : `בניתי את הטיול — ${n} תחנות על פני ${trip.days} ימים. עברו על המסלול; מכאן אפשר להמשיך לשנות איתי כל דבר, או לערוך ידנית.`,
       { built: part ? { count: n, fill, ...part } : { count: n, fill }, invite, suggestions: edits });

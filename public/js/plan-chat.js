@@ -369,14 +369,14 @@ const PlanChat = (() => {
     const countries = new Set(ds.map((d) => d.cc || d.country || d.name)).size;
     const wholeCountry = ds.some((d) => d.kind === 'country' || (d.country && d.name === d.country));
     const far = farFromHome(ds);
-    if (countries >= 3) return { list: [14, 21, 30, 45, 60], def: 21 };
-    if (countries === 2) return { list: [10, 14, 21, 30, 45], def: 14 };
+    if (countries >= 3) return { list: [14, 30, 60, 120, 180], def: 21 };
+    if (countries === 2) return { list: [10, 14, 21, 30, 60], def: 14 };
     if (wholeCountry || ds.length >= 3) return far ? { list: [7, 10, 14, 21, 30], def: 14 } : { list: [5, 7, 10, 14, 21], def: 7 };
     if (ds.length === 2) return far ? { list: [5, 7, 10, 14, 21], def: 10 } : { list: [4, 5, 7, 10, 14], def: 7 };
     return far ? { list: [4, 5, 7, 10, 14], def: 7 } : { list: [2, 3, 4, 5, 7], def: 4 };
   }
   // a chip says a length the way people say it: שבוע, שבועיים, חודש
-  const chipDays = (n) => ({ 7: 'שבוע', 14: 'שבועיים', 21: '3 שבועות', 30: 'חודש', 45: 'חודש וחצי', 60: 'חודשיים' }[n] || daysLabel(n));
+  const chipDays = (n) => ({ 7: 'שבוע', 14: 'שבועיים', 21: '3 שבועות', 30: 'חודש', 45: 'חודש וחצי', 60: 'חודשיים', 90: '3 חודשים', 120: '4 חודשים', 180: 'חצי שנה', 365: 'שנה' }[n] || daysLabel(n));
 
   const Q = {
     dest: {
@@ -402,7 +402,7 @@ const PlanChat = (() => {
         const days = PlanWizard.snapshot().days;
         const list = [...new Set([...scale.list, days])].sort((a, b) => a - b);
         w.insertAdjacentHTML('beforeend', `<div class="pc-sub">כמה ימים?</div>
-          <div class="pc-chips pc-days">${list.map((n) => `<button type="button" class="pc-chip${n === days ? ' is-on' : ''}" data-n="${n}">${esc(chipDays(n))}</button>`).join('')}<label class="pc-chip pc-days-other"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" enterkeyhint="done" placeholder="אחר" aria-label="מספר ימים אחר (עד 60)"><span class="pc-days-unit" aria-hidden="true">ימים</span></label></div>`);
+          <div class="pc-chips pc-days">${list.map((n) => `<button type="button" class="pc-chip${n === days ? ' is-on' : ''}" data-n="${n}">${esc(chipDays(n))}</button>`).join('')}<label class="pc-chip pc-days-other"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" enterkeyhint="done" placeholder="אחר" aria-label="מספר ימים אחר (עד שנה)"><span class="pc-days-unit" aria-hidden="true">ימים</span></label></div>`);
         const chips = [...w.querySelectorAll('.pc-days .pc-chip')];
         const other = w.querySelector('.pc-days-other');
         const box = other.querySelector('input');
@@ -416,10 +416,10 @@ const PlanChat = (() => {
           };
         });
         // any number of days, typed in place of the last chip (Ofir, Dec 15): the same
-        // row, the phone's number pad, up to 60 like the server's own limit
+        // row, the phone's number pad, up to a year like the server's own limit
         box.oninput = () => {
-          box.value = box.value.replace(/\D/g, '').slice(0, 2);
-          const n = Math.min(parseInt(box.value, 10) || 0, 60);
+          box.value = box.value.replace(/\D/g, '').slice(0, 3);
+          const n = Math.min(parseInt(box.value, 10) || 0, DATEPICKER.MAX_DAYS);
           other.classList.toggle('has-n', n > 0);
           if (!n) return;
           PlanWizard.setDays(n);
@@ -429,7 +429,7 @@ const PlanChat = (() => {
         box.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); box.blur(); } };
         box.onblur = () => {
           const n = parseInt(box.value, 10) || 0;
-          if (n > 60) box.value = '60';
+          if (n > DATEPICKER.MAX_DAYS) box.value = String(DATEPICKER.MAX_DAYS);
           if (!n) { box.value = ''; other.classList.remove('has-n'); }
         };
         w.append(C.status, C.ai);
@@ -667,6 +667,7 @@ const PlanChat = (() => {
     if ((m = /(\d{1,3})\s*(ימים|יום|לילות|לילה|days?|nights?)/.exec(s))) out.days = +m[1] + (/לילו?ת|לילה|night/.test(m[2]) ? 1 : 0);
     else if ((m = new RegExp(`(${Object.keys(NUM).join('|')})\\s+(ימים|לילות)`).exec(s))) out.days = NUM[m[1]] + (m[2] === 'לילות' ? 1 : 0);
     else if (/סופ"ש|סוף שבוע|weekend/.test(s)) out.days = 3;
+    else if (/\sל?שנה שלמה|\sלשנה(\s|$)|a whole year|for a year/.test(s)) out.days = 365;
     else if (/חצי שנה|half a year|six months|6 months/.test(s)) out.days = 180;
     else if (/חודש וחצי|month and a half/.test(s)) out.days = 45;
     else if (/חודשיים|two months/.test(s)) out.days = 60;
@@ -675,8 +676,8 @@ const PlanChat = (() => {
     else if (/שבועיים|two weeks|fortnight/.test(s)) out.days = 14;
     else if (/(\sל?חודש שלם|\sל?חודש ימים|\sלחודש\s|\sחודש(\s|$)|a month|one month)/.test(s)) out.days = 30;
     else if (/\sל?שבוע(\s|$)|a week|one week/.test(s)) out.days = 7;
-    // a trip is up to 60 days (routes/trips.js): a longer wish is kept to say so
-    if (out.days) { out.asked = out.days; out.days = Math.min(Math.max(out.days, 1), 60); }
+    // a trip is up to a year (lib/trip-length.js): a longer wish is kept to say so
+    if (out.days) { out.asked = out.days; out.days = Math.min(Math.max(out.days, 1), DATEPICKER.MAX_DAYS); }
 
     if (/משפח|ילד|הילדים|תינוק|kids|family|children|toddler/.test(s)) out.who = 'משפחה עם ילדים';
     else if (/קבוצ|group/.test(s)) out.who = 'קבוצה גדולה';
@@ -774,7 +775,7 @@ const PlanChat = (() => {
     if (!ai) return local;
     const out = { ...local };
     ['days', 'month', 'who', 'budget', 'pace'].forEach((k) => { out[k] = ai[k] || (k === 'days' ? local.days : null) || null; });
-    if (out.days) { out.asked = Math.max(+out.days, local.asked || 0); out.days = Math.min(Math.max(+out.days, 1), 60); }
+    if (out.days) { out.asked = Math.max(+out.days, local.asked || 0); out.days = Math.min(Math.max(+out.days, 1), DATEPICKER.MAX_DAYS); }
     out.interests = Array.isArray(ai.interests) ? ai.interests.slice() : local.interests;
     if (out.who === 'משפחה עם ילדים' && !out.interests.includes('מתאים לילדים')) out.interests.push('מתאים לילדים');
     return out;

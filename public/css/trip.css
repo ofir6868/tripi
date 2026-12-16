@@ -5522,6 +5522,19 @@ body:has(#budget-page:not([hidden]) .mx-fab:not([hidden])) .tm-toast { bottom: 8
   .next-week-bar .btn { align-self: center; flex: none; }
 }
 
+/* ---- a trip of months: each leg opens with its name, its days, and the way to plan them ---- */
+.leg-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 22px 0 10px; padding: 10px 14px; border-radius: 16px;
+  background: rgb(var(--accent-rgb) / .07); border: 1px solid rgb(var(--accent-rgb) / .28);
+}
+.leg-head:first-child { margin-top: 4px; }
+.leg-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.leg-t b { font-size: 1.02rem; color: var(--paper); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leg-t span { font-size: .84rem; color: rgb(var(--paper-rgb) / .62); }
+.leg-head .btn { flex: none; min-height: 40px; }
+.leg-busy { flex: none; font-size: .86rem; color: rgb(var(--paper-rgb) / .72); }
+
 /* ---- a guest's route: a way to hold on to it, one quiet line after the first day ---- */
 .keep-card {
   display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px;

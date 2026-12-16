@@ -1,5 +1,6 @@
 // AI itinerary builder + trip editor (OpenAI, server-side — the key never reaches the client)
 const express = require('express');
+const { MAX_TRIP_DAYS } = require('../lib/trip-length');
 const { randomUUID } = require('crypto');
 const { pool } = require('../lib/db');
 const { authRequired, authOptional, isAdmin } = require('../lib/auth');
@@ -392,7 +393,7 @@ router.post('/api/ai/plan-chat-read', planChatLimit.middleware, async (req, res)
       timeoutMs: 9000,
       required: true,
     });
-    const days = Number.isInteger(r?.days) && r.days >= 1 && r.days <= 60 ? r.days : null;
+    const days = Number.isInteger(r?.days) && r.days >= 1 && r.days <= MAX_TRIP_DAYS ? r.days : null;
     res.json({
       destinations: cleanDestinations(r?.destinations).slice(0, 6).map((d) => ({ name: d.name, country: d.country || null })),
       days,
@@ -1235,7 +1236,8 @@ function foreignCountryStops(entries, dests, areaName = null) {
 // one-call block, so the new route can only cost time, never a build.
 async function aiWriteBlock(args) {
   const { from, to, timing = null, ph } = args;
-  if (to <= from || process.env.AI_BLOCK_OUTLINE === 'off') return aiGenerateBlock(args);
+  // a leg of a long trip is a handful of landmarks, not a day-by-day plan — one call
+  if (args.landmarks || to <= from || process.env.AI_BLOCK_OUTLINE === 'off') return aiGenerateBlock(args);
   const began = Date.now();
   try {
     const outline = await aiBlockOutline(args);
@@ -1376,7 +1378,7 @@ function blockUserMsg({ dests, area, from, to, interestList, freeText, answers, 
   return userMsg;
 }
 
-async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], dayPlan = null, timing = null, ph, evalOpts = null }) {
+async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], dayPlan = null, landmarks = false, timing = null, ph, evalOpts = null }) {
   const began = Date.now();
   // every block gets the strong model: the 2026-08 places audit put weak-model blocks
   // at 19-38% unfound places against 4-11% on the strong one — short trips were the
@@ -1388,9 +1390,22 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
   if (dayPlan) {
     userMsg += `\nהתוכנית ליום הזה כבר נקבעה יחד עם שאר ימי הטיול (היצמד אליה — אלה המקומות, ואתה כותב להם שעה, כותרת, טיפ ומחיר; מותר להחליף מקום רק אם הוא לא קיים או סגור): ${dayPlan}`;
   }
+  // A leg of a trip of months (routes/plan.js LONG_TRIP_DAYS): nobody reads four stops
+  // a day for half a year, and a trip like that is mostly lived on the spot. So the leg
+  // gets its landmarks — the places it is about — on the days they suit, and the model
+  // decides how many and where; the open days are left open on purpose (Ofir, Dec 16:
+  // "נקודות ציון ולאפשר לאלתר", and not a rule forced on the model).
+  if (landmarks) {
+    userMsg += `\nזה קטע של ${to - from + 1} ימים מתוך טיול ארוך, ולכן לא בונים כאן לוח זמנים לכל יום. ` +
+      `בחר רק את נקודות הציון של הקטע: המקומות והחוויות שבגללם מגיעים לאזור הזה ושכדאי לתכנן סביבם (למשל טרק, אי, עיר עתיקה, שמורה, פסטיבל), ` +
+      `ושבץ כל אחת ביום שמתאים לה בתוך הטווח, בסדר גאוגרפי הגיוני. כמה נקודות ובאילו ימים זה שיקול דעתך, לפי האזור ולפי קצב של טיול ארוך שיש בו גם ימים רגועים. ` +
+      `ימים בלי תחנה נשארים פתוחים לאלתור במקום, וזה בכוונה: אל תמלא ימים רק כדי שיהיו מלאים.`;
+  }
 
   const parsed = await aiJson({
-    system: 'אתה מתכנן טיולים ישראלי מנוסה שבונה מסלולים ריאליים ומהנים. לכל יום תכנן 3-4 תחנות בסדר כרונולוגי: בוקר, צהריים, אחר צהריים, ולפעמים ערב. ' +
+    system: 'אתה מתכנן טיולים ישראלי מנוסה שבונה מסלולים ריאליים ומהנים. ' +
+      (landmarks ? 'כאן בונים שלד של טיול ארוך: נקודות ציון לאורך הקטע, לא תחנות בכל יום. '
+        : 'לכל יום תכנן 3-4 תחנות בסדר כרונולוגי: בוקר, צהריים, אחר צהריים, ולפעמים ערב. ') +
       'title קצר וקולע בעברית; note טיפ פרקטי קצר בעברית (הזמנות מראש, מתי להגיע, מה לא לפספס); ' +
       'place_query הוא שם המקום באנגלית כפי שמחפשים בגוגל מפות, ותמיד חייב לכלול גם את שם העיר וגם את שם המדינה (למשל "Sensoji Temple, Asakusa, Tokyo, Japan" ולא סתם "Sensoji Temple") — כדי שגוגל מפות לא יטעה למקום דומה במדינה אחרת; ' +
       'time_label בפורמט HH:MM; ' +
@@ -1545,8 +1560,8 @@ router.post('/api/ai/plan-regions', authRequired, async (req, res) => {
     const freeText = notes ? String(notes).slice(0, 500).trim() : '';
     const dests = cleanDestinations(destinations);
     if (!dests.length) return res.status(400).json({ error: 'חסרים יעדים' });
-    const from = Math.min(Math.max(parseInt(day_from, 10) || 1, 1), 60);
-    const to = Math.min(Math.max(parseInt(day_to, 10) || from, from), 60);
+    const from = Math.min(Math.max(parseInt(day_from, 10) || 1, 1), MAX_TRIP_DAYS);
+    const to = Math.min(Math.max(parseInt(day_to, 10) || from, from), MAX_TRIP_DAYS);
     if (to - from + 1 > 30) return res.status(400).json({ error: 'אפשר לבנות עד 30 ימים בבקשה אחת' });
 
     const ph = { distinctId: 'user_' + req.user.id, traceId: randomUUID() };
@@ -1577,7 +1592,7 @@ router.post('/api/ai/plan-regions', authRequired, async (req, res) => {
 // exists — "בבת אחת" straight after the clarifying round, or "להשלים את השאר" around
 // the anchors settled in conversation. Returns {questions} when a clarifying round is
 // due and the caller hasn't been through one, else {items, plan, meta}.
-async function buildItinerary({ dests, area = null, from, to, interestList, freeText, answerList, presetRaw = null, existing = [], wantMeta = false, startDate = null, only = null, ph }) {
+async function buildItinerary({ dests, area = null, from, to, interestList, freeText, answerList, presetRaw = null, existing = [], wantMeta = false, startDate = null, only = null, landmarks = false, ph }) {
   const areaNames = dests.map((d) => d.name);
   if (area && !areaNames.includes(area)) throw Object.assign(new Error('אזור לא מוכר'), { status: 400 });
   const broadSingle = dests.length === 1 && (!dests[0].country || dests[0].country === dests[0].name);
@@ -1674,6 +1689,7 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
         answers: answerList,
         transferFrom: j.transferFrom,
         existing,
+        landmarks,
         avoid: only
           ? existing.filter((it) => it.area === j.area && it.category !== 'נסיעה' && (it.day_number < j.from || it.day_number > j.to))
             .map((it) => String(it.title)).slice(0, 60)
@@ -1786,8 +1802,8 @@ function buildParams(body) {
   const interestList = (Array.isArray(interests) ? interests : [])
     .slice(0, 15).map((s) => String(s).slice(0, 40).trim()).filter(Boolean);
   const freeText = notes ? String(notes).slice(0, 500).trim() : '';
-  const from = Math.min(Math.max(parseInt(day_from, 10) || 1, 1), 60);
-  const to = Math.min(Math.max(parseInt(day_to, 10) || from, from), 60);
+  const from = Math.min(Math.max(parseInt(day_from, 10) || 1, 1), MAX_TRIP_DAYS);
+  const to = Math.min(Math.max(parseInt(day_to, 10) || from, from), MAX_TRIP_DAYS);
   // clarifying answers: only when the client has been through the round (answers
   // present, even as an empty array) — absent means "ask me first"
   const answerList = Array.isArray(answers)

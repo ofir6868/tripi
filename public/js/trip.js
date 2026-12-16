@@ -268,7 +268,7 @@
     // the handful of things load() appends rather than rewrites — left in place they
     // would be drawn twice, and the second pass would wire only the newer one
     for (const sel of ['#ai-ask-cta', '.trip-endcap', '.join-banner', '.push-ask',
-      '#dates-modal', '#participants-modal']) document.querySelector(sel)?.remove();
+      '#dates-modal', '#length-modal', '#participants-modal']) document.querySelector(sel)?.remove();
     TripHours.invalidate();
     TripPhotos.invalidate();
     await load();
@@ -1155,6 +1155,7 @@
     // cleared on purpose is not an unfinished build.
     function restDue(first) {
       if (!(canEdit && trip.days > 10 && (trip.plan_state || {}).stage === 'done' && first > 1 && first <= trip.days)) return false;
+      if ((trip.plan_state || {}).shape === 'outline') return false; // a frame is filled per leg, below
       if (trip.is_draft) return true;
       const has = new Set(tripItems.map((it) => it.day_number));
       let empty = 0;
@@ -1198,6 +1199,61 @@
       }
       return null;
     }
+    // A trip of months is built as a frame (routes/plan.js LONG_TRIP_DAYS): legs, the move
+    // between them and a few landmarks each. Each leg opens with its own line in the
+    // route, and a leg's days are planned from there, when the traveller wants them —
+    // a week at a time, around its landmarks, the days landing as they are written.
+    const outlineLegs = () => {
+      const ps = trip.plan_state || {};
+      return ps.shape === 'outline' && Array.isArray(ps.areas) ? ps.areas.filter((a) => a.from <= trip.days) : [];
+    };
+    let legRun = null; // { from, to } of the days being planned now
+    function legHeadHtml(day) {
+      const leg = outlineLegs().find((a) => a.from === day);
+      if (!leg) return '';
+      const to = Math.min(leg.to, trip.days);
+      const n = to - leg.from + 1;
+      const count = new Map();
+      for (const it of tripItems) count.set(it.day_number, (count.get(it.day_number) || 0) + 1);
+      let open = false;
+      for (let d = leg.from; d <= to; d++) if ((count.get(d) || 0) < 3) { open = true; break; }
+      const busy = legRun && legRun.from >= leg.from && legRun.from <= to;
+      const span = (a, b) => (a === b ? `יום ${a}` : `ימים ${a}–${b}`);
+      const btn = !canEdit || !open ? ''
+        : busy ? `<span class="leg-busy" role="status">מתכנן את ${span(legRun.from, legRun.to)}…</span>`
+          : `<button type="button" class="btn btn-ghost leg-plan" data-from="${leg.from}" data-to="${to}">לתכנן את הימים</button>`;
+      return `<div class="leg-head"><div class="leg-t"><b>${TRIPMAKER.esc(leg.area)}</b><span>${span(leg.from, to)} · ${n === 1 ? 'יום אחד' : `${n} ימים`}</span></div>${btn}</div>`;
+    }
+    async function planLeg(from, to) {
+      if (legRun || restRun) return;
+      const headers = await ensureEditRights();
+      if (!headers) return;
+      TRIPMAKER.track?.('leg_plan_tap', { code: trip.share_code, from, to, days: trip.days });
+      let next = from;
+      while (next <= to) {
+        legRun = { from: next, to: Math.min(to, next + 6) };
+        renderItinerary();
+        let r = null;
+        try {
+          r = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/plan/build`, {
+            method: 'POST', body: JSON.stringify({ fill: true, range: { from: next, to } }),
+          });
+        } catch (err) {
+          if (!(err && err.status === 409)) TripPages.toast?.((err && err.message) || 'התכנון נעצר באמצע', 'err');
+          break;
+        }
+        if (r.state) trip.plan_state = r.state;
+        const landed = r.part || legRun;
+        legRun = null;
+        pageCtx.replaceItems(r.items || []);
+        TripPages.toast?.(`✓ ${landed.from === landed.to ? `יום ${landed.from}` : `ימים ${landed.from}–${landed.to}`} נוספו למסלול`, 'ok');
+        if (!r.part || !r.part.more) break;
+        next = r.part.to + 1;
+      }
+      legRun = null;
+      renderItinerary();
+    }
+
     // One page builds at a time. The same trip open in two tabs (or a tab that woke from
     // sleep beside a fresh one) used to run two of these loops, and the days came out
     // double; the browser's lock keeps the second page out, and the server refuses to
@@ -1341,7 +1397,7 @@
         const w = iso && weatherByDate[iso];
         const hotelLines = TripModals.dayHotelLines(state, day);
         const routeUrl = TRIPMAKER.mapsRouteUrl(byDay.get(day));
-        return `
+        return `${legHeadHtml(day)}
         <div class="day-block" data-day="${day}">
           ${TripCalendar.dayHeadHtml({ day, date, name: TripCalendar.dayName(calCtx, day, byDay.get(day) || []).text, w, cost: editMode ? dayCosts[day] : null, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(calCtx, day) : '' })}
           <div class="timeline tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(day) : '#ff964a'}">
@@ -1407,6 +1463,9 @@
         });
         container.querySelectorAll('.day-add-stop').forEach((b) => {
           b.onclick = () => calCtx.addStop(+b.dataset.day);
+        });
+        container.querySelectorAll('.leg-plan').forEach((b) => {
+          b.onclick = () => planLeg(+b.dataset.from, +b.dataset.to);
         });
       }
       applyListCollapse();
@@ -1510,6 +1569,19 @@
         el.onclick = () => (canEdit ? openDates() : requireSignup());
       }
       document.getElementById('code-chip').before(el);
+      // the length is the other half of "when": the days chip, for an editor, opens the
+      // one place that changes it (2026-12-16 — it was the chat alone, up to 60 days)
+      const daysChip = document.getElementById('days-chip');
+      if (daysChip && canEdit && !daysChip.classList.contains('chip-edit')) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'days-chip';
+        btn.className = 'chip chip-edit';
+        btn.title = 'שינוי מספר הימים';
+        btn.innerHTML = daysChip.innerHTML;
+        btn.onclick = () => openLength();
+        daysChip.replaceWith(btn);
+      }
     }
     renderDateChip();
 
@@ -1587,6 +1659,108 @@
       datesPicker.set(trip.start_date ? TRIPMAKER.isoDate(new Date(trip.start_date)) : null);
       datesHint(datesPicker.value());
       wrap.querySelector('#dates-error').textContent = '';
+      wrap.classList.add('open');
+    }
+
+    // How long the trip is, changed in place. Longer: empty days at the end. Shorter:
+    // the server answers what would go (stops, a hotel) and the button turns into the
+    // one that cuts them — nothing leaves the trip without being named first.
+    function openLength() {
+      let wrap = document.getElementById('length-modal');
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'length-modal';
+        wrap.className = 'modal-backdrop';
+        wrap.innerHTML = `
+          <div class="modal glass">
+            <button class="modal-close" aria-label="סגירה">
+              <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+            <h2>כמה ימים?</h2>
+            <div class="field">
+              <div class="stepper">
+                <button type="button" class="step-btn" id="length-minus" aria-label="יום אחד פחות">−</button>
+                <input id="length-days" type="number" min="1" max="${DATEPICKER.MAX_DAYS}" inputmode="numeric" aria-label="מספר הימים">
+                <button type="button" class="step-btn" id="length-plus" aria-label="יום אחד יותר">+</button>
+              </div>
+              <div class="dest-hint" id="length-hint"></div>
+            </div>
+            <div class="form-error" id="length-error"></div>
+            <button class="btn btn-amber btn-lg" id="length-save" style="width:100%;justify-content:center">שמירה</button>
+          </div>`;
+        document.body.appendChild(wrap);
+        const box = wrap.querySelector('#length-days');
+        const hint = wrap.querySelector('#length-hint');
+        const err = wrap.querySelector('#length-error');
+        const save = wrap.querySelector('#length-save');
+        const close = () => wrap.classList.remove('open');
+        wrap.querySelector('.modal-close').onclick = close;
+        wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && wrap.classList.contains('open')) close(); });
+        let cut = false; // the server named what a shorter trip loses, and the button now cuts it
+        const val = () => Math.min(Math.max(parseInt(box.value, 10) || 1, 1), DATEPICKER.MAX_DAYS);
+        const reset = () => {
+          cut = false;
+          err.textContent = '';
+          save.className = 'btn btn-amber btn-lg';
+          save.textContent = 'שמירה';
+          const n = val();
+          hint.textContent = trip.start_date
+            ? 'חוזרים ב-' + new Date(new Date(trip.start_date).getTime() + (n - 1) * 864e5)
+              .toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })
+            : '';
+        };
+        wrap._reset = reset;
+        const step = (d) => { box.value = String(Math.min(Math.max(val() + d, 1), DATEPICKER.MAX_DAYS)); reset(); };
+        wrap.querySelector('#length-minus').onclick = () => step(-1);
+        wrap.querySelector('#length-plus').onclick = () => step(1);
+        box.oninput = reset;
+        box.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); save.click(); } };
+        save.onclick = async () => {
+          const n = val();
+          box.value = String(n);
+          if (n === trip.days) { close(); return; }
+          const headers = await ensureEditRights();
+          if (!headers) return;
+          save.disabled = true;
+          err.textContent = '';
+          try {
+            const res = await fetch(`/api/trips/code/${trip.share_code}/length`, {
+              method: 'PUT', headers: { 'Content-Type': 'application/json', ...(TRIPMAKER.token ? { Authorization: 'Bearer ' + TRIPMAKER.token } : {}), ...headers },
+              body: JSON.stringify({ days: n, drop: cut }),
+            });
+            const body = await res.json().catch(() => ({}));
+            if (res.status === 409 && body.conflict) {
+              const c = body.conflict;
+              const parts = [];
+              if (c.stops) parts.push(c.stops === 1 ? 'תחנה אחת' : `${c.stops} תחנות`);
+              const hotels = (c.hotels || []).length + (c.trimmed || []).length;
+              if (hotels) parts.push(hotels === 1 ? 'לינה אחת' : `${hotels} לינות`);
+              const from = n + 1;
+              err.textContent = `בימים ${from}–${trip.days} יש ${parts.join(' ו')}. קיצור הטיול ימחק אותן.`;
+              cut = true;
+              save.className = 'btn btn-danger btn-lg';
+              save.textContent = 'לקצר ולמחוק אותן';
+            } else if (!res.ok) {
+              err.textContent = body.error || 'לא הצלחנו לשמור. נסו שוב.';
+            } else {
+              const dropped = cut;
+              const prev = trip.days;
+              close();
+              TRIPMAKER.track('trip_length_set', { trip_id: trip.id, days: n, prev, dropped });
+              if (dropped) { await loadTripInPlace(trip.share_code); return; }
+              Object.assign(trip, body);
+              const chip = document.getElementById('days-chip');
+              if (chip) chip.innerHTML = `<span class="dot">●</span> ${trip.days} ימים`;
+              applyDates();
+              updateAmbient();
+            }
+          } catch (e) { err.textContent = 'לא הצלחנו לשמור. נסו שוב.'; }
+          save.disabled = false;
+        };
+      }
+      wrap.querySelector('#length-days').value = String(trip.days);
+      wrap._reset();
       wrap.classList.add('open');
     }
 
