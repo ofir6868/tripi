@@ -563,6 +563,9 @@ const PlanMagic = (() => {
           m = new maplibregl.Marker({ element: e, anchor: 'center', opacityWhenCovered: '0' }).setLngLat([d.lon, d.lat]).addTo(map);
           pins.set(key, m);
         }
+        // a stop's place can come late or change (its coordinates are filled in after the pick)
+        const at = m.getLngLat();
+        if (at.lng !== d.lon || at.lat !== d.lat) m.setLngLat([d.lon, d.lat]);
         m.getElement().style.setProperty('--c', COLORS[i % COLORS.length]);
       });
       if (!pins.has('home')) {

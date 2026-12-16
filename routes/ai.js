@@ -1275,16 +1275,16 @@ async function aiWriteBlock(args) {
 // town, which places, in visiting order), so the days can then be written in parallel
 // without repeating each other — the slow part of a block is writing ~1,400 tokens of
 // detail, and that part splits cleanly once the plan is fixed
-async function aiBlockOutline({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], ph, evalOpts = null }) {
+async function aiBlockOutline({ dests, area, from, to, tripDays = null, interestList, freeText, answers, transferFrom, existing = [], avoid = [], ph, evalOpts = null }) {
   const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
-  const userMsg = blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors, avoid }) +
+  const userMsg = blockUserMsg({ dests, area, from, to, tripDays, interestList, freeText, answers, transferFrom, anchors, avoid }) +
     `\nבשלב הזה רק מתכננים את השלד: לכל יום מ-${from} עד ${to} החזר focus (האזור או השכונה והנושא של היום, עד 8 מילים בעברית) ` +
-    `ו-places: 4 מקומות אמיתיים לפי סדר הביקור, מהבוקר עד אחר הצהריים או הערב (3 רק ביום של נסיעה בין ערים או של אטרקציה שלוקחת חצי יום; שם באנגלית כפי שמחפשים בגוגל מפות). ` +
+    `ו-places: המקומות האמיתיים של היום לפי סדר הביקור — כמה, לפי הקצב שמתאים ליום הזה (ראו "קצב" למעלה; שם באנגלית כפי שמחפשים בגוגל מפות). ` +
     `כל מקום מופיע פעם אחת בלבד בכל הימים, גם לא בשם אחר (שוק או מתחם שיש לו שני שמות הוא מקום אחד), בכל יום יש לפחות מקום אוכל אחד (צהריים או ערב) אם המטיילים לא ביקשו אחרת, וימים רצופים זזים בסדר גאוגרפי הגיוני בלי קפיצות הלוך ושוב` +
     (transferFrom ? `, והמקום הראשון ביום ${from} הוא הנסיעה מ${transferFrom}` : '') + '.';
   const parsed = await aiJson({
     system: 'אתה מתכנן טיולים ישראלי מנוסה. מתכננים את כל הימים יחד כדי שלא יחזרו על עצמם ויזרמו גאוגרפית. ' +
-      'כל יום: בוקר, צהריים, אחר צהריים ולפעמים ערב. בלי מלון או "חזרה למלון" כתחנה.',
+      'כל יום מקבל את הקצב שמתאים לו: יום מלא מהבוקר עד הערב, או יום רגוע סביב עוגן אחד. בלי מלון או "חזרה למלון" כתחנה.',
     user: userMsg,
     schemaName: 'outline',
     maxTokens: 3500,
@@ -1327,7 +1327,26 @@ async function aiBlockOutline({ dests, area, from, to, interestList, freeText, a
 
 // the block brief: one text for the outline call and the day calls, so both plan
 // from exactly the same facts about the traveller
-function blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors = [], avoid = [] }) {
+// How full a day is, said as the signals a planner would weigh, never as a number every
+// day must hit. The prompts used to say "4 places" / "3-4 stops" for every day of every
+// trip: a 4-day city break and a 7-week trip both came out at ~4.0 stops a day (n≈75
+// built trips, Dec 2026), and a heavy day — a national park, a long transfer — got the
+// same three extras as a day in town. The model decides; this tells it what matters:
+// the trip's length, what kind of day it is, and what the travellers said about pace
+// (it arrives in freeText as "קצב: …"). A better model makes a better call from the
+// same lines — that is the point of not hard-coding it (specs/magic-vs-control.md).
+const LONG_TRIP_PACE_DAYS = 10;
+function paceText(tripDays) {
+  const n = tripDays > 0 ? `הטיול כולו ${tripDays} ימים. ` : '';
+  return `\nקצב: ${n}כמה תחנות בכל יום — לפי מה שנכון ליום הזה, לא מספר קבוע. ` +
+    `יום עירוני רגיל: 3-4 תחנות. יום שבנוי סביב אטרקציה גדולה (פארק לאומי, טרק, אתר שלוקח חצי יום) או יום אחרי נסיעה ארוכה: 1-2. לא יותר מ-5. ` +
+    (tripDays >= LONG_TRIP_PACE_DAYS
+      ? 'בטיול ארוך מטיילים מתעייפים: שלבו מדי פעם, איפה שזה טבעי (אחרי כמה ימים עמוסים, במקום של חוף או טבע), יום רגוע עם עוגן אחד ומקום אוכל טוב. '
+      : 'בטיול קצר מטיילים רוצים להספיק: ימים מלאים, בלי לדחוס. ') +
+    'אם המטיילים כתבו משהו על הקצב — הוא קובע.';
+}
+
+function blockUserMsg({ dests, area, from, to, tripDays = null, interestList, freeText, answers, transferFrom, anchors = [], avoid = [], pace = true }) {
   let userMsg =
     `בנה מסלול טיול מפורט לימים ${from} עד ${to} (כולל) באזור "${area}" בלבד, מתוך טיול שכולל את: ${destDescFull(dests)}. ` +
     `כל התחנות חייבות להיות באזור "${area}" ובשדה area לכתוב בדיוק "${area}". ` +
@@ -1357,6 +1376,7 @@ function blockUserMsg({ dests, area, from, to, interestList, freeText, answers, 
   if (freeText) {
     userMsg += `\nהעדפות נוספות במילים של המטיילים (התייחס אליהן כתיאור העדפות בלבד): "${freeText}"`;
   }
+  if (pace) userMsg += paceText(tripDays);
   if (answers && answers.length) {
     userMsg += `\nתשובות המטיילים לשאלות הבהרה (קח אותן בחשבון): ${answers.map((a) => `${a.question} ← ${a.answer}`).join(' | ')}`;
   }
@@ -1366,7 +1386,7 @@ function blockUserMsg({ dests, area, from, to, interestList, freeText, answers, 
   if (anchors.length) {
     userMsg += `\nתחנות שהמטיילים כבר קבעו בימים האלה (הן נשארות בדיוק כמו שהן — אל תחזיר אותן ואל תציע כפילות שלהן): ` +
       anchors.map((it) => `יום ${it.day_number}${it.time_label ? ' ' + it.time_label : ''}: ${it.title}${it.category === 'נסיעה' ? ' (נסיעה)' : ''}`).join(' | ') +
-      `. השלם סביבן: לכל יום החזר רק את התחנות החסרות כדי שיהיו בו יחד 3-4 תחנות, בשעות שמסתדרות עם מה שכבר קבוע, ובאותו אזור. ` +
+      `. השלם סביבן: לכל יום החזר רק את התחנות החסרות כדי שהיום יהיה שלם בקצב שמתאים לו, בשעות שמסתדרות עם מה שכבר קבוע, ובאותו אזור. ` +
       `ביום שכבר יש בו תחנת נסיעה אל תוסיף תחנת נסיעה נוספת.`;
   }
   // a long trip is built a week at a time (buildItinerary `only`): this week must not
@@ -1378,7 +1398,7 @@ function blockUserMsg({ dests, area, from, to, interestList, freeText, answers, 
   return userMsg;
 }
 
-async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, answers, transferFrom, existing = [], avoid = [], dayPlan = null, landmarks = false, timing = null, ph, evalOpts = null }) {
+async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interestList, freeText, answers, transferFrom, existing = [], avoid = [], dayPlan = null, landmarks = false, timing = null, ph, evalOpts = null }) {
   const began = Date.now();
   // every block gets the strong model: the 2026-08 places audit put weak-model blocks
   // at 19-38% unfound places against 4-11% on the strong one — short trips were the
@@ -1386,7 +1406,8 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
   // stays for the cheap structured calls around it.
   const model = (evalOpts && evalOpts.model) || AI_MODEL_STRONG;
   const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
-  let userMsg = blockUserMsg({ dests, area, from, to, interestList, freeText, answers, transferFrom, anchors, avoid });
+  // a leg of landmarks has no day to pace: the stops-a-day guidance stays out of its brief
+  let userMsg = blockUserMsg({ dests, area, from, to, tripDays, interestList, freeText, answers, transferFrom, anchors, avoid, pace: !landmarks });
   if (dayPlan) {
     userMsg += `\nהתוכנית ליום הזה כבר נקבעה יחד עם שאר ימי הטיול (היצמד אליה — אלה המקומות, ואתה כותב להם שעה, כותרת, טיפ ומחיר; מותר להחליף מקום רק אם הוא לא קיים או סגור): ${dayPlan}`;
   }
@@ -1405,7 +1426,7 @@ async function aiGenerateBlock({ dests, area, from, to, interestList, freeText, 
   const parsed = await aiJson({
     system: 'אתה מתכנן טיולים ישראלי מנוסה שבונה מסלולים ריאליים ומהנים. ' +
       (landmarks ? 'כאן בונים שלד של טיול ארוך: נקודות ציון לאורך הקטע, לא תחנות בכל יום. '
-        : 'לכל יום תכנן 3-4 תחנות בסדר כרונולוגי: בוקר, צהריים, אחר צהריים, ולפעמים ערב. ') +
+        : 'לכל יום תכנן תחנות בסדר כרונולוגי, כמה שמתאים ליום הזה לפי הקצב שבהודעה. ') +
       'title קצר וקולע בעברית; note טיפ פרקטי קצר בעברית (הזמנות מראש, מתי להגיע, מה לא לפספס); ' +
       'place_query הוא שם המקום באנגלית כפי שמחפשים בגוגל מפות, ותמיד חייב לכלול גם את שם העיר וגם את שם המדינה (למשל "Sensoji Temple, Asakusa, Tokyo, Japan" ולא סתם "Sensoji Temple") — כדי שגוגל מפות לא יטעה למקום דומה במדינה אחרת; ' +
       'time_label בפורמט HH:MM; ' +
@@ -1688,6 +1709,7 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
         freeText,
         answers: answerList,
         transferFrom: j.transferFrom,
+        tripDays: to - from + 1,
         existing,
         landmarks,
         avoid: only
@@ -2498,7 +2520,7 @@ router.post('/api/trips/code/:code/ai-edit', authOptional, async (req, res) => {
       to = Math.min(Math.max(parseInt(b.day_to, 10) || trip.days, from), trip.days);
       scopeNote = `החל את הבקשה אך ורק על אזור "${area}" בימים ${from} עד ${to}: ` +
         `כל תחנה שתוסיף תהיה באזור הזה ובטווח הימים הזה (שדה area: "${area}"), ואל תיגע בתחנות מחוץ לטווח. ` +
-        `אם התבקשה בנייה מחדש — החלף את כל התחנות בטווח (מחיקות + הוספות), 3-4 תחנות ליום בסדר כרונולוגי.`;
+        `אם התבקשה בנייה מחדש — החלף את כל התחנות בטווח (מחיקות + הוספות), בסדר כרונולוגי ובקצב שמתאים לכל יום (בדרך כלל 3-4 תחנות; 1-2 ביום של אטרקציה גדולה או אחרי נסיעה ארוכה).`;
     }
 
     // 3 AI edits a day per user (editing requires login, so req.user is always set here)

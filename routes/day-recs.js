@@ -357,6 +357,7 @@ function systemPrompt(trip, blocks) {
 מבנה הטיול: ${route}
 ${tripPrefsBlock(trip.plan_state)}
 המשימה: לכל יום פנוי ברשימה שבהודעה — בדיוק ${CARDS_PER_DAY} כרטיסים, שממלאים את היום יפה מהבוקר עד הערב: בוקר, צהריים וערב, לפי הסדר, עם שעת התחלה לכל אחד. המקומות באזור של אותו יום ובמרחק סביר מהתחנות של הימים הסמוכים. ימים פנויים רצופים באותו אזור מקבלים תוכניות שונות זו מזו, לא אותה תוכנית כמה פעמים.
+יום שכבר יש בו תחנות (כתוב בשורה שלו) מקבל במקום זה רעיונות שמשתלבים בו: תוספת לשעה פנויה או לערב, או חלופה טובה לאחת התחנות — באותו אזור ובמרחק הליכה או נסיעה קצרה מהן.
 
 כרטיסים (cards):
 - כרטיס הוא מקום אמיתי אחד שאפשר להגיע אליו: אתר, מסעדה, שוק, פארק, שכונה, מוזיאון, חוף. לא רעיון כללי ולא "סיור" בלי מקום.
@@ -378,7 +379,7 @@ function blockUserPrompt(trip, items, block, days, { seenByDay, contexts }) {
     const stops = items.filter((it) => it.day_number === d);
     // not "- יום N" like the list below it: the days that need picks are the ones
     // written that way, and a background day must not read as one of them
-    if (stops.length) fixed.push(`יום ${d} (קבוע): ${stops.map((it) => it.title).slice(0, 6).join(' · ')}`);
+    if (stops.length && !days.includes(d)) fixed.push(`יום ${d} (קבוע): ${stops.map((it) => it.title).slice(0, 6).join(' · ')}`);
   }
   const lines = days.map((day) => {
     const ctx = contexts.get(day) || {};
@@ -390,6 +391,8 @@ function blockUserPrompt(trip, items, block, days, { seenByDay, contexts }) {
     if (ctx.area && ctx.area !== block.area && areaNamesOf(trip).length > 1) parts.push(`האזור: ${ctx.area}`);
     if (ctx.before) parts.push(`יום ${day - 1} נגמר ב"${ctx.before}"`);
     if (ctx.after) parts.push(`יום ${day + 1} מתחיל ב"${ctx.after}"`);
+    const own = items.filter((it) => it.day_number === day);
+    if (own.length) parts.push(`כבר יש בו: ${own.map((it) => it.title).slice(0, 6).join(' · ')}`);
     const seen = seenByDay.get(day) || [];
     if (seen.length) parts.push(`לא להציע שוב: ${seen.join(', ')}`);
     return '- ' + parts.join(' · ');
@@ -652,20 +655,24 @@ async function runQueue(list, limit, fn) {
   await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
 }
 
-async function runPass(trip, { scope, day, gen, ph }) {
+async function runPass(trip, { scope, day, gen, ph, extra = false }) {
   const items = await loadItems(trip.id);
   const free = freeDays(trip, items);
   // a day that has stops now needs no picks — its row would only go stale
   await pool.query('DELETE FROM trip_day_recs WHERE trip_id = $1 AND NOT (day_number = ANY($2::int[]))', [trip.id, free]);
-  if (!free.length) return 0;
+  // `extra`: ideas for a day that already has stops, asked for from that day
+  // (specs/magic-vs-control.md). The row lives until the next whole-trip pass removes it;
+  // the page keeps the cards it was shown (sticky) for as long as it is open.
+  const built = scope === 'day' && extra && day >= 1 && day <= trip.days && !free.includes(day);
+  if (!free.length && !built) return 0;
   const existing = await readRows(trip.id);
 
   const blocks = await areaPlan(trip, items, { ph });
-  const contexts = new Map(free.map((d) => [d, dayContext(trip, items, d, blocks)]));
+  const contexts = new Map((built ? [...free, day] : free).map((d) => [d, dayContext(trip, items, d, blocks)]));
   const titles = new Set(items.map((it) => normTitle(it.title)));
 
   let targets;
-  if (scope === 'day') targets = free.includes(day) ? [day] : [];
+  if (scope === 'day') targets = free.includes(day) || built ? [day] : [];
   else if (scope === 'all') targets = free; // an explicit "make them all again"
   else {
     targets = free.filter((d) => {
@@ -716,8 +723,8 @@ async function runPass(trip, { scope, day, gen, ph }) {
 // free day again) | 'day' (one day, the "המלצות אחרות" button). Resolves to how many
 // model calls ran. Whole-trip passes are registered so a second page joins instead of
 // starting its own.
-function regenerate(trip, { scope = 'auto', day = null, ph, sig = null } = {}) {
-  if (scope === 'day') return runPass(trip, { scope, day, gen: null, ph });
+function regenerate(trip, { scope = 'auto', day = null, ph, sig = null, extra = false } = {}) {
+  if (scope === 'day') return runPass(trip, { scope, day, gen: null, ph, extra });
   const current = inflight.get(trip.id);
   // the same trip, unchanged since that pass started: one pass is the right number
   if (current && scope !== 'all' && (sig == null || sig === current.sig)) return current.promise;
@@ -750,7 +757,7 @@ router.get('/api/trips/code/:code/day-recs', authOptional, async (req, res) => {
   }
 });
 
-// body: {scope: 'auto' | 'all'} or {day: n}.
+// body: {scope: 'auto' | 'all'} or {day: n} — with extra: true for a day that already has stops.
 // A whole-trip pass answers the moment it is under way, with the snapshot the page
 // starts from: on a long trip the pass takes minutes, and a request that answers only
 // at the end is a request the page never sees answer. One day answers when it is done —
@@ -767,7 +774,7 @@ router.post('/api/trips/code/:code/day-recs/refresh', authRequired, async (req, 
       if (day < 1 || day > trip.days) return res.status(400).json({ error: 'יום לא תקין' });
       const quota = await refreshMeter.check(req);
       if (!quota) return exhausted(res, 'dayrecs', 'ניצלתם את רענוני ההמלצות להיום');
-      const calls = await regenerate(trip, { scope: 'day', day, ph });
+      const calls = await regenerate(trip, { scope: 'day', day, ph, extra: !!b.extra });
       if (calls) quota.spend(); // the model call is the budgeted resource, not the tap
       return res.json({ ...(await snapshot(trip.id)), remaining: quota.remaining });
     }

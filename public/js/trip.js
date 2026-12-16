@@ -730,6 +730,8 @@
     const pendingGone = new Set();
     function softDelete(item) {
       if (!item) return Promise.resolve();
+      // named, so "do people take out what the build put in" is a number (magic-vs-control)
+      TRIPMAKER.track?.('stop_delete', { code: trip.share_code, day: item.day_number, category: item.category || null });
       if (typeof TMMotion === 'undefined') return deleteItem(item);
       pendingGone.add(item.id);
       tripItems = tripItems.filter((x) => x.id !== item.id);
@@ -1216,7 +1218,9 @@
       const count = new Map();
       for (const it of tripItems) count.set(it.day_number, (count.get(it.day_number) || 0) + 1);
       let open = false;
-      for (let d = leg.from; d <= to; d++) if ((count.get(d) || 0) < 3) { open = true; break; }
+      // a leg is still a frame while any of its days is empty; planned days may be light on
+      // purpose (one big trek), so the count of stops is not the test
+      for (let d = leg.from; d <= to; d++) if (!count.get(d)) { open = true; break; }
       const busy = legRun && legRun.from >= leg.from && legRun.from <= to;
       const span = (a, b) => (a === b ? `יום ${a}` : `ימים ${a}–${b}`);
       const btn = !canEdit || !open ? ''
