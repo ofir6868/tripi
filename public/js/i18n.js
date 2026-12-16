@@ -52,6 +52,12 @@ const TM_I18N = (() => {
         return g === undefined ? '' : translate(g, depth + 1);
       });
     }
+    // a weekday glued to a date or a day number: "ו׳ 15.01", "ש׳ 2"
+    const wd = /^([א-ש]׳) ([\d.\/–-]+)$/.exec(s) || /^([\d.\/–-]+) ([א-ש]׳)$/.exec(s);
+    if (wd) {
+      const [w, n] = /׳$/.test(wd[1]) ? [wd[1], wd[2]] : [wd[2], wd[1]];
+      if (exact.has(w)) return `${exact.get(w)} ${n}`;
+    }
     for (const [he, en] of PREFIX) {
       if (s.length > he.length + 1 && s.startsWith(he) && exact.has(s.slice(he.length)) && PLACES[s.slice(he.length)]) {
         return en + exact.get(s.slice(he.length));

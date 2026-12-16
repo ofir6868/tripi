@@ -39,8 +39,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 /* the next trip gets the same ⋯ sheet as the rows (open, share, delete) */
-.my-next-wrap { position: relative; margin-bottom: 30px; transition: opacity .25s ease, transform .25s ease; }
-.my-next-wrap .my-next { margin-bottom: 0; }
+.my-next-wrap { position: relative; margin-bottom: 30px; transition: opacity .25s ease, transform .25s ease;
+  /* the card and its ⋯ rise together: on the card alone, the ⋯ showed by itself over an empty
+     space for the first half second (QA walk, 2026-12-16). `backwards`, not `both`, so the
+     delete's fade on this wrapper still works once the rise is over. */
+  animation: rise .5s cubic-bezier(.2, .8, .3, 1) backwards; }
+.my-next-wrap .my-next { margin-bottom: 0; animation: none; }
 .mt-more.mn-more { position: absolute; top: 12px; right: 12px; z-index: 2; width: 44px; height: 44px; margin: 0;
   border-radius: 50%; color: var(--paper); background: rgb(var(--ink-0-rgb) / .45);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--glass-border); }
@@ -199,7 +203,7 @@
   .mt-sheet-grab { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .my-next, .mt-sec, .mn-img, .my-gate, .my-empty { animation: none; }
+  .my-next, .my-next-wrap, .mt-sec, .mn-img, .my-gate, .my-empty { animation: none; }
 }
 
 /* A guest's trips exist on a token in this browser and nowhere else (lib/guest.js).

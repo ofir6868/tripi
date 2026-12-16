@@ -570,6 +570,10 @@ async function webDays(page, shot) {
   await page.keyboard.press('Escape').catch(() => {});
   await page.evaluate(() => document.querySelector('.trip-page .tp-close, .trip-page [data-close]')?.click());
   await sleep(600);
+  // the tab walk ends on תכנון, which Escape doesn't close: back to the route tab first,
+  // or "כל הימים" and the day sheet are shot over the chat (QA walk, 2026-12-16)
+  await page.locator('#itinerary-btn:visible').first().click({ timeout: 3000 }).catch(() => {});
+  await sleep(700);
   const b = page.locator('#view-toggle button[data-v="days"]');
   if (await b.count()) {
     await b.click().catch(() => {}); await sleep(1200);
@@ -668,8 +672,9 @@ async function fastAddStop(page, shot) {
   const b = page.locator('.day-add-stop:visible').first();
   await b.waitFor({ timeout: 20_000 });
   const state = await lateState(page);
-  await b.scrollIntoViewIfNeeded({ timeout: 6000 });
-  await b.click({ timeout: 4000 });
+  // click() scrolls it into view and finds it again if the day redraws under the finger;
+  // a separate scrollIntoViewIfNeeded threw on the detached button (2026-12-16)
+  await b.click({ timeout: 6000 });
   await sleep(300); await shot('0.3s', { label: `tapped while ${state}` });
   await sleep(1700); await shot('2s', { check: true });
   await sleep(3000); await shot('5s', { check: true });
@@ -855,7 +860,10 @@ async function openLeg(page, shot) {
 }
 
 async function openShare(page, shot) {
-  const b = page.locator('button:visible, a:visible').filter({ hasText: /שיתוף|שתפו|לשתף/ }).first();
+  // sharing sits behind the trip's ⚙ (trip-tabs.js: aria-label "פעולות לטיול: שיתוף והגדרות"),
+  // an icon with no text of its own — so the label counts too
+  const b = page.locator('button:visible, a:visible').filter({ hasText: /שיתוף|שתפו|לשתף/ })
+    .or(page.locator('button[aria-label*="שיתוף"]:visible')).first();
   if (!(await b.count())) throw new Error('no share button visible');
   await b.click({ timeout: 4000 });
   await sleep(400); await shot('0.4s');

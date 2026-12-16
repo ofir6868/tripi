@@ -2802,5 +2802,26 @@ const I18N_EN = {
   "להוסיף ארוחת ערב": "Add dinner",
   "{0}תוסיף ארוחת ערב טובה קרוב לתחנה האחרונה": "{0}add a good dinner near the last stop",
   "המסלול הועתק כטקסט ✓": "Itinerary copied as text ✓",
+  // צפי's first words in a built trip's chat (routes/plan.js), and the edit chips under them
+  // (lib/chat-chips.js editChips) — split on " — " and ", " these came out half Hebrew
+  "היי, זה צפי! הטיול ל{0} כבר בנוי — {1} ימים. מה לשנות? אפשר לבקש ממני להוסיף טיסות, להזיז ימים או להחליף מקומות.": "Hi, it's Tzafi! Your trip to {0} is already built — {1} days. What should we change? You can ask me to add flights, move days or swap places.",
+  "היי, זה צפי! מתכננים יחד את הטיול ל{0} — {1} ימים. בונה לכם עכשיו מסלול מלא, יום אחרי יום — עוד רגע הוא מחכה בדף הטיול. אחר כך אפשר לשנות איתי כל דבר: להוסיף טיסות, להזיז ימים, להחליף מקומות.": "Hi, it's Tzafi! Let's plan the trip to {0} together — {1} days. I'm building you a full itinerary now, day by day — in a moment it's waiting on the trip page. Then you can change anything with me: add flights, move days, swap places.",
+  "בונה לכם עכשיו מסלול מלא, יום אחרי יום — עוד רגע הוא מחכה בדף הטיול. אחר כך אפשר לשנות איתי כל דבר: להוסיף טיסות, להזיז ימים, להחליף מקומות.": "I'm building you a full itinerary now, day by day — in a moment it's waiting on the trip page. Then you can change anything with me: add flights, move days, swap places.",
+  "איפה כדאי לישון?": "Where should we stay?",
+  "מסעדות טובות ליד המלון": "Good restaurants near the hotel",
+  "פחות עמוס ביום {0}": "Less packed on day {0}",
+  "יום רגוע באמצע הטיול": "A slow day mid-trip",
+  "עוד מקום טוב לארוחת ערב": "Another good dinner spot",
+  "עוד יום ב{0}": "One more day in {0}",
+  "עוד יום ב-{0}": "One more day in {0}",
+  // counts in the tab cards (web/src/trip/index.jsx plural())
+  "{0} טיסה": "{0} flight",
+  "{0} נסיעה": "{0} ride",
+  "1 נסיעות": "1 ride",
+  "{0} · 1 נסיעות": "{0} · 1 ride",
+  "{0} · {1} נסיעות": "{0} · {1} rides",
+  "{0} מטייל": "{0} traveler",
+  "אורח": "Guest",
+  "{0} מטיילים": "{0} travelers",
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = I18N_EN;
