@@ -2914,6 +2914,13 @@ body.page-open { overflow: hidden; }
    a column, and a free day should read as three short lines you can drop in, with
    one button to swap them for three others. Lives inside the day's timeline. ---- */
 .dr-block { margin: 2px 0 10px; }
+/* a built day's ideas wait behind one quiet row: the day is the travellers', more is a tap */
+.dr-more {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  border: 1px dashed rgb(var(--accent-rgb) / .35); background: transparent; color: var(--amber);
+  font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
+}
+.dr-more:active { transform: scale(.97); }
 .dr-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .dr-title { font-weight: 700; font-size: .9rem; color: var(--amber); }
 /* what the picks were chosen around — the interest chips, named where they are acted on */

@@ -730,6 +730,8 @@
     const pendingGone = new Set();
     function softDelete(item) {
       if (!item) return Promise.resolve();
+      // named, so "do people take out what the build put in" is a number (magic-vs-control)
+      TRIPMAKER.track?.('stop_delete', { code: trip.share_code, day: item.day_number, category: item.category || null });
       if (typeof TMMotion === 'undefined') return deleteItem(item);
       pendingGone.add(item.id);
       tripItems = tripItems.filter((x) => x.id !== item.id);
