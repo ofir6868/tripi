@@ -66,7 +66,7 @@ check('"from the 26th to the 17th" is a start and a length', () => {
 });
 check('an end before the start, or past the ceiling, is dropped', () => {
   assert.strictEqual(actions.cleanActions([{ kind: 'dates_set', start_date: '2026-10-26', end_date: '2026-10-20' }], trip0(), []).length, 0);
-  assert.strictEqual(actions.cleanActions([{ kind: 'dates_set', start_date: '2026-01-01', end_date: '2026-12-31' }], trip0(), []).length, 0);
+  assert.strictEqual(actions.cleanActions([{ kind: 'dates_set', start_date: '2026-01-01', end_date: '2027-01-01' }], trip0(), []).length, 0); // 366 days, past the year
 });
 check('a hotel in the new last nights survives the cleaner beside the lengthening', () => {
   const out = actions.cleanActions([
@@ -97,6 +97,9 @@ function fakeDb({ start, days, items = [], hotels = [] }) {
     if (/^UPDATE trip_items SET day_number = day_number \+ \$1/.test(q)) { db.items.forEach((i) => { i.day_number += p[0]; }); return { rows: [] }; }
     if (/^UPDATE trip_hotels SET night_start = night_start \+ \$1/.test(q)) { db.hotels.forEach((h) => { h.night_start += p[0]; h.night_end += p[0]; }); return { rows: [] }; }
     if (/^UPDATE trip_expenses/.test(q) || /^DELETE FROM trip_day_recs/.test(q)) return { rows: [] };
+    // the stored day→area split follows the length (lib/trip-length.js refitAreas)
+    if (/^SELECT plan_state->'areas'/.test(q)) return { rows: [{ areas: null }] };
+    if (/^UPDATE trips SET plan_state = jsonb_set/.test(q)) return { rows: [] };
     if (/^UPDATE trips SET start_date = \$1::date, days = \$2,/.test(q)) { db.start = p[0]; db.days = p[1]; return { rows: [] }; }
     if (/^UPDATE trips SET start_date = \$1::date, days = COALESCE/.test(q)) { db.start = p[0]; if (p[1]) db.days = p[1]; return { rows: [] }; }
     throw new Error('unexpected SQL: ' + q.slice(0, 80));
@@ -140,6 +143,21 @@ check('shortening past a planned day refuses, with the days it would lose', asyn
   assert.strictEqual(r.count, 0);
   assert.strictEqual(db.days, 20, 'nothing written');
   assert(/19, 20/.test(r.skipped[0].reason), r.skipped[0].reason);
+});
+
+// a trip's length moves its stored legs with it (lib/trip-length.js, 2026-12-16)
+check('a longer trip grows its last leg; a shorter one cuts the leg it ends in', () => {
+  const { fitAreas } = require('../lib/trip-length');
+  const legs = [{ area: 'A', from: 1, to: 10 }, { area: 'B', from: 11, to: 20 }];
+  assert.deepStrictEqual(fitAreas(legs, 40).map((l) => [l.area, l.from, l.to]), [['A', 1, 10], ['B', 11, 40]]);
+  assert.deepStrictEqual(fitAreas(legs, 8).map((l) => [l.area, l.from, l.to]), [['A', 1, 8]]);
+  assert.deepStrictEqual(fitAreas(legs, 15).map((l) => [l.area, l.from, l.to]), [['A', 1, 10], ['B', 11, 15]]);
+});
+check('a trip of half a year lists the first day of each week, not all of them', () => {
+  const p = clock.promptBlock({ start_date: '2027-03-01', days: 180 });
+  const cal = p.split('\n').find((l) => l.startsWith('לוח הימים'));
+  assert.ok(cal && cal.includes('תחילת כל שבוע'));
+  assert.strictEqual(cal.split(' | ').length, 26);
 });
 
 Promise.all(pending).then(() => {

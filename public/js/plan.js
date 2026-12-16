@@ -102,7 +102,13 @@
   // they arrive from the geocoder a moment later, and the trip is saved again once
   // they do. The AI works off the name either way, so nothing waits for this.
   function fillCoords(d) {
-    GEO.searchPlaces(d.name).then((places) => {
+    // a whole country: its own point on land, at once, no geocoder (its answer for a
+    // country is a coastal point, or nothing when the name has an apostrophe)
+    const cc = COUNTRIES.ccByName(d.name);
+    const pt = cc && (!d.country || COUNTRIES.ccByName(d.country) === cc) && COUNTRIES.pointByCc(cc);
+    if (pt) { if (d.lat == null) { d.lat = pt[0]; d.lon = pt[1]; scheduleSave(); } return; }
+    // the geocoder knows "צ׳ילה" with a geresh; the keyboard types an apostrophe
+    GEO.searchPlaces(String(d.name || '').replace(/['’`]/g, '׳')).then((places) => {
       const hit = (places || []).find((p) => (p.country || p.name) === d.country) || (places || [])[0];
       if (hit && d.lat == null) { d.lat = hit.lat; d.lon = hit.lon; scheduleSave(); }
     }).catch(() => { /* coordinates are a nice-to-have, not a blocker */ });
@@ -134,7 +140,9 @@
         } else {
           const p = places[+btn.dataset.i];
           const country = p.isCountry ? p.name : p.country;
-          addDestination({ name: p.name, country, lat: p.lat, lon: p.lon, cc: COUNTRIES.ccByName(country) });
+          const cc = COUNTRIES.ccByName(country);
+          const pt = p.isCountry && COUNTRIES.pointByCc(cc);
+          addDestination({ name: p.name, country, lat: pt ? pt[0] : p.lat, lon: pt ? pt[1] : p.lon, cc });
         }
       };
     });
@@ -220,7 +228,7 @@
   let tripStart = null; // ISO, or null while the trip has no dates
 
   const datesPicker = DATEPICKER.create(document.getElementById('plan-dates'), {
-    maxDays: 60,
+    maxDays: DATEPICKER.MAX_DAYS,
     onChange: ({ start, end, days }) => {
       tripStart = start;
       if (days) daysSel.value = days; // already capped at maxDays by the picker
@@ -233,7 +241,7 @@
   });
 
   function clampDays() {
-    daysSel.value = Math.min(Math.max(parseInt(daysSel.value, 10) || 1, 1), 60);
+    daysSel.value = Math.min(Math.max(parseInt(daysSel.value, 10) || 1, 1), DATEPICKER.MAX_DAYS);
     // the stepper is authoritative when it's the one being moved — the calendar
     // follows it, which is what keeps the two from disagreeing
     if (tripStart) syncPickerToDays();
@@ -603,7 +611,7 @@
     renderChips();
     titleInput.value = draft.title || '';
     titleWasAutofilled = !!draft.titleWasAutofilled;
-    daysSel.value = Math.min(Math.max(parseInt(draft.days, 10) || 4, 1), 60);
+    daysSel.value = Math.min(Math.max(parseInt(draft.days, 10) || 4, 1), DATEPICKER.MAX_DAYS);
     tripStart = draft.start || null;
     if (tripStart) syncPickerToDays(); else datesPicker.set(null, null);
     updateEndHint();
@@ -751,7 +759,7 @@
     // the holiday's own dates. A past or malformed date is dropped; the length still applies.
     const days = parseInt(params.get('days'), 10);
     const start = (params.get('start') || '').trim();
-    if (days >= 1 && days <= 60) daysSel.value = days;
+    if (days >= 1 && days <= DATEPICKER.MAX_DAYS) daysSel.value = days;
     if (/^\d{4}-\d{2}-\d{2}$/.test(start) && start >= TRIPMAKER.isoDate(new Date())) tripStart = start;
     if (days || tripStart) { clampDays(); userTouched = true; scheduleSave(); }
     if (cc && /^[a-z]{2}$/.test(cc)) {

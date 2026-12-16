@@ -1,4 +1,5 @@
 const express = require('express');
+const { MAX_TRIP_DAYS, clampDays, setLength } = require('../lib/trip-length');
 const arrivalFit = require('../lib/arrival-fit');
 const { pool } = require('../lib/db');
 const { authRequired, authOptional, isAdmin } = require('../lib/auth');
@@ -685,6 +686,41 @@ router.put('/api/trips/code/:code/dates', authOptional, async (req, res) => {
   }
 });
 
+// ---- trip length ----
+// The trip page's "N ימים" chip changes the length in place (2026-12-16; it was the
+// chat alone, up to 60 days). Longer: empty days at the end, the last leg grows to meet
+// them. Shorter: nothing goes silently — a cut that would drop stops or a hotel answers
+// 409 with what would go, and the page asks once before it sends `drop: true`.
+router.put('/api/trips/code/:code/length', authOptional, async (req, res) => {
+  let client;
+  try {
+    const trip = await tripWithEditAuth(req, res);
+    if (!trip) return;
+    const b = req.body || {};
+    const days = parseInt(b.days, 10);
+    if (!Number.isInteger(days) || days < 1 || days > MAX_TRIP_DAYS) {
+      return res.status(400).json({ error: `טיול יכול להיות בין יום אחד ל-${MAX_TRIP_DAYS} ימים` });
+    }
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const r = await setLength(client, trip.id, days, { drop: b.drop === true });
+    if (r.conflict) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ conflict: r.conflict });
+    }
+    const { rows } = await client.query(`SELECT ${tripFields} FROM trips WHERE id = $1`, [trip.id]);
+    await client.query('COMMIT');
+    res.json(rows[0]);
+    if (!r.same) pingEdit(req, trip);
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    console.error(err);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  } finally {
+    if (client) client.release();
+  }
+});
+
 // ---- a day's name ----
 // Every day reads with a short name worked out from its own stops (public/js/
 // trip-calendar.js dayName), so a stop moved to another day moves the name with it.
@@ -1296,7 +1332,7 @@ router.post('/api/trips', authRequired, async (req, res) => {
     const countryText = country || [...new Set(dests.map((d) => d.country).filter(Boolean))].join(', ') || null;
     await client.query('BEGIN');
     const code = await uniqueShareCode(client);
-    const nDays = Math.min(Math.max(parseInt(days, 10) || 1, 1), 60);
+    const nDays = clampDays(days);
     // the wizard's style answers ride into the draft's planning memory, so the
     // planning chat opens already knowing what these travellers came for
     const planState = plan_state ? cleanPlanState(plan_state) : null;

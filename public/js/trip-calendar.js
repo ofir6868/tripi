@@ -1314,6 +1314,7 @@ const TripCalendar = (() => {
   function openStop(ctx, itemId, asStop) {
     const it = ctx.state.items.find((x) => x.id === itemId);
     if (!it) return;
+    TRIPMAKER.track?.('stop_open', { code: ctx.trip.share_code, day: it.day_number });
     // a flight, a train, a bus or a ferry opens its own sheet: two ends, a clock at each,
     // a seat and a ticket (web/src/trip/transit.jsx) — "עריכה כתחנה" there comes back here
     if (!asStop && typeof TripTransit !== 'undefined' && TripTransit.isLeg(it)) {
