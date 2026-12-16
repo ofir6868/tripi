@@ -464,7 +464,16 @@ async function daysWalk(page, shot) {
     const y1 = await page.evaluate(() => scrollY);
     const afterScroll = await order();
     if (JSON.stringify(afterScroll) !== JSON.stringify(before)) throw new Error(`a scroll from a grip moved a day: ${JSON.stringify(afterScroll.slice(0, 3))}`);
-    if (Math.abs(y1 - y0) < 60) throw new Error(`a scroll from a grip did not scroll the page (${y0} → ${y1})`);
+    if (Math.abs(y1 - y0) < 60) {
+      // the same gesture from a day's text: when that doesn't scroll either, it is this
+      // headless engine's gesture that does nothing, not the grip that holds the page
+      const mb = await page.locator('.dv-row[data-day="2"] .dv-meta').boundingBox();
+      await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(mb.x + mb.width / 2), y: Math.round(mb.y + mb.height / 2), yDistance: 260, gestureSourceType: 'touch', speed: 900 });
+      await sleep(900);
+      const y2 = await page.evaluate(() => scrollY);
+      if (Math.abs(y2 - y1) >= 60) throw new Error(`a scroll from a grip did not scroll the page (${y0} → ${y1}), from the text it did (→ ${y2})`);
+      console.log(`days touch: no scroll gesture takes here (${y0} → ${y1} → ${y2})`);
+    }
     await page.evaluate(() => { const l = document.querySelector('.dv-list'); if (l) scrollBy(0, l.getBoundingClientRect().top - 140); });
     await sleep(400);
     const hb = await page.locator('.dv-row[data-day="1"] .dv-grip').boundingBox();
