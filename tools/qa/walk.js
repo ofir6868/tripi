@@ -495,9 +495,33 @@ async function daysWalk(page, shot) {
   if (bare) await sleep(4000);
   const still = await page.$$eval('.dv-row .dv-media', (ms) => ms.filter((m) => !m.querySelector('img.on') && !m.classList.contains('ph-none')).length);
   if (still) throw new Error(`${still} day pictures still empty`);
-  await page.locator('.dv-row[data-day="1"] .dv-open').click().catch(() => {});
-  await sleep(900);
-  await shot('day-open', { check: true });
+  // a tap on a day opens it in place: its stops, one picture each, and the page stays on the list (Dec 16)
+  await page.locator('.dv-row[data-day="1"]').scrollIntoViewIfNeeded();
+  await page.locator('.dv-row[data-day="1"] .dv-meta').tap().catch(() => page.locator('.dv-row[data-day="1"] .dv-meta').click());
+  await page.locator('.dv-row[data-day="1"] .dv-more .dv-stop, .dv-row[data-day="1"] .dv-more .dv-empty').first().waitFor({ timeout: 4000 });
+  if (!(await page.locator('#view-toggle button[data-v="days"].active').count())) throw new Error('a tap on a day left the list');
+  await sleep(1500);
+  await shot('day-open-in-place', { check: true });
+  // another day: the first one closes, one open day at a time
+  await page.locator('.dv-row[data-day="2"] .dv-meta').click();
+  await sleep(600);
+  const open = await page.$$eval('.dv-row.open', (rs) => rs.map((r) => r.dataset.day));
+  if (open.join() !== '2') throw new Error(`open days after a second tap: ${JSON.stringify(open)}`);
+  // a stop's picture opens that stop over the list; closing it leaves the list as it was
+  const tile = page.locator('.dv-row[data-day="2"] .dv-stop').first();
+  if (await tile.count()) {
+    const y = await page.evaluate(() => scrollY);
+    await tile.click();
+    await page.locator('#stop-modal.open').waitFor({ timeout: 5000 });
+    await sleep(700);
+    await shot('stop-over-list', { check: true });
+    await page.locator('#stop-modal.open .modal-close').click();
+    await page.waitForFunction(() => !document.querySelector('#stop-modal.open'), null, { timeout: 3000 }).catch(() => {});
+    await sleep(600);
+    const y2 = await page.evaluate(() => scrollY);
+    if (!(await page.locator('.dv-row[data-day="2"].open').count())) throw new Error('the day closed behind its stop');
+    if (Math.abs(y2 - y) > 40) throw new Error(`the list moved behind a stop's sheet: ${y} → ${y2}`);
+  }
 }
 
 // a day opened from "כל הימים" has its way back: the line at its top, and the phone's back,
@@ -508,12 +532,16 @@ async function dayAskWalk(page, shot) {
   await page.locator('.dv-row').first().waitFor({ timeout: 8000 });
   await page.locator('.dv-row[data-day="2"]').scrollIntoViewIfNeeded();
   await page.locator('.dv-row[data-day="2"] .dv-open').click();
+  await page.locator('.dv-row[data-day="2"] .dv-full').click();
   await page.locator('.cal-back').first().waitFor({ timeout: 8000 });
   await sleep(700);
   await shot('opened-from-list', { check: true });
   await page.locator('.cal-back').first().click();
   await page.locator('.dv-row').first().waitFor({ timeout: 8000 });
+  // the day that was open is still open in the list; another opens and goes to its whole day
+  if (!(await page.locator('.dv-row[data-day="2"].open').count())) throw new Error('back from a day, its card was closed');
   await page.locator('.dv-row[data-day="3"] .dv-open').click();
+  await page.locator('.dv-row[data-day="3"] .dv-full').click();
   await page.locator('.cal-back').first().waitFor({ timeout: 8000 });
   await page.goBack();
   await page.locator('.dv-row').first().waitFor({ timeout: 8000 });

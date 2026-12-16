@@ -386,7 +386,7 @@ const TripCalendar = (() => {
   // "יום 3 · ה׳ 16.1 · המדרגות הספרדיות · 4 תחנות". A name is edited where it stands
   // (saved when the field is left; empty takes it back to the trip's own name), a day is
   // dragged by its grip to another place (its stops, costs and name go with it, the dates
-  // stay; 5s to undo), ✦ asks צפי about that day, and the line itself opens the day.
+  // stay; 5s to undo), and the line itself opens in place to show the day's stops.
   const icGrip = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
   const icWarn = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>';
   const icOk = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
@@ -471,7 +471,7 @@ const TripCalendar = (() => {
                 : `<span class="dv-name" data-day-name="${d}">${esc(n.text || `יום ${d}`)}</span>`}
               <span class="dv-meta">${esc(meta)}</span>
             </span>
-            <button type="button" class="dv-open" aria-label="לפתוח את יום ${d}">${chevNext}</button>
+            <button type="button" class="dv-open" aria-expanded="false" aria-label="התחנות של יום ${d}">${chevDown}</button>
             ${edit ? propHtml(d) : ''}
           </div>`;
         }).join('')}
@@ -501,10 +501,10 @@ const TripCalendar = (() => {
     body.querySelectorAll('.dv-row').forEach((row) => {
       const d = +row.dataset.day;
       row.addEventListener('click', (e) => {
-        if (e.target.closest('.dv-namebox, .dv-grip, .dv-prop') || row.classList.contains('dv-dragging')) return;
+        if (e.target.closest('.dv-namebox, .dv-grip, .dv-prop, .dv-more') || row.classList.contains('dv-dragging')) return;
         // a tap that only meant to leave a name being typed (the keyboard was up) closes it
         if (Date.now() - (renderDays.blurAt || 0) < 350) return;
-        openFromList(d);
+        toggleDay(row, d, ctx);
       });
       const input = row.querySelector('input.dv-name');
       if (input) {
@@ -548,9 +548,92 @@ const TripCalendar = (() => {
       }
       bindProp(row, d, ctx);
     });
+    // the day that was open stays open through a redraw (a stop edited in its sheet, a name saved)
+    if (daysOpen && daysOpen <= trip.days) {
+      const r = body.querySelector(`.dv-row[data-day="${daysOpen}"]`);
+      if (r) expandDay(r, daysOpen, ctx, false);
+    } else daysOpen = null;
     if (edit) dragDays(body, ctx);
     // each day's picture (trip-photos.js): in the same pass when this browser already has the answer
     if (typeof TripPhotos !== 'undefined') TripPhotos.apply(body, ctx.trip.share_code);
+  }
+
+  // ---------- a day opened in place: its stops, one picture each (Ofir, Dec 16) ----------
+  // "המעבר לדף ביום הספציפי בלחיצה הוא חד מידי וקשה לחזור אחורה" — a tap on a day no
+  // longer leaves the list. The card opens where it stands, like a row in an iPhone list,
+  // and shows the day's stops as a strip of pictures in their order; the card that was
+  // open closes (one open day at a time, so the list keeps its shape). A picture opens
+  // that stop in its own sheet over the list — a swipe down and the list is where it was.
+  // The whole day (its map, its order, adding a stop) is one deliberate tap further, at
+  // the end of the card, with its back button.
+  let daysOpen = null; // the day open in place, kept across redraws
+  const chevDown = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  function dayStopsHtml(ctx, d, items) {
+    const tile = (it) => {
+      const photo = it.category !== 'נסיעה' && it.category !== 'לינה';
+      return `
+        <button type="button" class="dv-stop" role="listitem" data-item="${it.id}">
+          <span class="sc-media" aria-hidden="true"${photo ? ` data-photo-stop="${it.id}"` : ''}><i class="sc-emoji">${stopEmoji(it)}</i></span>
+          <span class="dv-stop-t">${it.time_label ? `<b>${esc(it.time_label)}</b> ` : ''}${esc(it.title)}</span>
+        </button>`;
+    };
+    return `
+      <div class="dv-more">
+        ${items.length
+          ? `<div class="dv-strip" role="list" aria-label="התחנות של יום ${d}">${items.map(tile).join('')}</div>`
+          : '<p class="dv-empty">עוד אין תחנות ביום הזה</p>'}
+        <button type="button" class="dv-full">${items.length ? 'לכל היום, עם המפה' : 'להוספת תחנות ליום'}${chevNext}</button>
+      </div>`;
+  }
+  const calmMotion = () => typeof TMMotion !== 'undefined' && TMMotion.reduced();
+  function expandDay(row, d, ctx, animate = true) {
+    daysOpen = d;
+    row.classList.add('open');
+    row.querySelector('.dv-open')?.setAttribute('aria-expanded', 'true');
+    row.querySelector('.dv-more')?.remove();
+    const items = itemsByDay(ctx).get(d) || [];
+    row.insertAdjacentHTML('beforeend', dayStopsHtml(ctx, d, items));
+    const more = row.querySelector('.dv-more');
+    more.querySelectorAll('.dv-stop').forEach((b) => b.addEventListener('click', () => openStop(ctx, +b.dataset.item)));
+    more.querySelector('.dv-full').addEventListener('click', () => openFromList(d));
+    if (typeof TripPhotos !== 'undefined') TripPhotos.apply(more, ctx.trip.share_code);
+    if (!animate || calmMotion() || !more.animate) return;
+    const h = more.getBoundingClientRect().height;
+    more.animate([{ height: '0px', opacity: 0 }, { height: `${h}px`, opacity: 1 }],
+      { duration: 340, easing: 'cubic-bezier(.22, .9, .3, 1)' });
+    [...more.querySelectorAll('.dv-stop')].slice(0, 6).forEach((t, i) => t.animate(
+      [{ opacity: 0, transform: 'translateX(-14px) scale(.96)' }, { opacity: 1, transform: 'none' }],
+      { duration: 300, delay: 50 + i * 35, easing: 'cubic-bezier(.22, .9, .3, 1)', fill: 'backwards' }));
+    // the opened card fits on the screen: what it opened below the fold comes up into view
+    // (the bottom bar covers the last ~100px)
+    setTimeout(() => {
+      if (!row.isConnected) return;
+      const b = row.getBoundingClientRect();
+      const over = b.bottom - (window.innerHeight - 104);
+      if (over > 0) window.scrollBy({ top: Math.min(over, b.top - 80), behavior: 'smooth' });
+    }, 200);
+  }
+  function collapseDay(row, animate = true) {
+    row.classList.remove('open');
+    row.querySelector('.dv-open')?.setAttribute('aria-expanded', 'false');
+    const more = row.querySelector('.dv-more');
+    if (!more) return;
+    const r = more.getBoundingClientRect();
+    // a card scrolled away above the screen closes at once, and the page keeps still
+    if (r.bottom <= 0) { more.remove(); window.scrollBy(0, -r.height); return; }
+    if (!animate || calmMotion() || !more.animate) { more.remove(); return; }
+    more.classList.add('closing');
+    const a = more.animate([{ height: `${r.height}px`, opacity: 1 }, { height: '0px', opacity: 0 }],
+      { duration: 240, easing: 'cubic-bezier(.4, 0, .2, 1)' });
+    const done = () => more.remove();
+    a.onfinish = done;
+    setTimeout(done, 400);
+  }
+  function toggleDay(row, d, ctx) {
+    const was = row.parentElement.querySelector('.dv-row.open');
+    if (was === row) { collapseDay(row); daysOpen = null; return; }
+    if (was) collapseDay(was);
+    expandDay(row, d, ctx);
   }
 
   // ---------- a day opened from "כל הימים", and the way back to it ----------
@@ -789,6 +872,9 @@ const TripCalendar = (() => {
         grip.addEventListener('pointercancel', quit);
 
         function begin(yStart, pointerId) {
+          // the rows move one step each: an open day closes first, so all steps are one size
+          list.querySelectorAll('.dv-row.open').forEach((r) => collapseDay(r, false));
+          daysOpen = null;
           const rows = [...list.querySelectorAll('.dv-row')];
           const from = rows.indexOf(row);
           if (from < 0) return;
@@ -1234,7 +1320,7 @@ const TripCalendar = (() => {
       return;
     }
     // the card that was tapped, if one was: the sheet grows out of it
-    const origin = typeof TMMotion !== 'undefined' ? TMMotion.origin('.cal-devt, .cal-evt, .item-card, .map-stop') : null;
+    const origin = typeof TMMotion !== 'undefined' ? TMMotion.origin('.cal-devt, .cal-evt, .item-card, .map-stop, .dv-stop') : null;
     const wrap = stopSheet();
     sheet.dirty = false;
     renderStopView(ctx, it);

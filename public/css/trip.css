@@ -6339,3 +6339,57 @@ body.tt-on .tt-foldbar .view-seg .seg-thumb {
   background: var(--glass-strong); box-shadow: inset 0 0 0 1px var(--glass-border);
 }
 @media (prefers-reduced-motion: reduce) { .seg-thumb { transition: none; } }
+
+/* ===================================================================
+   "כל הימים": a day opened in place (trip-calendar.js expandDay) — the
+   card grows under its line into a strip of the day's stops, one picture
+   each, in their order; the chevron turns to say the card is open. The
+   strip scrolls sideways by itself (snap per stop) and never moves the page.
+   =================================================================== */
+.dv-open .ic { transition: transform .3s cubic-bezier(.22, .9, .3, 1); }
+.dv-row.open .dv-open .ic { transform: rotate(180deg); }
+.dv-row.open { border-color: var(--line-strong, var(--glass-border)); }
+.dv-row.now.open { border-color: rgb(var(--accent-rgb) / .55); }
+.dv-more {
+  flex-basis: 100%; min-width: 0; overflow: hidden; cursor: default;
+  display: flex; flex-direction: column; gap: 6px; padding: 2px 0 2px;
+}
+.dv-more.closing { pointer-events: none; }
+.dv-strip {
+  display: flex; gap: 10px; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; scroll-padding-inline: 2px; padding: 4px 2px 6px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.dv-strip::-webkit-scrollbar { display: none; }
+.dv-stop {
+  flex: none; width: 112px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 6px;
+  padding: 0; border: 0; background: none; color: var(--paper); text-align: start; cursor: pointer;
+  font-family: var(--font-body); -webkit-tap-highlight-color: transparent;
+  transition: transform .15s ease;
+}
+.dv-stop:active { transform: scale(.96); }
+.dv-stop .sc-media {
+  flex: none; border: 0; position: relative; width: 112px; height: 112px; border-radius: 14px; overflow: hidden;
+  display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06);
+}
+.dv-stop .sc-media img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .35s ease;
+}
+.dv-stop .sc-media.has-photo img { opacity: 1; }
+.dv-stop .sc-emoji { width: auto; height: auto; background: none; font-style: normal; font-size: 32px; line-height: 1; }
+.dv-stop .sc-media.has-photo .sc-emoji { visibility: hidden; }
+.dv-stop-t {
+  font-size: .8rem; line-height: 1.3; color: var(--paper);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere;
+}
+.dv-stop-t b { font-weight: 600; color: var(--amber, #f0a04b); font-variant-numeric: tabular-nums; }
+.dv-empty { margin: 4px 6px 0; font-size: .86rem; color: var(--paper-dim); }
+.dv-full {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; min-height: 40px; margin: 0 2px; padding: 0 4px;
+  border: 0; background: none; color: var(--paper); font-family: var(--font-body); font-size: .9rem; font-weight: 600;
+  -webkit-tap-highlight-color: transparent; cursor: pointer;
+}
+.dv-full .ic { width: 18px; height: 18px; color: var(--paper-dim); }
+@media (hover: hover) { .dv-stop:hover .sc-media { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); } }
+@media (prefers-reduced-motion: reduce) { .dv-open .ic, .dv-stop { transition: none; } }
+@media print { .dv-more { display: none !important; } }
