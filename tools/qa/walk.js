@@ -434,6 +434,9 @@ async function daysWalk(page, shot) {
     const b = await g1.boundingBox();
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await page.mouse.down();
+    // held a moment first: Chromium's phone emulation hands the page this "mouse" as a
+    // finger, and a finger lifts a day only after a still hold (Dec 16)
+    await sleep(400);
     for (let i = 1; i <= 10; i++) { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + (r2.height + 8) * i / 10); await sleep(20); }
     await page.mouse.up();
     await sleep(900);
