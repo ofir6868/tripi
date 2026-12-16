@@ -455,7 +455,9 @@ async function daysWalk(page, shot) {
     await sleep(400);
     const y0 = await page.evaluate(() => scrollY);
     const gb = await page.locator('.dv-row[data-day="2"] .dv-grip').boundingBox();
-    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(gb.x + gb.width / 2), y: Math.round(gb.y + gb.height / 2), yDistance: -260, gestureSourceType: 'touch', speed: 900 });
+    // the finger goes down the screen (the page scrolls up): the way a drag would go, and
+    // there is always room above the list
+    await cdp.send('Input.synthesizeScrollGesture', { x: Math.round(gb.x + gb.width / 2), y: Math.round(gb.y + gb.height / 2), yDistance: 260, gestureSourceType: 'touch', speed: 900 });
     await sleep(900);
     const y1 = await page.evaluate(() => scrollY);
     const afterScroll = await order();
