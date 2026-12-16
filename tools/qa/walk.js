@@ -428,6 +428,7 @@ async function daysWalk(page, shot) {
   // the list's top in view below the floating header, so the grip is under the finger
   await page.evaluate(() => { const l = document.querySelector('.dv-list'); if (l) scrollBy(0, l.getBoundingClientRect().top - 140); });
   await sleep(500);
+  let dragMiss = '';
   const g1 = page.locator('.dv-row[data-day="1"] .dv-grip');
   const r2 = await page.locator('.dv-row[data-day="2"]').boundingBox();
   if (await g1.count() && r2) {
@@ -442,7 +443,8 @@ async function daysWalk(page, shot) {
     await sleep(900);
     await shot('day-moved', { check: true });
     const first = await page.$$eval('.dv-row .dv-name', (n) => n.map((x) => (x.value || x.textContent || '').trim()).slice(0, 2));
-    if (first[0] !== 'בדיקת כותרת') throw new Error(`drag: ${JSON.stringify(first)} (expected the typed title first)`);
+    // said after the finger checks below, so a mouse that misses doesn't hide them
+    if (first[0] !== 'בדיקת כותרת') dragMiss = `drag: ${JSON.stringify(first)} (expected the typed title first)`;
   }
   // a finger (Chromium only: the touch comes in through the devtools protocol): a scroll
   // that starts on a grip scrolls the page and moves no day; a still hold lifts the day
@@ -476,7 +478,9 @@ async function daysWalk(page, shot) {
     await sleep(1000);
     const afterHold = await order();
     if (afterHold[0] === before[0]) throw new Error(`a held day did not move: ${JSON.stringify(afterHold.slice(0, 3))}`);
+    console.log(`days touch: scroll from a grip ${y0} → ${y1}, order kept; a held day moved`);
   }
+  if (dragMiss) throw new Error(dragMiss);
   // every line wears a picture or its day's sign, never an empty box (Dec 16)
   const bare = await page.$$eval('.dv-row .dv-media', (ms) => ms.filter((m) => !m.querySelector('img.on') && !m.classList.contains('ph-none')).length);
   if (bare) await sleep(4000);
