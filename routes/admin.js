@@ -23,6 +23,9 @@ router.get('/api/announcements/current', authOptional, async (_req, res) => {
        ORDER BY published_at DESC, id DESC
        LIMIT 1`
     );
+    // the same answer for everyone: Vercel's edge keeps it ten minutes, so a busy hour
+    // asks the database a handful of times instead of once per page view
+    res.set('Vercel-CDN-Cache-Control', 'max-age=600');
     res.json(rows[0] || null);
   } catch (err) {
     console.error(err);

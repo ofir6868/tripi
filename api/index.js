@@ -29,6 +29,8 @@ const NO_DB = new Set([
   '/where-to-fly', ...require('../lib/seo-months').ORDER.map((k) => `/where-to-fly/${k}`),
   ...[...Object.values(AUDIENCES), AI_PAGE].map((a) => `/${a.slug}`),
   '/api/analytics/config',
+  // answered from the environment alone (routes/push.js, routes/auth.js)
+  '/api/push/key', '/api/auth/providers',
   // flight prices come from LiteAPI and are cached in memory (lib/flight-search.js)
   '/api/flights/search', '/api/flights/days',
 ]);
