@@ -23,7 +23,7 @@ router.get('/api/trips/code/:code/swipe', async (req, res) => {
     deckLimit.hit(req.ip);
     const dests = (Array.isArray(rows[0].destinations) ? rows[0].destinations : [])
       .filter((d) => d && d.name)
-      .map((d) => ({ name: String(d.name), lat: typeof d.lat === 'number' ? d.lat : null, lon: typeof d.lon === 'number' ? d.lon : null }));
+      .map((d) => ({ name: String(d.name), country: d.country ? String(d.country) : '', lat: typeof d.lat === 'number' ? d.lat : null, lon: typeof d.lon === 'number' ? d.lon : null }));
     const deck = await deckForTrip(dests, { deadlineMs: 6000 });
     res.set('Cache-Control', 'no-store');
     res.json(deck);

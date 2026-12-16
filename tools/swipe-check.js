@@ -5,7 +5,7 @@
 // place joins the day nearest it — never a day far from it, never twice.
 process.env.DATABASE_URL = '';
 const assert = require('assert');
-const { DECKS, deckFor, _test: { card } } = require('../lib/swipe-decks');
+const { DECKS, deckFor, _test: { card, countryCode } } = require('../lib/swipe-decks');
 const { plan } = require('../public/js/build-swipe.js');
 
 let failed = 0;
@@ -86,6 +86,13 @@ check('the deck names each of its functions once (a shadowed name put the ready 
   assert.deepStrictEqual(twice, [], 'named twice: ' + twice.join(', '));
   // the button is put up by the build's end alone, never by a call with an argument
   assert.ok(!/[^.\w]ready\([^)]/.test(src), 'ready() called with an argument');
+});
+
+check('a whole-country destination gets the country deck, a city does not', () => {
+  assert.strictEqual(countryCode({ name: 'בוליביה', country: 'בוליביה', lat: -17, lon: -65 }), 'BO');
+  assert.strictEqual(countryCode({ name: "צ'ילה" }), 'CL');
+  assert.strictEqual(countryCode({ name: 'לה פס', country: 'בוליביה', lat: -16.5, lon: -68.1 }), null);
+  assert.strictEqual(countryCode({ name: 'גאורגיה', country: 'ארצות הברית' }), null);
 });
 
 if (failed) { console.log(`\n${failed} swipe check(s) failed`); process.exit(1); }
