@@ -424,6 +424,9 @@
   async function locate(dests) {
     const out = [];
     for (const d of dests.slice(0, 12)) {
+      const cc0 = d.lat == null && window.COUNTRIES?.pointByCc ? COUNTRIES.ccByName(d.name) : null;
+      const pt = cc0 && (!d.country || COUNTRIES.ccByName(d.country) === cc0) ? COUNTRIES.pointByCc(cc0) : null;
+      if (pt) { d.lat = pt[0]; d.lon = pt[1]; }
       if (d.lat == null && window.GEO?.searchPlaces) {
         const hit = (await GEO.searchPlaces(d.name).catch(() => []))[0];
         if (hit) { d.lat = hit.lat; d.lon = hit.lon; }

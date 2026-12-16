@@ -623,10 +623,13 @@ const PlanChat = (() => {
   document.addEventListener('plan:state', (e) => {
     const key = keyOf(e.detail);
     if (!key || key === lastKey) { lastKey = key; return; }
-    const grew = e.detail.destinations.length > (lastKey ? lastKey.split('|').length : 0);
+    const first = !lastKey;
     lastKey = key;
     foldGreeting(true);
-    if (grew && !toured.has(key)) { toured.add(key); tourGlobe(); }
+    // the first places only: once the route is on the globe, a country added after it
+    // stays in the chat (Ofir, Dec 16: a big trip went up to the globe and back down on
+    // every country, one at a time)
+    if (first && !toured.has(key)) { toured.add(key); tourGlobe(); }
   });
 
   // plan.js's own signals: a place picked while "where?" is open answers it (the chip
@@ -636,6 +639,9 @@ const PlanChat = (() => {
   document.addEventListener('plan:state', (e) => {
     if (absorbing || done.dest || current !== 'dest' || !e.detail.destinations.length) return;
     if (e.detail.step < 2 && e.detail.destinations.length <= destBase) return;
+    // back for more places: each pick joins the list and the question stays open, so a
+    // long trip takes its countries in a row; the button under the picker moves on
+    if (e.detail.step < 2 && destBase > 0) return;
     clearTimeout(pickTimer);
     pickTimer = setTimeout(() => { if (!absorbing && !done.dest && current === 'dest') answerDest(); }, e.detail.step >= 2 ? 0 : 450);
   });
