@@ -945,11 +945,18 @@
     const shareTag = (surface) => `utm_source=trip_share&utm_content=${encodeURIComponent(surface || 'trip')}`;
     // api.whatsapp.com, not wa.me: wa.me's redirect turns every emoji into "\uFFFD" (seen Dec 12)
     const openWa = (text) => window.open('https://api.whatsapp.com/send?text=' + encodeURIComponent(text), '_blank', 'noopener');
-    const routeLine = () => canEdit ? 'הכנתי לנו מסלול, יום אחרי יום. מה דעתכם? 👇' : 'שווה הצצה: המסלול המלא, יום אחרי יום 👇';
+    // Right after the build (and from the draft card) the maker hasn't gone over the route
+    // yet, so asking the group "what do you think?" asks for a verdict on something the
+    // sender hasn't read (Ofir, Dec 16). There it is an invitation to plan it together;
+    // once the route is theirs (after edits, from the share panel) the question stays.
+    const FRESH_SURFACES = new Set(['landing_prompt', 'draft_card']);
+    const routeLine = (surface) => !canEdit ? 'שווה הצצה: המסלול המלא, יום אחרי יום 👇'
+      : FRESH_SURFACES.has(surface) ? 'פתחתי לנו טיוטה לטיול, בואו נתכנן אותו ביחד 👇'
+        : 'הכנתי לנו מסלול, יום אחרי יום. מה דעתכם? 👇';
     function sendRoute(surface) {
       TRIPMAKER.trackNow?.('trip_share', { via: 'whatsapp', kind: 'view', surface, code: trip.share_code, is_draft: !!trip.is_draft, role: canEdit ? 'editor' : 'viewer', guest: TRIPMAKER.isGuest() });
       markShared();
-      openWa(`${trip.emoji || '🧭'} ${trip.title} · ${trip.days} ימים\n${routeLine()}\n${location.origin}/trip/${trip.share_code}?${shareTag(surface)}`);
+      openWa(`${trip.emoji || '🧭'} ${trip.title} · ${trip.days} ימים\n${routeLine(surface)}\n${location.origin}/trip/${trip.share_code}?${shareTag(surface)}`);
     }
     // co-planning: the invite link lets friends vote on stops and edit (they sign up on the way in)
     function sendInvite(surface) {
@@ -992,7 +999,7 @@
                   <i>tripmaker.co.il</i>
                 </span>
               </div>
-              <span class="sa-msg">${esc(routeLine())}</span>
+              <span class="sa-msg">${esc(routeLine(surface))}</span>
               <span class="sa-time">✓✓</span>
             </div>
           </div>

@@ -2771,6 +2771,7 @@ const I18N_EN = {
   "הביטול לא הצליח — נסו שוב": "Undo didn't work — try again",
   "יום {0} נבנה סביב {1}": "Day {0} was built around {1}",
   "הכנתי לנו מסלול, יום אחרי יום. מה דעתכם? 👇": "I made us an itinerary, day by day. What do you think? 👇",
+  "פתחתי לנו טיוטה לטיול, בואו נתכנן אותו ביחד 👇": "I started a draft of our trip, let's plan it together 👇",
   "שווה הצצה: המסלול המלא, יום אחרי יום 👇": "Worth a look: the full itinerary, day by day 👇",
   "{0} ימים{1}": "{0} days{1}",
   "{0}. בינתיים אפשר להוסיף את ההמלצות שבכל יום.": "{0}. Meanwhile you can add the suggestions in each day.",
