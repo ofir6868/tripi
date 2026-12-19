@@ -229,7 +229,11 @@ const TripModals = (() => {
     if (typeof DEST_PHOTOS === 'undefined') return null;
     const dests = Array.isArray(state.trip.destinations) ? state.trip.destinations : [];
     const d = dests.find((x) => x && x.name === areaName) || dests[0] || { name: state.trip.destination, country: state.trip.country };
-    const f = DEST_PHOTOS.find(d) || DEST_PHOTOS.find({ name: state.trip.destination, country: state.trip.country });
+    let f = DEST_PHOTOS.find(d) || DEST_PHOTOS.find({ name: state.trip.destination, country: state.trip.country });
+    // a country wears its headline city's photo (Japan's is a Tokyo street): for another
+    // city of that country it is a picture of somewhere else — the generic one is honest
+    // (Dec 19: Kyoto's and Osaka's open nights both showed Akihabara)
+    if (f && !f.exact && Object.entries(DEST_PHOTOS.byName).some(([name, id]) => id === f.id && name !== d.country && name !== d.name)) f = null;
     return DEST_PHOTOS.img(f ? f.id : DEST_PHOTOS.generic[(state.trip.id || 0) % DEST_PHOTOS.generic.length], 900);
   }
 
