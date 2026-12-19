@@ -42,6 +42,13 @@
   };
   const has = (v) => typeof v === 'number' && isFinite(v);
 
+  // the route already goes there: the name in a stop's title, or a stop on the same spot
+  function inRoute(c, items) {
+    const title = String(c.t || '').trim();
+    return (items || []).some((it) => (title && String(it.title || '').includes(title))
+      || (has(c.lat) && has(c.lon) && has(it.lat) && has(it.lon) && km(it, c) < NEAR_KM));
+  }
+
   // Which day each liked place joins: the one whose stops are nearest it. A place far from
   // every stop (a day trip the route doesn't make) and one the route already has are left
   // out. Pure, so tools/swipe-check.js can hold it to that.
@@ -53,9 +60,7 @@
     for (const c of likes || []) {
       if (out.length >= MAX_ADD || !has(c.lat) || !has(c.lon)) continue;
       const title = String(c.t || '').trim();
-      const dup = (items || []).some((it) => (title && String(it.title || '').includes(title))
-        || (has(it.lat) && has(it.lon) && km(it, c) < NEAR_KM));
-      if (dup || out.some((o) => o.title === title)) continue;
+      if (inRoute(c, items) || out.some((o) => o.title === title)) continue;
       let best = null;
       for (const it of placed) {
         if (days && it.day_number > days) continue;
@@ -113,8 +118,10 @@
     for (const a of adds) {
       try { await addItem(a); n++; } catch { break; }
     }
+    // a ♥ on a place the build already put in counts too: it is in the route, as asked
+    const kept = n + likes.filter((c) => inRoute(c, rest)).length;
     const said = [
-      n ? L(n === 1 ? 'המקום שאהבתם נכנס למסלול' : `${n} המקומות שאהבתם נכנסו למסלול`, `${n} place${n === 1 ? '' : 's'} you liked added`) : '',
+      kept ? L(kept === 1 ? 'המקום שאהבתם במסלול' : `${kept} המקומות שאהבתם במסלול`, `${kept} place${kept === 1 ? '' : 's'} you liked in your route`) : '',
       out ? L(out === 1 ? 'מקום אחד שדילגתם עליו יצא' : `${out} מקומות שדילגתם עליהם יצאו`, `${out} you skipped taken out`) : '',
     ].filter(Boolean).join(L(', ו', ', '));
     if (said && toast) toast(said, 'ok');

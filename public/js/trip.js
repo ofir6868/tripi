@@ -1111,8 +1111,9 @@
     // The second change by hand is when a route becomes theirs, and the moment a group
     // has something to say about it. Asked once per trip, never after it was sent.
     let manualEdits = 0;
+    let quietEdits = 0; // edits the page makes for them (the deck's ♥ and ✕ landing), not by them
     function noteEdit() {
-      if (!canEdit || !tripItems.length || ++manualEdits !== 2) return;
+      if (quietEdits || !canEdit || !tripItems.length || ++manualEdits !== 2) return;
       const KEY = 'tm_share_asked_edit_' + trip.share_code;
       try { if (localStorage.getItem(KEY) || localStorage.getItem(SHARED_KEY)) return; } catch { return; }
       let tries = 0;
@@ -2715,9 +2716,12 @@
     // (and the ones marked ✕ leave it, where the build put them anyway)
     const mergeSwipes = () => {
       if (!window.BuildSwipe) return;
+      // what the deck put in or took out is their pick from before the route, not an edit
+      // of it: it does not count toward "the route is taking shape, send it"
+      const quiet = (fn) => async (x) => { quietEdits++; try { return await fn(x); } finally { quietEdits--; } };
       const go = () => BuildSwipe.merge({
-        code: trip.share_code, items: tripItems, days: trip.days, addItem,
-        removeItem: (it) => deleteItem(it), toast: (m, k) => TripPages.toast?.(m, k),
+        code: trip.share_code, items: tripItems, days: trip.days, addItem: quiet(addItem),
+        removeItem: quiet((it) => deleteItem(it)), toast: (m, k) => TripPages.toast?.(m, k),
       });
       (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(go, { timeout: 3000 });
     };
@@ -2754,7 +2758,8 @@
         try { localStorage.setItem(KEY, '1'); } catch { /* asked again next build */ }
       }, delay);
     }
-    if (landRoute && canEdit && tripItems.length) landingShare(5000);
+    // (two seconds: landing from the deck is the end they chose, and this is its moment)
+    if (landRoute && canEdit && tripItems.length) landingShare(2000);
 
     // ---- the build that was left on its way (see routeBuild above) ----
     // The bar where the days will be, in the long trip's look; the trip read again every few
@@ -2782,6 +2787,8 @@
         end();
         bar.remove();
         if (t.trip && t.trip.plan_state) trip.plan_state = t.trip.plan_state;
+        if (t.trip && t.trip.emoji) trip.emoji = t.trip.emoji;
+        if (t.trip && t.trip.cover_image) trip.cover_image = t.trip.cover_image;
         pageCtx.replaceItems(t.items);
         if (t.trip && 'description' in t.trip) pageCtx.applySide({ trip: { description: t.trip.description } });
         TripDayRecs.start();
