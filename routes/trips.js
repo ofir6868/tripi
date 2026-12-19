@@ -1164,13 +1164,20 @@ router.post('/api/trips/code/:code/clone', authRequired, async (req, res) => {
     const copyMoney = src.owner_id === req.user.id
       || await isAdmin(req)
       || await isParticipant(src.id, req.user.id);
+    // a trip whose days are already over copies without its dates: someone copying
+    // another traveller's October route in December got a calendar in the past and a
+    // checklist that was "late" by weeks. Days, stops and hotel nights keep their order;
+    // the new owner sets their own dates on the copy.
+    const ended = src.end_date && new Date(src.end_date) < new Date(new Date().toISOString().slice(0, 10));
+    const startDate = ended ? null : src.start_date;
+    const endDate = ended ? null : src.end_date;
     await client.query('BEGIN');
     const code = await uniqueShareCode(client);
     const t = await client.query(
       `INSERT INTO trips (owner_id, title, destination, country, description, cover_image, start_date, end_date, days, share_code, emoji, destinations, invite_token)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING ${tripFields}`,
       [req.user.id, src.title, src.destination, src.country, src.description, src.cover_image,
-       src.start_date, src.end_date, src.days, code, src.emoji, JSON.stringify(src.destinations || []), newInviteToken()]
+       startDate, endDate, src.days, code, src.emoji, JSON.stringify(src.destinations || []), newInviteToken()]
     );
     await client.query(
       `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, sort_order)
