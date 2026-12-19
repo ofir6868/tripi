@@ -280,7 +280,7 @@ const TripModals = (() => {
     if (typeof TripPages === 'undefined') return;
     TripPages.register('hotels', {
       title: '🏨 איפה ישנים',
-      sub: 'כל לילה בטיול — מה כבר הוזמן, מה עוד פתוח, ומלונות ליד המקום שבו היום נגמר',
+      sub: 'מה כבר הוזמן ומה עוד פתוח',
       render: (slots) => renderHotelsPage(slots, hotelsCtx),
       onClose: () => { hotelsRender = null; },
     });

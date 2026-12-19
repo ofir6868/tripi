@@ -2509,7 +2509,7 @@
     });
     TripPages.register('recs', {
       title: '✨ המלצות <span class="tp-beta">בטא</span>',
-      sub: 'שואלים את צפי על האזור והמקומות, ומקבלים מידע, תמונות והמלצות לתחנות ומסלולים בטיול שלכם',
+      sub: 'שאלו את צפי על המקומות והאזור',
       render: (slots) => TripRecs.render(slots, pageCtx),
     });
     // a draft plans in conversation; the same tab turns into המלצות the moment it's saved
@@ -2526,7 +2526,7 @@
     if (privileged) {
       TripPages.register('checklist', {
         title: '✅ צ\'קליסט לטיול',
-        sub: 'מה חייבים לסדר לפני היציאה — משותף לכל המשתתפים, אישי לכל אחד, ומצב פרו עם תגיות, מועדים ואחראים',
+        sub: 'מה לסדר לפני היציאה',
         render: (slots) => TripChecklist.render(slots, pageCtx),
         onClose: () => pageCtx.onChecklistClose?.(),
       });

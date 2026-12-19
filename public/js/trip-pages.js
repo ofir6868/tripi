@@ -22,7 +22,11 @@ const TripPages = (() => {
   // dropping it would blank the screen under whoever is standing on that page — and
   // `dirty` tells the next show() to paint it from the new definition rather than
   // trust what the old one left behind.
+  // A page's title is its name, not a sticker: an emoji at its start is dropped here, once
+  // for every page (19.12: no emoji as decoration in the interface).
+  const plainTitle = (t) => String(t || '').replace(/^\s*(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u, '');
   function register(name, def) {
+    def = { ...def, title: plainTitle(def.title) };
     const prev = pages[name];
     pages[name] = { ...def, el: prev ? prev.el : null, dirty: !!(prev && prev.el) };
     if (prev && prev.el) {

@@ -498,7 +498,7 @@ const TripTabs = (() => {
       });
       TripPages.register('transport', {
         title: '✈️ תחבורה',
-        sub: 'כל הטיסות, הרכבות והנסיעות בטיול — עם הכרטיסים והתזכורות',
+        sub: 'טיסות, רכבות ונסיעות, עם הכרטיסים',
         render: renderTransport,
       });
       order.push(tabButton('tt-friends-btn', 'friends', IC.friends, 'חברים'));
