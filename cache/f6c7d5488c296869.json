@@ -1,0 +1,12 @@
+{
+  "provider": "cloudflare",
+  "engine": "@cf/black-forest-labs/flux-2-klein-4b",
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "A head-and-shoulders portrait of a friendly Israeli man about 27 years old who has backpacked around the world, a warm genuine relaxed half-smile, kind confident eyes looking straight at the viewer, short dark hair a little messy, light stubble, sun-tanned skin, wearing a faded olive-green crew-neck t-shirt and a thin dark cord necklace with a small brass compass pendant. Modern flat editorial illustration, soft gouache texture and fine grain, simple clean shapes, warm limited palette, gentle light from the side, centered, the face in the middle of the frame with space around the head, plain solid deep navy (#1F233C) background, no text, no letters, no logo, no watermark",
+  "width": 768,
+  "height": 768,
+  "seed": 11,
+  "refs": [],
+  "drawn": "2026-12-19T20:46:13.061Z",
+  "seconds": 3
+}
