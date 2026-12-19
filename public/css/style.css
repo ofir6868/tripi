@@ -1005,9 +1005,9 @@ button.dest-chip.dc-add .ic { width: 15px; height: 15px; }
    is built, think while the AI works, hello to open, face as the chat's avatar.
    The older vector poses (*-v2.svg) stay only for old links. A changed drawing
    gets a new name: the folder is served immutable. */
-.tzafi { display: block; width: 140px; height: 140px; margin: 0 auto 12px; object-fit: contain;
-  filter: drop-shadow(0 12px 22px rgb(0 0 0 / .35)); animation: tzafi-bob 3.2s ease-in-out infinite alternate; }
-.tzafi.sm { width: 96px; height: 96px; }
+.tzafi { display: block; width: 96px; height: 96px; margin: 0 auto 12px; object-fit: cover; border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line-strong), 0 12px 26px -12px rgb(0 0 0 / .6); }
+.tzafi.sm { width: 72px; height: 72px; }
 /* the vector poses (tools/site-art/tzafi.js) carry their own shading: a softer shadow */
 .tzafi[src$=".svg"] { filter: drop-shadow(0 10px 16px rgb(0 0 0 / .3)); }
 /* Tzafi waving at the end of a heading, at the heading's own size */
@@ -1785,7 +1785,8 @@ a:focus-visible, button:focus-visible, [role="button"]:focus-visible, [tabindex]
   border: 1px solid rgb(var(--accent-rgb) / .35); animation: dwIn .32s cubic-bezier(.2, .8, .3, 1) both;
 }
 .draft-waiting:hover { border-color: rgb(var(--accent-rgb) / .6); }
-.dw-ic { font-size: 1.3rem; flex: none; }
+.dw-ic { flex: none; display: grid; color: var(--paper-dim); }
+.dw-ic .ic { width: 20px; height: 20px; }
 .dw-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; text-align: start; }
 .dw-text b { font-size: .95rem; }
 .dw-text small { font-size: .82rem; color: var(--paper-dim); }

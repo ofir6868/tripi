@@ -505,7 +505,7 @@ function BuildScreen({ o, api }) {
     <div class={`ai-overlay open${o.booted ? ' solid boot-in' : ''}${hasDeck ? ' has-deck' : ''}${swapping ? ' deck-swap' : ''}`} aria-live="polite">
       <div class="ai-glow g1" /><div class="ai-glow g2" />
       <div class="ai-overlay-content" ref={content}>
-        <img class="tzafi ai-tzafi" src={`/img/tzafi/${est ? 'map-7d7a6145' : 'think-2f4f147c'}.webp`} alt="" width="150" height="150" decoding="async" />
+        <img class="tzafi ai-tzafi" src="/img/tzafi/friend-aea7452c.webp" alt="" width="104" height="104" decoding="async" />
         <h2 class="ai-overlay-title">צפי בונה {o.label}</h2>
         {/* the pile is a child of the content itself: the crossfade (.deck-swap) fades each child */}
         {hasDeck ? <Pure of={DeckView} deck={s.deck} risen={s.risen} open={s.open} leaving={s.ready === 'busy'} act={act.current} /> : null}

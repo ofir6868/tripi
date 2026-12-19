@@ -23,9 +23,8 @@ html.pc-on .interest-chip.pc-hide { display: none !important; }
 .pc-av-wrap { position: relative; flex: none; }
 .pc-av {
   width: 46px; height: 46px; border-radius: 50%; display: block;
-  background: radial-gradient(circle at 50% 35%, rgb(var(--accent-soft-rgb) / .35), rgb(var(--ink-2-rgb)) 72%);
-  box-shadow: 0 0 0 2px rgb(var(--accent-rgb) / .55), 0 8px 22px -8px rgb(var(--accent-rgb) / .7);
-  animation: pc-bob 4.5s ease-in-out infinite;
+  object-fit: cover; background: rgb(var(--ink-3-rgb));
+  box-shadow: 0 0 0 1px var(--line-strong);
 }
 .pc-online { position: absolute; bottom: 1px; inset-inline-end: 1px; width: 11px; height: 11px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 2px rgb(var(--ink-2-rgb)); }
 .pc-who { display: flex; flex-direction: column; line-height: 1.15; }
@@ -54,7 +53,7 @@ html.pc-on .interest-chip.pc-hide { display: none !important; }
 .pc-log { display: flex; flex-direction: column; gap: 12px; padding: 16px 16px 8px; min-height: 160px; }
 .pc-row { display: flex; gap: 8px; align-items: flex-end; scroll-margin: 90px 0 110px; }
 .pc-tz { align-items: flex-start; }
-.pc-mini { flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgb(var(--ink-2-rgb)); box-shadow: 0 0 0 1.5px rgb(var(--accent-rgb) / .5); margin-top: 2px; }
+.pc-mini { flex: none; width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: rgb(var(--ink-2-rgb)); box-shadow: 0 0 0 1px var(--line-strong); margin-top: 2px; }
 .pc-msgs { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; align-items: flex-start; }
 .pc-b {
   margin: 0; padding: 10px 14px; max-width: min(100%, 420px); line-height: 1.45; font-size: 1rem;

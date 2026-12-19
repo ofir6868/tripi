@@ -1064,7 +1064,7 @@
         <div class="sa-bg"></div>
         <div class="sa-sheet" role="dialog" aria-modal="true" aria-labelledby="sa-title">
           <button type="button" class="sa-x" aria-label="סגירה">✕</button>
-          <img class="sa-tzafi" src="/img/tzafi/cheer-403c1dbf.webp" alt="" width="96" height="96" decoding="async">
+          <img class="sa-tzafi" src="/img/tzafi/friend-aea7452c.webp" alt="" width="96" height="96" decoding="async">
           <h2 class="sa-title" id="sa-title">${title}</h2>
           <p class="sa-sub">${sub}</p>
           <div class="sa-preview" aria-hidden="true">
@@ -1384,7 +1384,7 @@
       // for it, a viewer's says it is free. A trip with no stops at all still reads as
       // one line to a viewer, not as N empty days.
       if (!tripItems.length && !editMode) {
-        container.innerHTML = '<div class="empty-day glass" style="margin-top:20px;border-radius:var(--radius)"><img class="tzafi sm" src="/img/tzafi/empty-0942e913.webp" alt="" width="96" height="96" loading="lazy" decoding="async">המסלול עדיין ריק. בעל הטיול עוד לא הוסיף תחנות.</div>';
+        container.innerHTML = '<div class="empty-day glass" style="margin-top:20px;border-radius:var(--radius)">המסלול עדיין ריק. בעל הטיול עוד לא הוסיף תחנות.</div>';
         return;
       }
       const byDay = new Map();
@@ -2097,7 +2097,7 @@
       // floating pill, ?ask=ear|neck|tail the other shapes tried, for comparing.
       const askKind = (new URLSearchParams(location.search).get('ask') || 'ear').toLowerCase();
       const askShaped = askKind !== 'old' && typeof AskShape !== 'undefined';
-      const face = '<img class="aab-face" src="/img/tzafi/face-c01502dd.webp" alt="" width="30" height="30" decoding="async">';
+      const face = '<img class="aab-face" src="/img/tzafi/friend-face-2ffff6f0.webp" alt="" width="30" height="30" decoding="async">';
       askCta.innerHTML = askShaped
         ? `<span class="fill"></span><svg class="rim" aria-hidden="true"><defs><filter id="ask-beam-blur" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="3"/></filter></defs><path class="dock-edge"/><path class="edge"/><path class="glow"/><path class="beam beam-blur" pathLength="100" filter="url(#ask-beam-blur)"/><path class="beam beam-tail" pathLength="100"/><path class="beam beam-head" pathLength="100"/></svg><span class="hit"></span><span class="body">${face}<span>לשאול את צפי</span></span>`
         : `${face}<span>לשאול את צפי</span>`;
@@ -2620,7 +2620,7 @@
       el.setAttribute('aria-label', 'כיוונון המסלול');
       el.innerHTML = `
         <div class="tune-head">
-          <img class="tune-tz" src="/img/tzafi/face-c01502dd.webp" alt="" width="40" height="40" decoding="async">
+          <img class="tune-tz" src="/img/tzafi/friend-face-2ffff6f0.webp" alt="" width="40" height="40" decoding="async">
           <div class="tune-txt"><b>בניתי את המסלול בלי לשאול כלום</b><small>ספרו לי עוד, ואני מכוונן אותו</small></div>
           <button type="button" class="tune-x" aria-label="לסגור">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
@@ -2847,7 +2847,7 @@
       const canSend = !!trip.is_draft && canEdit && tripItems.length > 0;
       document.getElementById('draft-share-btn').style.display = canSend ? '' : 'none';
       document.getElementById('draft-card-sub').textContent = canSend && TRIPMAKER.isGuest()
-        ? '📌 כרגע המסלול שמור רק בדפדפן הזה. בשמירה הוא נשמר אצלכם ומקבל קישורי הזמנה לחברים'
+        ? 'כרגע המסלול שמור רק בדפדפן הזה. בשמירה הוא נשמר אצלכם ומקבל קישורי הזמנה לחברים'
         : canSend
           ? 'המסלול מוכן לשליחה. בשמירה הוא מקבל גם קישורי הזמנה לתכנון משותף'
           : 'עורכים בחופשיות — בשמירה הטיול מקבל קוד שיתוף וקישורי הזמנה לחברים';
@@ -2936,7 +2936,7 @@
       wrap.className = 'modal-backdrop';
       wrap.innerHTML = `
         <div class="modal glass celebrate">
-          <img class="tzafi" src="/img/tzafi/cheer-403c1dbf.webp" alt="" width="120" height="120" decoding="async">
+          <img class="tzafi" src="/img/tzafi/friend-aea7452c.webp" alt="" width="96" height="96" decoding="async">
           <h2>הטיול מוכן לדרך!</h2>
           <p class="modal-sub">זה קוד הטיול שלכם — משתפים אותו עם מי שרוצים, ושולחים לחברים קישור הזמנה לתכנון משותף</p>
           <div class="ticket glass" style="max-width:340px;margin:0 auto">

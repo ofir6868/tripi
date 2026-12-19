@@ -789,7 +789,7 @@ html.aaa-motion .hx *, html.aaa-motion .hx *::after, html.aaa-motion .hx-phone *
   border: 1px solid rgba(255, 255, 255, .22);
   transition: background .2s ease, border-color .2s ease, transform .2s ease;
 }
-.hx .hx-try-chip::before { content: "✨ "; }
+.hx .hx-try-chip::before { content: none; }
 .hx .hx-try-chip:hover { background: rgb(var(--accent-rgb) / .22); border-color: rgb(var(--accent-rgb) / .7); transform: translateY(-1px); }
 .hx .hx-try-chip:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 @media (max-width: 520px) {
@@ -811,11 +811,7 @@ html.aaa-motion .hx *, html.aaa-motion .hx *::after, html.aaa-motion .hx-phone *
   display: flex; align-items: center; gap: 10px;
   font-size: .98rem; font-weight: 600; color: var(--paper);
 }
-.hx-also li span {
-  display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 11px;
-  background: rgb(var(--accent-rgb) / .12); border: 1px solid rgb(var(--accent-rgb) / .25);
-  font-size: 1.05rem;
-}
+.hx-also li .ic { width: 18px; height: 18px; color: var(--paper-dim); }
 @media (min-width: 900px) { .hx-also { margin-inline: 0; } }
 
 /* where to: the kinds of trip as one row of chips above the guides */

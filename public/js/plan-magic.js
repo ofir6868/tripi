@@ -903,7 +903,7 @@ const PlanMagic = (() => {
     // line under it; rewriting them here only flashed a second title before Tzafi's
     const chatOwns = document.documentElement.classList.contains('pc-on');
     const h1 = chatOwns ? null : document.querySelector('.wizard-shell > h1');
-    const wave = '<img class="h-tzafi" src="/img/tzafi/hello-7b75352f.webp" alt="" width="40" height="40">';
+    const wave = '';
     if (h1) h1.innerHTML = (window.TM_LANG === 'en' ? 'Plan a <span class="mg-shine">new trip</span>'
       : 'בונים <span class="mg-shine">טיול חדש</span>') + wave;
     const sub = chatOwns ? null : document.querySelector('.wizard-shell > .page-sub');
