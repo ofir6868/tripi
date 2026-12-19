@@ -11,7 +11,7 @@
 // (tools/social/ai-posts.js MASCOT), so the character is the same one everywhere.
 // Runs in GitHub Actions (.github/workflows/holiday-art.yml, input "set"), where the
 // Cloudflare secrets live; a picture already drawn is kept by the hash of its request.
-//   node tools/site-art/draw.js --out <dir> --set tzafi|months [name ...] [--seeds 7,11]
+//   node tools/site-art/draw.js --out <dir> --set tzafi|friend|months [name ...] [--seeds 7,11]
 const fs = require('fs');
 const path = require('path');
 const { draw } = require('../social/ai-art');
@@ -67,8 +67,21 @@ const WHAT = {
 
 const MONTHS = Object.fromEntries(Object.entries(WHAT).map(([k, w]) => [k, scene(w)]));
 
+// צפי's face since 19.12.2026: the compass mascot became a person — an Israeli friend who has
+// already done the big trip. A portrait, not a cartoon: it is the avatar where he speaks.
+// Drawn from words alone (no reference picture), in an editorial illustration style of our own.
+const FRIEND_BASE = 'head-and-shoulders portrait of a friendly Israeli man about 27 years old who has backpacked around the world, '
+  + 'a warm genuine relaxed half-smile, kind confident eyes looking straight at the viewer, short dark hair a little messy, light stubble, sun-tanned skin, '
+  + 'wearing a faded olive-green crew-neck t-shirt and a thin dark cord necklace with a small brass compass pendant';
+const FRIEND_BG = 'centered, the face in the middle of the frame with space around the head, plain solid deep navy (#1F233C) background, no text, no letters, no logo, no watermark';
+const FRIEND = {
+  flat: `A ${FRIEND_BASE}. Modern flat editorial illustration, soft gouache texture and fine grain, simple clean shapes, warm limited palette, gentle light from the side, ${FRIEND_BG}`,
+  paint: `A ${FRIEND_BASE}. Painterly digital portrait, loose confident brush strokes, warm natural skin tones, soft rim light, calm and trustworthy, ${FRIEND_BG}`,
+};
+
 const SETS = {
   tzafi: { prompts: TZAFI_POSES, width: 768, height: 768 },
+  friend: { prompts: FRIEND, width: 768, height: 768, refs: [] },
   months: { prompts: MONTHS, width: 1344, height: 768 },
 };
 
@@ -77,7 +90,7 @@ async function main() {
   const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
   const out = opt('--out'), setName = opt('--set');
   const set = SETS[setName];
-  if (!out || !set) throw new Error('usage: draw.js --out <dir> --set tzafi|months [name ...] [--seeds 7,11]');
+  if (!out || !set) throw new Error('usage: draw.js --out <dir> --set tzafi|friend|months [name ...] [--seeds 7,11]');
   const seeds = (opt('--seeds') || '7').split(',').map(Number);
   const flags = new Set(['--out', '--set', '--seeds']);
   const names = args.filter((a, i) => !flags.has(a) && !flags.has(args[i - 1]));
@@ -90,7 +103,7 @@ async function main() {
     for (const seed of seeds) {
       // one picture that no provider can draw doesn't stop the others
       try {
-        const { file, cached, provider } = await draw({ prompt: set.prompts[name], width: set.width, height: set.height, seed, refs: [REF] }, { dir: path.join(out, 'cache') });
+        const { file, cached, provider } = await draw({ prompt: set.prompts[name], width: set.width, height: set.height, seed, refs: set.refs || [REF] }, { dir: path.join(out, 'cache') });
         const named = path.join(dir, `${name}-s${seed}${path.extname(file)}`);
         fs.copyFileSync(file, named);
         console.log(`${setName}/${name} seed ${seed}: ${path.basename(named)} by ${provider}${cached ? ' (kept)' : ''}`);
