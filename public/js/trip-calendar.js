@@ -197,7 +197,7 @@ const TripCalendar = (() => {
     const hasMap = !!(it.place_query || (it.lat != null && it.lon != null));
     const meta = [
       costChip(ctx, it, 'sc-cost'),
-      area && it.area ? `<span class="sc-area">📍 ${esc(it.area)}</span>` : '',
+      area && it.area ? `<span class="sc-area">${esc(it.area)}</span>` : '',
       votes,
     ].join('');
     // a leg with its details (web/src/trip/transit.jsx) reads as its route: "TLV → BKK ·

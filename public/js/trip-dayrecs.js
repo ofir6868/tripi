@@ -271,7 +271,7 @@ const TripDayRecs = (() => {
     // a day that is already built offers its ideas behind one quiet row instead of
     // three cards nobody asked for: the stops stay the day's, and more is one tap away
     if (hasStops && !sticky.has(day)) {
-      return `<div class="dr-block dr-more-wrap" data-day="${day}"><button type="button" class="dr-more" data-day="${day}">✨ <span>עוד רעיונות ליום ${day}</span></button></div>`;
+      return `<div class="dr-block dr-more-wrap" data-day="${day}"><button type="button" class="dr-more" data-day="${day}"><span>עוד רעיונות ליום ${day}</span></button></div>`;
     }
     const r = byDay[day];
     const area = ctx.defaultArea(day);
