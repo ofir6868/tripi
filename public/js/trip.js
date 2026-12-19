@@ -1178,7 +1178,7 @@
       if (restRun) {
         const span = restRun.from === restRun.to ? `יום ${restRun.from}` : `ימים ${restRun.from}–${restRun.to}`;
         bar.innerHTML = `
-          <p><b>ה-AI בונה עכשיו את ${span}…</b> זה לוקח פחות מדקה. אפשר להמשיך לקרוא — הימים יופיעו כאן לבד.</p>
+          <p><b>צפי בונה עכשיו את ${span}…</b> זה לוקח פחות מדקה. אפשר להמשיך לקרוא — הימים יופיעו כאן לבד.</p>
           <div class="nw-progress" role="progressbar" aria-label="בניית הימים הבאים"><span></span></div>`;
         return;
       }
@@ -1492,6 +1492,17 @@
       });
     }
 
+    // A build still being written when its screen was left (trip-plan.js exit: the button
+    // "לטיול", the last card, a destination with no deck). The page opens as it stands and
+    // the days come in the way a long trip's next week comes (routeBuilding, below).
+    const BUILDING_KEY = 'tm_route_building_' + trip.share_code;
+    let routeBuild = null;
+    try {
+      const m = JSON.parse(sessionStorage.getItem(BUILDING_KEY) || 'null');
+      if (m && canEdit && Date.now() - m.t < 5 * 60 * 1000 && tripItems.length <= (m.count || 0)) routeBuild = m;
+      else sessionStorage.removeItem(BUILDING_KEY);
+    } catch { /* no mark */ }
+
     // a free day shows the AI's picks for it (trip-dayrecs.js) — wired before the first
     // paint so the blocks render as skeletons and fill in as the server answers
     TripDayRecs.init({
@@ -1500,7 +1511,8 @@
       // a brand new trip opening on its planning chat has nothing to recommend around
       // yet: the picks wait there for the basics and start the moment they land, with
       // the areas and the flights the conversation just settled (trip-plan.js)
-      hold: trip.is_draft && editMode && !(trip.plan_state || {}).basics && location.hash === '#plan',
+      // ...and the days the build is writing right now are not free: the picks wait for it
+      hold: !!routeBuild || (trip.is_draft && editMode && !(trip.plan_state || {}).basics && location.hash === '#plan'),
     });
     renderItinerary();
 
@@ -2693,18 +2705,23 @@
     if (landRoute && !location.hash) {
       requestAnimationFrame(() => {
         // the questions the build left for later stand right above the days, and land in view with them
-        const top = (document.getElementById('tune-card') || document.getElementById('days-container')).getBoundingClientRect().top + window.scrollY - 96;
+        const top = (document.getElementById('tune-card') || document.getElementById('route-build-bar') || document.getElementById('days-container')).getBoundingClientRect().top + window.scrollY - 96;
         window.scrollTo({ top: Math.max(0, top) });
       });
     }
 
     // the places the traveller marked ♥ in the deck while the build ran (build-swipe.js)
     // join the route once it is in — quietly, after the page has settled
-    if (canEdit && tripItems.length) lateRun(() => {
+    // (and the ones marked ✕ leave it, where the build put them anyway)
+    const mergeSwipes = () => {
       if (!window.BuildSwipe) return;
-      const go = () => BuildSwipe.merge({ code: trip.share_code, items: tripItems, days: trip.days, addItem, toast: (m, k) => TripPages.toast?.(m, k) });
+      const go = () => BuildSwipe.merge({
+        code: trip.share_code, items: tripItems, days: trip.days, addItem,
+        removeItem: (it) => deleteItem(it), toast: (m, k) => TripPages.toast?.(m, k),
+      });
       (window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(go, { timeout: 3000 });
-    });
+    };
+    if (canEdit && tripItems.length) lateRun(mergeSwipes);
 
     // The rest of a long trip builds itself. It used to wait for a tap on the bar above
     // the days, and of five long trips the first two tapped it and the next three (18,
@@ -2725,15 +2742,77 @@
     // seconds after a fresh build lands, the question is asked once, above the dock, in
     // the words people use for it ("who is travelling with you?"). One tap sends the
     // view link; the ✕ or any open panel puts it away, and it never returns for this trip.
-    (function sharePrompt() {
-      if (!landRoute || !canEdit || !tripItems.length) return;
+    function landingShare(delay, tries = 1) {
       const KEY = 'tm_share_asked_' + trip.share_code;
       try { if (localStorage.getItem(KEY)) return; } catch { return; }
       setTimeout(() => {
-        if (!shareSheet('landing_prompt', 'המסלול מוכן 🎉', 'מי נוסע איתכם? שלחו להם אותו, הם רואים הכל בלי להירשם.')) return;
+        // something else is up (a page, a sheet): a few more looks, then the route alone
+        if (!shareSheet('landing_prompt', 'המסלול מוכן 🎉', 'מי נוסע איתכם? שלחו להם אותו, הם רואים הכל בלי להירשם.')) {
+          if (tries < 6) landingShare(3000, tries + 1);
+          return;
+        }
         try { localStorage.setItem(KEY, '1'); } catch { /* asked again next build */ }
-      }, 5000);
-    })();
+      }, delay);
+    }
+    if (landRoute && canEdit && tripItems.length) landingShare(5000);
+
+    // ---- the build that was left on its way (see routeBuild above) ----
+    // The bar where the days will be, in the long trip's look; the trip read again every few
+    // seconds until the route is in it (the route writes all its days in one go), then the
+    // days take the bar's place, the places marked in the deck go in, and "המסלול מוכן" —
+    // the moment the build screen would have ended on. No reload: whatever they opened
+    // meanwhile (friends, hotels) stays open.
+    function routeBuilding(m) {
+      const fresh = !m.count;
+      if (fresh) document.body.classList.add('route-building');
+      const bar = document.createElement('div');
+      bar.id = 'route-build-bar';
+      bar.className = 'next-week-bar is-building';
+      const span = fresh ? (m.days > 1 && m.days < trip.days ? `ימים 1–${m.days}` : 'המסלול') : 'שאר הימים';
+      bar.innerHTML = `
+        <p><b>צפי בונה עכשיו את ${span}…</b> הימים יופיעו כאן לבד.</p>
+        <div class="nw-progress" role="progressbar" aria-label="בניית המסלול"><span></span></div>`;
+      container.parentNode.insertBefore(bar, container);
+      const until = m.t + 5 * 60 * 1000;
+      const end = () => {
+        try { sessionStorage.removeItem(BUILDING_KEY); } catch { /* gone with the tab */ }
+        document.body.classList.remove('route-building');
+      };
+      const landed = (t) => {
+        end();
+        bar.remove();
+        if (t.trip && t.trip.plan_state) trip.plan_state = t.trip.plan_state;
+        pageCtx.replaceItems(t.items);
+        if (t.trip && 'description' in t.trip) pageCtx.applySide({ trip: { description: t.trip.description } });
+        TripDayRecs.start();
+        tuneCard();
+        TRIPMAKER.track?.('plan_build', {
+          code: trip.share_code, fill: !!m.fill, auto: !!m.auto, count: t.items.length, days: trip.days,
+          seconds: Math.round((Date.now() - m.t) / 1000), left_screen: m.why || 'tap',
+        });
+        mergeSwipes();
+        landingShare(900);
+        if (restDue(firstEmptyDay())) buildRest('auto');
+      };
+      const stopped = () => {
+        end();
+        TRIPMAKER.track?.('plan_build_lost', { code: trip.share_code, seconds: Math.round((Date.now() - m.t) / 1000), days: trip.days });
+        bar.classList.remove('is-building');
+        bar.innerHTML = `
+          <p><b>הבנייה לא הסתיימה.</b> צפי יכול לנסות שוב מאותה נקודה.</p>
+          <button type="button" class="btn btn-amber">לנסות שוב</button>`;
+        bar.querySelector('button').onclick = () => { bar.remove(); TripPages.open('plan'); };
+      };
+      const tick = async () => {
+        if (Date.now() > until) { stopped(); return; }
+        let t = null;
+        try { t = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}`); } catch { /* the network may be coming back */ }
+        if (t && Array.isArray(t.items) && t.items.length > (m.count || 0)) { landed(t); return; }
+        setTimeout(tick, document.hidden ? 8000 : 3000);
+      };
+      setTimeout(tick, 2000);
+    }
+    if (routeBuild) routeBuilding(routeBuild);
 
     // a /trip/CODE#budget link (or a reload mid-budget) lands straight on the budget page
     if ((location.hash === '#budget' || location.hash === '#budget-settings') && canEdit) {

@@ -1206,36 +1206,30 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
 .bs-act button:hover { transform: translateY(-2px) scale(1.04); }
 .bs-act button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 .bs-hint { min-width: 0; flex: 0 1 170px; color: var(--paper); font-size: .86rem; line-height: 1.35; opacity: .85; }
-/* the trip is ready: one clear way in, over the stack, the cards still live behind it */
-.bs-ready {
-  position: fixed; z-index: 510; will-change: transform; -webkit-backface-visibility: hidden; backface-visibility: hidden; left: 50%; bottom: max(22px, calc(env(safe-area-inset-bottom) + 14px));
-  transform: translate(-50%, 140%); opacity: 0;
-  display: inline-flex; align-items: center; gap: 10px; white-space: nowrap;
-  padding: 15px 30px; border: 0; border-radius: 999px; cursor: pointer;
-  font: inherit; font-weight: 800; font-size: 1.08rem; color: #1b1206;
-  background: linear-gradient(135deg, #ffc46b 0%, #ff8a3d 100%);
-  box-shadow: 0 16px 34px -10px rgba(255, 138, 61, .8), inset 0 1px 0 rgba(255, 255, 255, .5);
-  transition: transform .6s cubic-bezier(.34, 1.45, .5, 1), opacity .35s ease;
+/* the way out, at the top from the first frame (web/src/trip/build.jsx ExitButton):
+   "לטיול" while the route is being written, "המסלול מוכן" once it is — the same quiet
+   button, its words and a check, one soft breath and nothing that slides in */
+.bs-exit {
+  position: fixed; z-index: 510; top: calc(14px + env(safe-area-inset-top)); inset-inline-end: 14px;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px 0 16px;
+  border: 1px solid rgba(255, 255, 255, .26); border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: .95rem; color: var(--paper); background: rgba(255, 255, 255, .08);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  animation: bs-exit-in .4s ease both; transition: border-color .4s ease, background .4s ease, opacity .3s ease;
 }
-.bs-ready.in { transform: translate(-50%, 0); opacity: 1; }
-.bs-ready { min-height: 52px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; pointer-events: auto; }
-.bs-ready b { font-weight: 800; }
-.bs-ready svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s ease; }
-.bs-ready.in:not(.busy) svg { animation: bs-nudge 1.6s ease-in-out 1s infinite; }
-@keyframes bs-nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(-4px); } }
-html[dir="ltr"] .bs-ready.in:not(.busy) svg { animation-name: bs-nudge-ltr; }
-@keyframes bs-nudge-ltr { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
-.bs-ready.busy { cursor: progress; }
-.bs-ready.busy svg { animation: bs-spin .8s linear infinite; stroke-dasharray: 40 20; }
-@keyframes bs-spin { to { transform: rotate(-360deg); } }
+html[dir="ltr"] .bs-exit { padding: 0 16px 0 12px; }
+.bs-exit b { font-weight: 700; }
+.bs-exit svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.bs-exit .bs-exit-ok { color: var(--amber); stroke-width: 2.8; }
+.bs-exit.ready { border-color: rgb(var(--accent-rgb) / .7); background: rgb(var(--accent-rgb) / .14); animation: bs-exit-breath .9s ease 1; }
+.bs-exit.busy { opacity: .6; pointer-events: none; }
+.bs-exit:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+@keyframes bs-exit-in { from { opacity: 0; } }
+@keyframes bs-exit-breath { 40% { transform: scale(1.06); } }
 .bs.leaving { opacity: .35; filter: blur(2px); transition: opacity .35s ease, filter .35s ease; pointer-events: none; }
-.bs-ready:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
-/* room under the stack from the moment it opens, so the button lands in it later
-   without covering ♥ and ✕ or moving anything */
-.ai-overlay { transition: padding-bottom .6s cubic-bezier(.2, .8, .2, 1); }
-.ai-overlay.has-deck { padding-bottom: 72px; }
 @media (prefers-reduced-motion: reduce) {
-  .bs-ready, .bs-ready svg { transition: none; animation: none !important; }
+  .bs-exit { transition: none; animation: none !important; }
   .ai-tzafi, .bs, .bs-card, .bs-card.out, .bs-print, .bs-act button { transition: none; animation: none; }
   .bs-card.top .bs-photo img { animation: none; }
   .bs-card.out-pass { animation: none; opacity: 0; }
@@ -5574,6 +5568,9 @@ body:has(#budget-page:not([hidden]) .mx-fab:not([hidden])) .tm-toast { bottom: 8
 
 /* the rest of a long trip being built behind the route */
 .next-week-bar.is-building { display: block; }
+/* the first route on its way (trip.js routeBuilding): the bar stands where the days will be,
+   and the empty days and their controls wait under it instead of offering "add a stop" */
+body.route-building #days-container, body.route-building #tt-foldbar, body.route-building #view-toggle { display: none !important; }
 .next-week-bar.is-building p { margin-bottom: 10px; }
 .nw-progress { height: 6px; border-radius: 999px; background: rgb(var(--paper-rgb) / .12); overflow: hidden; }
 .nw-progress span {

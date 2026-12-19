@@ -9,6 +9,18 @@
 // line under the title, the bar, the quip, where the deck is in its coming and going,
 // the pile, the "ready" button — so no two writers can leave it half way.
 //
+// Dec 19: the deck is a step of its own, not something to do while waiting. Nothing on it
+// says "loading" (no bar, no line under the title): the title asks what they want to see,
+// a ♥ goes into the route and a ✕ keeps the place out of it (build-swipe.js merge()), and
+// the deck never moves on by itself. "לטיול" at the top leaves at any moment for the trip
+// page as it stands, where the days still being written load the way a long trip's next
+// week does (trip.js routeBuilding). Running out of cards before the route is written goes
+// there too, never to an empty wait. A route written while they are still swiping turns
+// that same button into "המסלול מוכן", and nothing else moves (Ofir, 2026-12-19: "דילוג
+// מוקדם ופשוט מגיעים לטיול בסטייט הנוכחי שלו"). Measured before the change: of the real
+// builds since Dec 1 the median took 27 s, one start in nine was left at 5–8 s, and the
+// deck had reached nobody but the owner's own phone (the pace it went by said 8 s).
+//
 // The drag of the top print is the one thing still written straight to the element: one
 // transform and two opacities a frame, never a render (Ofir, Dec 15: "באייפון זה טיפה
 // תקוע כאילו fps נמוך"). Everything the drag decides goes back through the state.
@@ -19,16 +31,8 @@ const QUIPS = [
   'מדפדף במדריכי טיולים…', 'בוחר את המסעדות הכי שוות…', 'מסדר את הימים בסדר הגיוני…',
   'מוסיף נקודות תצפית…', 'מצייר את המסלול על המפה…', 'שוקל בין שוק למוזיאון…', 'עוד רגע קטן — מלטש פרטים…',
 ];
-// A build says nothing while it runs: the bar and the pile of places are the screen.
-// An estimate, the step the bar had reached and the quips under it were text nobody
-// read beside the pile (Ofir, 2026-12-15: "אין מה לכתוב יותר בזמן הטעינה … זה פשוט
-// טקסט לא קשור"). One line comes, and only once the pile ran out with the build still
-// going, so a traveller who got to the end knows it is a moment more, not stuck.
-const RAN_OUT = 'עברת על כל המקומות — עוד רגע המסלול מוכן';
-
-const AUTO_MS = 4200; // the deck moves on by itself every few seconds
-const PAUSE_MS = 9000; // ...but not for a while after the traveller touched it
-const ENGAGED_MS = 12000; // touched this recently = in the middle of it: gets a button
+const PAUSE_MS = 9000; // a touch counts as "in the middle of it" for this long
+const ENGAGED_MS = 12000; // touched this recently = in the middle of it: the route waits for them
 const SWAP_MS = 260; // the crossfade between the loader and the deck
 
 const en = () => document.documentElement.lang === 'en';
@@ -47,6 +51,16 @@ function writeLikes(code, list) {
     if (list.length) localStorage.setItem(likesKey(code), JSON.stringify(list.slice(-20)));
     else localStorage.removeItem(likesKey(code));
   } catch { /* the likes stay in this tab only */ }
+}
+
+// ...and the ones marked ✕, kept out of the route once it lands (build-swipe.js merge())
+const skipsKey = (code) => 'tm_swipe_skips_' + code;
+function addSkip(code, c) {
+  try {
+    const list = JSON.parse(localStorage.getItem(skipsKey(code)) || '[]') || [];
+    if (!list.some((x) => x.q === c.q)) list.push({ t: c.t, q: c.q, lat: c.lat, lon: c.lon });
+    localStorage.setItem(skipsKey(code), JSON.stringify(list.slice(-20)));
+  } catch { /* kept in this tab only: the route keeps the place */ }
 }
 
 // a photo is shown only once it is decoded, so no card ever paints half a picture
@@ -230,9 +244,9 @@ function DeckView({ deck, risen, open, leaving, act }) {
         <div class="bs-stack" ref={stack}>{cards}</div>
         <div class="bs-act">
           <button type="button" class="bs-yes" aria-label={L('בא לי, לשלב במסלול', 'Add to my route')} onClick={press('yes')}>{HEART}</button>
+          {/* the title asks; this only counts what went into the route */}
           <span class="bs-hint" aria-live="polite">
-            {n ? L(`${n === 1 ? 'מקום אחד נשמר' : `${n} מקומות נשמרו`} — נשלב במסלול`, `${n} saved for your route`)
-              : L('מה מעניין אתכם שם?', 'What catches your eye?')}
+            {n ? L(n === 1 ? 'מקום אחד במסלול' : `${n} מקומות במסלול`, `${n} in your route`) : ''}
           </span>
           <button type="button" class="bs-no" aria-label={L('פחות בשבילי', 'Skip')} onClick={press('no')}>{CROSS}</button>
         </div>
@@ -241,19 +255,23 @@ function DeckView({ deck, risen, open, leaving, act }) {
   );
 }
 
-// "המסלול מוכן": one clear way in, on <body> above the overlay, in a layer of its own:
-// inside the overlay, under its backdrop blur, every card that moved repainted it
-function ReadyButton({ shown, busy, go }) {
+// The way out, at the top, from the first frame: "לטיול" while the route is being written
+// (to the trip page as it stands), "המסלול מוכן" once it is (the quiet cue: the same
+// button, its words and a check, nothing slides in). It sits on <body> above the overlay,
+// in a layer of its own: inside it, under its backdrop blur, every card that moved
+// repainted it.
+function ExitButton({ ready, busy, go }) {
   const arrow = en()
-    ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-    : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>;
-  // one way in: the press itself (pointerup) as well as click, so a tap that the deck's
-  // drag or a fast finger turns into no click still goes through
+    ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+    : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>;
+  // the press itself (pointerup) as well as click, so a tap that the deck's drag or a fast
+  // finger turns into no click still goes through
   const tap = (e) => { e.preventDefault(); e.stopPropagation(); go(); };
   return (
-    <button type="button" class={`bs-ready${shown ? ' in' : ''}${busy ? ' busy' : ''}`} data-no-i18n="" aria-busy={busy ? 'true' : null}
+    <button type="button" class={`bs-exit${ready ? ' ready' : ''}${busy ? ' busy' : ''}`} data-no-i18n="" aria-busy={busy ? 'true' : null}
       onPointerUp={tap} onClick={tap} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') tap(e); }}>
-      <b>{busy ? L('פותחים את המסלול…', 'Opening your route…') : L('המסלול מוכן', 'Your route is ready')}</b>{arrow}
+      {ready ? <svg class="bs-exit-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> : null}
+      <b>{ready ? L('המסלול מוכן', 'Your route is ready') : L('לטיול', 'To the trip')}</b>{arrow}
     </button>
   );
 }
@@ -277,11 +295,10 @@ function BuildScreen({ o, api }) {
     finished: false,
     quip: 0,
     swap: false, // the quip line between two quips
-    ranOut: false, // the pile ran out while the build is still going
     deck: { phase: 'off', queue: [], gone: [], liked: readLikes(o.code).map((c) => c.q) },
     risen: false,
     open: false,
-    ready: 'off', // off | up (the button is coming in) | in | busy
+    ready: 'off', // off | in (the route is written, the button says so) | busy (on its way out)
   });
   const alive = useRef(true);
   const timers = useRef(new Set()).current;
@@ -330,19 +347,35 @@ function BuildScreen({ o, api }) {
     return out;
   };
   const hold = () => { touch.until = Date.now() + PAUSE_MS; touch.at = Date.now(); };
-  // the pile ran out: the same crossfade back to the plain loader
-  const finish = () => {
-    setDeck(() => ({ phase: 'out' }));
-    update(() => ({ ranOut: true }));
-    later(() => {
-      setDeck(() => ({ phase: 'back', gone: [] }));
-      // a frame, or a short timer where frames are held back
-      let back = false;
-      const off = () => { if (back) return; back = true; setDeck(() => ({ phase: 'off' })); update(() => ({ risen: false, open: false })); };
-      requestAnimationFrame(off);
-      later(off, 80);
-    }, reduced() ? 0 : SWAP_MS);
+  // ---- the way out (see ExitButton) ----
+  // One door for every way of leaving: the button at the top, the last card, a deck that
+  // never came. With the route written, leaving is landing on it (the build's own wait,
+  // api.ready, resolves); before that, trip-plan.js takes them to the trip page as it
+  // stands (o.exit), where the days come in as they are written.
+  const waiting = useRef(null);
+  const left = useRef(false);
+  const out = (why) => {
+    if (left.current || !alive.current) return;
+    const liked = likes.length;
+    const decided = ref.current.deck.liked.length + skipped.current;
+    if (ref.current.finished) {
+      // written: leaving is landing. Before the build's own wait asked (api.ready), it
+      // finds them gone and lands at once
+      left.current = true;
+      update(() => ({ ready: 'busy' }));
+      track(why === 'deck' ? 'plan_swipe_finished' : 'plan_swipe_go', { code: o.code, liked, decided, built: true, seconds: api.seconds() });
+      if (waiting.current) waiting.current.go();
+      return;
+    }
+    left.current = true;
+    update(() => ({ ready: 'busy' }));
+    track(why === 'deck' ? 'plan_swipe_finished' : why === 'none' ? 'plan_swipe_none' : 'plan_swipe_skip_early',
+      { code: o.code, liked, decided, built: false, seconds: api.seconds() });
+    if (o.exit) o.exit(why);
   };
+  const skipped = useRef(0);
+  // the pile ran out: that is the end of the step, not a wait
+  const finish = () => later(() => out('deck'), reduced() ? 0 : 420);
   // a card leaves: ♥ to the right, ✕ to the left, or, when the deck moves on by itself,
   // it fades back under the pile and the next one comes forward — counted as neither
   const leave = (kind) => {
@@ -358,6 +391,8 @@ function BuildScreen({ o, api }) {
       writeLikes(o.code, likes);
       track('plan_swipe', { code: o.code, like: true });
     } else if (kind === 'no') {
+      skipped.current++;
+      addSkip(o.code, c);
       track('plan_swipe', { code: o.code, like: false });
     }
     // a card nobody decided on comes back at the end; a decided one is done
@@ -382,6 +417,7 @@ function BuildScreen({ o, api }) {
     if (asked.current) return;
     asked.current = true;
     if (o.worth && !o.worth(ref.current.finished)) return;
+    track('plan_swipe_shown', { code: o.code, cards: first.length, seconds: api.seconds() });
     setDeck(() => ({ phase: 'in', queue: first }));
     later(() => setDeck(() => ({ phase: 'mount' })), reduced() ? 0 : SWAP_MS);
   };
@@ -390,7 +426,11 @@ function BuildScreen({ o, api }) {
     const load = async (again) => {
       let r = null;
       try { r = await TRIPMAKER.api(`/api/trips/code/${encodeURIComponent(o.code)}/swipe`); } catch { r = null; }
-      if (!alive.current || !r) return;
+      if (!alive.current) return;
+      // no places for this destination (or none came): there is no step to take here, so
+      // the trip page, where the days come in as they are written, and not a wait
+      const none = () => { if (!asked.current && !ref.current.finished) { asked.current = true; out('none'); } };
+      if (!r) { none(); return; }
       const fresh = (r.cards || []).filter((c) => c && c.img && !seen.has(c.q));
       const d = ref.current.deck;
       // the deck opens only once the three prints on top are decoded and their handwriting
@@ -410,21 +450,12 @@ function BuildScreen({ o, api }) {
         if (more.length) setDeck((dd) => ({ queue: [...dd.queue, ...more] }));
       }
       if (r.pending && !again) later(() => load(true), 7000);
+      else if (!fresh.length) none();
     };
     load(false);
     return undefined;
   }, []);
-  // the deck moves on by itself, unless the page is hidden, a finger is on it, or it was
-  // touched a moment ago
-  const deckOn = s.deck.phase === 'in' || s.deck.phase === 'mount' || s.deck.phase === 'on';
-  useEffect(() => {
-    if (!deckOn) return undefined;
-    const iv = setInterval(() => {
-      if (document.hidden || touch.grabbed || Date.now() < touch.until) return;
-      leave('pass');
-    }, AUTO_MS);
-    return () => clearInterval(iv);
-  }, [deckOn]);
+  // (the deck never moves on by itself: it is their pick, card by card — R11)
   // laid out unseen, then risen: the start pose lands before the rise, and a frame or a
   // short timer (a tab in the background, a slow phone) — the deck never stays unseen
   const content = useRef(null);
@@ -444,18 +475,16 @@ function BuildScreen({ o, api }) {
     later(rise, 80);
   }, [s.deck.phase]);
 
-  // ---- the ready button (see ReadyButton) ----
+  // ---- the button at the top (see ExitButton) ----
   const holder = useRef(null);
-  const waiting = useRef(null);
   useEffect(() => {
-    if (s.ready === 'off') return;
+    if (!o.exit) return;
     if (!holder.current) {
       holder.current = document.createElement('div');
       holder.current.style.display = 'contents';
       document.body.appendChild(holder.current);
     }
-    render(<ReadyButton shown={s.ready === 'in' || s.ready === 'busy'} busy={s.ready === 'busy'} go={() => waiting.current && waiting.current.go()} />, holder.current);
-    if (s.ready === 'up') requestAnimationFrame(() => requestAnimationFrame(() => { if (alive.current) update(() => ({ ready: 'in' })); }));
+    render(<ExitButton ready={s.ready === 'in'} busy={s.ready === 'busy'} go={() => out('tap')} />, holder.current);
   }, [s.ready]);
 
   // ---- what trip-plan.js holds: the controller ----
@@ -463,28 +492,22 @@ function BuildScreen({ o, api }) {
   api.done = () => update(() => ({ finished: true, p: est ? 1 : 0 }));
   api.deckShown = () => ref.current.deck.phase === 'on' || ref.current.deck.phase === 'mount';
   api.seconds = () => Math.round((Date.now() - started) / 1000);
-  // the trip is ready. A traveller in the middle of the deck (touched it in the last few
-  // seconds) gets a button and leaves when they choose; one who was only watching it go
-  // by is taken to the route — a button they never asked for was in the way (Ofir,
-  // 2026-12-14: "הכפתור מוצג כשלא צריך").
+  // the route is written. Someone in the middle of the deck (touched it in the last few
+  // seconds) keeps going: the button at the top says the route is ready, and they leave
+  // when they choose, by it or by the last card. Someone who was only looking is taken to
+  // the route — a wait they did not ask for would be in their way.
   api.ready = () => {
-    if (!api.deckShown()) return Promise.resolve();
+    if (left.current || !api.deckShown() || !ref.current.deck.queue.length) return Promise.resolve();
     if (!(touch.at && Date.now() - touch.at < ENGAGED_MS) && !touch.grabbed) return Promise.resolve();
     if (waiting.current) return waiting.current.wait;
     let go;
     const wait = new Promise((done) => {
       let gone = false;
-      go = () => {
-        if (gone) return;
-        gone = true;
-        update(() => ({ ready: 'busy' }));
-        track('plan_swipe_go', { code: o.code, liked: likes.length });
-        done();
-      };
+      go = () => { if (gone) return; gone = true; done(); };
     });
     waiting.current = { wait, go };
-    update(() => ({ ready: 'up' }));
-    track('plan_swipe_ready', { code: o.code, liked: likes.length });
+    update(() => ({ ready: 'in' }));
+    track('plan_swipe_ready_cue', { code: o.code, liked: likes.length, seconds: api.seconds() });
     return wait;
   };
   api.stop = () => {
@@ -498,19 +521,19 @@ function BuildScreen({ o, api }) {
   const { phase } = s.deck;
   const hasDeck = phase === 'mount' || phase === 'on' || phase === 'out';
   const swapping = phase === 'in' || phase === 'mount' || phase === 'out' || phase === 'back';
-  // with a bar: nothing under the title but what was said, or the pile running out
-  // before the build did; without one (no deck either) the quips are the whole loader
-  const sub = s.said != null ? s.said : est ? (s.ranOut && !s.finished ? RAN_OUT : '') : QUIPS[s.quip];
+  // over the deck nothing is said and nothing counts down: it is a step, not a wait.
+  // Before it (a second or two) and without one: the loader's own line, or the quips
+  const sub = hasDeck ? '' : s.said != null ? s.said : est ? '' : QUIPS[s.quip];
   return (
     <div class={`ai-overlay open${o.booted ? ' solid boot-in' : ''}${hasDeck ? ' has-deck' : ''}${swapping ? ' deck-swap' : ''}`} aria-live="polite">
       <div class="ai-glow g1" /><div class="ai-glow g2" />
       <div class="ai-overlay-content" ref={content}>
         <img class="tzafi ai-tzafi" src="/img/tzafi/friend-aea7452c.webp" alt="" width="104" height="104" decoding="async" />
-        <h2 class="ai-overlay-title">צפי בונה {o.label}</h2>
+        <h2 class="ai-overlay-title">{hasDeck && o.pick ? o.pick : `צפי בונה ${o.label}`}</h2>
         {/* the pile is a child of the content itself: the crossfade (.deck-swap) fades each child */}
         {hasDeck ? <Pure of={DeckView} deck={s.deck} risen={s.risen} open={s.open} leaving={s.ready === 'busy'} act={act.current} /> : null}
         <div class={`ai-overlay-sub${(!est && s.swap && s.said == null) || !sub ? ' swap' : ''}`}>{sub}</div>
-        {est ? (
+        {est && !hasDeck ? (
           <>
             <div class="ai-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={String(Math.round(s.p * 100))} aria-label="התקדמות הבנייה">
               <span style={{ width: `${(s.p * 100).toFixed(1)}%` }} />
@@ -524,7 +547,8 @@ function BuildScreen({ o, api }) {
 
 // o: { label, est (seconds, 0 = no bar and no deck), long (days, a trip built in parts),
 // code, deck (show the places while it builds), worth(finished) (is there time for the
-// deck?), booted (under the screen the page opened with) }. Returns the controller
+// deck?), booted (under the screen the page opened with), pick (the title over the deck),
+// exit(why) (leave for the trip page before the route is written: 'tap' | 'deck' | 'none') }. Returns the controller
 // trip-plan.js drives: say, done, ready, deckShown, seconds, remove.
 export function buildScreen(o) {
   const host = document.createElement('div');

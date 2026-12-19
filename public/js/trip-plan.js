@@ -1325,8 +1325,26 @@ const TripPlan = (() => {
       }
       building = true;
       const long = ctx.trip.days > BUILD_WHOLE_MAX;
+      const span = long ? (fill ? BUILD_WEEK : BUILD_FIRST) : ctx.trip.days;
+      // leaving before the route is written (the button at the top, the last card, a
+      // destination with no deck): the trip page as it stands, told that a build is on its
+      // way so it shows the days coming the way a long trip's next week comes (trip.js
+      // routeBuilding). The build itself goes on: its request is keepalive, and the route
+      // writes the trip whether or not anyone is still holding the answer.
+      let exited = false;
+      const exit = (why) => {
+        exited = true;
+        document.removeEventListener('visibilitychange', onHide);
+        try {
+          sessionStorage.setItem('tm_route_building_' + ctx.trip.share_code, JSON.stringify({
+            t: Date.now() - overlay.seconds() * 1000, count: (ctx.items && ctx.items().length) || 0,
+            days: span, fill, auto, why,
+          }));
+        } catch { /* the page opens on what it has, and the days show on the next visit */ }
+        landOnRoute();
+      };
       const overlay = showOverlay(long ? (fill ? 'את השבוע הבא' : 'את הימים הראשונים') : fill ? 'את שאר הימים' : 'את הטיול',
-        { days: long ? (fill ? BUILD_WEEK : BUILD_FIRST) : ctx.trip.days, long: long && !fill ? ctx.trip.days : 0 });
+        { days: span, long: long && !fill ? ctx.trip.days : 0, exit });
       const before = lastBuiltId();
       // Whoever walks away mid-build is the number this screen exists to shrink, so it is
       // counted: how many seconds in, and whether the tab was closed or only set aside.
@@ -1343,7 +1361,7 @@ const TripPlan = (() => {
       try {
         let r;
         try {
-          r = await api(ctx, '/build', { method: 'POST', body: JSON.stringify({ fill, auto }) });
+          r = await api(ctx, '/build', { method: 'POST', body: JSON.stringify({ fill, auto }), keepalive: true });
         } catch (err) {
           // a long build outlives the hops in front of the server: Cloudflare cuts the wait
           // at 100 s (524), a phone drops its connection, a proxy answers 502 — while the
@@ -1390,9 +1408,14 @@ const TripPlan = (() => {
         // (its button says the route is ready: no line under the title repeats it)
         const waiting = overlay.ready();
         await waiting;
+        // the page is about to go: its going is not someone walking away mid-build (every
+        // landing used to count as one in plan_build_left)
+        document.removeEventListener('visibilitychange', onHide);
         landOnRoute();
         return true;
       } catch (err) {
+        // gone to the trip page already: a request cut by the page leaving is not a failure
+        if (exited) return true;
         overlay.remove();
         building = false;
         document.removeEventListener('visibilitychange', onHide);
@@ -1531,20 +1554,31 @@ const TripPlan = (() => {
     // this browser (the estimate above is the screen's promise, kept generous on purpose).
     // A first visit goes by Dec 2026's measure: ~7–11 s for four days.
     const BUILD_PACE = 'tm_build_pace';
-    function typicalBuild(days) {
-      const d = Math.min(days || 4, 14);
-      let per = 1.5; // builds run ~7–11 s for a week now; 2.2 put the deck up for builds that were nearly done
-      try { const v = +localStorage.getItem(BUILD_PACE); if (v > 0.3 && v < 30) per = v; } catch { /* first-visit pace */ }
-      return 2 + per * d;
+    // Dec 19: the days are written side by side (routes/ai.js aiWriteBlock), so a build
+    // takes about as long for four days as for a week: what it took here last time, and on
+    // a first visit the median of the real builds since Dec 1 (27 s; 21–38 s for half of
+    // them). The old per-day pace said 8 s for four days, so the deck asked "is there time?"
+    // and was told no on every first build — it reached nobody but the owner's own phone.
+    const BUILD_SECS = 'tm_build_secs';
+    function typicalBuild() {
+      let secs = 24;
+      try { const v = +localStorage.getItem(BUILD_SECS); if (v > 3 && v < 300) secs = v; } catch { /* first-visit pace */ }
+      return secs;
     }
     function rememberBuild(days, secs) {
-      const d = Math.min(days || 4, 14);
       if (!(secs > 0)) return;
       try {
-        const old = +localStorage.getItem(BUILD_PACE);
-        const per = Math.max(0, secs - 2) / d;
-        localStorage.setItem(BUILD_PACE, String(old > 0 ? +(old * 0.6 + per * 0.4).toFixed(2) : +per.toFixed(2)));
+        const old = +localStorage.getItem(BUILD_SECS);
+        localStorage.setItem(BUILD_SECS, String(old > 0 ? +(old * 0.6 + secs * 0.4).toFixed(1) : +secs.toFixed(1)));
+        localStorage.removeItem(BUILD_PACE);
       } catch { /* the next build goes by the default */ }
+    }
+    // the deck's question: what they want to see there — the destination by name when the
+    // trip has one or two, the trip itself when it has more
+    function pickTitle() {
+      const names = (Array.isArray(ctx.trip.destinations) ? ctx.trip.destinations : []).filter((d) => d && d.name).map((d) => d.name);
+      const where = names.length && names.length <= 2 ? listNames(names) : names.length ? '' : (ctx.trip.destination || '');
+      return where ? `מה בא לכם לראות ב${where}?` : 'מה בא לכם לראות בטיול?';
     }
     // opts.days — a build's screen: the estimate, the bar, the steps and the deck of the
     // destination's places. Without it (waiting on a build another load started) only the
@@ -1558,10 +1592,11 @@ const TripPlan = (() => {
       // the deck shows only while the build has at least ~5 seconds still to run by the
       // last builds' pace (typicalBuild); a build that is nearly done gets the plain screen
       const started = Date.now();
-      const typical = typicalBuild(opts.days);
+      const typical = typicalBuild();
       const screen = TripUI.buildScreen({
         label, est, long: opts.long || 0, code: ctx.trip.share_code, booted, deck: !!est,
         worth: (finished) => !finished && typical - (Date.now() - started) / 1000 >= 5,
+        pick: pickTitle(), exit: opts.exit || null,
       });
       // the screen held for this one (trip.js) lifts off once this one has been drawn
       if (booted) requestAnimationFrame(() => requestAnimationFrame(() => window.tmCurtainOff?.()));

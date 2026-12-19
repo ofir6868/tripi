@@ -6,7 +6,7 @@
 process.env.DATABASE_URL = '';
 const assert = require('assert');
 const { DECKS, deckFor, _test: { card, countryCode } } = require('../lib/swipe-decks');
-const { plan } = require('../public/js/build-swipe.js');
+const { plan, drop } = require('../public/js/build-swipe.js');
 
 let failed = 0;
 function check(name, fn) {
@@ -86,6 +86,23 @@ check('the deck names each of its functions once (a shadowed name put the ready 
   assert.deepStrictEqual(twice, [], 'named twice: ' + twice.join(', '));
   // the button is put up by the build's end alone, never by a call with an argument
   assert.ok(!/[^.\w]ready\([^)]/.test(src), 'ready() called with an argument');
+});
+
+check('a place marked ✕ leaves the route, but never a meal, a ♥, or a day down to its last stops', () => {
+  const day = [
+    { day_number: 1, title: 'הפנתיאון', category: 'היסטוריה', lat: 41.8986, lon: 12.4769 },
+    { day_number: 1, title: 'שיטוט בטרסטוורה', category: 'עיר', lat: 41.8897, lon: 12.4700 },
+    { day_number: 1, title: 'ארוחת ערב בטרסטוורה', category: 'אוכל', lat: 41.8890, lon: 12.4695 },
+    { day_number: 1, title: 'פיאצה נבונה', category: 'עיר', lat: 41.8992, lon: 12.4731 },
+    { day_number: 2, title: 'הקולוסיאום', category: 'היסטוריה', lat: 41.8902, lon: 12.4922 },
+    { day_number: 2, title: 'הפורום', category: 'היסטוריה', lat: 41.8925, lon: 12.4853 },
+  ];
+  const out = drop([L('טרסטוורה', 41.8894, 12.4698)], day);
+  assert.deepStrictEqual(out.map((it) => it.title), ['שיטוט בטרסטוורה']);
+  // a ♥ on the same place wins over the ✕
+  assert.deepStrictEqual(drop([L('טרסטוורה', 41.8894, 12.4698)], day, [L('טרסטוורה', 0, 0)]), []);
+  // day 2 has two stops: nothing leaves it
+  assert.deepStrictEqual(drop([L('הקולוסיאום', 41.8902, 12.4922)], day), []);
 });
 
 check('a whole-country destination gets the country deck, a city does not', () => {

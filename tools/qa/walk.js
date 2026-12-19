@@ -389,9 +389,9 @@ async function buildWalk(page, shot) {
     const until = Date.now() + 150_000;
     let tReady = 0;
     while (Date.now() < until && !tLand) {
-      if (tResp && !tReady && await page.locator('.bs-ready.in').count().catch(() => 0)) {
+      if (tResp && !tReady && await page.locator('.bs-exit.ready').count().catch(() => 0)) {
         tReady = Date.now();
-        await page.locator('.bs-ready.in').click({ timeout: 2000 }).catch(() => {});
+        await page.locator('.bs-exit.ready').click({ timeout: 2000 }).catch(() => {});
       }
       await sleep(100);
     }

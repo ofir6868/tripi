@@ -3,12 +3,16 @@
 // (web/src/trip/build.jsx), where the traveller marks a card ♥ or ✕. This file is what
 // happens to the ♥ once the route lands (merge(), called by trip.js): each place joins
 // the day whose stops sit nearest it, never one that's far from every stop, and never
-// one the route already has.
+// one the route already has. And to the ✕ (Dec 19, the deck became a step of its own):
+// a place they said no to does not stay in the route the build wrote.
 (function () {
   const MAX_ADD = 5;
   const NEAR_KM = 0.25;
   const FAR_KM = 45;
   const likesKey = (code) => 'tm_swipe_likes_' + code;
+  const skipsKey = (code) => 'tm_swipe_skips_' + code;
+  const KEEP = 2; // a day never drops below this many stops for a ✕
+  const SAME_KM = 0.2;
   const en = () => document.documentElement.lang === 'en';
   const L = (he, english) => (en() ? english : he);
 
@@ -20,6 +24,13 @@
       if (list.length) localStorage.setItem(likesKey(code), JSON.stringify(list.slice(-20)));
       else localStorage.removeItem(likesKey(code));
     } catch { /* the likes stay in this tab only */ }
+  }
+
+  function readSkips(code) {
+    try { return JSON.parse(localStorage.getItem(skipsKey(code)) || '[]') || []; } catch { return []; }
+  }
+  function clearSkips(code) {
+    try { localStorage.removeItem(skipsKey(code)); } catch { /* gone with the tab */ }
   }
 
   const km = (a, b) => {
@@ -58,22 +69,59 @@
     return out;
   }
 
+  // Which stops of the route are the places marked ✕: the same spot on the map, or the
+  // place's name in the stop's title. A meal, a ride and a bed are never taken out (a
+  // dinner "in Trastevere" is still dinner), nor anything they also marked ♥, and a day
+  // keeps at least KEEP stops. Pure, like plan().
+  function drop(skips, items, likes = []) {
+    const out = [];
+    const liked = new Set((likes || []).map((c) => c.q));
+    const left = {};
+    const fixed = (it) => ['אוכל', 'נסיעה', 'לינה'].includes(it.category);
+    for (const it of items || []) if (!fixed(it)) left[it.day_number] = (left[it.day_number] || 0) + 1;
+    for (const c of skips || []) {
+      if (liked.has(c.q)) continue;
+      const title = String(c.t || '').trim();
+      for (const it of items || []) {
+        if (fixed(it) || out.includes(it) || (left[it.day_number] || 0) <= KEEP) continue;
+        const near = has(c.lat) && has(c.lon) && has(it.lat) && has(it.lon) && km(it, c) < SAME_KM;
+        const named = title.length >= 3 && String(it.title || '').includes(title);
+        if (!near && !named) continue;
+        out.push(it);
+        left[it.day_number]--;
+      }
+    }
+    return out;
+  }
+
   // On the trip page, once the route is in: the liked places go in quietly, one by one,
   // and a single line says how many joined. Runs once per trip; the likes are cleared.
-  async function merge({ code, items, days, addItem, toast }) {
+  async function merge({ code, items, days, addItem, removeItem, toast }) {
     const likes = readLikes(code);
-    if (!likes.length || !items || !items.length) return;
+    const skips = readSkips(code);
+    if ((!likes.length && !skips.length) || !items || !items.length) return;
     writeLikes(code, []);
-    const adds = plan(likes, items, days);
+    clearSkips(code);
+    const gone = removeItem ? drop(skips, items, likes) : [];
+    let out = 0;
+    for (const it of gone) {
+      try { await removeItem(it); out++; } catch { break; }
+    }
+    const rest = (items || []).filter((it) => !gone.includes(it));
+    const adds = plan(likes, rest, days);
     let n = 0;
     for (const a of adds) {
       try { await addItem(a); n++; } catch { break; }
     }
-    if (n && toast) toast(L(`♥ ${n === 1 ? 'המקום שסימנתם נוסף' : `${n} המקומות שסימנתם נוספו`} למסלול`, `♥ ${n} place${n === 1 ? '' : 's'} you liked added to your route`), 'ok');
-    if (n) TRIPMAKER.track?.('plan_swipe_merged', { code, added: n, liked: likes.length });
+    const said = [
+      n ? L(n === 1 ? 'המקום שאהבתם נכנס למסלול' : `${n} המקומות שאהבתם נכנסו למסלול`, `${n} place${n === 1 ? '' : 's'} you liked added`) : '',
+      out ? L(out === 1 ? 'מקום אחד שדילגתם עליו יצא' : `${out} מקומות שדילגתם עליהם יצאו`, `${out} you skipped taken out`) : '',
+    ].filter(Boolean).join(L(', ו', ', '));
+    if (said && toast) toast(said, 'ok');
+    if (n || out) TRIPMAKER.track?.('plan_swipe_merged', { code, added: n, liked: likes.length, removed: out, skipped: skips.length });
   }
 
-  const api = { merge, plan };
+  const api = { merge, plan, drop };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else window.BuildSwipe = api;
 })();
