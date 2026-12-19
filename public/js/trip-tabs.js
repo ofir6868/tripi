@@ -261,7 +261,11 @@ const TripTabs = (() => {
       setTimeout(() => document.querySelector('.tt-panel[data-panel="moves"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 360);
       return;
     }
-    if (n.kind === 'list' || part === 'list') click('checklist-btn');
+    if (n.kind === 'list' || part === 'list') { click('checklist-btn'); return; }
+    if (part === 'route') {
+      const days = document.getElementById('tt-foldbar') || document.getElementById('days-container');
+      if (days) window.scrollTo({ top: Math.max(0, days.getBoundingClientRect().top + window.scrollY - 96), behavior: 'smooth' });
+    }
   }
   function paintReady() {
     const el = document.getElementById('tt-ready');

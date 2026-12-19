@@ -9,6 +9,7 @@
 //
 // The number is read off the trip as it is, never asked for:
 //   תאריכים     the trip has a start date (nothing can be booked before it does)
+//   המסלול      days with a stop on them, out of the trip's days
 //   לינה        nights with a booked stay, out of the trip's nights (an idea is not a booking)
 //   טיסות       abroad: the flight out (day 1) and home (last day) — closed once a flight
 //               with its number is on the leg (the flights sheet writes it there)
@@ -28,7 +29,10 @@ import { TripTransit } from './transit';
 
 const WD = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 const HOME = 'תל אביב';
-const W = { dates: 10, stay: 45, flights: 20, moves: 10, list: 15 };
+// a trip opens with what it already has counted — its dates and its day-by-day route are
+// real work done, so a fresh one starts near a third, not at zero (goal-gradient: the
+// closer the goal looks, the more the next step gets taken), and every booking moves it
+const W = { dates: 10, route: 30, stay: 40, flights: 20, moves: 10, list: 15 };
 const FAR_KM = 600; // past this a move between cities is a flight, not a train or a bus
 
 const track = (ev, props) => { try { TRIPMAKER.track(ev, props); } catch { /* never breaks the card */ } };
@@ -106,6 +110,10 @@ export function readiness(state) {
   const parts = [];
   const dated = !!trip.start_date;
   parts.push({ key: 'dates', label: 'תאריכים', done: dated ? 1 : 0, total: 1, w: W.dates });
+
+  const days = Math.max(+trip.days || 1, 1);
+  const planned = new Set(state.items.filter((it) => it.category !== 'נסיעה').map((it) => it.day_number));
+  parts.push({ key: 'route', label: 'המסלול', done: [...planned].filter((d) => d >= 1 && d <= days).length, total: days, w: W.route });
 
   const nights = TripModals.nightCount(state);
   const cover = TripModals.nightCoverage(state);
@@ -187,10 +195,11 @@ function Ring({ pct }) {
 // stroke icons, like the rest of the page (no emoji in the interface, Dec 19)
 const svg = (...d) => <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{d.map((x, i) => <path d={x} key={i} />)}</svg>;
 const PART_IC = {
+  route: () => svg('M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15', 'M6 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'),
   dates: () => svg('M8 2v4M16 2v4', 'M3 10h18', 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z'),
   stay: () => svg('M2 4v16', 'M2 8h18a2 2 0 0 1 2 2v10', 'M2 17h20', 'M6 8v9'),
   flights: () => svg('M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'),
-  moves: () => svg('M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15', 'M6 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'),
+  moves: () => svg('M8 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z', 'M5 10h14', 'm8 21 2-4', 'm16 21-2-4'),
   list: () => svg('M9 11l3 3L22 4', 'M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'),
 };
 
