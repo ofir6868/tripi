@@ -12,6 +12,16 @@ import { IC } from './icons';
 import { buildScreen } from './build';
 import { TripTransit } from './transit';
 
+// a leg's mode as a line icon, in the page's own stroke, not an emoji (19.12)
+const LEG_PATHS = {
+  '🚆': ['M8 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z', 'M5 10h14', 'm8 21 2-4', 'm16 21-2-4'],
+  '🚌': ['M7 3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z', 'M4 11h16', 'M7 21v-3', 'M17 21v-3'],
+  '⛴️': ['M2 20c2 1 4 1 6 0s4-1 6 0 4 1 6 0', 'M4 16 3 11h18l-1 5', 'M12 4v7', 'M8 7h8'],
+};
+const legIcon = (emoji) => (LEG_PATHS[emoji]
+  ? <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{LEG_PATHS[emoji].map((d) => <path d={d} key={d} />)}</svg>
+  : IC.transport());
+
 const PANELS_KEY = 'tm_tt_panels'; // { panelId: true|false } — folded or open, shared with trip-tabs.js
 function panelMem() { try { return JSON.parse(localStorage.getItem(PANELS_KEY) || '{}') || {}; } catch { return {}; } }
 const isOpen = (id, dflt) => { const m = panelMem(); return id in m ? !!m[id] : dflt; };
@@ -150,7 +160,7 @@ function Transport({ state, dayLabel, flightsOn, openFlights, openStop }) {
             <span class="tt-legdate">{dayLabel(day)}</span>
             {its.map((it) => (
               <button type="button" class={`tt-leg${isFlight(it) ? ' tt-flight' : ''}`} data-item={it.id} key={it.id} onClick={() => onLeg(it)}>
-                <span class="tt-leg-ic">{TripModals.travelIcon(it)}</span>
+                <span class="tt-leg-ic">{legIcon(TripModals.travelIcon(it))}</span>
                 <span class="tt-leg-t"><b>{it.title}</b>{it.note ? <small>{it.note}</small> : null}{isFlight(it) ? <em class="tt-leg-cta">מחירי טיסות ←</em> : null}</span>
                 <span class="tt-leg-m">{it.time_label ? <b dir="ltr">{it.time_label}</b> : null}{+it.cost > 0 ? <small>{money(+it.cost)}</small> : null}</span>
               </button>
@@ -171,7 +181,6 @@ function Transport({ state, dayLabel, flightsOn, openFlights, openStop }) {
       ) : null}
       {shown('moments-btn') ? (
         <Panel id="moments" ic={IC.bell()} title="תזכורות" sum={momentsSum} open={false}>
-          <p class="tt-note">הטלפון מצלצל לפני כל טיסה, רכבת וצ׳ק-אין — והמסמך נפתח בלחיצה.</p>
           <div class="tt-actions"><Act id="moments-btn">{IC.bell()}{' כל התזכורות'}</Act></div>
         </Panel>
       ) : null}
