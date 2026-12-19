@@ -158,7 +158,7 @@
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .sc-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; margin-top: 6px; font-size: .76rem; color: var(--paper-dim); }
-.sc-cost { color: var(--amber); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sc-cost { color: var(--paper-dim); font-weight: 700; font-variant-numeric: tabular-nums; }
 .sc-cost.personal { color: var(--mint); }
 .sc-map {
   display: inline-flex; align-items: center; gap: 4px; margin-inline-start: auto;
@@ -1040,7 +1040,7 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
   animation: orb-float 3s ease-in-out infinite alternate;
   filter: drop-shadow(0 0 24px rgb(var(--accent-rgb) / .8));
 }
-.ai-tzafi { width: 150px; height: 150px; margin-bottom: 14px; }
+.ai-tzafi { width: 104px; height: 104px; margin-bottom: 14px; border-radius: 50%; object-fit: cover; }
 .ai-overlay-title {
   font-family: var(--font-display); font-weight: var(--fw-display); font-size: clamp(1.5rem, 5vw, 2.3rem);
   color: var(--paper); text-shadow: 0 0 40px rgb(var(--accent-rgb) / .35);
@@ -1359,9 +1359,10 @@ html[dir="ltr"] .bs-ready.in:not(.busy) svg { animation-name: bs-nudge-ltr; }
 .draft-card { text-align: center; }
 .draft-share {
   width: 100%; justify-content: center; margin-top: 10px; min-height: 46px;
-  background: rgba(37, 211, 102, .12); border: 1px solid rgba(37, 211, 102, .45); color: #7be3a4; font-weight: 700;
+  background: transparent; border: 1px solid var(--line-strong); color: var(--paper); font-weight: 600;
 }
-.draft-share:hover { background: rgba(37, 211, 102, .2); }
+/* 19.12: the card has one action, saving; sending is the quiet second way, not a second colour */
+.draft-share:hover { background: var(--glass); }
 .draft-card-sub { color: var(--paper-dim); font-weight: 300; font-size: .9rem; line-height: 1.5; margin: 0 0 14px; }
 
 .day-date { font-family: var(--font-body); font-size: .88rem; font-weight: 400; color: var(--paper-dim); }
@@ -1372,10 +1373,11 @@ html[dir="ltr"] .bs-ready.in:not(.busy) svg { animation-name: bs-nudge-ltr; }
 }
 
 .item-del {
-  background: transparent; border: none; color: var(--danger); cursor: pointer;
+  background: transparent; border: none; color: var(--paper-dim); cursor: pointer;
   font-size: 1rem; opacity: .7; margin-inline-start: 8px;
 }
-.item-del:hover { opacity: 1; }
+/* red only when the finger is on it: a red ✕ on every card read as an alarm (19.12) */
+.item-del:hover { opacity: 1; color: var(--danger); }
 .add-item-inline {
   display: block; width: 100%; padding: 11px; margin-top: 4px;
   background: rgb(var(--accent-rgb) / .08); border: 1px solid rgb(var(--accent-rgb) / .3); border-radius: var(--radius-sm);
@@ -3084,12 +3086,16 @@ body.page-open { overflow: hidden; }
   animation: aab-spin 9s linear infinite;
 }
 .ai-ask-cta[hidden] { display: none !important; }
+/* 19.12: a quiet pill with his face — no orange ring running around it. One accent per screen,
+   and on the trip page that is the selected day and the main action, not the way to ask. */
+.ai-ask-cta { animation: none; border-color: var(--line-strong); }
+.ai-ask-cta::before, .ai-ask-cta::after { display: none; }
 .ai-ask-cta .aab-spark { font-size: 1.05rem; line-height: 1; filter: drop-shadow(0 0 6px rgb(var(--accent-rgb) / .5)); }
 /* צפי's own face in place of the sparkle (Dec 14, Ofir): a small round avatar at the start of the pill */
 .ai-ask-cta .aab-face {
   width: 30px; height: 30px; flex: none; border-radius: 50%; display: block; margin-inline-start: -8px;
-  background: radial-gradient(circle at 50% 35%, rgb(var(--accent-soft-rgb) / .35), rgb(var(--ink-2-rgb)) 72%);
-  box-shadow: 0 0 0 1.5px rgb(var(--accent-rgb) / .55);
+  object-fit: cover; background: rgb(var(--ink-3-rgb));
+  box-shadow: 0 0 0 1px var(--line-strong);
 }
 .ai-ask-cta:has(.aab-face) { padding-block: 6px; }
 /* the bar, full width */
@@ -4021,6 +4027,7 @@ body.budget-open { overflow: hidden; }
 .clw-tile::before {
   content: ''; position: absolute; inset-inline-start: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 3px;
   background: var(--tile-c, var(--amber));
+  display: none; /* 19.12: no colour per kind — three colours on three rows said nothing the words don't */
 }
 .clw-tile.kind-esim { --tile-c: #7fd3f7; }
 .clw-tile.kind-insurance { --tile-c: #c9a7ff; }
@@ -4049,11 +4056,11 @@ body.budget-open { overflow: hidden; }
 .clw-text small { color: var(--paper-dim); font-size: .78rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .clw-link {
   position: absolute; bottom: 10px; inset-inline-end: 12px; display: inline-flex; align-items: center; gap: 4px;
-  font-size: .76rem; font-weight: 700; color: var(--amber); text-decoration: none;
-  padding: 3px 8px; border-radius: 999px; border: 1px solid rgb(var(--accent-rgb) / .3); background: rgb(var(--accent-rgb) / .08);
+  font-size: .76rem; font-weight: 700; color: var(--paper); text-decoration: none;
+  padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent;
 }
 .clw-link .ic { width: 13px; height: 13px; }
-.clw-link:hover { background: rgb(var(--accent-rgb) / .18); }
+.clw-link:hover { background: var(--glass-strong); }
 .clw-tile:has(.clw-link) .clw-text { padding-bottom: 24px; }
 .clw-ai { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--accent-rgb) / .14); color: var(--amber); }
 .clw-ai .ic { width: 15px; height: 15px; }
@@ -4515,9 +4522,9 @@ body.budget-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .ch-orb { animation: none; } }
 /* the assistant is Tzafi: his face as the avatar, and Tzafi waving on an empty thread */
 .chat-msg.ai .chat-avatar.tz, .chat-avatar.tz {
-  background: url(/img/tzafi/face-c01502dd.webp) center / contain no-repeat; border: 0; box-shadow: none; border-radius: 0;
+  background: url(/img/tzafi/friend-face-2ffff6f0.webp) center / cover no-repeat; border: 0; box-shadow: none; border-radius: 50%;
 }
-.ch-tzafi { width: 84px; height: 84px; margin-bottom: 2px; filter: drop-shadow(0 10px 16px rgb(0 0 0 / .3)); animation: tzafi-bob 3.2s ease-in-out infinite alternate; }
+.ch-tzafi { width: 64px; height: 64px; margin-bottom: 4px; border-radius: 50%; object-fit: cover; }
 @media (prefers-reduced-motion: reduce) { .ch-tzafi { animation: none; } }
 
 /* a pulsing orb for the places that wait (the import sheet, the connectors) */
@@ -5610,8 +5617,8 @@ body:has(#budget-page:not([hidden]) .mx-fab:not([hidden])) .tm-toast { bottom: 8
   border-radius: 99px; background: rgb(var(--paper-rgb) / .22);
 }
 .share-ask .sa-tzafi {
-  display: block; width: 88px; height: 88px; margin: 0 auto 6px;
-  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .55));
+  display: block; width: 88px; height: 88px; margin: 0 auto 10px; border-radius: 50%; object-fit: cover;
+  box-shadow: 0 0 0 1px var(--line-strong), 0 10px 22px -8px rgba(0, 0, 0, .55);
 }
 .share-ask .sa-x {
   position: absolute; top: 14px; inset-inline-end: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%;

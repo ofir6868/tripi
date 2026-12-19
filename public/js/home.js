@@ -310,7 +310,7 @@
   // a tile: the cover, the name, and one line that says when (or that it's still a plan)
   function tile(t) {
     const w = t.when;
-    const meta = t.is_draft && t.is_mine && w.phase !== 'past' ? '✍️ בתכנון'
+    const meta = t.is_draft && t.is_mine && w.phase !== 'past' ? 'בתכנון'
       : w.phase === 'undated' ? 'בלי תאריכים'
       : w.phase === 'past' ? TripWhen.range(w)
       : TripWhen.label(w);

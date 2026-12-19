@@ -36,7 +36,7 @@
       // the English page asks for the mirrored sheets (lib/i18n.js), so those are the ones to warm
       .map((u) => (document.documentElement.lang === 'en' ? u.replace(/^\/css\//, '/ltr/css/') : u))
       .forEach((u) => { fetch(`${u}?v=${v}`, { priority: 'low' }).catch(() => {}); });
-    fetch('/img/tzafi/face-c01502dd.webp', { priority: 'low' }).catch(() => {});
+    fetch('/img/tzafi/friend-face-2ffff6f0.webp', { priority: 'low' }).catch(() => {});
     warmGlobe(v);
   };
   const later = () => (window.requestIdleCallback ? requestIdleCallback(warm, { timeout: 4000 }) : setTimeout(warm, 1500));

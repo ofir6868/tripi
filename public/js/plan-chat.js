@@ -40,7 +40,7 @@ const PlanChat = (() => {
   const EN = () => window.TM_LANG === 'en' || html.lang === 'en';
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const FACE = '/img/tzafi/face-c01502dd.webp';
+  const FACE = '/img/tzafi/friend-face-2ffff6f0.webp';
   const SEND_SVG = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7 2.5 2.5 7z"/><path d="m21 3-11 10"/></svg>';
   const EDIT_SVG = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>';
 
@@ -135,8 +135,8 @@ const PlanChat = (() => {
   chat.setAttribute('aria-label', 'תכנון הטיול בשיחה עם צפי');
   chat.innerHTML = `
     <header class="pc-head">
-      <span class="pc-av-wrap"><img class="pc-av" src="${FACE}" alt="" width="46" height="46"><i class="pc-online" aria-hidden="true"></i></span>
-      <span class="pc-who"><b>צפי</b><small>מתכנן הטיולים שלכם</small></span>
+      <span class="pc-av-wrap"><img class="pc-av" src="${FACE}" alt="" width="46" height="46"></span>
+      <span class="pc-who"><b>צפי</b><small>מטייל ותיק, מתכנן איתכם</small></span>
     </header>
     <button type="button" class="pc-live" hidden aria-label="לתצוגת הטיול שנבנה">
       <span class="pc-live-img" aria-hidden="true"></span>
@@ -284,7 +284,7 @@ const PlanChat = (() => {
     widget = null;
   }
   function chips(list, cls = '') {
-    return `<div class="pc-chips ${cls}">${list.map(([e, l]) => `<button type="button" class="pc-chip" data-v="${esc(l)}"><span aria-hidden="true">${e}</span> ${esc(l)}</button>`).join('')}</div>`;
+    return `<div class="pc-chips ${cls}">${list.map(([e, l]) => `<button type="button" class="pc-chip" data-v="${esc(l)}">${e ? `<span aria-hidden="true">${e}</span> ` : ''}${esc(l)}</button>`).join('')}</div>`;
   }
   function mountWidget(build) {
     const g = tzafiGroup();
@@ -334,7 +334,7 @@ const PlanChat = (() => {
       C.ai.classList.add('is-nudge');
       const line = document.createElement('p');
       line.className = 'pc-nudge';
-      line.textContent = 'הכול מוכן. לחיצה אחת ואני מתחיל לבנות 👆';
+      line.textContent = 'הכול מוכן. לחיצה אחת ואני מתחיל לבנות.';
       C.ai.insertAdjacentElement('afterend', line);
       TRIPMAKER.track?.('build_nudge_shown', { days: PlanWizard.snapshot().days });
     }, NUDGE_MS);
@@ -387,14 +387,14 @@ const PlanChat = (() => {
 
   const Q = {
     dest: {
-      text: () => 'לאן נוסעים? אני בונה לכם מסלול שלם, יום אחרי יום. חפשו יעד, בחרו תמונה, או כתבו לי למטה.',
+      text: () => 'לאן טסים?',
       build(w) {
         w.append(C.picker);
         if (C.inspo) w.append(C.inspo);
         w.append(C.err1);
         // back here for one more place: the ones already picked can go as they are
         if (PlanWizard.snapshot().destinations.length) {
-          w.insertAdjacentHTML('beforeend', '<div class="pc-actions"><button type="button" class="btn btn-amber pc-go">✨ בונים את המסלול ›</button></div>');
+          w.insertAdjacentHTML('beforeend', '<div class="pc-actions"><button type="button" class="btn btn-amber pc-go">בונים את המסלול</button></div>');
           w.querySelector('.pc-go').onclick = () => C.to2.click();
         }
         setTimeout(() => { if (matchMedia('(min-width: 1000px)').matches) $('f-dest-search')?.focus({ preventScroll: true }); }, 60);
@@ -402,7 +402,7 @@ const PlanChat = (() => {
     },
     launch: {
       // nothing starts by itself: Tzafi says what the button does, and waits for it
-      text: () => 'מוכן לבנות לכם מסלול שלם, יום אחרי יום ✨ בוחרים כמה ימים ולוחצים על הכפתור. תאריכים, מי נוסע ותקציב נכוונן אחר כך, על המסלול עצמו.',
+      text: () => 'כמה ימים יש לכם? תאריכים, מי נוסע ותקציב נסדר אחר כך, על המסלול עצמו.',
       build(w) {
         const scale = dayScale(PlanWizard.snapshot());
         if (!daysChosen && PlanWizard.snapshot().days !== scale.def) PlanWizard.setDays(scale.def);
@@ -452,7 +452,7 @@ const PlanChat = (() => {
         row.querySelector('.pc-more').onclick = () => {
           done.dest = false;
           userSays('רגע, עוד יעד');
-          ask('dest', { lead: ['בטח, לאן עוד? 👇'], again: true });
+          ask('dest', { lead: ['בטח, לאן עוד?'], again: true });
         };
       },
     },
@@ -502,10 +502,10 @@ const PlanChat = (() => {
   }
   function reactDest(snap) {
     const n = snap.destinations.length;
-    if (n > 1) return `${n} יעדים בטיול אחד — אני אוהב את זה ✨`;
+    if (n > 1) return `${n} יעדים בטיול אחד. אני אוהב טיולים כאלה.`;
     const name = snap.destinations[0].name;
     const phrase = typeof DESTINATIONS !== 'undefined' && DESTINATIONS.tripPhrase ? DESTINATIONS.tripPhrase(name) : name;
-    return `${phrase} — בחירה מעולה 😍`;
+    return `${phrase}. בחירה טובה.`;
   }
 
   // ---------------------------------------------------------------- the trip, live (phones)
@@ -532,14 +532,14 @@ const PlanChat = (() => {
     const snap = PlanWizard.snapshot();
     live.hidden = !snap.destinations.length;
     if (live.hidden) return;
-    const who = pref.who ? ` · ${emo(WHO, pref.who)}` : '';
+    const who = pref.who ? ` · ${pref.who}` : '';
     const sig = JSON.stringify([snap.destinations.map((d) => d.name), snap.days, snap.start, snap.end, snap.interests, pref, whenWord]);
     if (sig === liveSig) return;
     const first = !liveSig;
     liveSig = sig;
     live.querySelector('b').innerHTML = destLine(snap);
     live.querySelector('small').textContent = whenLine(snap) + who;
-    live.querySelector('.pc-live-vibes').textContent = snap.interests.map((k) => ICON_OF[k] || '').join('');
+    live.querySelector('.pc-live-vibes').textContent = ''; // the line says it in words; no emoji strip
     if (!first) { live.classList.remove('is-bump'); void live.offsetWidth; live.classList.add('is-bump'); }
   }
   function liveCover() {
@@ -884,9 +884,9 @@ const PlanChat = (() => {
     const snap = PlanWizard.snapshot();
     const lead = [];
     if (ai && ai.reply) lead.push(esc(ai.reply));
-    if (got.length) lead.push(`קלטתי: ${got.map(esc).join(' · ')} 👍`);
-    else if (!snap.destinations.length) lead.push('לא הצלחתי להבין לאן נוסעים 🤔 כתבו לי שם של עיר או מדינה, או בחרו מהרשימה.');
-    else if (!(ai && ai.reply)) lead.push('רשמתי, ואתחשב בזה כשאבנה את הטיול 👍');
+    if (got.length) lead.push(`קלטתי: ${got.map(esc).join(' · ')}`);
+    else if (!snap.destinations.length) lead.push('לא הבנתי לאן טסים. כתבו לי שם של עיר או מדינה, או בחרו מהרשימה.');
+    else if (!(ai && ai.reply)) lead.push('רשמתי, אתחשב בזה כשאבנה את הטיול.');
     TRIPMAKER.track?.('plan_chat_text', { caught: got.length, has_dest: snap.destinations.length > 0, ai: !!ai, replied: !!(ai && ai.reply) });
     // after an answer to a side question the open question comes back in words, so the
     // widget under the reply doesn't read as a leftover
@@ -920,7 +920,7 @@ const PlanChat = (() => {
       log.querySelectorAll('.pc-b').forEach((p) => record('ai', p.innerHTML));
       paintedQ = true;
     } else {
-      say('היי, אני צפי 👋');
+      say('היי, אני צפי. טיילתי לא מעט, ואני בונה לכם מסלול שלם, יום אחרי יום.');
       await queue;
     }
 
@@ -932,7 +932,7 @@ const PlanChat = (() => {
       started = true;
       offer = document.createElement('div');
       offer.className = 'pc-w';
-      offer.innerHTML = chips([['✍️', 'ממשיכים מהטיוטה'], ['🆕', 'מתחילים מחדש']]);
+      offer.innerHTML = chips([['', 'ממשיכים מהטיוטה'], ['', 'מתחילים מחדש']]);
       tzafiGroup().append(offer);
       const [goOn, fresh] = offer.querySelectorAll('.pc-chip');
       goOn.onclick = () => {
@@ -942,7 +942,7 @@ const PlanChat = (() => {
         try { PlanWizard.continueDraft(); } finally { absorbing = false; }
         Object.keys(done).forEach((k) => { done[k] = false; });
         deriveFromSnapshot();
-        next(['מעולה, ממשיכים מאיפה שעצרנו 👇']);
+        next(['ממשיכים מאיפה שעצרנו.']);
       };
       fresh.onclick = () => { offerDone(); userSays('מתחילים מחדש'); PlanWizard.dropDraft(); ask('dest', { again: true }); };
       // the destination question still waits underneath — typing or picking skips the offer
@@ -964,7 +964,7 @@ const PlanChat = (() => {
       const extra = PlanWizard.snapshot().destinations.length > before ? 1 : 0;
       const all = [destLine(PlanWizard.snapshot()), ...got.slice(extra).map(esc)];
       writeNotes();
-      next([`קלטתי: ${all.join(' · ')} 👍`]);
+      next([`קלטתי: ${all.join(' · ')}`]);
       return;
     }
     // a sentence typed on another page (?dest=…) is the traveller's first message:

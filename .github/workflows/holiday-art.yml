@@ -58,8 +58,8 @@ jobs:
           case "$IN_SET" in
             holidays|'') node tools/holidays/draw-art.js --out holiday-art --seeds "$IN_SEEDS" "$@" ;;
             compare) node tools/site-art/art-compare.js --out holiday-art "$@" ;;
-            tzafi|months) node tools/site-art/draw.js --out holiday-art --set "$IN_SET" --seeds "$IN_SEEDS" "$@" ;;
-            *) echo "set: holidays, tzafi or months"; exit 1 ;;
+            tzafi|friend|months) node tools/site-art/draw.js --out holiday-art --set "$IN_SET" --seeds "$IN_SEEDS" "$@" ;;
+            *) echo "set: holidays, tzafi, friend or months"; exit 1 ;;
           esac
       - uses: actions/upload-artifact@v4
         if: always()

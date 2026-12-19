@@ -225,9 +225,9 @@ const TripRecs = (() => {
   function heroHtml(mainDest, interests, locked) {
     return `
       <div class="chat-hero">
-        <img class="ch-tzafi" src="/img/tzafi/hello-7b75352f.webp" alt="" width="84" height="84" decoding="async">
+        <img class="ch-tzafi" src="/img/tzafi/friend-face-2ffff6f0.webp" alt="" width="64" height="64" decoding="async">
         <h3 class="ch-title">היי! אני מכיר את ${esc(mainDest)} די טוב</h3>
-        <p class="ch-sub">${interests.length ? `אני זוכר שאתם אחרי ${esc(interests.join(', '))} — אתאים לזה את ההמלצות. ` : ''}שאלו על מקומות, אוכל, טבע או ערב בחוץ, בקשו שינוי במסלול, או צרפו כרטיס טיסה — וכל המלצה שתאהבו נכנסת לטיול בלחיצה.</p>
+        <p class="ch-sub">${interests.length ? `אני זוכר שאתם אחרי ${esc(interests.join(', '))} — אתאים לזה את ההמלצות. ` : ''}שאלו אותי על מקומות, אוכל או ערב בחוץ, או בקשו שינוי במסלול.</p>
         ${locked ? '' : `<div class="ch-grid">${QUICK(mainDest).slice(0, 4).map((q) => `<button type="button" class="ch-card chat-chip-q">${esc(q)}</button>`).join('')}</div>`}
       </div>`;
   }

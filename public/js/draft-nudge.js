@@ -42,7 +42,7 @@ const DraftNudge = (() => {
     } else {
       el.className = 'draft-waiting glass';
       el.innerHTML = `
-      <span class="dw-ic" aria-hidden="true">✍️</span>
+      <span class="dw-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
       <span class="dw-text"><b>${esc((typeof lead === 'function' ? lead(d) : lead) || d.headline)}</b><small>${esc(d.line)}</small></span>
       <span class="dw-go">${d.filled_days ? 'לפתוח את המסלול' : 'להמשיך לתכנן'} ›</span>
       <button type="button" class="dw-x" aria-label="לא עכשיו">✕</button>`;

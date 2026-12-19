@@ -93,10 +93,10 @@ async function offerPushOptIn(anchor) {
     <span class="pa-icon">${PUSH_BELL}</span>
     <span class="pa-text">
       <strong class="pa-title">שנעדכן אתכם לאורך הדרך?</strong>
-      <span class="pa-sub">כשחבר מצטרף או משנה משהו במסלול, ספירה לאחור לפני הטיסה, וכל בוקר בטיול — התוכנית של היום עם מזג האוויר. זהו.</span>
+      <span class="pa-sub">חבר שמצטרף או משנה משהו, ספירה לאחור לטיסה, והתוכנית של כל בוקר בטיול.</span>
     </span>
     <span class="pa-actions">
-      <button type="button" class="btn btn-amber pa-yes">כן, עדכנו אותי</button>
+      <button type="button" class="btn btn-ghost pa-yes">כן, עדכנו אותי</button>
       <button type="button" class="pa-no">לא עכשיו</button>
     </span>`;
   anchor.insertAdjacentElement('afterend', card);
