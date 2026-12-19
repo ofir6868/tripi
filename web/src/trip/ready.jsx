@@ -91,8 +91,9 @@ export function moves(state) {
     if (!a.name || !b.name || a.name === b.name) continue;
     const day = Math.max(b.from, 1);
     const lo = Math.min(a.to, day);
+    // a ride on the move's day (or the evening before), not the flight from or to home
     const ride = state.items.find((it) => it.category === 'נסיעה' && it.day_number >= lo && it.day_number <= day
-      && !TripTransit.isArrival(it)) || null;
+      && !TripTransit.isArrival(it) && !/תל אביב|נתב"ג|TLV/.test(`${it.title || ''} ${it.note || ''}`)) || null;
     const dist = km(whereIs(state, a.name), whereIs(state, b.name));
     out.push({ from: a.name, to: b.name, day, ride, far: dist != null && dist >= FAR_KM });
   }
