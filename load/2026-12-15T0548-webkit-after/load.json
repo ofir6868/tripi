@@ -1,0 +1,130 @@
+{
+  "engine": "webkit",
+  "base": "https://tripmaker.co.il",
+  "trip": "731502",
+  "throttled": false,
+  "at": "2026-12-15T05:48:07.029Z",
+  "median": {
+    "ready": 1198,
+    "html": 333,
+    "fcp": 632,
+    "lastScript": 407,
+    "dataAsked": 635,
+    "dataBack": 957,
+    "scripts": 44
+  },
+  "runs": [
+    {
+      "run": 1,
+      "ready": 2742,
+      "html": 651,
+      "domContentLoaded": 1142,
+      "fcp": 755,
+      "scripts": 44,
+      "lastScript": 752,
+      "dataAsked": 1009,
+      "dataBack": 1324,
+      "errors": [],
+      "shots": [
+        {
+          "at": 250,
+          "file": "film-00250.jpg"
+        },
+        {
+          "at": 500,
+          "file": "film-00500.jpg"
+        },
+        {
+          "at": 750,
+          "file": "film-00750.jpg"
+        },
+        {
+          "at": 1000,
+          "file": "film-01000.jpg"
+        },
+        {
+          "at": 1500,
+          "file": "film-01500.jpg"
+        }
+      ]
+    },
+    {
+      "run": 2,
+      "ready": 1783,
+      "html": 941,
+      "domContentLoaded": 1215,
+      "fcp": 1279,
+      "scripts": 44,
+      "lastScript": 1014,
+      "dataAsked": 1094,
+      "dataBack": 1411,
+      "errors": [],
+      "shots": []
+    },
+    {
+      "run": 3,
+      "ready": 1207,
+      "html": 263,
+      "domContentLoaded": 591,
+      "fcp": 638,
+      "scripts": 44,
+      "lastScript": 354,
+      "dataAsked": 464,
+      "dataBack": 792,
+      "errors": [],
+      "shots": []
+    },
+    {
+      "run": 4,
+      "ready": 1186,
+      "html": 384,
+      "domContentLoaded": 778,
+      "fcp": 482,
+      "scripts": 44,
+      "lastScript": 451,
+      "dataAsked": 669,
+      "dataBack": 982,
+      "errors": [],
+      "shots": []
+    },
+    {
+      "run": 5,
+      "ready": 1169,
+      "html": 324,
+      "domContentLoaded": 910,
+      "fcp": 390,
+      "scripts": 44,
+      "lastScript": 389,
+      "dataAsked": 635,
+      "dataBack": 957,
+      "errors": [],
+      "shots": []
+    },
+    {
+      "run": 6,
+      "ready": 1198,
+      "html": 273,
+      "domContentLoaded": 558,
+      "fcp": 632,
+      "scripts": 44,
+      "lastScript": 351,
+      "dataAsked": 433,
+      "dataBack": 755,
+      "errors": [],
+      "shots": []
+    },
+    {
+      "run": 7,
+      "ready": 1196,
+      "html": 333,
+      "domContentLoaded": 582,
+      "fcp": 629,
+      "scripts": 44,
+      "lastScript": 407,
+      "dataAsked": 453,
+      "dataBack": 778,
+      "errors": [],
+      "shots": []
+    }
+  ]
+}

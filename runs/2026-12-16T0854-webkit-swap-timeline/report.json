@@ -1,0 +1,247 @@
+{
+  "base": "https://tripmaker.co.il",
+  "engine": "webkit",
+  "startedAt": "2026-12-16T08:52:50.641Z",
+  "finishedAt": "2026-12-16T08:54:02.617Z",
+  "ownerTrip": "529033",
+  "results": [
+    {
+      "scene": "trip-owner-toggle",
+      "path": "/trip/529033",
+      "shots": [
+        {
+          "tag": "toggle-tap-max-10ms_lit-at-once",
+          "file": "trip-owner-toggle--toggle-tap-max-10ms-lit-at-once.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              359,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              701,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "swap-blank-0ms",
+          "file": "trip-owner-toggle--swap-blank-0ms.jpg",
+          "label": "[[461,1,0]]",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              359,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              701,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "slide-1",
+          "file": "trip-owner-toggle--slide-1.jpg",
+          "probe": {
+            "scrollY": 662,
+            "h1": [
+              -303,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -662,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              39,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "slide-2",
+          "file": "trip-owner-toggle--slide-2.jpg",
+          "probe": {
+            "scrollY": 662,
+            "h1": [
+              -303,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -662,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              39,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "slide-3",
+          "file": "trip-owner-toggle--slide-3.jpg",
+          "probe": {
+            "scrollY": 662,
+            "h1": [
+              -303,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -662,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              39,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "slide-4",
+          "file": "trip-owner-toggle--slide-4.jpg",
+          "probe": {
+            "scrollY": 662,
+            "h1": [
+              -303,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -662,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              39,
+              353
+            ]
+          }
+        }
+      ],
+      "console": [],
+      "failedRequests": [],
+      "findings": [
+        {
+          "where": "trip-owner-toggle",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "a.crumb \"‹ חזרה לכל הטיולים\" | button#tt-gear.tt-gear \"פעולות לטיול: שיתוף והגדרות\" — heights 19/34, radius 0px vs 50%, bare+boxed"
+        },
+        {
+          "where": "trip-owner-toggle",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" | a.clw-link \"לרכישת eSIM\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-toggle",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-toggle/toggle-tap-max-10ms_lit-at-once",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "a.crumb \"‹ חזרה לכל הטיולים\" | button#tt-gear.tt-gear \"פעולות לטיול: שיתוף והגדרות\" — heights 19/34, radius 0px vs 50%, bare+boxed"
+        },
+        {
+          "where": "trip-owner-toggle/toggle-tap-max-10ms_lit-at-once",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" | a.clw-link \"לרכישת eSIM\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-toggle/toggle-tap-max-10ms_lit-at-once",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" 26×26"
+        }
+      ],
+      "steps": [
+        "/api/trips/code/529033 200 done 1400ms (headers 1399ms)",
+        "/api/trips/code/529033/photos 200 done 1403ms (headers 1403ms)"
+      ],
+      "webgl": true
+    }
+  ]
+}

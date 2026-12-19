@@ -1,0 +1,647 @@
+{
+  "base": "https://tripmaker.co.il",
+  "engine": "webkit",
+  "startedAt": "2026-12-16T08:43:46.495Z",
+  "finishedAt": "2026-12-16T08:47:21.365Z",
+  "ownerTrip": "524656",
+  "results": [
+    {
+      "scene": "trip-owner-days",
+      "path": "/trip/524656",
+      "shots": [
+        {
+          "tag": "overview",
+          "file": "trip-owner-days--overview.jpg",
+          "probe": {
+            "scrollY": 662,
+            "h1": [
+              -303,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -662,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              39,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "title-typed",
+          "file": "trip-owner-days--title-typed.jpg",
+          "probe": {
+            "scrollY": 675,
+            "h1": [
+              -316,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -675,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              26,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "day-moved",
+          "file": "trip-owner-days--day-moved.jpg",
+          "probe": {
+            "scrollY": 972,
+            "h1": [
+              -613,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -972,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              -271,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "day-open",
+          "file": "trip-owner-days--day-open.jpg",
+          "probe": {
+            "scrollY": 972,
+            "h1": [
+              -613,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -972,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              -271,
+              353
+            ]
+          }
+        }
+      ],
+      "console": [],
+      "failedRequests": [],
+      "findings": [
+        {
+          "where": "trip-owner-days",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "a.crumb \"‹ חזרה לכל הטיולים\" | button#tt-gear.tt-gear \"פעולות לטיול: שיתוף והגדרות\" — heights 19/34, radius 0px vs 50%, bare+boxed"
+        },
+        {
+          "where": "trip-owner-days",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" | a.clw-link \"לרכישת eSIM\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-days",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" | a.clw-link \"לרכישת eSIM\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: ביטוח נסיעות לחו״ל\" | a.clw-link \"להצעת ביטוח\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: כרטיסים לקולוסיאום ולפורום\" | a.clw-link \"לפרטים\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 1 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"לפתוח את יום 1\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 2 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"לפתוח את יום 2\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 3 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"לפתוח את יום 3\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 4 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"לפתוח את יום 4\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: ביטוח נסיעות לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: כרטיסים לקולוסיאום ולפורום\" 26×26"
+        },
+        {
+          "where": "trip-owner-days/day-moved",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 1 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"לפתוח את יום 1\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/day-moved",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 2 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"לפתוח את יום 2\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/day-moved",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 3 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"לפתוח את יום 3\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/day-moved",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 4 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"לפתוח את יום 4\" — heights 64/64, radius 0px vs 12px, bare"
+        }
+      ],
+      "steps": [
+        "/api/trips/code/524656/photos 200 done 1345ms (headers 1345ms)",
+        "/api/trips/code/524656 200 done 1910ms (headers 1909ms)"
+      ],
+      "webgl": true
+    },
+    {
+      "scene": "trip-owner-dayask",
+      "path": "/trip/524656",
+      "shots": [
+        {
+          "tag": "opened-from-list",
+          "file": "trip-owner-dayask--opened-from-list.jpg",
+          "probe": {
+            "scrollY": 662,
+            "h1": [
+              -303,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -662,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              39,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "back-to-list",
+          "file": "trip-owner-dayask--back-to-list.jpg",
+          "probe": {
+            "scrollY": 662,
+            "h1": [
+              -303,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -662,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              39,
+              353
+            ]
+          }
+        }
+      ],
+      "console": [],
+      "failedRequests": [],
+      "findings": [
+        {
+          "where": "trip-owner-dayask",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "a.crumb \"‹ חזרה לכל הטיולים\" | button#tt-gear.tt-gear \"פעולות לטיול: שיתוף והגדרות\" — heights 19/34, radius 0px vs 50%, bare+boxed"
+        },
+        {
+          "where": "trip-owner-dayask",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" | a.clw-link \"לרכישת eSIM\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-dayask",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-dayask/opened-from-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" | a.clw-link \"לרכישת eSIM\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-dayask/opened-from-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: ביטוח נסיעות לחו״ל\" | a.clw-link \"להצעת ביטוח\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-dayask/opened-from-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: כרטיסים לקולוסיאום ולפורום\" | a.clw-link \"לפרטים\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-dayask/opened-from-list",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-dayask/opened-from-list",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: ביטוח נסיעות לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-dayask/opened-from-list",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: כרטיסים לקולוסיאום ולפורום\" 26×26"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" | a.clw-link \"לרכישת eSIM\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: ביטוח נסיעות לחו״ל\" | a.clw-link \"להצעת ביטוח\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: כרטיסים לקולוסיאום ולפורום\" | a.clw-link \"לפרטים\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 1 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"לפתוח את יום 1\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 2 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"לפתוח את יום 2\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 3 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"לפתוח את יום 3\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 4 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"לפתוח את יום 4\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: ביטוח נסיעות לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: כרטיסים לקולוסיאום ולפורום\" 26×26"
+        }
+      ],
+      "steps": [
+        "/api/trips/code/524656 200 done 1280ms (headers 1280ms)",
+        "/api/trips/code/524656/photos 200 done 1754ms (headers 1753ms)"
+      ],
+      "webgl": true
+    },
+    {
+      "scene": "trip-owner-toggle",
+      "path": "/trip/524656",
+      "shots": [
+        {
+          "tag": "toggle-tap-max-9ms_lit-at-once",
+          "file": "trip-owner-toggle--toggle-tap-max-9ms-lit-at-once.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              359,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              701,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "slide-1",
+          "file": "trip-owner-toggle--slide-1.jpg",
+          "probe": {
+            "scrollY": 662,
+            "h1": [
+              -303,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -662,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              39,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "slide-2",
+          "file": "trip-owner-toggle--slide-2.jpg",
+          "probe": {
+            "scrollY": 662,
+            "h1": [
+              -303,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -662,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              39,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "slide-3",
+          "file": "trip-owner-toggle--slide-3.jpg",
+          "probe": {
+            "scrollY": 662,
+            "h1": [
+              -303,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -662,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              39,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "slide-4",
+          "file": "trip-owner-toggle--slide-4.jpg",
+          "probe": {
+            "scrollY": 662,
+            "h1": [
+              -303,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -662,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              39,
+              353
+            ]
+          }
+        }
+      ],
+      "console": [],
+      "failedRequests": [],
+      "findings": [
+        {
+          "where": "trip-owner-toggle",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "a.crumb \"‹ חזרה לכל הטיולים\" | button#tt-gear.tt-gear \"פעולות לטיול: שיתוף והגדרות\" — heights 19/34, radius 0px vs 50%, bare+boxed"
+        },
+        {
+          "where": "trip-owner-toggle",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" | a.clw-link \"לרכישת eSIM\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-toggle",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-toggle/toggle-tap-max-9ms_lit-at-once",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "a.crumb \"‹ חזרה לכל הטיולים\" | button#tt-gear.tt-gear \"פעולות לטיול: שיתוף והגדרות\" — heights 19/34, radius 0px vs 50%, bare+boxed"
+        },
+        {
+          "where": "trip-owner-toggle/toggle-tap-max-9ms_lit-at-once",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" | a.clw-link \"לרכישת eSIM\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-toggle/toggle-tap-max-9ms_lit-at-once",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" 26×26"
+        }
+      ],
+      "steps": [
+        "/api/trips/code/524656/photos 200 done 1991ms (headers 1991ms)",
+        "/api/trips/code/524656 200 done 2197ms (headers 2197ms)"
+      ],
+      "webgl": true
+    }
+  ]
+}

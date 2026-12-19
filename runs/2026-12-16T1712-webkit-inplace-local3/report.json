@@ -1,0 +1,454 @@
+{
+  "base": "https://tripmaker.co.il",
+  "engine": "webkit",
+  "startedAt": "2026-12-16T17:11:03.049Z",
+  "finishedAt": "2026-12-16T17:12:44.714Z",
+  "ownerTrip": "972847",
+  "results": [
+    {
+      "scene": "trip-owner-days",
+      "path": "/trip/972847",
+      "shots": [
+        {
+          "tag": "overview",
+          "file": "trip-owner-days--overview.jpg",
+          "probe": {
+            "scrollY": 662,
+            "h1": [
+              -303,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -662,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              39,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "title-typed",
+          "file": "trip-owner-days--title-typed.jpg",
+          "probe": {
+            "scrollY": 675,
+            "h1": [
+              -316,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -675,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              26,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "day-moved",
+          "file": "trip-owner-days--day-moved.jpg",
+          "probe": {
+            "scrollY": 972,
+            "h1": [
+              -613,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -972,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              -271,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "day-open-in-place",
+          "file": "trip-owner-days--day-open-in-place.jpg",
+          "probe": {
+            "scrollY": 972,
+            "h1": [
+              -613,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -972,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              -271,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "stop-over-list",
+          "file": "trip-owner-days--stop-over-list.jpg",
+          "probe": {
+            "scrollY": 972,
+            "h1": [
+              -613,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -972,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              -271,
+              353
+            ]
+          }
+        }
+      ],
+      "console": [],
+      "failedRequests": [],
+      "findings": [
+        {
+          "where": "trip-owner-days",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "a.crumb \"‹ חזרה לכל הטיולים\" | button#tt-gear.tt-gear \"פעולות לטיול: שיתוף והגדרות\" — heights 19/34, radius 0px vs 50%, bare+boxed"
+        },
+        {
+          "where": "trip-owner-days",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" | a.clw-link \"לרכישת eSIM\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-days",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" | a.clw-link \"לרכישת eSIM\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: ביטוח נסיעות לחו״ל\" | a.clw-link \"להצעת ביטוח\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: כרטיסים למוזיאוני הוותיקן\" | a.clw-link \"לפרטים\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 1 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 1\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 2 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 2\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 3 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 3\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 4 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 4\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: ביטוח נסיעות לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-days/overview",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: כרטיסים למוזיאוני הוותיקן\" 26×26"
+        },
+        {
+          "where": "trip-owner-days/day-moved",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 1 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 1\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/day-moved",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 2 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 2\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/day-moved",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 3 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 3\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/day-moved",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 4 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 4\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/day-open-in-place",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 1 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 1\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/day-open-in-place",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 2 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 2\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/day-open-in-place",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 3 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 3\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/day-open-in-place",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 4 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 4\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/stop-over-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 1 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 1\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/stop-over-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 2 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 2\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/stop-over-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 3 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 3\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/stop-over-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 4 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 4\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-days/stop-over-list",
+          "rule": "R8",
+          "kind": "english",
+          "detail": "span.imp-text \"Trevi Fountain\": \"Trevi Fountain\""
+        }
+      ],
+      "steps": [
+        "/api/trips/code/972847/photos 200 done 2054ms (headers 2054ms)",
+        "/api/trips/code/972847 200 done 2270ms (headers 2270ms)"
+      ],
+      "webgl": true
+    },
+    {
+      "scene": "trip-owner-dayask",
+      "path": "/trip/972847",
+      "shots": [
+        {
+          "tag": "opened-from-list",
+          "file": "trip-owner-dayask--opened-from-list.jpg",
+          "probe": {
+            "scrollY": 1016,
+            "h1": [
+              -657,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -1016,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              -315,
+              353
+            ]
+          }
+        },
+        {
+          "tag": "back-to-list",
+          "file": "trip-owner-dayask--back-to-list.jpg",
+          "probe": {
+            "scrollY": 1061,
+            "h1": [
+              -702,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -1061,
+              487
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              -360,
+              353
+            ]
+          }
+        }
+      ],
+      "console": [],
+      "failedRequests": [],
+      "findings": [
+        {
+          "where": "trip-owner-dayask",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "a.crumb \"‹ חזרה לכל הטיולים\" | button#tt-gear.tt-gear \"פעולות לטיול: שיתוף והגדרות\" — heights 19/34, radius 0px vs 50%, bare+boxed"
+        },
+        {
+          "where": "trip-owner-dayask",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" | a.clw-link \"לרכישת eSIM\" — heights 26/23, radius 50% vs 999px, boxed"
+        },
+        {
+          "where": "trip-owner-dayask",
+          "rule": "R10",
+          "kind": "tiny-target",
+          "detail": "button.cl-check \"סימון כבוצע: eSIM לחו״ל\" 26×26"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 1 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 1\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 2 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 2\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 3 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 3\" — heights 64/64, radius 0px vs 12px, bare"
+        },
+        {
+          "where": "trip-owner-dayask/back-to-list",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.dv-grip \"גרירת יום 4 למקום אחר (לחיצה ארוכה)\" | button.dv-open \"התחנות של יום 4\" — heights 64/64, radius 0px vs 12px, bare"
+        }
+      ],
+      "steps": [
+        "/api/trips/code/972847 200 done 1969ms (headers 1968ms)",
+        "/api/trips/code/972847/photos 200 done 1990ms (headers 1990ms)"
+      ],
+      "webgl": true
+    }
+  ]
+}
