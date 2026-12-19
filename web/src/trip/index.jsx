@@ -11,6 +11,7 @@ import { mount } from '../shared/mount';
 import { IC } from './icons';
 import { buildScreen } from './build';
 import { TripTransit } from './transit';
+import { ready, moves } from './ready';
 
 const PANELS_KEY = 'tm_tt_panels'; // { panelId: true|false } — folded or open, shared with trip-tabs.js
 function panelMem() { try { return JSON.parse(localStorage.getItem(PANELS_KEY) || '{}') || {}; } catch { return {}; } }
@@ -126,7 +127,7 @@ function Friends({ state }) {
 // ---------- תחבורה ----------
 // every flight, train and drive in the trip in one list, with the tickets (documents)
 // and the reminders that ring before them
-function Transport({ state, dayLabel, flightsOn, openFlights, openStop }) {
+function Transport({ state, dayLabel, flightsOn, openFlights, openRoute, addItem, openStop }) {
   const money = (n) => TripModals.fmt(n, TripModals.curOf(state));
   const isFlight = (it) => TripModals.travelIcon(it) === '✈️';
   const legs = state.items.filter((it) => it.category === 'נסיעה')
@@ -163,6 +164,7 @@ function Transport({ state, dayLabel, flightsOn, openFlights, openStop }) {
           </>
         )}
       </Panel>
+      <Moves state={state} dayLabel={dayLabel} flightsOn={flightsOn} openRoute={openRoute} addItem={addItem} openStop={openStop} />
       {shown('docs-btn') ? (
         <Panel id="tickets" ic={IC.doc()} title="כרטיסים ומסמכים" sum={docsN ? `${docsN} מסמכים שמורים במכשיר` : 'כרטיסי טיסה, דרכון, ביטוח'} open={false}>
           <p class="tt-note">כרטיסי עלייה למטוס, דרכונים, הזמנות וביטוח — נשמרים במכשיר הזה בלבד.</p>
@@ -178,6 +180,59 @@ function Transport({ state, dayLabel, flightsOn, openFlights, openStop }) {
     </div>
   );
 }
+
+// ---------- בין הערים ----------
+// The moves from one city of the trip to the next, each on its day. A move the itinerary
+// already rides (a train, a flight, a drive on that day) shows that ride; one it doesn't
+// offers the way to find it — far apart, the flights sheet on that route and day (and
+// "שמירה בטיול" writes the flight onto the trip); close by, the public-transport route in
+// Google Maps — and one tap to put the ride on that day of the itinerary.
+function Moves({ state, dayLabel, flightsOn, openRoute, addItem, openStop }) {
+  const list = moves(state);
+  const [busy, setBusy] = useState(null);
+  if (!list.length) return null;
+  const done = list.filter((m) => m.ride).length;
+  const dir = (m) => `https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${encodeURIComponent(queryFor(state, m.from))}&destination=${encodeURIComponent(queryFor(state, m.to))}`;
+  const add = async (m) => {
+    if (!addItem || busy) return;
+    setBusy(m.day + m.to);
+    try {
+      await addItem({ day_number: m.day, title: `${m.far ? 'טיסה' : 'נסיעה'} מ${m.from} ל${m.to}`, category: 'נסיעה' });
+      TRIPMAKER.track?.('intercity_add', { far: m.far });
+    } catch (e) { TripPages.toast(e.message || 'לא נשמר'); }
+    setBusy(null);
+  };
+  return (
+    <Panel id="moves" ic={IC.route()} title="בין הערים" sum={done === list.length ? `${plural(list.length, 'מעבר', 'מעברים')} · הכול במסלול` : `${done} מתוך ${list.length} במסלול`}>
+      <div class="tt-moves">
+        {list.map((m) => (
+          <div class={`tt-move${m.ride ? ' is-set' : ''}`} key={`${m.day}-${m.to}`}>
+            <div class="tt-move-t">
+              <b>{`מ${m.from} ל${m.to}`}</b>
+              <small>{dayLabel(m.day)}</small>
+            </div>
+            {m.ride ? (
+              <button type="button" class="tt-move-ride" onClick={() => openStop(m.ride)}>
+                <span aria-hidden="true">{TripModals.travelIcon(m.ride)}</span>{m.ride.title}
+              </button>
+            ) : (
+              <div class="tt-move-acts">
+                {m.far && flightsOn() && openRoute
+                  ? <button type="button" class="tt-mini" onClick={() => { TRIPMAKER.track?.('intercity_flights', {}); openRoute({ from: m.from, to: m.to, day: m.day }); }}>{IC.transport()} טיסות</button>
+                  : <a class="tt-mini" href={dir(m)} target="_blank" rel="noopener" onClick={() => TRIPMAKER.track?.('intercity_directions', { far: m.far })}>{IC.route()} איך מגיעים</a>}
+                {addItem ? <button type="button" class="tt-mini" disabled={busy === m.day + m.to} onClick={() => add(m)}>+ למסלול</button> : null}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+const queryFor = (state, name) => {
+  const d = (state.trip.destinations || []).find((x) => x && x.name === name);
+  return (d && d.query) || [name, d && d.country].filter(Boolean).join(', ');
+};
 
 // An empty transport list still gives one way forward: the flights from Israel to the
 // first destination on the trip's dates — searched right here (trip-flights.js), with
@@ -201,4 +256,6 @@ window.TripUI = {
   buildScreen,
   friends: (el, props) => mount(el, <Friends {...props} />),
   transport: (el, props) => mount(el, <Transport {...props} />),
+  // "מוכנים לטיול" and the next thing to close, on the itinerary's first screen (ready.jsx)
+  ready,
 };

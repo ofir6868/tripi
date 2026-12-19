@@ -137,11 +137,18 @@ const TripFlights = (() => {
 
   // ---------- the sheet ----------
 
-  // { ctx: { state, canEdit, saveItem }, item?, onSaved? }
-  function open({ ctx, item = null, onSaved = null }) {
+  // { ctx: { state, canEdit, saveItem, addItem? }, item?, route?, onSaved? }
+  // route: a leg the trip needs and doesn't have yet — { from, to } as place names (a
+  // city, "תל אביב") and the trip's day it falls on. "שמירה בטיול" then adds it as a
+  // new leg on that day (ctx.addItem), so picking a flight closes it (js/ui trip ready).
+  function open({ ctx, item = null, route = null, onSaved = null }) {
     const st = ctx.state;
     let from = null; let to = null; let date = '';
-    if (item) {
+    if (!item && route) {
+      from = airportFor(String(route.from || '').split(',')[0]) || (route.from === 'תל אביב' ? AIRPORTS.byCode('TLV') : null);
+      to = airportFor(String(route.to || '').split(',')[0]) || (route.to === 'תל אביב' ? AIRPORTS.byCode('TLV') : null);
+      date = dateOfDay(st, route.day || 1);
+    } else if (item) {
       ({ from, to } = parseLeg(item.title, item.note));
       if (!from || !to) {
         const n = parseLeg(item.note, item.note);
@@ -159,6 +166,7 @@ const TripFlights = (() => {
     S = {
       ctx, item, onSaved,
       q: { from: codeFor(from), to: codeFor(to), date, adults: travellers(st), children: 0, infants: 0, cabin: 'ECONOMY' },
+      route: !item && route ? route : null,
       res: null, loading: false, err: null, days: null, daysKey: '', seq: 0,
       sort: 'price', f: { direct: false, bag: false, times: new Set(), air: new Set() }, shown: PAGE, openKey: null,
     };
@@ -170,7 +178,7 @@ const TripFlights = (() => {
       html: shell(),
       onOpen: (body) => { S.body = body; wire(); fillQuery(); go(); },
     });
-    track('flight_sheet_open', { from: S.q.from, to: S.q.to, from_leg: !!item });
+    track('flight_sheet_open', { from: S.q.from, to: S.q.to, from_leg: !!item, from_ready: !!(route && route.src === 'ready') });
   }
 
   function shell() {
@@ -458,7 +466,7 @@ const TripFlights = (() => {
         <li><b dir="ltr">${esc(s.depart)} ${esc(s.from)} → ${esc(s.arrive)} ${esc(s.to)}</b>
           <small>${esc(s.carrier || '')} <span dir="ltr">${esc(s.flight || '')}</span>${s.operatedBy ? ` · מופעלת ע״י ${esc(s.operatedBy)}` : ''} · ${hm(s.minutes)}</small></li>`;
     }).join('');
-    const canSave = S.ctx.canEdit && S.item && typeof S.ctx.saveItem === 'function';
+    const canSave = S.ctx.canEdit && (S.item ? typeof S.ctx.saveItem === 'function' : !!S.route && typeof S.ctx.addItem === 'function');
     return `<div class="tf-detail">
       <p class="tf-when">${esc(longDate(j.departDate || S.q.date))}${j.fare && /[a-z]/.test(j.fare) ? ` · <span dir="ltr">${esc(j.fare)}</span>` : ''}</p>
       <ol class="tf-segs">${segs}</ol>
@@ -550,8 +558,11 @@ const TripFlights = (() => {
 
   // write the picked flight onto the leg: its hour, what it is, and what it cost when found
   async function saveToTrip(j, btn) {
-    if (!j || !S.item) return;
-    const { ctx, item } = S;
+    if (!j || (!S.item && !S.route)) return;
+    const { ctx, route } = S;
+    // a leg the trip didn't have yet: it is written on the route's day, named the way צפי
+    // names one ("טיסה מטוקיו לתל אביב"), and the flight lands on it like on any other
+    const item = S.item || { day_number: route.day || 1, title: `טיסה מ${route.from} ל${route.to}`, category: 'נסיעה', note: '' };
     const pd = plusDays(j);
     const found = new Date().toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
     // the day goes in the note when the trip's own day can't say it: no dates yet, or a
@@ -583,8 +594,9 @@ const TripFlights = (() => {
     btn.disabled = true;
     btn.textContent = 'שומרים…';
     try {
-      await ctx.saveItem(item, patch);
-      track('flight_saved', { from: S.q.from, to: S.q.to, price: patch.cost || null });
+      if (S.item) await ctx.saveItem(item, patch);
+      else await ctx.addItem({ day_number: patch.day_number || item.day_number, title: item.title, category: 'נסיעה', time_label: patch.time_label, note: patch.note, ...(patch.cost ? { cost: patch.cost } : {}) });
+      track('flight_saved', { from: S.q.from, to: S.q.to, price: patch.cost || null, new_leg: !S.item });
       TripPages.toast('הטיסה נשמרה בטיול', 'ok');
       const done = S.onSaved;
       TripPages.closeSheet(() => done?.());

@@ -2412,6 +2412,8 @@
         }
         nudge.textContent = `😴 ${runs.map((r) => r.from === r.to ? `לילה ${r.from}` : `לילות \u2066${r.from}–${r.to}\u2069`).join(', ')} עדיין בלי מלון ›`;
       } else nudge?.remove();
+      // a hotel booked, a stop moved: the readiness card counts again
+      if (typeof TripTabs !== 'undefined') TripTabs.refresh();
     }
     updateAmbient();
 
@@ -2566,7 +2568,14 @@
     });
     TripPages.openFromHash();
     // the page as tabs and panels (trip-tabs.js) — without it, the classic toolbar and "עוד"
-    if (typeof TripTabs !== 'undefined') TripTabs.init({ state, privileged, canEdit, saveItem });
+    if (typeof TripTabs !== 'undefined') {
+      TripTabs.init({
+        state, privileged, canEdit, saveItem, addItem,
+        // the readiness card's ways to the next thing to close (js/ui trip ready)
+        openHotels: canEdit && trip.days >= 2 ? (opts) => TripModals.openHotels(modalCtx, opts || {}) : null,
+        openDates: canEdit ? () => document.getElementById('dates-chip')?.click() : null,
+      });
+    }
     // on a trip day the screen is the first thing the traveller sees — once per visit to
     // the page, not again when the page swaps in a copy of the trip
     if (nearbyOn && !nearbyAutoTried) { nearbyAutoTried = true; lateRun(() => TripNearby.autoOpen()); }

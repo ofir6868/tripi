@@ -141,6 +141,20 @@ const TripChecklist = (() => {
     TripPages.badge('checklist', n);
     const el = document.getElementById('checklist-sub');
     if (el) el.textContent = moreDesc();
+    if (typeof TripTabs !== 'undefined') TripTabs.refresh(); // the readiness card counts the list
+  }
+  // the readiness card's share of the list (js/ui trip ready): how much of it is ticked,
+  // and the one thing to do next — what is on fire first, then the headline items, then
+  // whatever falls due soonest. null until the list has loaded.
+  function summary() {
+    if (!data) return null;
+    const live = liveItems();
+    const p = progress(live);
+    const open = live.filter((it) => !it.done);
+    const due = (it) => { const d = dueInfo(it); return d && d.diff != null ? d.diff : 1e4; };
+    open.sort((a, b) => (isUrgent(b) - isUrgent(a)) || ((b.source === 'core') - (a.source === 'core')) || (due(a) - due(b)));
+    const n = open[0];
+    return { done: p.done, total: p.total, next: n ? { id: n.id, title: n.title, urgent: isUrgent(n) } : null };
   }
   function moreDesc() {
     if (!data) return 'מה חייבים לסדר לפני היציאה — eSIM, ביטוח, ומה שה-AI אומר שחשוב';
@@ -979,5 +993,5 @@ const TripChecklist = (() => {
     TRIPMAKER.track?.('checklist_open', { code: ctx.trip.share_code });
   }
 
-  return { prefetch, initWidget, render, moreDesc };
+  return { prefetch, initWidget, render, moreDesc, summary };
 })();

@@ -136,6 +136,7 @@ function scenes(own) {
     S('trip-owner-strip', T, { owner: true, steps: [stripWalk] }),
     S('trip-owner-days', T, { owner: true, steps: [daysWalk] }),
     S('trip-owner-build', '/', { owner: true, steps: [buildWalk] }),
+    S('trip-owner-ready', '/', { owner: true, steps: [readyWalk] }),
     S('trip-owner-dayask', T, { owner: true, steps: [dayAskWalk] }),
     S('trip-owner-rename', T, { owner: true, steps: [renameWalk] }),
     S('trip-owner-toggle', T, { owner: true, steps: [toggleWalk] }),
@@ -401,6 +402,65 @@ async function buildWalk(page, shot) {
     console.log(`build timing: build ${((tResp - t0) / 1000).toFixed(1)}s, then ready +${tReady ? s(tReady) : '-'}s, landed +${tLand ? s(tLand) : '-'}s`);
   } finally {
     await api(`/api/trips/${trip.id}`, { method: 'DELETE', token: OWN.token }).catch((e) => console.error('build trip delete failed:', e.message));
+  }
+}
+
+// "מוכנים לטיול" (js/ui trip ready, Dec 19): a saved three-city trip two months out, the
+// flight out already on it with its number and the first city's nights booked — the next
+// thing to close is the second city's stay. The card on the first screen, its parts opened,
+// its button (the hotels page on that night), and the transport tab's moves between cities.
+// Its own trip, deleted at the end like the build walk's.
+async function readyWalk(page, shot) {
+  const start = new Date(Date.now() + 60 * 86400e3);
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const days = 8;
+  const I = (d, t, title, category, area, note) => ({ day_number: d, time_label: t, title, category, area, note });
+  const trip = await api('/api/trips', {
+    method: 'POST', token: OWN.token,
+    body: {
+      title: 'טיול ליפן: טוקיו · קיוטו · אוסקה', destination: 'טוקיו · קיוטו · אוסקה', country: 'יפן', emoji: '🇯🇵', days, draft: false,
+      start_date: iso(start), end_date: iso(new Date(start.getTime() + (days - 1) * 86400e3)),
+      destinations: [
+        { name: 'טוקיו', country: 'יפן', query: 'Tokyo, Japan', lat: 35.6762, lon: 139.6503 },
+        { name: 'קיוטו', country: 'יפן', query: 'Kyoto, Japan', lat: 35.0116, lon: 135.7681 },
+        { name: 'אוסקה', country: 'יפן', query: 'Osaka, Japan', lat: 34.6937, lon: 135.5023 },
+      ],
+      items: [
+        I(1, '06:10', 'טיסה מתל אביב לטוקיו', 'נסיעה', 'טוקיו', 'אל על LY 91 · TLV 06:10 → NRT 23:40'),
+        I(2, '10:00', 'מקדש סנסו-ג׳י', 'היסטוריה', 'טוקיו'), I(3, '10:00', 'צומת שיבויה', 'עיר', 'טוקיו'),
+        I(4, '09:00', 'רכבת שינקנסן מטוקיו לקיוטו', 'נסיעה', 'קיוטו'), I(4, '14:00', 'פושימי אינארי', 'היסטוריה', 'קיוטו'),
+        I(5, '10:00', 'ארשיאמה', 'טבע', 'קיוטו'), I(6, '12:00', 'דוטונבורי', 'עיר', 'אוסקה'),
+        I(7, '10:00', 'טירת אוסקה', 'היסטוריה', 'אוסקה'), I(8, '10:00', 'שוק קורומון', 'אוכל', 'אוסקה'),
+      ],
+    },
+  });
+  try {
+    await api(`/api/trips/code/${trip.share_code}/hotels`, { method: 'POST', token: OWN.token, body: { name: 'Hotel Gracery Shinjuku', night_start: 1, night_end: 3, status: 'booked' } });
+    await page.goto(`${BASE}/trip/${trip.share_code}`, { waitUntil: 'load' });
+    await page.waitForLoadState('networkidle', { timeout: 12_000 }).catch(() => {});
+    await sleep(2500);
+    const card = page.locator('#tt-ready .rd');
+    const has = await card.count();
+    if (has) { await card.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -120)); }
+    else await page.evaluate(() => { const r = document.querySelector('.tt-tabset'); if (r) window.scrollTo(0, r.getBoundingClientRect().top + window.scrollY - 360); });
+    await sleep(600);
+    await shot('first-screen', { check: true });
+    await page.evaluate(() => window.scrollTo(0, 0)); await sleep(500);
+    await shot('top');
+    if (has) {
+      await card.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, -120));
+      await page.locator('#tt-ready .rd-sum').click();
+      await sleep(700); await shot('parts-open', { check: true });
+      await page.locator('#tt-ready .rd-go').click();
+      await sleep(2500); await shot('next-tapped', { check: true });
+      await page.goBack().catch(() => {}); await sleep(800);
+    }
+    await page.locator('#tt-transport-btn').click({ timeout: 4000 }).catch(() => {});
+    await sleep(1800); await shot('transport', { check: true });
+    const moves = page.locator('.tt-panel[data-panel="moves"]');
+    if (await moves.count()) { await moves.scrollIntoViewIfNeeded(); await sleep(500); await shot('transport-moves', { check: true }); }
+  } finally {
+    await api(`/api/trips/${trip.id}`, { method: 'DELETE', token: OWN.token }).catch((e) => console.error('ready trip delete failed:', e.message));
   }
 }
 

@@ -185,6 +185,8 @@ const TripTabs = (() => {
       dayLabel,
       flightsOn,
       openFlights,
+      openRoute,
+      addItem: ctx.canEdit ? ctx.addItem : null,
       openStop: (it) => {
         TripPages.close();
         // the itinerary is the day view now: it moves to the stop's day and opens it
@@ -199,6 +201,75 @@ const TripTabs = (() => {
       item,
       onSaved: () => { if (transportSlots && transportSlots.body.isConnected) renderTransport(transportSlots); refreshSums(); },
     });
+  }
+
+  // a leg the trip doesn't have yet (the flight home, a flight between two cities): the
+  // flights sheet on that route and day, and "שמירה בטיול" adds it to the itinerary
+  function openRoute(route) {
+    TripFlights.open({
+      ctx: { state: ctx.state, canEdit: ctx.canEdit, saveItem: ctx.saveItem, addItem: ctx.addItem },
+      route,
+      onSaved: () => { if (transportSlots && transportSlots.body.isConnected) renderTransport(transportSlots); refreshSums(); },
+    });
+  }
+
+  // ---------- מוכנים לטיול ----------
+  // How much of the trip is closed and the one thing to close next (js/ui trip ready). For
+  // the people planning it, before it starts: a draft's first screen belongs to saving it,
+  // a visitor has nothing to book, and once the trip is under way the in-trip screen leads.
+  function readyWanted() {
+    const t = ctx.state.trip;
+    if (!ctx.canEdit || t.is_draft || typeof TripUI === 'undefined' || !TripUI.ready) return false;
+    if (!t.start_date) return true;
+    const s = new Date(String(t.start_date).slice(0, 10) + 'T00:00:00');
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    return s > today;
+  }
+  function daysLeftWord() {
+    const t = ctx.state.trip;
+    if (!t.start_date) return '';
+    const s = new Date(String(t.start_date).slice(0, 10) + 'T00:00:00');
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const n = Math.round((s - today) / 864e5);
+    return n === 1 ? 'יוצאים מחר' : `עוד ${n} ימים לטיול`;
+  }
+  // the card's button: the place in the app where that thing gets closed
+  function goReady(n) {
+    const st = ctx.state;
+    const part = n.part;
+    if (n.kind === 'dates' || part === 'dates') { ctx.openDates?.(); return; }
+    if (n.kind === 'stay') { ctx.openHotels?.({ focusNight: n.night }); return; }
+    if (part === 'stay') { const r = TripModals.uncoveredRuns(st)[0]; ctx.openHotels?.(r ? { focusNight: r.from } : {}); return; }
+    if (n.kind === 'flight') {
+      if (!flightsOn()) { TripPages.open('transport'); return; }
+      if (n.leg) openFlights(n.leg); else openRoute({ ...n.route, src: 'ready' });
+      return;
+    }
+    if (part === 'flights') {
+      const r = n.r; const f = r.out && !r.out.closed ? r.out : r.back && !r.back.closed ? r.back : null;
+      if (f && flightsOn()) {
+        const leg = f.rows.find((it) => !TripTransit.isArrival(it));
+        if (leg) openFlights(leg);
+        else openRoute(f === r.out ? { from: 'תל אביב', to: f.to, day: 1, src: 'ready' } : { from: f.from, to: 'תל אביב', day: f.day, src: 'ready' });
+      } else TripPages.open('transport');
+      return;
+    }
+    if (n.kind === 'move' && n.move.far && flightsOn()) { openRoute({ from: n.move.from, to: n.move.to, day: n.move.day, src: 'ready' }); return; }
+    if (n.kind === 'move' || part === 'moves') {
+      remember('moves', true);
+      TripPages.open('transport');
+      setTimeout(() => document.querySelector('.tt-panel[data-panel="moves"]')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 360);
+      return;
+    }
+    if (n.kind === 'list' || part === 'list') click('checklist-btn');
+  }
+  function paintReady() {
+    const el = document.getElementById('tt-ready');
+    if (!el) return;
+    const on = readyWanted();
+    el.hidden = !on;
+    document.body.classList.toggle('tt-ready-on', on);
+    if (on) TripUI.ready(el, { state: ctx.state, go: goReady, daysLeft: daysLeftWord() });
   }
 
   // ---------- מסלול: the widgets become panels, the days fold ----------
@@ -229,6 +300,13 @@ const TripTabs = (() => {
       tabset.className = 'tt-tabset';
       tabset.innerHTML = '<span class="tt-track" aria-hidden="true"></span><span class="tt-pill" aria-hidden="true"></span>';
       rail.appendChild(tabset);
+    }
+    let readyEl = document.getElementById('tt-ready');
+    if (!readyEl) {
+      readyEl = document.createElement('div');
+      readyEl.id = 'tt-ready';
+      readyEl.hidden = true;
+      rail.insertBefore(readyEl, tabset);
     }
     const slot = () => tabset.appendChild(document.createElement('i'));
     const cl = document.getElementById('checklist-widget');
@@ -357,6 +435,7 @@ const TripTabs = (() => {
     const pins = ctx.state.items.filter((it) => it.lat != null).length || all;
     const what = pins === 1 ? 'תחנה אחת' : `${pins} תחנות`;
     set('map', !pins ? 'עוד אין תחנות' : pins < all ? `${pins}/${all} על המפה` : what);
+    paintReady();
   }
 
   // ---------- the gear ----------

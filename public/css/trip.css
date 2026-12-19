@@ -6416,3 +6416,73 @@ body.tt-on .tt-foldbar .view-seg .seg-thumb {
 @media (hover: hover) { .dv-stop:hover .sc-media { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2); } }
 @media (prefers-reduced-motion: reduce) { .dv-open .ic, .dv-stop { transition: none; } }
 @media print { .dv-more { display: none !important; } }
+
+/* ---- מוכנים לטיול: how much of the trip is closed, and the one thing next (js/ui trip ready) ---- */
+#tt-ready[hidden] { display: none; }
+body.tt-ready-on #nights-nudge { display: none; } /* the card names the open nights already */
+.rd { border-radius: 20px; padding: 10px 10px 10px 12px; }
+.rd-row { display: flex; align-items: center; gap: 10px; }
+.rd-sum {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0;
+  border: 0; background: none; color: var(--paper); font: inherit; text-align: right; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rd-ring { position: relative; width: 56px; height: 56px; flex: none; }
+.rd-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.rd-track { fill: none; stroke: rgb(255 255 255 / .1); stroke-width: 5.5; }
+.rd-fill { fill: none; stroke: var(--amber); stroke-width: 5.5; stroke-linecap: round; transition: stroke-dasharray .6s var(--ease-out); }
+.rd.is-done .rd-fill { stroke: var(--mint); }
+.rd-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; direction: ltr; font-variant-numeric: tabular-nums; }
+.rd-num b { font-size: 1.02rem; font-weight: 800; }
+.rd-num small { font-size: .62rem; font-weight: 700; color: var(--paper-dim); margin-top: 3px; }
+.rd-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.rd-text small { color: var(--paper-dim); font-size: .74rem; font-weight: 600; }
+.rd-text b { font-size: 1.02rem; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-sub { color: var(--paper-dim); font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rd-go {
+  flex: none; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--accent-grad); color: var(--on-accent); font: inherit; font-weight: 800; font-size: .9rem;
+  box-shadow: 0 6px 18px -8px rgb(var(--accent-deep-rgb) / .7); -webkit-tap-highlight-color: transparent;
+}
+.rd-go:focus-visible, .rd-sum:focus-visible, .rd-part:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+/* the parts fold open under the row, the height following the content */
+.rd-parts { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-base) var(--ease-out); }
+.rd.is-open .rd-parts { grid-template-rows: 1fr; }
+.rd-parts-in { overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+.rd.is-open .rd-parts-in { padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--line); }
+.rd-part {
+  display: grid; grid-template-columns: 26px auto 1fr auto; align-items: center; gap: 10px;
+  min-height: 40px; padding: 4px 2px; border: 0; background: none; color: var(--paper); font: inherit;
+  text-align: right; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.rd-part-ic { font-size: 1rem; text-align: center; }
+.rd-part-t { font-size: .9rem; font-weight: 600; }
+.rd-bar { height: 6px; border-radius: 4px; background: rgb(255 255 255 / .08); overflow: hidden; }
+.rd-bar i { display: block; height: 100%; border-radius: inherit; background: var(--amber); transition: width .6s var(--ease-out); }
+.rd-part.is-full .rd-bar i { background: var(--mint); }
+.rd-part-n { font-size: .82rem; color: var(--paper-dim); font-variant-numeric: tabular-nums; min-width: 34px; text-align: left; }
+.rd-part.is-full .rd-part-n { color: var(--mint); }
+@media (prefers-reduced-motion: reduce) { .rd-parts, .rd-fill, .rd-bar i { transition: none; } }
+
+/* the transport tab: the moves between the trip's cities */
+.tt-moves { display: flex; flex-direction: column; gap: 8px; }
+.tt-move {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px;
+  background: rgb(255 255 255 / .04); border: 1px solid var(--glass-border);
+}
+.tt-move-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.tt-move-t b { font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tt-move-t small { color: var(--paper-dim); font-size: .8rem; }
+.tt-move-acts { display: flex; gap: 6px; flex: none; }
+.tt-mini {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid var(--glass-border); background: var(--glass); color: var(--paper);
+  font: inherit; font-size: .82rem; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.tt-mini .ic { width: 15px; height: 15px; }
+.tt-mini[disabled] { opacity: .5; }
+.tt-move-ride {
+  flex: 0 1 auto; min-width: 0; max-width: 55%; display: inline-flex; align-items: center; gap: 6px;
+  border: 0; background: none; color: var(--mint); font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}

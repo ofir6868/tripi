@@ -2156,6 +2156,6 @@ const TripModals = (() => {
     initHotels, openHotels, openBudget, closeBudget, travelIcon, computeMoney, plannedTotals, plannedByDay,
     budgetButtonState, heroChip, dayHotelLines, uncoveredRuns, fmt, curOf,
     nightCardHtml, mountNightCards, itemCostInfo, setItemPersonalCost, clearItemPersonalCost,
-    nightHotel, saveStayIdea, nightCount,
+    nightHotel, saveStayIdea, nightCount, destBlocks, blockOfNight, nightCoverage,
   };
 })();
