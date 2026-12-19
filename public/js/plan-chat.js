@@ -274,11 +274,12 @@ const PlanChat = (() => {
     stopCountdown();
     park();
     if (widget) {
-      // the widget was the row's only content (a question asked again shows no text):
-      // the row goes with it, or Tzafi's face stays behind with nothing beside it
+      // the widget was all the row still showed (a question asked again has no text, and
+      // the greeting above the first one folds away once a place is named): the row goes
+      // with it, or Tzafi's face stays behind with nothing beside it
       const g = widget.parentElement;
       widget.remove();
-      if (g && !g.children.length) g.closest('.pc-tz')?.remove();
+      if (g && ![...g.children].some((c) => !c.hidden && !c.classList.contains('pc-fold'))) g.closest('.pc-tz')?.remove();
     }
     widget = null;
   }
