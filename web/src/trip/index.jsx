@@ -213,7 +213,7 @@ function Moves({ state, dayLabel, flightsOn, openRoute, addItem, openStop }) {
             </div>
             {m.ride ? (
               <button type="button" class="tt-move-ride" onClick={() => openStop(m.ride)}>
-                <span aria-hidden="true">{TripModals.travelIcon(m.ride)}</span>{rideName(m)}
+                {IC.check()}{rideName(m)}
               </button>
             ) : (
               <div class="tt-move-acts">

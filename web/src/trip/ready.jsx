@@ -184,7 +184,15 @@ function Ring({ pct }) {
   );
 }
 
-const PART_IC = { dates: '📅', stay: '🛏️', flights: '✈️', moves: '🚆', list: '✅' };
+// stroke icons, like the rest of the page (no emoji in the interface, Dec 19)
+const svg = (...d) => <svg class="ic" viewBox="0 0 24 24" aria-hidden="true">{d.map((x, i) => <path d={x} key={i} />)}</svg>;
+const PART_IC = {
+  dates: () => svg('M8 2v4M16 2v4', 'M3 10h18', 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z'),
+  stay: () => svg('M2 4v16', 'M2 8h18a2 2 0 0 1 2 2v10', 'M2 17h20', 'M6 8v9'),
+  flights: () => svg('M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z'),
+  moves: () => svg('M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15', 'M6 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM18 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z'),
+  list: () => svg('M9 11l3 3L22 4', 'M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'),
+};
 
 function Ready({ state, go, daysLeft }) {
   const r = readiness(state);
@@ -216,7 +224,7 @@ function Ready({ state, go, daysLeft }) {
             const full = p.done >= p.total;
             return (
               <button type="button" class={`rd-part${full ? ' is-full' : ''}`} key={p.key} tabIndex={open ? 0 : -1} onClick={() => onPart(p)}>
-                <span class="rd-part-ic" aria-hidden="true">{PART_IC[p.key]}</span>
+                <span class="rd-part-ic">{PART_IC[p.key]()}</span>
                 <span class="rd-part-t">{p.label}</span>
                 <span class="rd-bar" aria-hidden="true"><i style={{ width: `${Math.round(100 * p.done / p.total)}%` }} /></span>
                 <span class="rd-part-n">{p.key === 'dates' ? (full ? '✓' : 'חסר') : `${p.done}/${p.total}`}</span>

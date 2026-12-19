@@ -6437,7 +6437,7 @@ body.tt-ready-on #nights-nudge { display: none; } /* the card names the open nig
 .rd-ring { position: relative; width: 56px; height: 56px; flex: none; }
 .rd-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .rd-track { fill: none; stroke: rgb(255 255 255 / .1); stroke-width: 5.5; }
-.rd-fill { fill: none; stroke: var(--amber); stroke-width: 5.5; stroke-linecap: round; transition: stroke-dasharray .6s var(--ease-out); }
+.rd-fill { fill: none; stroke: var(--paper); stroke-width: 5.5; stroke-linecap: round; transition: stroke-dasharray .6s var(--ease-out); }
 .rd.is-done .rd-fill { stroke: var(--mint); }
 .rd-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; direction: ltr; font-variant-numeric: tabular-nums; }
 .rd-num b { font-size: 1.02rem; font-weight: 800; }
@@ -6466,10 +6466,11 @@ body.tt-ready-on #nights-nudge { display: none; } /* the card names the open nig
   min-height: 40px; padding: 4px 2px; border: 0; background: none; color: var(--paper); font: inherit;
   text-align: right; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.rd-part-ic { font-size: 1rem; text-align: center; }
+.rd-part-ic { display: grid; place-items: center; color: var(--paper-dim); }
+.rd-part-ic .ic { width: 18px; height: 18px; }
 .rd-part-t { font-size: .9rem; font-weight: 600; }
 .rd-bar { height: 6px; border-radius: 4px; background: rgb(255 255 255 / .08); overflow: hidden; }
-.rd-bar i { display: block; height: 100%; border-radius: inherit; background: var(--amber); transition: width .6s var(--ease-out); }
+.rd-bar i { display: block; height: 100%; border-radius: inherit; background: rgb(var(--paper-rgb) / .7); transition: width .6s var(--ease-out); }
 .rd-part.is-full .rd-bar i { background: var(--mint); }
 .rd-part-n { font-size: .82rem; color: var(--paper-dim); font-variant-numeric: tabular-nums; min-width: 34px; text-align: left; }
 .rd-part.is-full .rd-part-n { color: var(--mint); }
@@ -6492,6 +6493,7 @@ body.tt-ready-on #nights-nudge { display: none; } /* the card names the open nig
 }
 .tt-mini .ic { width: 15px; height: 15px; }
 .tt-mini[disabled] { opacity: .5; }
+.tt-move-ride .ic { width: 16px; height: 16px; flex: none; }
 .tt-move-ride {
   flex: 0 1 auto; min-width: 0; max-width: 55%; display: inline-flex; align-items: center; gap: 6px;
   border: 0; background: none; color: var(--mint); font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer;
