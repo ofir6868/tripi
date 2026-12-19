@@ -273,7 +273,13 @@ const PlanChat = (() => {
   function dropWidget() {
     stopCountdown();
     park();
-    if (widget) widget.remove();
+    if (widget) {
+      // the widget was the row's only content (a question asked again shows no text):
+      // the row goes with it, or Tzafi's face stays behind with nothing beside it
+      const g = widget.parentElement;
+      widget.remove();
+      if (g && !g.children.length) g.closest('.pc-tz')?.remove();
+    }
     widget = null;
   }
   function chips(list, cls = '') {
@@ -738,13 +744,23 @@ const PlanChat = (() => {
         }
       }
     }
-    return found.slice(0, 6).map((h) => ({ name: h.name, country: h.kind === 'country' ? h.name : (h.country || h.name), lat: h.lat ?? null, lon: h.lon ?? null, cc: h.cc || null }));
+    return withoutCoveredCountries(found.map((h) => ({ name: h.name, country: h.kind === 'country' ? h.name : (h.country || h.name), lat: h.lat ?? null, lon: h.lon ?? null, cc: h.cc || null }))).slice(0, 6);
+  }
+  // "שבועיים ביפן, טוקיו קיוטו ואוסקה": the cities say where in Japan, so Japan is not a
+  // stop of its own. Kept, it took the first four days as "יפן" with every place pinned
+  // to the whole country, and the title lost Osaka (Dec 19, beside a competitor that got
+  // it right). A country stays only when none of its cities is named.
+  function withoutCoveredCountries(list) {
+    const isCountry = (d) => d.name === d.country;
+    const sameLand = (a, b) => (a.cc && b.cc ? a.cc === b.cc : a.country === b.country);
+    return list.filter((d) => !isCountry(d) || !list.some((o) => o !== d && !isCountry(o) && sameLand(o, d)));
   }
   async function resolveRemote(text) {
     try {
       const r = await TRIPMAKER.api('/api/ai/resolve-trip-prompt', { method: 'POST', body: JSON.stringify({ prompt: text }) });
       return (Array.isArray(r?.destinations) ? r.destinations : []).filter((d) => d && d.name).slice(0, 6)
         .map((d) => ({ name: String(d.name).slice(0, 80), country: d.country ? String(d.country).slice(0, 60) : null, lat: null, lon: null, cc: typeof COUNTRIES !== 'undefined' ? COUNTRIES.ccByName(d.country || d.name) : null }));
+      places = withoutCoveredCountries(places);
     } catch { return []; }
   }
 
@@ -799,13 +815,22 @@ const PlanChat = (() => {
     if (!places.length && ai && Array.isArray(ai.destinations) && ai.destinations.length) {
       places = ai.destinations.filter((d) => d && d.name && !snap0.destinations.some((x) => x.name === d.name)).slice(0, 6)
         .map((d) => ({ name: String(d.name).slice(0, 80), country: d.country ? String(d.country).slice(0, 60) : null, lat: null, lon: null, cc: typeof COUNTRIES !== 'undefined' ? COUNTRIES.ccByName(d.country || d.name) : null }));
+      places = withoutCoveredCountries(places);
     }
     if (!places.length && !snap0.destinations.length && remote && !ai) {
       const shown = onRemote ? onRemote() : null;
       places = await resolveRemote(text);
       if (shown) await shown;
     }
+    places = withoutCoveredCountries(places);
     places.forEach((d) => PlanWizard.add({ ...d }));
+    // a country picked before, now narrowed to its cities in words, steps aside too
+    // (after the cities are in, so the list is never empty on the way)
+    if (places.length) {
+      const all = [...snap0.destinations, ...places];
+      const keep = withoutCoveredCountries(all);
+      for (let i = snap0.destinations.length - 1; i >= 0; i--) if (!keep.includes(all[i])) PlanWizard.remove(i);
+    }
     if (places.length) got.push(places.map((d) => place(d.name)).join(' · '));
     const p = merged(parse(text), ai);
     if (p.days) {

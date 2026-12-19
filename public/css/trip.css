@@ -5883,6 +5883,9 @@ body.share-ask-up .ai-ask-cta { opacity: 0; pointer-events: none; }
 .tune-chip:hover, .tune-opt:hover { background: rgba(255, 255, 255, .11); border-color: rgb(var(--accent-rgb) / .6); }
 .tune-chip.is-on { background: linear-gradient(160deg, rgb(var(--accent-rgb) / .3), rgb(var(--accent-deep-rgb) / .12)); border-color: rgb(var(--accent-rgb) / .8); }
 .tune-chip:focus-visible, .tune-opt:focus-visible, .tune-x:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+/* the budget styles carry their shekels for this trip (js/trip-cost.js) */
+.tune-cost { font: 600 .84rem var(--font-body); color: var(--paper-dim); direction: ltr; unicode-bidi: isolate; }
+.tune-note { flex-basis: 100%; margin: 0; font-size: .8rem; color: var(--paper-dim); }
 @media (max-width: 600px) {
   .tune-card { padding: 11px 12px 12px; }
   .tune-chip, .tune-opt { padding: 8px 12px; font-size: .88rem; }

@@ -78,7 +78,14 @@
     // the stored title stays flag-free: a title created on one platform is read on
     // others, and emoji flags degrade to bare letters ("IE") on Windows. Flags are
     // a DISPLAY concern — rendered beside the title per-platform (renderTitleFlags)
-    titleInput.value = names.length === 1 ? `טיול ל${names[0]}` : `${names.slice(0, 3).join(' · ')} — הטיול הגדול`;
+    // "טיול ליפן: טוקיו · קיוטו · אוסקה" when the stops are cities of one country: it
+    // names every stop and says where; "— הטיול הגדול" is for trips across countries
+    const trip = (n) => (typeof DESTINATIONS !== 'undefined' && document.documentElement.lang !== 'en' ? DESTINATIONS.tripPhrase(n) : `טיול ל${n}`);
+    const lands = [...new Set(destinations.map((d) => d.country || d.name))];
+    const oneLand = lands.length === 1 && lands[0] && !names.includes(lands[0]);
+    titleInput.value = names.length === 1 ? trip(names[0])
+      : oneLand ? `${trip(lands[0])}: ${names.slice(0, 4).join(' · ')}`
+        : `${names.slice(0, 3).join(' · ')} — הטיול הגדול`;
     titleWasAutofilled = true;
   }
   titleInput.addEventListener('input', () => { titleWasAutofilled = false; });

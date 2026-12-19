@@ -2585,6 +2585,14 @@
     // route that already exists — dates through the calendar the hero chip opens, who
     // and budget as a message to Tzafi, who adjusts the days. Each one leaves once it is
     // answered; the ✕ puts the card away for this trip.
+    // the trip's countries and length, priced per person in the three budget styles
+    function tripCost() {
+      if (typeof TRIPCOST === 'undefined' || typeof COUNTRIES === 'undefined') return null;
+      const ccs = (Array.isArray(trip.destinations) ? trip.destinations : [])
+        .concat(trip.country ? [{ country: trip.country }] : [])
+        .map((d) => d.cc || COUNTRIES.ccByName(d.country || d.name));
+      return TRIPCOST.estimate(ccs, trip.days);
+    }
     function tuneCard() {
       document.getElementById('tune-card')?.remove();
       const ps = trip.plan_state || {};
@@ -2644,11 +2652,16 @@
         el.querySelectorAll('.tune-chip').forEach((x) => { if (x !== b) x.classList.remove('is-on'); });
         opts.hidden = !open;
         if (!open) return;
-        opts.innerHTML = OPTS[k].map(([em, label], i) => `<button type="button" class="tune-opt" data-i="${i}"><span aria-hidden="true">${em}</span> ${label}</button>`).join('');
+        // each style with what it comes to for this trip, per person on the ground: the
+        // shekels are what the question is really about (js/trip-cost.js)
+        const cost = k === 'budget' ? tripCost() : null;
+        opts.innerHTML = OPTS[k].map(([em, label], i) => `<button type="button" class="tune-opt" data-i="${i}"><span aria-hidden="true">${em}</span> ${label}${cost ? ` <small class="tune-cost">${TRIPCOST.shekels(cost[label])}</small>` : ''}</button>`).join('')
+          + (cost ? '<p class="tune-note">לאדם, בלי טיסות</p>' : '');
         opts.onclick = (ev) => {
           const o = ev.target.closest('.tune-opt');
           if (!o) return;
-          const [, label, said] = OPTS[k][+o.dataset.i];
+          const [, label, said0] = OPTS[k][+o.dataset.i];
+          const said = cost ? `${said0} (בערך ${TRIPCOST.shekels(cost[label])} לאדם בלי טיסות)` : said0;
           remember(k);
           TRIPMAKER.track?.('trip_tune', { code: trip.share_code, k, v: label });
           b.remove();

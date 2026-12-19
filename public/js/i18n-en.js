@@ -2474,6 +2474,7 @@ const I18N_EN = {
   "יש לכם טיוטה שמורה מהפעם הקודמת. נמשיך ממנה?": "You have a saved draft from last time. Continue from it?",
   "ממשיכים מהטיוטה": "Continue the draft",
   "מתחילים מחדש": "Start over",
+  "לאדם, בלי טיסות": "Per person, flights not included",
   "מעולה, הנה איפה שעצרנו 👇": "Great, here's where we left off 👇",
   "עם צפי": "with Tzafi",
   "שיחה קצרה, וצופים בטיול שלכם נבנה מול העיניים.": "A short chat, and you watch your trip being built before your eyes.",
