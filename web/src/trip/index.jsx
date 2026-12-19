@@ -209,11 +209,11 @@ function Moves({ state, dayLabel, flightsOn, openRoute, addItem, openStop }) {
           <div class={`tt-move${m.ride ? ' is-set' : ''}`} key={`${m.day}-${m.to}`}>
             <div class="tt-move-t">
               <b>{`מ${m.from} ל${m.to}`}</b>
-              <small>{dayLabel(m.day)}</small>
+              <small>{shortDay(state, m.day)}</small>
             </div>
             {m.ride ? (
               <button type="button" class="tt-move-ride" onClick={() => openStop(m.ride)}>
-                <span aria-hidden="true">{TripModals.travelIcon(m.ride)}</span>{m.ride.title}
+                <span aria-hidden="true">{TripModals.travelIcon(m.ride)}</span>{rideName(m)}
               </button>
             ) : (
               <div class="tt-move-acts">
@@ -229,6 +229,16 @@ function Moves({ state, dayLabel, flightsOn, openRoute, addItem, openStop }) {
     </Panel>
   );
 }
+// "יום 6 · ב׳ 22.2" — the row's title already says where, so the day stays short
+const WD = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+function shortDay(state, day) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(state.trip.start_date || ''));
+  if (!m) return `יום ${day}`;
+  const d = new Date(+m[1], +m[2] - 1, +m[3] + day - 1, 12);
+  return `יום ${day} · ${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}`;
+}
+// the ride, without the "מטוקיו לקיוטו" the row's title already says
+const rideName = (m) => String(m.ride.title || '').replace(new RegExp(`\\s*מ${m.from}\\s*ל${m.to}\\s*$`), '').trim() || m.ride.title;
 const queryFor = (state, name) => {
   const d = (state.trip.destinations || []).find((x) => x && x.name === name);
   return (d && d.query) || [name, d && d.country].filter(Boolean).join(', ');

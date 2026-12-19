@@ -155,7 +155,7 @@ export function readiness(state) {
     }
     const n = to - run.from + 1;
     const d1 = dateOf(trip, run.from); const d2 = dateOf(trip, to + 1);
-    next = { kind: 'stay', title: city ? `לינה ב${city}` : 'איפה ישנים', sub: `${d1 && d2 ? `${dm(d1)}–${dm(d2)} · ` : ''}${nightsWord(n)}`,
+    next = { kind: 'stay', title: city ? `לינה ב${city}` : 'איפה ישנים', sub: `${d1 && d2 ? `\u2066${dm(d1)}–${dm(d2)}\u2069 · ` : ''}${nightsWord(n)}`, // isolated: in a Hebrew line "20.2–22.2" reads backwards
       cta: 'לחיפוש', night: run.from };
   } else if (back && !back.closed && back.from && trip.days > 1) {
     next = { kind: 'flight', title: 'טיסה הביתה', sub: `מ${back.from} · ${dayWord(trip, trip.days)}`, cta: 'למחירים',

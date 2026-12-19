@@ -243,9 +243,13 @@ const TripModals = (() => {
       // an open night is split by the idea saved for it: the AI's picks for a 22-night
       // trip are a stay each, not one "nights 1–22, nowhere to sleep" heap (2026-11-03)
       const idea = h ? null : nightHotel(state, n);
+      // and by the city: open nights in Kyoto and then in Osaka are two places to find a
+      // bed, each with its own search — not "Kyoto, 4 nights" with Osaka's two inside it
+      // (Dec 19: the readiness card said "לינה בקיוטו · 2 לילות", this page said 4)
+      const city = h ? null : (blockOfNight(state, n) || {}).name || null;
       const last = segs[segs.length - 1];
-      if (last && last.hotel === h && last.idea === idea && last.to === n - 1) { last.to = n; continue; }
-      segs.push({ hotel: h, idea, from: n, to: n, ideas: [] });
+      if (last && last.hotel === h && last.idea === idea && last.to === n - 1 && last.city === city) { last.to = n; continue; }
+      segs.push({ hotel: h, idea, city, from: n, to: n, ideas: [] });
     }
     for (const idea of state.hotels.filter((x) => x.status === 'idea')) {
       const seg = segs.find((s) => idea.night_start >= s.from && idea.night_start <= s.to) || segs[segs.length - 1];
