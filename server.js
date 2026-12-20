@@ -20,6 +20,23 @@ const PORT = process.env.PORT || 3000;
 // forge there) it leaves req.ip alone. Do not raise the hop count instead: a trusted second hop is
 // exactly what lets a direct caller pick their own address with a forged header.
 app.set('trust proxy', 1);
+// "X-Powered-By: Express" told every scanner which framework (and so which CVE list) to try
+app.disable('x-powered-by');
+
+// Baseline security headers on every answer (security review 2026-12-20). None of them
+// restricts what a page may load or run — the pages carry inline scripts and third-party
+// images, maps and analytics, so a script CSP is its own project — but each closes a
+// door that cost nothing to keep open: framing by another site (clickjacking the editor
+// and the admin panel), MIME sniffing of an upload, a <base> tag or a plugin smuggled in
+// through markup, and full URLs (share codes, invite tokens) leaking in the Referer.
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'; object-src 'none'");
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), payment=(), usb=()');
+  next();
+});
 app.use(require('./lib/client-ip').clientIp);
 
 // First in the chain, before anything can answer with a page: fold www., the bare http
@@ -37,7 +54,9 @@ app.use(require('./lib/i18n').middleware);
 // limit answers as an HTML 413 the client can only call "unexpected"
 // the rotation restore body is a whole-database dump, far over the 2mb page limit — give
 // just that route its own ceiling, mounted before the global parser sees it
-app.use('/api/rotation', express.json({ limit: '25mb' }));
+// the token is checked before the 25mb body is parsed: nobody without it gets to make
+// the function read and parse a whole-database-sized request
+app.use('/api/rotation', require('./routes/rotation').rotationAuth, express.json({ limit: '25mb' }));
 app.use(require('./routes/rotation'));
 
 app.use(express.json({ limit: '2mb' }));

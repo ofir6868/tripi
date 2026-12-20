@@ -68,3 +68,4 @@ router.post('/api/rotation/restore', rotationAuth, async (req, res) => {
 });
 
 module.exports = router;
+module.exports.rotationAuth = rotationAuth;

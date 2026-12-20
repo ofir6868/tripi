@@ -113,7 +113,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         <tbody>${rows.map((t) => `
           <tr data-id="${t.id}">
             <td>
-              <a class="adm-link" href="/trip/${t.share_code}">${t.emoji || '🧭'} ${TRIPMAKER.esc(t.title)}</a>
+              <a class="adm-link" href="/trip/${t.share_code}">${TRIPMAKER.esc(t.emoji || '🧭')} ${TRIPMAKER.esc(t.title)}</a>
               ${t.is_draft ? '<span class="adm-draft">✍️ בתכנון</span>' : ''}
               <div class="adm-sub">${TRIPMAKER.esc(TRIPMAKER.destLine(t, ' · '))} · ${t.days} ימים</div>
             </td>

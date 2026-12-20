@@ -358,7 +358,7 @@
       document.getElementById('trip-title').innerHTML =
         ccs.length === 1 ? `${tripFlags} ${name}`
           : ccs.length > 1 ? `${name} ${tripFlags}`
-            : `${trip.emoji || '🧭'} ${name}`;
+            : `${TRIPMAKER.esc(trip.emoji || '🧭')} ${name}`;
       const destChip = document.getElementById('dest-chip');
       if (destChip) destChip.innerHTML = `<span class="dot">●</span> ${TRIPMAKER.esc(TRIPMAKER.destLine(trip))}`;
     }

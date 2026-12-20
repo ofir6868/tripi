@@ -17,6 +17,20 @@ const fx = require('../lib/fx');
 const FX = require('../public/js/fx-currencies');
 
 const { cleanTransit } = require('../lib/transit');
+// a trip's emoji: 1–8 code points, none of them ASCII (so no <, >, quotes or &)
+function cleanTripEmoji(v) {
+  if (typeof v !== 'string') return null;
+  const cps = [...v.trim()];
+  if (!cps.length || cps.length > 8 || cps.some((c) => c.codePointAt(0) < 0x80)) return null;
+  return cps.join('');
+}
+// a cover photo: an https address, nothing that ends an attribute or a CSS url()
+function cleanCoverUrl(v) {
+  if (typeof v !== 'string') return null;
+  const s = v.trim();
+  return /^https:\/\/[^\s"'<>()\\]{1,1000}$/.test(s) ? s : null;
+}
+
 const router = express.Router();
 
 // the 6-digit share code is the only thing protecting unpublished trips, so codes
@@ -1331,7 +1345,13 @@ router.post('/api/trips', authRequired, async (req, res) => {
   let client = null;
   try {
     client = await pool.connect();
-    const { title, destination, country, description, cover_image, start_date, end_date, days, emoji, items, destinations, draft, plan_state } = req.body || {};
+    const { title, destination, country, description, start_date, end_date, days, items, destinations, draft, plan_state } = req.body || {};
+    // emoji and cover reach other people's screens (the home search, the admin list, the
+    // trip page): an emoji is up to 8 non-ASCII code points — no markup can survive that —
+    // and a cover is an https address with nothing that could break out of an attribute or
+    // a CSS url(). A guest wrote <img onerror> into the emoji until 2026-12-20 (never used).
+    const emoji = cleanTripEmoji(req.body && req.body.emoji);
+    const cover_image = cleanCoverUrl(req.body && req.body.cover_image);
     const dests = cleanDestinations(destinations);
     // destination display text: explicit field, or derived from the destinations list
     const destText = (destination || dests.map((d) => d.name).join(' · ')).trim();
@@ -1346,7 +1366,8 @@ router.post('/api/trips', authRequired, async (req, res) => {
     const { rows } = await client.query(
       `INSERT INTO trips (owner_id, title, destination, country, description, cover_image, start_date, end_date, days, share_code, emoji, destinations, invite_token, is_draft, plan_state)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING ${tripFields}, invite_token`,
-      [req.user.id, title.trim(), destText.slice(0, 160), countryText, description || null,
+      [req.user.id, String(title).trim().slice(0, 200), destText.slice(0, 160), countryText ? String(countryText).slice(0, 200) : null,
+       description ? String(description).slice(0, 4000) : null,
        cover_image || null, start_date || null, end_date || null, nDays, code, emoji || null,
        JSON.stringify(dests), newInviteToken(), !!draft, JSON.stringify(planState || {})]
     );
@@ -1361,8 +1382,9 @@ router.post('/api/trips', authRequired, async (req, res) => {
       const tuples = rowsToInsert.map(({ it, i }) => {
         vals.push(
           trip.id, Math.min(Math.max(parseInt(it.day_number, 10) || 1, 1), nDays),
-          it.time_label || null, String(it.title).slice(0, 200), it.note || null,
-          it.place_query || null, it.category || null, it.area ? String(it.area).slice(0, 80) : null,
+          it.time_label ? String(it.time_label).slice(0, 40) : null, String(it.title).slice(0, 200),
+          it.note ? String(it.note).slice(0, 4000) : null,
+          it.place_query ? String(it.place_query).slice(0, 300) : null, it.category ? String(it.category).slice(0, 40) : null, it.area ? String(it.area).slice(0, 80) : null,
           numOrNull(it.lat), numOrNull(it.lon),
           it.google_place_id ? String(it.google_place_id).slice(0, 300) : null,
           it.osm_type ? String(it.osm_type).slice(0, 10) : null,

@@ -452,7 +452,7 @@
           <a class="search-result" href="/trip/${t.share_code}" role="option">
             <img src="${TRIPMAKER.esc(t.cover_image || '')}" alt="" decoding="async" onerror="this.style.visibility='hidden'">
             <div>
-              <div class="sr-title">${t.emoji || '🧭'} ${TRIPMAKER.esc(t.title)}</div>
+              <div class="sr-title">${TRIPMAKER.esc(t.emoji || '🧭')} ${TRIPMAKER.esc(t.title)}</div>
               <div class="sr-meta">${TRIPMAKER.esc(TRIPMAKER.destLine(t, ' · '))} · ${t.days} ימים</div>
             </div>
             ${GO_ARROW}
