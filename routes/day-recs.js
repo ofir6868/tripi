@@ -51,6 +51,7 @@ const ai = require('./ai');
 const { placeHours, openWindows } = require('../lib/opening-hours');
 const { stopPhoto } = require('../lib/stop-photos');
 const clock = require('../lib/trip-clock');
+const { keepAlive } = require('../lib/background');
 
 const router = express.Router();
 
@@ -61,6 +62,13 @@ const CARDS_PER_DAY = 3;
 const DAYS_PER_CALL = 6; // free days one call covers, inside one area and never across areas
 const CALLS_AT_ONCE = 2; // in flight at once; they start in day order, so the trip fills from its first day
 const STALE_MS = 3 * 60 * 1000; // a 'pending' this old, with no pass running here, died with the process
+// A whole-trip pass runs after its request has answered, kept alive by the platform only
+// up to the function's 300 s (lib/background.js). A 180-day trip is thirty calls — far
+// more than that — so a pass starts batches for this long and then stops; the days it
+// did not reach go back to having no row, and the page, seeing the pass over with days
+// still missing, asks again (public/js/trip-dayrecs.js). A batch started just inside the
+// budget still has its model call's 45 s and its writes before the wall.
+const PASS_BUDGET_MS = 200 * 1000;
 const SEEN_CAP = 30; // titles a day remembers not to offer again
 // below this a trip is one area whatever it spans — the same threshold the planning
 // chat uses before it offers a split at all (SPLIT_AREAS_FROM_DAYS in routes/plan.js)
@@ -693,8 +701,11 @@ async function runPass(trip, { scope, day, gen, ph, extra = false }) {
   const system = systemPrompt(trip, blocks);
   const batches = batchesOf(blocks, targets);
   let calls = 0;
+  const deadline = Date.now() + PASS_BUDGET_MS;
+  const later = [];
   await runQueue(batches, CALLS_AT_ONCE, async (batch) => {
     if (gen != null && superseded(trip.id, gen)) return;
+    if (Date.now() > deadline) { later.push(...batch.days); return; }
     await heartbeat(trip.id, token);
     calls++;
     let results;
@@ -716,6 +727,14 @@ async function runPass(trip, { scope, day, gen, ph, extra = false }) {
       await writeDay(trip.id, token, d, cards, seen).catch((err) => console.error(`day-recs: trip ${trip.id} day ${d} write failed`, err.message));
     }
   });
+  if (later.length) {
+    // left for the next pass: no row reads as "not asked yet", which the page asks for
+    await pool.query(
+      `DELETE FROM trip_day_recs WHERE trip_id = $1 AND token = $2 AND status = 'pending' AND day_number = ANY($3::int[])`,
+      [trip.id, token, later]
+    ).catch((err) => console.warn(`day-recs: trip ${trip.id} could not release ${later.length} day(s)`, err.message));
+    console.log(`day-recs: trip ${trip.id} pass stopped at its time budget after ${calls} call(s); ${later.length} day(s) left for the next ask`);
+  }
   return calls;
 }
 
@@ -734,6 +753,8 @@ function regenerate(trip, { scope = 'auto', day = null, ph, sig = null, extra = 
     .finally(() => { if (inflight.get(trip.id) === entry) inflight.delete(trip.id); });
   inflight.set(trip.id, entry);
   entry.promise.catch((err) => console.error(`day-recs: trip ${trip.id} pass failed`, err.message));
+  // the pass outlives the request that started it — keep the instance awake for it
+  keepAlive(entry.promise);
   return entry.promise;
 }
 

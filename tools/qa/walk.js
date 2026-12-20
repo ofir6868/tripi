@@ -380,6 +380,14 @@ async function buildWalk(page, shot) {
     },
   });
   let tResp = 0, tLand = 0;
+  // builds still running on the server for this trip — the landing page asks for the
+  // next week by itself, and deleting the trip under it made the server's write fail
+  // against a trip that no longer exists (the failures review, Dec 15–20)
+  let building = 0;
+  const isBuild = (q) => /\/plan\/build$/.test(q.url()) && q.method() === 'POST';
+  page.on('request', (q) => { if (isBuild(q)) building++; });
+  page.on('requestfailed', (q) => { if (isBuild(q)) building--; });
+  page.on('requestfinished', (q) => { if (isBuild(q)) building--; });
   page.on('requestfinished', (q) => { if (!tResp && /\/plan\/build$/.test(q.url()) && q.method() === 'POST') tResp = Date.now(); });
   page.on('framenavigated', (f) => { if (f === page.mainFrame() && tResp && !tLand && new URL(f.url()).pathname === `/trip/${trip.share_code}` && !new URL(f.url()).hash) tLand = Date.now(); });
   try {
@@ -401,6 +409,14 @@ async function buildWalk(page, shot) {
     await shot(`built-${((tResp - t0) / 1000).toFixed(0)}s_ready-${tReady ? s(tReady) : 'none'}s_landed-${tLand ? s(tLand) : 'none'}s`, { check: true });
     console.log(`build timing: build ${((tResp - t0) / 1000).toFixed(1)}s, then ready +${tReady ? s(tReady) : '-'}s, landed +${tLand ? s(tLand) : '-'}s`);
   } finally {
+    // let a build the page already asked for land (leaving the page would only cut the
+    // browser's side of it — the server keeps building), wait out a quiet moment so the
+    // page does not start the next week right after, then leave and delete
+    for (let quiet = 0, until = Date.now() + 120_000; quiet < 6 && Date.now() < until;) {
+      await sleep(500);
+      quiet = building > 0 ? 0 : quiet + 1;
+    }
+    await page.goto('about:blank').catch(() => {});
     await api(`/api/trips/${trip.id}`, { method: 'DELETE', token: OWN.token }).catch((e) => console.error('build trip delete failed:', e.message));
   }
 }
