@@ -2,9 +2,10 @@
 // Everything about the source, the shekels and the fallbacks lives in
 // lib/flight-search.js; this file only validates and limits.
 //
-// Both routes are GETs with no table behind them (api/index.js lists them as answering
-// without the database), and both always answer 200 with { ok } — a provider that is
-// down is something the sheet explains, not an error page.
+// Both routes are GETs that read the database (the usage meters and the shared cache in
+// lib/api-budget.js), so api/index.js no longer lists them as answering without it. Both
+// always answer 200 with { ok } — a provider that is down, capped or not configured is
+// something the sheet explains, not an error page.
 const express = require('express');
 const { search, cheapestAround } = require('../lib/flight-search');
 const { rateLimiter } = require('../lib/rate-limit');
