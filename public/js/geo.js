@@ -162,7 +162,10 @@ const GEO = {
     if (currency) p.set('currency', currency);
     const res = await fetch('/api/hotels/prices?' + p);
     if (!res.ok) return {};
-    return res.json();
+    const out = await res.json();
+    // prices that were not looked up at all (not "no room that night") — see routes/hotels.js
+    if (res.headers.get('X-Prices') === 'off') Object.defineProperty(out, 'off', { value: true });
+    return out;
   },
 
   async hotelDetail(id) {

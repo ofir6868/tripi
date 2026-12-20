@@ -1089,6 +1089,8 @@ const TripModals = (() => {
         // the card covers exactly one night, so the range total IS the nightly price
         el.className = 'nc-price';
         el.innerHTML = `<span class="ncp-from">החל מ־</span>${esc(fmt(p.amount, p.currency || curOf(state)))}<span class="ncp-per"> ללילה</span>`;
+      } else if (prices.off) {
+        el.hidden = true; // not looked up — no line beats a line that says something untrue
       } else {
         el.className = 'nc-price muted';
         el.textContent = 'אין מחיר לתאריך הזה';
@@ -1172,8 +1174,8 @@ const TripModals = (() => {
               d.checkin ? `צ'ק-אין מ־${esc(hhmm(d.checkin))}` : ''}${d.checkin && d.checkout ? ' · ' : ''}${
               d.checkout ? `צ'ק-אאוט עד ${esc(hhmm(d.checkout))}` : ''}</div>` : ''}`;
         }).catch(() => {
-          const l = body.querySelector('.hs-loading');
-          if (l) l.textContent = 'לא הצלחנו לטעון פרטים נוספים';
+          // the sheet already holds everything the card did; more is a bonus, not a promise
+          body.querySelector('.hs-loading')?.remove();
         });
       },
     });

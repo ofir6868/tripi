@@ -31,8 +31,8 @@ const NO_DB = new Set([
   '/api/analytics/config',
   // answered from the environment alone (routes/push.js, routes/auth.js)
   '/api/push/key', '/api/auth/providers',
-  // flight prices come from LiteAPI and are cached in memory (lib/flight-search.js)
-  '/api/flights/search', '/api/flights/days',
+  // (the flight routes used to be here; they now count every LiteAPI call in api_usage
+  // and keep the answers in api_cache — lib/liteapi.js — so they wait for the boot)
 ]);
 (function walk(dir, prefix) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {

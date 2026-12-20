@@ -186,7 +186,8 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
     const since = clock.monthStart(now);
 
     const [{ rows: usage }, { rows: daily }, google] = await Promise.all([
-      pool.query('SELECT meter, count FROM api_usage WHERE month = $1', [month]),
+      // LiteAPI's meters count by the UTC month, Google's by the Pacific one
+      pool.query('SELECT meter, month, count FROM api_usage WHERE month = ANY($1)', [[...new Set([month, meter('liteapi_rates').month(now)])]]),
       pool.query(
         `SELECT meter, to_char(day, 'YYYY-MM-DD') AS day, ok, rejected, timeouts, refused, cache_hits,
                 last_error, last_error_at
@@ -194,11 +195,12 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
       ),
       googleCounts(since),
     ]);
-    const used = Object.fromEntries(usage.map((r) => [r.meter, r.count]));
     const hasKey = !!process.env.GOOGLE_PLACES_API_KEY;
+    const lite = require('../lib/liteapi');
 
-    const skus = SKUS.map((def) => {
+    const row = (def) => {
       const m = meter(def.meter);
+      const used = Object.fromEntries(usage.filter((r) => r.month === m.month(now)).map((r) => [r.meter, r.count]));
       const rows = daily.filter((r) => r.meter === def.meter);
       const inMonth = rows.filter((r) => r.day.slice(0, 7) === month);
       const sum = (list, f) => list.reduce((n, r) => n + r[f], 0);
@@ -211,11 +213,14 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
       const week = rows.filter((r) => r.day > clock.day(new Date(now - 7 * 86400000)));
       const perDay = sum(week, 'ok') / 7 + sum(week, 'timeouts') / 7;
       const projected = Math.round(spent + perDay * (daysInMonth - dayOfMonth));
-      const over = def.free === null ? 0 : Math.max(0, projected - def.free);
+      // LiteAPI has no free line, only a ratio we never meet (we send nobody to book there),
+      // so every flight search is priced as billable
+      const over = def.eurPerCall ? projected : def.free === null ? 0 : Math.max(0, projected - def.free);
+      const pricePer1k = def.eurPerCall ? def.eurPerCall * 1000 : def.pricePer1k;
 
       const lastErr = rows.filter((r) => r.last_error_at).sort((a, b) => new Date(b.last_error_at) - new Date(a.last_error_at))[0];
       let status = 'ok';
-      if (!hasKey) status = 'off';
+      if (def.provider === 'liteapi' ? !lite.key() : !hasKey) status = 'off';
       else if (m.limit !== null && spent >= m.limit) status = 'spent';
       else if (allowed !== null && spent >= allowed) status = 'paced';
       else if (m.limit !== null && spent >= m.limit * 0.8) status = 'near';
@@ -223,8 +228,9 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
       return {
         meter: def.meter, method: def.method, sku: def.sku, tier: def.tier,
         what: def.what, fallback: def.fallback, where: def.where,
-        free: def.free, price_per_1k: def.pricePer1k, limit: m.limit, env: def.env,
-        used: spent, allowed_now: allowed, projected, projected_cost: +(over * def.pricePer1k / 1000).toFixed(2),
+        provider: def.provider || 'google', endpoint: def.endpoint || null,
+        free: def.free, price_per_1k: pricePer1k || 0, limit: m.limit, env: def.env,
+        used: spent, allowed_now: allowed, projected, projected_cost: +(over * (pricePer1k || 0) / 1000).toFixed(2),
         status,
         today: todayRow ? { ok: todayRow.ok, rejected: todayRow.rejected, timeouts: todayRow.timeouts, refused: todayRow.refused, cache_hits: todayRow.cache_hits } : null,
         month: { ok: sum(inMonth, 'ok'), rejected: sum(inMonth, 'rejected'), timeouts: sum(inMonth, 'timeouts'), refused: sum(inMonth, 'refused'), cache_hits: sum(inMonth, 'cache_hits') },
@@ -233,7 +239,9 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
         // Google's own gate shut (a 429 on a console quota): no call leaves until then
         held_until: m.heldUntil ? (m.heldUntil() || null) : null,
       };
-    });
+    };
+    const skus = SKUS.map(row);
+    const liteapi = lite.METERS.map(row);
 
     // per API method: the level Google's quotas and its own counters work at
     const methods = Object.keys(CONSOLE_DAILY_QUOTA).map((method) => {
@@ -255,6 +263,8 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
       month_start: since.toISOString(), next_reset: clock.nextReset(now).toISOString(),
       pace_ahead_days: clock.PACE_AHEAD_DAYS, has_key: hasKey,
       skus, methods,
+      // the same machinery on the hotel and flight prices — lib/liteapi.js
+      liteapi: { env: lite.env(), meters: liteapi },
       google: { connected: google.connected, error: google.error || null, project: google.project || null, fetched_at: google.fetched_at || null },
     });
   } catch (err) {
