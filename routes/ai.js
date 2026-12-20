@@ -1571,9 +1571,16 @@ async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interes
 // build uses — and returns it for painting; the (possibly repainted) result comes
 // back to /api/ai/itinerary as `plan`. Like the clarifying round it costs no daily
 // build quota: the traveller is still deciding, and the build that follows counts.
+// It used to cost nothing at all — no meter, open to every guest, and each guest is a
+// fresh account — so a loop could run the model all day on our bill. Its own meter now,
+// far above what deciding on one trip takes, and apart from the builds it precedes.
+const regionsMeter = dailyQuota('regions', 40);
 router.post('/api/ai/plan-regions', authRequired, async (req, res) => {
   try {
     if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'בניית AI לא זמינה כרגע' });
+    const regionsQuota = await regionsMeter.check(req);
+    if (!regionsQuota) return exhausted(res, 'regions', 'הגעתם למכסת תכנוני האזורים להיום');
+    regionsQuota.spend();
 
     const { destinations, day_from, day_to, interests, notes } = req.body || {};
     const interestList = (Array.isArray(interests) ? interests : [])

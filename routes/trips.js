@@ -8,7 +8,7 @@ const {
   viewerSafeItems, viewerSafeHotels, numOrNull, moneyOrNull, cleanDestinations, cleanPlanState,
   isJunkStopTitle, JUNK_STOP_ERROR,
 } = require('../lib/trips');
-const { rateLimiter, codeMissLimit, CODE_MISS_ERROR } = require('../lib/rate-limit');
+const { rateLimiter, codeMissLimit, codeMiss, CODE_MISS_ERROR } = require('../lib/rate-limit');
 const { notifyTripAsync } = require('../lib/push');
 const { verifyPlaces } = require('../lib/places');
 const draftNudge = require('../lib/draft-nudge');
@@ -55,9 +55,10 @@ router.get('/api/trips/search', async (req, res) => {
     const q = (req.query.q || '').trim();
     if (!q) return res.json([]);
     if (/^\d{6}$/.test(q)) {
+      await codeMissLimit.prime(req.ip);
       if (codeMissLimit.blocked(req.ip)) return res.status(429).json({ error: CODE_MISS_ERROR });
       const { rows } = await pool.query(`SELECT ${tripFields} FROM trips WHERE share_code = $1`, [q]);
-      if (!rows.length) codeMissLimit.hit(req.ip);
+      if (!rows.length) codeMiss(req);
       return res.json(rows);
     }
     const { rows } = await pool.query(
@@ -83,7 +84,7 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
       `SELECT ${tripFields}, invite_token, plan_state FROM trips WHERE share_code = $1`, [req.params.code]
     );
     if (!rows[0]) {
-      codeMissLimit.hit(req.ip);
+      codeMiss(req);
       return res.status(404).json({ error: 'לא נמצא טיול עם הקוד הזה' });
     }
     const trip = rows[0];
@@ -206,7 +207,7 @@ router.post('/api/trips/code/:code/locate', authOptional, async (req, res) => {
     if (req.body && Array.isArray(req.body.coords)) return await saveLocatedCoords(req, res);
     const { rows } = await pool.query('SELECT id, destinations FROM trips WHERE share_code = $1', [req.params.code]);
     if (!rows[0]) {
-      codeMissLimit.hit(req.ip); // same enumeration guard the page load itself gets
+      codeMiss(req); // same enumeration guard the page load itself gets
       return res.status(404).json({ error: 'לא נמצא טיול עם הקוד הזה' });
     }
     const tripId = rows[0].id;
@@ -281,7 +282,7 @@ router.get('/api/trips/code/:code/calendar.ics', authOptional, async (req, res) 
     if (codeMissLimit.blocked(req.ip)) return res.status(429).json({ error: CODE_MISS_ERROR });
     const { rows } = await pool.query(`SELECT ${tripFields} FROM trips WHERE share_code = $1`, [req.params.code]);
     if (!rows[0]) {
-      codeMissLimit.hit(req.ip);
+      codeMiss(req);
       return res.status(404).json({ error: 'לא נמצא טיול עם הקוד הזה' });
     }
     const trip = rows[0];

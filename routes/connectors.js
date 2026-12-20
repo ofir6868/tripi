@@ -10,12 +10,12 @@
 // guest token does on the sign-in route — only its user id is kept, inside a signed
 // state that also names the services asked for and where to go back to.
 const express = require('express');
-const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET, authRequired } = require('../lib/auth');
 const { rateLimiter } = require('../lib/rate-limit');
 const connectors = require('../lib/connectors');
 const analytics = require('../lib/posthog');
+const oauthNonce = require('../lib/oauth-nonce');
 
 const router = express.Router();
 const startLimit = rateLimiter({ windowMs: 10 * 60 * 1000, max: 20, error: 'יותר מדי ניסיונות חיבור — נסו שוב בעוד כמה דקות' });
@@ -53,7 +53,7 @@ router.get('/api/connectors/google/start', startLimit.middleware, (req, res) => 
   const wanted = cleanServices(req.query.services);
   if (!wanted.length) return back('לא נבחר שירות לחיבור');
   const state = jwt.sign(
-    { n: crypto.randomBytes(12).toString('hex'), u: userId, s: wanted, r: safePath(req.query.next) },
+    { n: oauthNonce.issue(res, 'conn'), u: userId, s: wanted, r: safePath(req.query.next) },
     JWT_SECRET, { expiresIn: '15m' },
   );
   res.redirect(connectors.authUrl({ origin: publicOrigin(req), state, wanted }));
@@ -72,6 +72,9 @@ router.get('/api/connectors/google/callback', async (req, res) => {
     const i = r0.indexOf('#');
     path = i >= 0 ? r0.slice(0, i) : r0;
     hash = i >= 0 ? r0.slice(i) : '';
+    // the grant lands on the account named in the state, so the browser that brings it
+    // back must be the one that asked for it (lib/oauth-nonce.js)
+    if (!oauthNonce.check(req, res, 'conn', st.n)) return back({ connectors_error: 'פג תוקף הבקשה — נסו שוב' });
     if (error) return back({ connectors_error: 'החיבור בוטל' });
     if (!code || !Number.isInteger(st.u)) return back({ connectors_error: 'תשובה לא תקינה מ-Google' });
     const r = await connectors.completeAuth({ userId: st.u, code: String(code), origin: publicOrigin(req), wanted: Array.isArray(st.s) ? st.s : [] });

@@ -14,6 +14,14 @@ router.get('/api/push/key', (_req, res) => {
   res.json({ enabled: push.enabled, key: push.publicKey || null });
 });
 
+const PUSH_HOSTS = /(^|\.)(fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/i;
+function isPushService(endpoint) {
+  try {
+    const u = new URL(endpoint);
+    return u.protocol === 'https:' && !u.port && PUSH_HOSTS.test(u.hostname);
+  } catch { return false; }
+}
+
 router.post('/api/push/subscribe', authRequired, async (req, res) => {
   try {
     const sub = req.body || {};
@@ -32,6 +40,12 @@ router.post('/api/push/subscribe', authRequired, async (req, res) => {
     // It is dropped instead of refused — push from localhost is a development convenience,
     // and a 400 in the face of a developer testing the switch teaches nothing. The log line
     // is what keeps the drop from being invisible.
+    // and only a push service's own host: the server POSTs to whatever endpoint is stored,
+    // so an arbitrary https address made it a blind request-sender for anyone signed in
+    // (security review 2026-12-20). These are the mailboxes browsers actually hand out.
+    if (!isLocalUrl(endpoint) && !isPushService(endpoint)) {
+      return res.status(400).json({ error: 'מנוי ההתראות לא תקין' });
+    }
     if (isLocalUrl(endpoint)) {
       console.log(`push: not storing a local-host subscription (${endpoint.slice(0, 80)})`);
       return res.json({ ok: true, stored: false });

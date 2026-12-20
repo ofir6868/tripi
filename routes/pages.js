@@ -5,6 +5,7 @@ const { pool } = require('../lib/db');
 const { stampAssets, VERSION } = require('../lib/asset-version');
 const i18n = require('../lib/i18n');
 const buildBoot = require('../lib/build-boot');
+const { codeMiss } = require('../lib/rate-limit');
 
 const router = express.Router();
 
@@ -58,6 +59,10 @@ router.get('/trip/:code', async (req, res) => {
       [req.params.code]
     );
     const t = rows[0];
+    // a code that names no trip is a guess until proven otherwise: the page still loads
+    // (the app shows its own "not found"), but the miss counts against the same
+    // enumeration allowance as every other door that takes a code (lib/rate-limit.js)
+    if (!t) codeMiss(req);
     if (t) {
       const title = `${t.emoji || '🧭'} ${t.title} · TRIP MAKER`;
       // A draft is shared too now (the route can be sent to friends before the trip is
@@ -97,7 +102,9 @@ router.get('/trip/:code', async (req, res) => {
         // anchor on the tag shape, not on its text — a rebrand rewrote the title once
         // already, and a silent no-op here costs every WhatsApp preview the product has
         html = html
-          .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtml(title)}</title>${og}`);
+          // a function, not a string: a title holding $' or $& is a replacement pattern
+          // in a string, and pasted the rest of the page into <title>
+          .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${escapeHtml(title)}</title>${og}`);
       }
 
       // trips longer than a week open in the calendar view — tell the page how many

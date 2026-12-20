@@ -17,7 +17,7 @@
 const express = require('express');
 const { pool } = require('../lib/db');
 const { placeHours, verifyOpen } = require('../lib/opening-hours');
-const { rateLimiter, codeMissLimit, CODE_MISS_ERROR } = require('../lib/rate-limit');
+const { rateLimiter, codeMissLimit, codeMiss, CODE_MISS_ERROR } = require('../lib/rate-limit');
 
 const router = express.Router();
 
@@ -63,7 +63,7 @@ router.get('/api/trips/code/:code/hours', async (req, res) => {
       'SELECT id, start_date, days FROM trips WHERE share_code = $1', [req.params.code]
     );
     const trip = trips[0];
-    if (!trip) { codeMissLimit.hit(req.ip); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
+    if (!trip) { codeMiss(req); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
     // Without dates there is no question to ask: day 3 of an undated trip is not a
     // Tuesday, and "closed on Tuesdays" means nothing against it.
     if (!trip.start_date) return res.json({ dated: false, stops: {}, summary: null });

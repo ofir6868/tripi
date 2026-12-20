@@ -546,6 +546,20 @@ async function migrate(pool, log = console.log) {
   // stale: the page reads the day's own stops instead until it is named again.
   await pool.query(`ALTER TABLE trips ADD COLUMN IF NOT EXISTS day_names JSONB`);
 
+  log('Migration 38: rate limits that outlive one instance...');
+  // lib/rate-limit.js: on serverless every instance counted from zero, so a login guesser
+  // or a share-code walker got a fresh allowance per instance and per cold start. The
+  // limits that guard against guessing keep their counts here, one row per bucket, key
+  // (an IP) and aligned window; rows older than a day are swept by the limiter itself.
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS rate_hits (
+      bucket TEXT NOT NULL,
+      key TEXT NOT NULL,
+      window_start TIMESTAMPTZ NOT NULL,
+      count INT NOT NULL DEFAULT 0,
+      PRIMARY KEY (bucket, key, window_start)
+    )`);
+
   log('Done.');
 }
 

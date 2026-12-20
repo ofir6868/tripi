@@ -4,7 +4,7 @@
 const express = require('express');
 const { pool } = require('../lib/db');
 const { deckForTrip } = require('../lib/swipe-decks');
-const { rateLimiter, codeMissLimit, CODE_MISS_ERROR } = require('../lib/rate-limit');
+const { rateLimiter, codeMissLimit, codeMiss, CODE_MISS_ERROR } = require('../lib/rate-limit');
 
 const router = express.Router();
 
@@ -18,7 +18,7 @@ router.get('/api/trips/code/:code/swipe', async (req, res) => {
   try {
     if (codeMissLimit.blocked(req.ip)) return res.status(429).json({ error: CODE_MISS_ERROR });
     const { rows } = await pool.query('SELECT destinations FROM trips WHERE share_code = $1', [req.params.code]);
-    if (!rows[0]) { codeMissLimit.hit(req.ip); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
+    if (!rows[0]) { codeMiss(req); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
     if (deckLimit.blocked(req.ip)) return res.status(429).json({ error: 'יותר מדי בקשות — נסו שוב בעוד כמה דקות' });
     deckLimit.hit(req.ip);
     const dests = (Array.isArray(rows[0].destinations) ? rows[0].destinations : [])

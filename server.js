@@ -49,6 +49,11 @@ app.use(require('./lib/canonical-origin').canonicalOrigin);
 app.use(require('./lib/i18n').steerHebrew); // an /en address opened by a Hebrew reader → its Hebrew twin
 app.use(require('./lib/i18n').middleware);
 
+// One share-code guessing allowance for every door that takes a code (lib/rate-limit.js)
+app.use(require('./lib/rate-limit').guardCodes);
+// a daily ceiling per address on everything that calls the model (lib/ai-ip-cap.js)
+app.use(require('./lib/ai-ip-cap').aiIpCap);
+
 // 100kb (the default) is not enough for a long AI-built trip saved in one POST — a
 // hundred stops with notes, a place query and a place id each — and a body over the
 // limit answers as an HTML 413 the client can only call "unexpected"

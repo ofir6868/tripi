@@ -40,7 +40,7 @@ async function cityPhotos(trip) {
   }
   return out;
 }
-const { rateLimiter, codeMissLimit, CODE_MISS_ERROR } = require('../lib/rate-limit');
+const { rateLimiter, codeMissLimit, codeMiss, CODE_MISS_ERROR } = require('../lib/rate-limit');
 
 const router = express.Router();
 
@@ -81,7 +81,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     if (codeMissLimit.blocked(req.ip)) return res.status(429).json({ error: CODE_MISS_ERROR });
     const { rows: trips } = await pool.query('SELECT id, destination, destinations, cover_image FROM trips WHERE share_code = $1', [req.params.code]);
     const trip = trips[0];
-    if (!trip) { codeMissLimit.hit(req.ip); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
+    if (!trip) { codeMiss(req); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
 
     // A long trip has more stops than one answer looks up (a 60-day trip: 130+), and the
     // first MAX_STOPS in day order used to be all it ever got — day 41 of a China trip

@@ -14,14 +14,14 @@ const router = express.Router();
 // register: every attempt counts (mass account creation). login: only *failed*
 // attempts count (below), so real users are never locked out by their own logins.
 const registerLimit = rateLimiter({
-  windowMs: 15 * 60 * 1000, max: 10,
+  windowMs: 15 * 60 * 1000, max: 10, durable: 'register',
   error: 'יותר מדי נסיונות הרשמה — נסו שוב בעוד רבע שעה',
 });
-const loginLimit = rateLimiter({ windowMs: 15 * 60 * 1000, max: 15 });
+const loginLimit = rateLimiter({ windowMs: 15 * 60 * 1000, max: 15, durable: 'login-fail' });
 // keyed by user id (not IP): a wrong current-password guess counts against the
 // account being attacked, same brute-force shape as login but scoped per-account
 const passwordChangeLimit = rateLimiter({
-  windowMs: 15 * 60 * 1000, max: 10,
+  windowMs: 15 * 60 * 1000, max: 10, durable: 'password-change',
   error: 'יותר מדי נסיונות — נסו שוב בעוד רבע שעה',
 });
 const googleLimit = rateLimiter({
@@ -32,9 +32,13 @@ const googleLimit = rateLimiter({
 // Every guest is a fresh set of AI quotas, so minting is the thing to pace — the same
 // shape and the same allowance as registering, which it replaces at that moment.
 const guestLimit = rateLimiter({
-  windowMs: 15 * 60 * 1000, max: 10,
+  windowMs: 15 * 60 * 1000, max: 10, durable: 'guest-mint',
   error: 'יותר מדי טיולים חדשים מהכתובת הזו — נסו שוב בעוד רבע שעה',
 });
+
+// a hash of nothing anyone knows, compared against when the email has no password to check
+const oauthNonce = require('../lib/oauth-nonce');
+const DUMMY_HASH = '$2a$10$CwTycUXWue0Thq9StjUM0uJ8.n7j/5h9yU1PbG7xRzIP0nBq7ZpOa';
 
 const GOOGLE_CLIENT_ID = () => process.env.GOOGLE_CLIENT_ID || '';
 const GOOGLE_CLIENT_SECRET = () => process.env.GOOGLE_CLIENT_SECRET || '';
@@ -116,6 +120,7 @@ router.post('/api/auth/register', registerLimit.middleware, authOptional, async 
 
 router.post('/api/auth/login', authOptional, async (req, res) => {
   try {
+    await loginLimit.prime(req.ip);
     if (loginLimit.blocked(req.ip)) {
       return res.status(429).json({ error: 'יותר מדי נסיונות התחברות כושלים — נסו שוב בעוד רבע שעה' });
     }
@@ -123,7 +128,11 @@ router.post('/api/auth/login', authOptional, async (req, res) => {
     if (!email || !password) return res.status(400).json({ error: 'נא למלא אימייל וסיסמה' });
     const { rows } = await pool.query('SELECT * FROM users WHERE email = lower($1)', [email.trim()]);
     const user = rows[0];
-    const ok = user && user.password_hash && await bcrypt.compare(password, user.password_hash);
+    // no such user still pays for one bcrypt comparison: an answer that came back faster
+    // for unknown emails told a scanner which addresses have accounts
+    const ok = user && user.password_hash
+      ? await bcrypt.compare(String(password), user.password_hash)
+      : (await bcrypt.compare(String(password), DUMMY_HASH), false);
     if (!ok) {
       loginLimit.hit(req.ip); // brute-force signal: only wrong credentials count
       return res.status(401).json({ error: 'אימייל או סיסמה שגויים' });
@@ -182,6 +191,7 @@ router.patch('/api/me', authRequired, async (req, res) => {
 // since a stolen/left-open session shouldn't be able to lock the real owner out.
 router.post('/api/me/password', authRequired, async (req, res) => {
   try {
+    await passwordChangeLimit.prime(req.user.id);
     if (passwordChangeLimit.blocked(req.user.id)) {
       return res.status(429).json({ error: 'יותר מדי נסיונות — נסו שוב בעוד רבע שעה' });
     }
@@ -313,7 +323,7 @@ router.get('/api/auth/google', googleLimit.middleware, (req, res) => {
     if (g && g.guest) guest = g.id;
   } catch { /* an expired or forged guest token is simply no guest */ }
   const state = jwt.sign(
-    { n: crypto.randomBytes(16).toString('hex'), r: safeReturnPath(req.query.next), g: guest },
+    { n: oauthNonce.issue(res, 'login', 600), r: safeReturnPath(req.query.next), g: guest },
     JWT_SECRET,
     { expiresIn: '10m' },
   );
@@ -343,6 +353,8 @@ router.get('/api/auth/google/callback', async (req, res) => {
     let guest = null;
     try {
       const st = jwt.verify(String(state), JWT_SECRET);
+      // only the browser that started this sign-in may finish it (login CSRF, lib/oauth-nonce.js)
+      if (!oauthNonce.check(req, res, 'login', st.n)) throw new Error('nonce');
       returnPath = safeReturnPath(st.r);
       guest = Number.isInteger(st.g) ? st.g : null;
     } catch {
@@ -393,9 +405,14 @@ router.get('/api/auth/google/callback', async (req, res) => {
         'SELECT id, name, email, is_admin, google_sub FROM users WHERE email = $1', [email]
       );
       if (byEmail.rows[0]) {
-        // link an existing email/password account to this Google identity
+        // link an existing email/password account to this Google identity. Registering
+        // never proved the email was theirs, so a password set before Google vouched for
+        // it is dropped here: otherwise anyone could register victim@gmail.com first and
+        // keep a password into the account its real owner then signs into with Google
+        // (account pre-hijacking). From here on Google is how this account signs in.
         const { rows } = await pool.query(
-          `UPDATE users SET google_sub = $1, name = COALESCE(NULLIF(name, ''), $2)
+          `UPDATE users SET google_sub = $1, name = COALESCE(NULLIF(name, ''), $2),
+                  password_hash = CASE WHEN google_sub IS NULL THEN NULL ELSE password_hash END
            WHERE id = $3
            RETURNING id, name, email, is_admin`,
           [sub, name, byEmail.rows[0].id]
