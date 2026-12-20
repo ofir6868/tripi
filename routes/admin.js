@@ -264,7 +264,7 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
       pace_ahead_days: clock.PACE_AHEAD_DAYS, has_key: hasKey,
       skus, methods,
       // the same machinery on the hotel and flight prices — lib/liteapi.js
-      liteapi: { env: lite.env(), meters: liteapi },
+      liteapi: { env: lite.env(), flights_shown: lite.env() === 'production' || process.env.LITEAPI_SANDBOX_FLIGHTS === 'show', meters: liteapi },
       google: { connected: google.connected, error: google.error || null, project: google.project || null, fetched_at: google.fetched_at || null },
     });
   } catch (err) {

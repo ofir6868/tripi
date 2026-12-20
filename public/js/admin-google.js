@@ -89,7 +89,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     ${data.liteapi ? `
     <h2 class="gg-h2">LiteAPI — מחירי מלונות וטיסות</h2>
-    <p class="gg-lede">${data.liteapi.env === 'production' ? 'מפתח Production.' : data.liteapi.env === 'sandbox' ? 'מפתח Sandbox: מחירי הטיסות מוסתרים, כי בסביבת הבדיקות הם לא אמיתיים.' : 'אין מפתח LiteAPI — המלונות מ-OpenStreetMap, בלי מחירים.'}
+    <p class="gg-lede">${data.liteapi.env === 'production' ? 'מפתח Production.' : data.liteapi.env === 'sandbox' ? (data.liteapi.flights_shown ? 'מפתח Sandbox, ומחירי הטיסות מוצגים (LITEAPI_SANDBOX_FLIGHTS=show).' : 'מפתח Sandbox: מחירי הטיסות מוסתרים (LITEAPI_SANDBOX_FLIGHTS=show מציג אותם).') : 'אין מפתח LiteAPI — המלונות מ-OpenStreetMap, בלי מחירים.'}
       חיפוש טיסה עולה 0.005 אירו כשאין הזמנות דרכם, ולכן התקרות כאן: חודש שלם בתקרה עולה לכל היותר 5 אירו. החודש מתאפס ב-1 לחודש לפי UTC. ההגדרות ב-<code dir="ltr">lib/liteapi.js</code>.</p>
     <div class="gg-skus">${data.liteapi.meters.map(skuCard).join('')}</div>` : ''}
 
