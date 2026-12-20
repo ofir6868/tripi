@@ -49,6 +49,11 @@ const TripDayRecs = (() => {
   let sig = ''; // the itinerary as of the last time the picks were sent back
   let pollTimer = null;
   let polls = 0;
+  // a long trip's pass stops at the server's time budget and leaves the days it did not
+  // reach with no row (routes/day-recs.js PASS_BUDGET_MS); this page asks again for them,
+  // a bounded number of times — a 180-day trip is about six passes
+  let continues = 0;
+  const CONTINUES_MAX = 8;
   let watchUntil = 0;
   let syncTimer = null;
   let prefetched = null; // the first read, started while the page was still loading
@@ -219,6 +224,13 @@ const TripDayRecs = (() => {
     if (restart) { polls = 0; watchUntil = Date.now() + WATCH_MS; }
     const pending = freeDays().some((d) => !byDay[d] || byDay[d].status === 'pending');
     if (!running && !pending) { polls = 0; return; }
+    // the pass is over and some days never got a row: it ran out of time, not of days
+    if (!running && !asking && polls > 0 && continues < CONTINUES_MAX && !document.hidden
+      && freeDays().some((d) => !byDay[d]) && !freeDays().some((d) => byDay[d] && byDay[d].status === 'pending')) {
+      continues++;
+      ask();
+      return;
+    }
     if (Date.now() > watchUntil) { giveUp(); return; }
     if (document.hidden) return; // visibilitychange picks it back up
     pollTimer = setTimeout(async () => {

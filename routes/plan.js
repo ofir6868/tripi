@@ -1478,6 +1478,14 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     res.json({ items: fresh, plan: built.plan, message: row, state, trip: t[0], part, timing: built.timing || null });
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
+    // The trip was deleted while its build ran (a build is half a minute of model and
+    // geocoder; on 2026-12-15..20 eleven writes landed on trips already gone — mostly the
+    // nightly QA walk deleting its test trip while the page's "next week" fill was still
+    // building). Nothing to write to and nothing wrong: the trip is gone, say so.
+    if (err && err.code === '23503' && /trip_id/.test(String(err.constraint || err.detail || ''))) {
+      console.log(`plan build: the trip was deleted while its build ran (${err.detail || err.constraint}); nothing written`);
+      return res.status(404).json({ error: 'הטיול הזה נמחק', gone: true });
+    }
     console.error(err);
     const dbDown = phase === 'read' || (phase === 'write' && !client);
     res.status(dbDown ? 503 : 500).json({ error: dbDown ? 'מסד הנתונים לא זמין כרגע — נסו שוב בעוד רגע' : ai.buildErrorMessage(err) });

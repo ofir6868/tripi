@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { app, boot } = require('../server');
+const { reportOnce } = require('../lib/background');
 
 // What may skip the wait. A file in public/ and the pages routes/pages.js sends straight
 // from disk never touch the database, so they must not stand in line behind it: before
@@ -61,6 +62,7 @@ module.exports = async (req, res) => {
   // the work on its first call and hands every later caller the same promise, so the
   // instance waits for it once, not once per request. It never rejects — a database that
   // is down is logged and answered honestly by /api/health?db=1.
+  reportOnce(); // once per instance: does this host keep background work alive?
   if (needsDb(req)) await boot();
   app(req, res);
 };
