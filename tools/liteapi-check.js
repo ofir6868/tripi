@@ -73,12 +73,19 @@ const answer = (json, status = 200) => new Response(JSON.stringify(json), { stat
   const ym = day.slice(0, 7);
   const other = `${ym}-${day.slice(8) === '28' ? '27' : '28'}`;
   let tpCalls = [];
+  // an Aviasales ticket id: carrier, local departure and arrival as epoch seconds, minutes
+  const ticket = (carrier, date, clock, minutes) => {
+    const dep = Date.parse(`${date}T${clock}:00Z`) / 1000;
+    return `t=${carrier}${dep}${dep + minutes * 60}${String(minutes).padStart(6, '0')}TLVATH_x`;
+  };
   global.fetch = async (url) => {
     const u = new URL(String(url));
     tpCalls.push(u.searchParams.get('direct'));
     const direct = u.searchParams.get('direct') === 'true';
     return answer({ success: true, data: [
-      { origin: 'TLV', destination: 'ATH', origin_airport: 'TLV', destination_airport: 'ATH', price: direct ? 410 : 320, airline: direct ? 'LY' : 'A3', flight_number: '541', departure_at: `${day}T08:15:00+02:00`, transfers: direct ? 0 : 1, duration_to: direct ? 130 : 300, link: `/search/TLV${day.slice(8, 10)}${day.slice(5, 7)}ATH1?t=x` },
+      { origin: 'TLV', destination: 'ATH', origin_airport: 'TLV', destination_airport: 'ATH', price: direct ? 410 : 320, airline: direct ? 'LY' : 'A3', flight_number: '541', departure_at: `${day}T08:15:00+02:00`, transfers: direct ? 0 : 1, duration_to: direct ? 130 : 300, link: `/search/TLV${day.slice(8, 10)}${day.slice(5, 7)}ATH1?${direct ? ticket('LY', day, '08:15', 130) : 't=x'}` },
+      // "1 stop, 5 h" by its duration_to, two days door to door by its ticket — not a flight to offer
+      { origin: 'TLV', destination: 'ATH', origin_airport: 'TLV', destination_airport: 'ATH', price: 150, airline: 'W6', flight_number: '9', departure_at: `${day}T06:00:00+02:00`, transfers: 1, duration_to: 300, link: `/search/x?${ticket('W6', day, '06:00', 2975)}` },
       { origin: 'TLV', destination: 'ATH', origin_airport: 'TLV', destination_airport: 'ATH', price: 199, airline: 'W6', flight_number: '1', departure_at: `${other}T10:00:00+02:00`, transfers: 0, duration_to: 130, link: '/search/x' },
       { origin: 'TLV', destination: 'SKG', origin_airport: 'TLV', destination_airport: 'SKG', price: 99, airline: 'W6', flight_number: '2', departure_at: `${day}T10:00:00+02:00`, transfers: 0, duration_to: 130, link: '/search/y' },
     ] });
@@ -87,6 +94,9 @@ const answer = (json, status = 200) => new Response(JSON.stringify(json), { stat
   check(t.ok && t.provider === 'travelpayouts' && t.recent, 'with a token, Travelpayouts answers');
   check(t.results.length === 2 && t.results[0].perAdult === 320 && t.results[0].price === 640, 'the day only, per adult and for two');
   check(!t.results.some((j) => j.to === 'SKG'), 'another city is not this leg');
+  check(!t.results.some((j) => j.perAdult === 150), 'a two-day self-transfer is dropped, however cheap');
+  const ly = t.results.find((j) => j.perAdult === 410);
+  check(ly && ly.arrive === '10:25' && ly.arriveDate === day && ly.minutes === 130, 'the ticket id gives the arrival and the door-to-door minutes');
   check(/^https:\/\/www\.aviasales\.com\/search\/.+marker=766283/.test(t.results[0].book), 'the card books on Aviasales with our marker');
   check(t.results.some((j) => j.carriers[0].name === 'El Al'), 'airline codes read as names');
   check(tpCalls.length === 2, 'two calls (any, direct) for the month');
