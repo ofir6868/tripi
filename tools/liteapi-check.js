@@ -102,6 +102,20 @@ const answer = (json, status = 200) => new Response(JSON.stringify(json), { stat
   check(tpCalls.length === 2, 'two calls (any, direct) for the month');
   const strip = await flights.cheapestAround({ from: 'TLV', to: 'ATH', date: day });
   check(strip.ok && tpCalls.length <= 4, 'the strip reads the cached month (a second month at most)');
+
+  // two markets: each knows other days; the same flight keeps its lower price
+  process.env.TRAVELPAYOUTS_MARKET = 'ru, us,xx1';
+  const mDay = `${ym}-${day.slice(8) === '26' ? '25' : '26'}`;
+  global.fetch = async (url) => {
+    const mk = new URL(String(url)).searchParams.get('market');
+    const row = (price, date, fn) => ({ origin: 'TLV', destination: 'ROM', origin_airport: 'TLV', destination_airport: 'FCO', price, airline: 'W4', flight_number: fn, departure_at: `${date}T19:35:00+02:00`, transfers: 0, duration_to: 235, link: '/search/z' });
+    return answer({ success: true, data: mk === 'ru' ? [row(210, day, '6044')] : [row(201, day, '6044'), row(180, mDay, '6044')] });
+  };
+  const two = await flights.search({ from: 'TLV', to: 'ROM', date: day, adults: 1 });
+  check(two.ok && two.results.length === 1 && two.results[0].perAdult === 201, 'the same flight in two markets keeps the lower price');
+  const twoDay = await flights.search({ from: 'TLV', to: 'ROM', date: mDay, adults: 1 });
+  check(twoDay.ok && twoDay.results.length === 1, 'a day only the second market knows is answered');
+  delete process.env.TRAVELPAYOUTS_MARKET;
   delete process.env.TRAVELPAYOUTS_TOKEN;
 
   global.fetch = realFetch;
