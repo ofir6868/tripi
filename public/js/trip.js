@@ -1619,8 +1619,7 @@
             <button class="modal-close" aria-label="סגירה">
               <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
-            <h2>מתי יוצאים? 📅</h2>
-            <p class="modal-sub">התאריכים פורסים את ${trip.days} ימי הטיול על לוח השנה — ומכאן גם מזג האוויר, הלינות והייצוא ליומן מתחילים לעבוד</p>
+            <h2>מתי יוצאים?</h2>
             <div class="field">
               <label>יום היציאה</label>
               <div id="dates-cal"></div>
@@ -1640,10 +1639,14 @@
         });
         // the return date in words under the calendar, so it's read rather than
         // counted off the painted band
+        // ux-rules R16 and R10: no line explaining the calendar (the painted days say it),
+        // and the save button waits for a day instead of answering a tap with an error
         const showRange = ({ start, end }) => {
-          hint.textContent = !start ? 'בוחרים את יום היציאה — שאר ימי הטיול ייצבעו לבד'
+          hint.textContent = !start ? ''
             : `${trip.days} ימים · חוזרים ב-` + DATEPICKER.parse(end)
               .toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' });
+          const save = document.getElementById('dates-save');
+          if (save) save.disabled = !start;
         };
         datesHint = showRange;
         datesPicker = DATEPICKER.create(wrap.querySelector('#dates-cal'), {
