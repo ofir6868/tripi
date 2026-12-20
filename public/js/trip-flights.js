@@ -394,6 +394,15 @@ const TripFlights = (() => {
     const direct = all.filter((j) => j.stops === 0);
     const per = q.children || q.infants ? 'למבוגר' : 'לנוסע';
     const filtered = list.length < all.length;
+    // a cached source (r.recent) has the cheapest ticket found lately for the day, not
+    // every flight: no sorting or filters to offer, and the summary says what it is
+    if (r.recent) {
+      el.innerHTML = `
+      <p class="tf-sum">הזול שנמצא ליום הזה ביומיים האחרונים${direct.length && direct.length < all.length ? ` · ישירה מ־${ils(Math.min(...direct.map((j) => j.perAdult || j.price)))}` : ''}</p>
+      ${all.map((j) => cardHtml(j, { cheapest: j === cheapest, fastest: false, per })).join('')}
+      ${linksHtml(r, false)}`;
+      return;
+    }
     el.innerHTML = `
       <div class="tf-seg" role="tablist">
         ${[['price', 'הכי זול'], ['fast', 'הכי קצר'], ['early', 'הכי מוקדם']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${S.sort === k}" data-sort="${k}">${l}</button>`).join('')}
@@ -449,7 +458,7 @@ const TripFlights = (() => {
           <span class="tf-air">${logo ? `<img src="${esc(logo)}" alt="" loading="lazy">` : '<i aria-hidden="true">✈</i>'}<span><b>${esc(airlineName(j))}</b><small dir="ltr">${esc(j.flightNumbers.join(' · '))}</small></span></span>
           <span class="tf-times">
             <span class="tf-t"><b dir="ltr">${esc(j.depart)}</b><small dir="ltr">${esc(j.from)}</small></span>
-            <span class="tf-line"><small>${hm(j.minutes)}</small><i class="${j.stops ? 'stops' : ''}" aria-hidden="true"></i><small>${esc(stopsText(j))}</small></span>
+            <span class="tf-line"><small>${j.minutes ? hm(j.minutes) : ''}</small><i class="${j.stops ? 'stops' : ''}" aria-hidden="true"></i><small>${esc(stopsText(j))}</small></span>
             <span class="tf-t"><b dir="ltr">${esc(j.arrive)}${pd ? `<sup>+${pd}</sup>` : ''}</b><small dir="ltr">${esc(j.to)}</small></span>
           </span>
           <span class="tf-price"><b>${ils(j.perAdult || total)}</b><small>${per}${pax > 1 ? ` · ${ils(total)} לכולם` : ''}</small></span>
@@ -474,7 +483,7 @@ const TripFlights = (() => {
         <a class="btn btn-amber" href="${esc(bookUrl(j))}" target="_blank" rel="noopener" data-book>בדיקה והזמנה</a>
         ${canSave ? '<button type="button" class="btn btn-ghost" data-save>שמירה בטיול</button>' : ''}
       </div>
-      <p class="tf-fine">ההזמנה נעשית באתר חיצוני. המחיר שם עשוי להשתנות מעט עד ההזמנה.</p>
+      <p class="tf-fine">${j.recent ? 'זה המחיר הזול שנמצא לאחרונה. באתר ההזמנה רואים את המחיר העדכני ואת כל הטיסות.' : 'ההזמנה נעשית באתר חיצוני. המחיר שם עשוי להשתנות מעט עד ההזמנה.'}</p>
     </div>`;
   }
 
@@ -487,6 +496,7 @@ const TripFlights = (() => {
 
   // the same flight on Google Flights: the route, the day, the passengers and the airline
   function bookUrl(j) {
+    if (j.book) return j.book; // the same route and day, searched live where the price came from
     const q = S.q;
     const pax = [`${q.adults} adults`, q.children ? `${q.children} children` : '', q.infants ? `${q.infants} infants` : ''].filter(Boolean).join(' ');
     const text = `Flights from ${j.from || q.from} to ${j.to || q.to} on ${j.departDate || q.date} one way ${pax} ${j.stops === 0 ? 'nonstop ' : ''}on ${j.carriers.map((c) => c.name || c.code).join(' ')} ${j.flightNumbers[0] || ''}`;
@@ -577,7 +587,7 @@ const TripFlights = (() => {
       sayDay ? `${+fd}.${+fm}.${fy}` : '',
       `${airlineName(j)} ${j.flightNumbers.join(' + ')}`,
       `${j.from} ${j.depart} → ${j.to} ${j.arrive}${pd ? ` (+${pd})` : ''}`,
-      `${stopsText(j)}, ${hm(j.minutes)}`,
+      `${stopsText(j)}${j.minutes ? `, ${hm(j.minutes)}` : ''}`,
       j.checkedBag ? 'כולל מזוודה' : j.cabinBag ? 'תיק יד בלבד' : '',
       `${ils(j.perAdult || j.price)} ${S.q.children || S.q.infants ? 'למבוגר' : 'לנוסע'} (נמצא ב־${found})`,
     ].filter(Boolean).join(' · ');

@@ -87,6 +87,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     <p class="gg-lede">כל שורה היא דבר אחד שגוגל מחייב עליו בנפרד, עם מכסה חינמית משלו. התקרה שלנו יושבת מתחת לחינמית, והיא משתחררת לאורך החודש — כך שיום עמוס אחד לא יכול לגמור את החודש.</p>
     <div class="gg-skus">${data.skus.map(skuCard).join('')}</div>
 
+    ${data.travelpayouts ? `
+    <h2 class="gg-h2">Travelpayouts — מחירי טיסות</h2>
+    <p class="gg-lede">${data.travelpayouts.configured ? `המקור של מחירי הטיסות: הזול שמשתמשי Aviasales מצאו לכל יום ב-48 השעות האחרונות (שוק ${esc(data.travelpayouts.market)}). חינם; התקרה כאן רק שומרת עלינו מחסימה.` : 'אין TRAVELPAYOUTS_TOKEN בשרת — מחירי הטיסות מגיעים מ-LiteAPI, אם בכלל.'}</p>
+    <div class="gg-skus">${data.travelpayouts.meters.map(skuCard).join('')}</div>` : ''}
+
     ${data.liteapi ? `
     <h2 class="gg-h2">LiteAPI — מחירי מלונות וטיסות</h2>
     <p class="gg-lede">${data.liteapi.env === 'production' ? 'מפתח Production.' : data.liteapi.env === 'sandbox' ? (data.liteapi.flights_shown ? 'מפתח Sandbox, ומחירי הטיסות מוצגים (LITEAPI_SANDBOX_FLIGHTS=show).' : 'מפתח Sandbox: מחירי הטיסות מוסתרים (LITEAPI_SANDBOX_FLIGHTS=show מציג אותם).') : 'אין מפתח LiteAPI — המלונות מ-OpenStreetMap, בלי מחירים.'}
@@ -128,9 +133,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         <header class="gg-sku-head">
           <div>
             <h3>${esc(s.what)}</h3>
-            <div class="gg-sku-id" dir="ltr">${s.provider === 'liteapi' ? esc(s.endpoint) : `${esc(s.sku)} · ${esc(s.method)}`}</div>
+            <div class="gg-sku-id" dir="ltr">${s.provider !== 'google' ? esc(s.endpoint) : `${esc(s.sku)} · ${esc(s.method)}`}</div>
           </div>
-          ${s.status === 'off' && s.provider === 'liteapi' ? '<span class="gg-chip off">אין מפתח LiteAPI</span>' : chip(s.status)}
+          ${s.status === 'off' && s.provider !== 'google' ? `<span class="gg-chip off">אין מפתח ${s.provider === 'liteapi' ? 'LiteAPI' : 'Travelpayouts'}</span>` : chip(s.status)}
         </header>
 
         ${unmetered ? `
@@ -143,15 +148,15 @@ document.addEventListener('DOMContentLoaded', async () => {
           <div class="gg-meter-legend">
             <span><b>${n(s.used)}</b> מתוך ${n(s.limit)} (התקרה שלנו)</span>
             ${s.allowed_now < s.limit ? `<span><i class="gg-key pace"></i>מותר עד היום ${n(s.allowed_now)}</span>` : ''}
-            ${s.provider === 'liteapi'
-              ? `<span>${s.price_per_1k ? `עד ${s.price_per_1k} אירו ל-1,000` : 'ללא מחיר מפורסם — נספר בזהירות'}</span>`
+            ${s.provider !== 'google'
+              ? `<span>${s.price_per_1k ? `עד ${s.price_per_1k} אירו ל-1,000` : s.provider === 'travelpayouts' ? 'חינם' : 'ללא מחיר מפורסם — נספר בזהירות'}</span>`
               : `<span>${s.free && s.free < scale ? '<i class="gg-key free"></i>' : ''}גוגל: חינם עד ${n(s.free)}, אחר כך $${s.price_per_1k} ל-1,000</span>`}
           </div>`}
 
         ${s.held_until ? `<p class="gg-free-note gg-held">⛔ גוגל סגר את המכסה היומית שלו בקונסול — הקריאות נעצרות אצלנו עד ${esc(heWhen(s.held_until))}, והמסך מציג את הנפילה החיננית.</p>` : ''}
         <dl class="gg-facts">
           <div><dt>היום</dt><dd>${n(today.ok)} חויבו${today.rejected ? ` · ${n(today.rejected)} נדחו` : ''}${today.timeouts ? ` · ${n(today.timeouts)} לא נענו` : ''}${today.refused ? ` · ${n(today.refused)} נעצרו` : ''} · ${n(today.cache_hits)} מהמטמון</dd></div>
-          ${unmetered ? '' : `<div><dt>צפי לסוף החודש</dt><dd>${n(s.projected)}${s.projected_cost ? ` · <span class="gg-cost">${s.provider === 'liteapi' ? `€${s.projected_cost.toFixed(2)}` : usd(s.projected_cost)}</span>` : ''}</dd></div>`}
+          ${unmetered ? '' : `<div><dt>צפי לסוף החודש</dt><dd>${n(s.projected)}${s.projected_cost ? ` · <span class="gg-cost">${s.provider !== 'google' ? `€${s.projected_cost.toFixed(2)}` : usd(s.projected_cost)}</span>` : ''}</dd></div>`}
           ${unmetered ? '' : `<div><dt>כשזה נגמר</dt><dd>${esc(s.fallback)}</dd></div>`}
           ${s.env ? `<div><dt>התקרה נקבעת ב-</dt><dd dir="ltr" class="gg-env">${esc(s.env)}</dd></div>` : ''}
         </dl>
