@@ -53,10 +53,17 @@ const takesReasoningEffort = (model) => !!AI_REASONING_EFFORT && !/^gpt-4/.test(
 // on prompts that since 2026-12-21 lean on its judgement rather than on rules. A chat
 // turn gets its own effort and, with it, room to think on top of its answer budget, so
 // the thinking never eats the JSON. "" turns it off (back to AI_REASONING_EFFORT).
-const AI_CHAT_EFFORT = process.env.AI_CHAT_EFFORT || '';
+//
+// The thinking runs through the Responses API (/v1/responses), not chat/completions:
+// on 2026-12-21 gpt-6-luna answered every chat turn with a 400 there — "function tools
+// with reasoning_effort are not supported … use /v1/responses" — and the chat was down
+// for ten minutes. So a chat turn goes to /v1/responses with its effort, and if that
+// endpoint refuses the call (any 4xx), the same turn is sent the old way, with no
+// thinking, in the same request: a refusal costs a second, never an answer.
+const AI_CHAT_EFFORT = process.env.AI_CHAT_EFFORT != null ? process.env.AI_CHAT_EFFORT : 'low';
 const CHAT_THINK_TOKENS = parseInt(process.env.AI_CHAT_THINK_TOKENS, 10) || 6000;
 const chatThinking = (model, answerTokens) => (AI_CHAT_EFFORT && !/^gpt-4/.test(model)
-  ? { effort: AI_CHAT_EFFORT, maxTokens: answerTokens + CHAT_THINK_TOKENS }
+  ? { thinking: { effort: AI_CHAT_EFFORT, maxTokens: answerTokens + CHAT_THINK_TOKENS }, maxTokens: answerTokens }
   : { maxTokens: answerTokens });
 // from this many days on, a single broad destination is asked which regions to
 // COMBINE (multi-select) rather than which one to focus on
@@ -123,7 +130,7 @@ let cacheKeyOk = process.env.AI_PROMPT_CACHE_KEY !== 'off';
 
 // `effort` / `serviceTier`: per-call overrides of AI_REASONING_EFFORT and the default
 // service tier — only the model comparison (GET /api/ai/model-eval) sets them today.
-async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_MODEL_WEAK, timeoutMs = 30000, required = false, ph = null, images = [], tools = null, toolCtx = null, progress = null, effort = null, serviceTier = null, usage = null }) {
+async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_MODEL_WEAK, timeoutMs = 30000, required = false, ph = null, images = [], tools = null, toolCtx = null, progress = null, effort = null, serviceTier = null, usage = null, thinking = null }) {
   // the English version: one line at the END of the system prompt, so the cached prefix
   // (PLAYBOOK §3, prompt caching below) stays the same in both languages
   const langNote = i18n.aiNote();
@@ -247,6 +254,112 @@ async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_
       clearTimeout(timer);
     }
   };
+
+  // ---- the thinking path: /v1/responses (chatThinking above) ----
+  // Same contract as the loop below — the strict JSON, the same tools, the same rounds,
+  // progress and analytics — in that API's shapes. The model's reasoning items go back
+  // with each tool round (stateless: store=false, encrypted), so it keeps thinking across
+  // the look-ups instead of starting over. Returns { value } or { refused } (4xx: the
+  // caller falls back).
+  const viaResponses = async () => {
+    const flatTools = useTools ? tools.map((t) => ({ type: 'function', ...(t.function || t) })) : [];
+    let input = [
+      { role: 'system', content: messages[0].content },
+      images.length
+        ? { role: 'user', content: [{ type: 'input_text', text: user }, ...images.map((url) => ({ type: 'input_image', image_url: url, detail: 'low' }))] }
+        : { role: 'user', content: user },
+    ];
+    let rounds = 0;
+    for (;;) {
+      const allowTools = useTools && rounds < aiTools.MAX_TOOL_ROUNDS;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      const started = Date.now();
+      let data;
+      try {
+        const r = await fetch('https://api.openai.com/v1/responses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY },
+          signal: ctrl.signal,
+          body: JSON.stringify({
+            model,
+            input,
+            max_output_tokens: thinking.maxTokens,
+            reasoning: { effort: thinking.effort },
+            store: false,
+            include: ['reasoning.encrypted_content'],
+            ...(cacheKeyOk && { prompt_cache_key: `tripmaker:${schemaName}` }),
+            ...(useTools && { tools: flatTools, tool_choice: allowTools ? 'auto' : 'none' }),
+            text: { format: { type: 'json_schema', name: schemaName, strict: true, schema } },
+          }),
+        });
+        if (!r.ok) {
+          const errBody = await r.text().catch(() => '');
+          console.error(`OpenAI responses ${schemaName} error`, r.status, errBody.slice(0, 300));
+          aiEvent(started, { $ai_http_status: r.status, $ai_is_error: true, $ai_error: `responses: ${errBody.slice(0, 280)}` });
+          return { refused: true };
+        }
+        data = await r.json();
+      } catch (err) {
+        console.error(`OpenAI responses ${schemaName} failed`, err.name, err.cause ? (err.cause.code || err.cause.message) : err.message);
+        aiEvent(started, { $ai_is_error: true, $ai_error: err.name === 'AbortError' ? `responses: aborted after ${timeoutMs}ms` : `responses: ${String(err.message || err).slice(0, 280)}` });
+        // nothing reached the model, or it went quiet: the old path is worth a try
+        return { refused: true };
+      } finally {
+        clearTimeout(timer);
+      }
+      const out = Array.isArray(data.output) ? data.output : [];
+      const calls = out.filter((o) => o.type === 'function_call');
+      const text = out.filter((o) => o.type === 'message')
+        .flatMap((o) => (Array.isArray(o.content) ? o.content : []))
+        .filter((c) => c.type === 'output_text').map((c) => c.text).join('');
+      const u = data.usage || {};
+      if (usage) {
+        usage.input = (usage.input || 0) + (u.input_tokens || 0);
+        usage.cached = (usage.cached || 0) + (u.input_tokens_details?.cached_tokens || 0);
+        usage.output = (usage.output || 0) + (u.output_tokens || 0);
+        usage.reasoning = (usage.reasoning || 0) + (u.output_tokens_details?.reasoning_tokens || 0);
+      }
+      aiEvent(started, {
+        $ai_http_status: 200,
+        $ai_base_url: 'https://api.openai.com/v1/responses',
+        $ai_output_choices: [{ role: 'assistant', content: text || null, ...(calls.length && { tool_calls: calls.map((c) => ({ name: c.name, arguments: c.arguments })) }) }],
+        $ai_input_tokens: u.input_tokens ?? null,
+        $ai_output_tokens: u.output_tokens ?? null,
+        $ai_reasoning_tokens: u.output_tokens_details?.reasoning_tokens ?? null,
+        $ai_cache_read_input_tokens: u.input_tokens_details?.cached_tokens ?? null,
+        reasoning_effort: thinking.effort,
+      });
+      if (calls.length && allowTools) {
+        rounds++;
+        const run = calls.slice(0, aiTools.MAX_CALLS_PER_ROUND);
+        const results = await Promise.all(run.map(async (call) => {
+          const step = progress ? progress.start(call.name, call.arguments) : null;
+          const res = await aiTools.execute(call.name, call.arguments, toolCtx || {});
+          if (step) progress.finish(step, !/^\{"error"/.test(res));
+          return { type: 'function_call_output', call_id: call.call_id, output: res };
+        }));
+        const refusedCalls = calls.slice(run.length).map((call) => ({ type: 'function_call_output', call_id: call.call_id, output: '{"error":"יותר מדי קריאות בסבב אחד"}' }));
+        // everything the model produced this round goes back — its reasoning included
+        input = [...input, ...out, ...results, ...refusedCalls];
+        if (progress) progress.thinking();
+        continue;
+      }
+      if (!text || data.status === 'incomplete') {
+        console.error(`OpenAI responses ${schemaName} ran out`, `model=${model}`, `status=${data.status}`,
+          `reason=${data.incomplete_details?.reason || ''}`, `max=${thinking.maxTokens}`,
+          `reasoning_tokens=${u.output_tokens_details?.reasoning_tokens ?? 'n/a'}`, `content_chars=${text.length}`);
+        return { refused: true };
+      }
+      try { return { value: parseFirstJson(text) }; } catch { return { refused: true }; }
+    }
+  };
+  if (thinking) {
+    const r = await viaResponses();
+    if (r.value) return r.value;
+    console.warn(`OpenAI ${schemaName}: the thinking turn did not come back — answering without it`);
+    if (progress) progress.thinking();
+  }
 
   let thread = messages;
   let rounds = 0;

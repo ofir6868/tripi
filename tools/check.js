@@ -53,6 +53,7 @@ const CHECKS = [
   'tools/day-recs-plan-check.js',
   'tools/docs-classify-check.js',
   'tools/ai-tools-check.js',
+  'tools/ai-thinking-check.js',
   'tools/nearby-check.js',
   'tools/api-budget-check.js',
   'tools/liteapi-check.js',
