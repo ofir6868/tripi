@@ -2787,6 +2787,7 @@
         document.body.classList.remove('route-building');
       };
       const landed = (t) => {
+        if (!bar.isConnected) return; // the timer and the wake-up check can both find the route
         end();
         bar.remove();
         if (t.trip && t.trip.plan_state) trip.plan_state = t.trip.plan_state;
@@ -2813,13 +2814,25 @@
           <button type="button" class="btn btn-amber">לנסות שוב</button>`;
         bar.querySelector('button').onclick = () => { bar.remove(); TripPages.open('plan'); };
       };
+      // The server is asked before the clock is: a phone set aside mid-build wakes up long
+      // past the five minutes, with the route built and waiting. Giving up first told that
+      // traveller "the build didn't finish" over a finished route.
       const tick = async () => {
-        if (Date.now() > until) { stopped(); return; }
         let t = null;
         try { t = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}`); } catch { /* the network may be coming back */ }
         if (t && Array.isArray(t.items) && t.items.length > (m.count || 0)) { landed(t); return; }
+        if (Date.now() > until && t) { stopped(); return; }
+        if (Date.now() > until + 60 * 1000) { stopped(); return; }
         setTimeout(tick, document.hidden ? 8000 : 3000);
       };
+      // back from another app: look now, not when a slowed-down timer gets round to it
+      const onBack = () => {
+        if (document.hidden || !document.getElementById('route-build-bar')?.classList.contains('is-building')) return;
+        TRIPMAKER.api(`/api/trips/code/${trip.share_code}`)
+          .then((t) => { if (document.getElementById('route-build-bar') && Array.isArray(t.items) && t.items.length > (m.count || 0)) landed(t); })
+          .catch(() => {});
+      };
+      document.addEventListener('visibilitychange', onBack);
       setTimeout(tick, 2000);
     }
     if (routeBuild) routeBuilding(routeBuild);
