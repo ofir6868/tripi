@@ -730,7 +730,9 @@ async function recordTurn(client, trip, state, items, turn, waiting, side = null
   // the memory: facts replace, areas replace when valid, pending questions shrink to
   // what the model says is left (never grow — it cannot invent a clarifying question)
   const wasBuilt = state.stage === 'done' && items.length > 0;
-  state.stage = turn.stage;
+  // a built trip does not go back to the planning stages: after an approved regroup the
+  // model announced "the flights card" on a trip whose route was already built (Dec 21)
+  state.stage = wasBuilt && ['clarify', 'choose', 'areas', 'flights'].includes(turn.stage) ? 'done' : turn.stage;
   if (turn.facts.length || state.facts.length) state.facts = turn.facts.length ? turn.facts : state.facts;
   // a split drawn for the trip as this turn's dates_set will leave it waits until that
   // is written (below); one for the trip as it is lands now, and moves with the calendar
@@ -783,6 +785,8 @@ async function recordTurn(client, trip, state, items, turn, waiting, side = null
       ...turn.actions.map((a) => actions.describeAction(a, side && side.hotels, side && side.budget)),
     ];
     if (regroup) payload.areas = regroup;
+    // a card has its own אישור: a "yes" chip beside it is the same button twice
+    const yesChip = /^(כן|מאשר|מאשרת|אישור|סבבה|יאללה|מעולה)/;
     // the words are what the traveller reads: an answer that says the change waits for
     // their yes gets the card with the yes, even when the model also set commit
     // (Lisbon, 2026-12-21: "ממתין לאישור ולא שיניתי עדיין" over a change already written)
@@ -794,6 +798,7 @@ async function recordTurn(client, trip, state, items, turn, waiting, side = null
       if (r.sideChanged) freshSide = await actions.sideState(client, trip);
     } else {
       payload.decision = 'pending';
+      payload.suggestions = payload.suggestions.filter((c) => !yesChip.test(String(c).trim()));
     }
   }
   if (areasLater && turn.areas.every((a) => a.to <= trip.days)) state.areas = turn.areas;
@@ -1343,7 +1348,9 @@ router.post('/api/trips/code/:code/plan/decide', authRequired, async (req, res) 
     const turn = await planTurn({
       trip, items, state, side: sideNow, history,
       message: said + (decision === 'accept'
-        ? '\n(השינויים כבר בוצעו במסלול — אל תציעו אותם שוב; המשיכו לצעד הבא של השלב הנוכחי, או לשלב הבא.)'
+        ? (p.areas && preBuilt
+          ? '\n(החלוקה החדשה כבר נבנתה במסלול — הימים שעברו אזור נבנו מחדש. הטיול בנוי (done): ספרו בקצרה מה נכנס לימים האלה.)'
+          : '\n(השינויים כבר בוצעו במסלול — אל תציעו אותם שוב; המשיכו לצעד הבא של השלב הנוכחי, או לשלב הבא.)')
         : '\n(ההצעה נדחתה ולא בוצעה — הציעו חלופה אחרת, או שאלו מה היו מעדיפים.)'),
       pendingProposal: null,
       ph: { distinctId: 'user_' + req.user.id, traceId: randomUUID() },
