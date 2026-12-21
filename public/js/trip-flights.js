@@ -410,10 +410,21 @@ const TripFlights = (() => {
       </div>
       ${filtersHtml(all)}
       <p class="tf-sum">${filtered ? `${list.length} מתוך ${all.length} טיסות` : `${all.length} טיסות`} · הכי זולה ${ils(cheapest.perAdult || cheapest.price)} ${per}${direct.length && direct.length < all.length ? ` · ישירה מ־${ils(Math.min(...direct.map((j) => j.perAdult || j.price)))}` : ''}</p>
+      ${usualHtml(r)}
       ${list.length ? list.slice(0, S.shown).map((j) => cardHtml(j, { cheapest: j === cheapest, fastest: j === fastest && fastest !== cheapest, per })).join('')
         : '<p class="tf-empty">אין טיסות שעונות על כל הסינונים. <button type="button" class="tf-link" data-clear>ניקוי הסינון</button></p>'}
       ${list.length > S.shown ? `<button type="button" class="btn btn-ghost tf-moreres">עוד ${Math.min(PAGE, list.length - S.shown)} טיסות</button>` : ''}
       ${linksHtml(r, false)}`;
+  }
+
+  // live Google prices carry Google's read of the day against the route's usual range
+  function usualHtml(r) {
+    const i = r && r.insights;
+    if (!i || !i.level) return '';
+    const word = { low: 'זול מהרגיל', typical: 'מחיר רגיל', high: 'יקר מהרגיל' }[i.level];
+    if (!word) return '';
+    const range = Array.isArray(i.typical) ? ` · בדרך כלל ${ils(i.typical[0])}–${ils(i.typical[1])}` : '';
+    return `<p class="tf-sum tf-usual tf-usual-${esc(i.level)}">${word} לקו הזה${range}</p>`;
   }
 
   function filtersHtml(all) {

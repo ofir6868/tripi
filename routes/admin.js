@@ -198,6 +198,7 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
     const hasKey = !!process.env.GOOGLE_PLACES_API_KEY;
     const lite = require('../lib/liteapi');
     const tp = require('../lib/travelpayouts');
+    const serp = require('../lib/serpapi-flights');
 
     const row = (def) => {
       const m = meter(def.meter);
@@ -221,7 +222,7 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
 
       const lastErr = rows.filter((r) => r.last_error_at).sort((a, b) => new Date(b.last_error_at) - new Date(a.last_error_at))[0];
       let status = 'ok';
-      const keyed = def.provider === 'liteapi' ? !!lite.key() : def.provider === 'travelpayouts' ? !!tp.token() : hasKey;
+      const keyed = def.provider === 'liteapi' ? !!lite.key() : def.provider === 'travelpayouts' ? !!tp.token() : def.provider === 'serpapi' ? !!serp.key() : hasKey;
       if (!keyed) status = 'off';
       else if (m.limit !== null && spent >= m.limit) status = 'spent';
       else if (allowed !== null && spent >= allowed) status = 'paced';
@@ -267,6 +268,7 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
       skus, methods,
       // the same machinery on the hotel and flight prices — lib/liteapi.js
       travelpayouts: { configured: !!tp.token(), market: tp.market(), meters: tp.METERS.map(row) },
+      serpapi: { configured: !!serp.key(), meters: serp.METERS.map(row) },
       liteapi: { env: lite.env(), flights_shown: lite.env() === 'production' || process.env.LITEAPI_SANDBOX_FLIGHTS === 'show', meters: liteapi },
       google: { connected: google.connected, error: google.error || null, project: google.project || null, fetched_at: google.fetched_at || null },
     });

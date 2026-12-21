@@ -92,6 +92,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     <p class="gg-lede">${data.travelpayouts.configured ? `המקור של מחירי הטיסות: הזול שמשתמשי Aviasales מצאו לכל יום ב-48 השעות האחרונות (שוק ${esc(data.travelpayouts.market)}). חינם; התקרה כאן רק שומרת עלינו מחסימה.` : 'אין TRAVELPAYOUTS_TOKEN בשרת — מחירי הטיסות מגיעים מ-LiteAPI, אם בכלל.'}</p>
     <div class="gg-skus">${data.travelpayouts.meters.map(skuCard).join('')}</div>` : ''}
 
+    ${data.serpapi ? `
+    <h2 class="gg-h2">SerpApi — מחירי טיסות חיים (גוגל טיסות)</h2>
+    <p class="gg-lede">${data.serpapi.configured ? 'כשאין מחיר במטמון של Travelpayouts ליום שנבחר, החיפוש עובר לגוגל טיסות דרך SerpApi: מחיר חי לכל מסלול ותאריך. בתוכנית החינמית 250 חיפושים בחודש; התקרה כאן 240, משתחררת לאורך החודש, וכל תשובה נשמרת 6 שעות.' : 'אין SERPAPI_KEY בשרת — יום שאין לו מחיר במטמון מקבל רק קישורים לאתרי החיפוש. מפתח חינמי: serpapi.com.'}</p>
+    <div class="gg-skus">${data.serpapi.meters.map(skuCard).join('')}</div>` : ''}
+
     ${data.liteapi ? `
     <h2 class="gg-h2">LiteAPI — מחירי מלונות וטיסות</h2>
     <p class="gg-lede">${data.liteapi.env === 'production' ? 'מפתח Production.' : data.liteapi.env === 'sandbox' ? (data.liteapi.flights_shown ? 'מפתח Sandbox, ומחירי הטיסות מוצגים (LITEAPI_SANDBOX_FLIGHTS=show).' : 'מפתח Sandbox: מחירי הטיסות מוסתרים (LITEAPI_SANDBOX_FLIGHTS=show מציג אותם).') : 'אין מפתח LiteAPI — המלונות מ-OpenStreetMap, בלי מחירים.'}

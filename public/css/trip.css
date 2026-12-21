@@ -5813,6 +5813,9 @@ body.share-ask-up .ai-ask-cta { opacity: 0; pointer-events: none; }
 .tf-seg button { border: 0; border-radius: 999px; padding: 7px 4px; background: transparent; color: var(--paper-dim); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
 .tf-seg button[aria-selected="true"] { background: var(--accent-grad); color: var(--on-accent); }
 .tf-sum { margin: 2px 2px 0; color: var(--paper-dim); font-size: .84rem; }
+.tf-usual { margin-top: -2px; font-weight: 600; }
+.tf-usual-low { color: var(--ok, #2e9d63); }
+.tf-usual-high { color: var(--warn, #c9772b); }
 .tf-empty { margin: 6px 2px; color: var(--paper-dim); font-size: .92rem; line-height: 1.55; }
 .tf-link { border: 0; background: none; padding: 0; color: var(--amber); font: inherit; text-decoration: underline; cursor: pointer; }
 

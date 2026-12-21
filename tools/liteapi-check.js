@@ -116,6 +116,39 @@ const answer = (json, status = 200) => new Response(JSON.stringify(json), { stat
   const twoDay = await flights.search({ from: 'TLV', to: 'ROM', date: mDay, adults: 1 });
   check(twoDay.ok && twoDay.results.length === 1, 'a day only the second market knows is answered');
   delete process.env.TRAVELPAYOUTS_MARKET;
+
+  // ---- SerpApi (live Google Flights): a day the cache has nothing for ----
+  process.env.SERPAPI_KEY = 'serp_test';
+  const vDay = `${ym}-${day.slice(8) === '24' ? '23' : '24'}`;
+  let serpCalls = [];
+  global.fetch = async (url) => {
+    const u = new URL(String(url));
+    if (u.hostname === 'api.travelpayouts.com') return answer({ success: true, data: [] });
+    serpCalls.push(u);
+    const f = (price, no, dep, arr, mins, layovers) => ({
+      price, total_duration: mins, layovers,
+      flights: [{ departure_airport: { id: 'TLV', time: `${vDay} ${dep}` }, arrival_airport: { id: 'VIE', time: `${vDay} ${arr}` }, duration: mins, airline: 'Austrian', airline_logo: 'https://x/os.png', flight_number: no }],
+    });
+    return answer({
+      best_flights: [f(780, 'OS 858', '06:15', '09:40', 265)],
+      other_flights: [f(520, 'W6 2318', '04:30', '07:50', 260), { price: null, flights: [] }],
+      price_insights: { lowest_price: 520, price_level: 'low', typical_price_range: [600, 900] },
+    });
+  };
+  const v = await flights.search({ from: 'TLV', to: 'VIE', date: vDay, adults: 2, children: 1 });
+  check(v.ok && v.provider === 'google' && !v.recent, 'an empty cached day goes to live Google Flights');
+  check(v.results.length === 2 && v.results[0].perAdult === 520 && v.results[0].price === 1560, 'cheapest first, per person and for three');
+  check(v.results[1].carriers[0].code === 'OS' && v.results[1].flightNumbers[0] === 'OS 858' && v.results[1].arrive === '09:40', 'airline, flight number, arrival');
+  check(v.insights && v.insights.level === 'low' && v.insights.typical.join() === '600,900', "Google's read of the day rides along");
+  check(serpCalls.length === 1 && serpCalls[0].searchParams.get('adults') === '1' && serpCalls[0].searchParams.get('currency') === 'ILS' && serpCalls[0].searchParams.get('type') === '2', 'one one-way search for one adult, in shekels');
+  await flights.search({ from: 'TLV', to: 'VIE', date: vDay, adults: 1 });
+  check(serpCalls.length === 1, 'another party size on the same day is the same search');
+  await flights.cheapestAround({ from: 'TLV', to: 'VIE', date: vDay });
+  check(serpCalls.length === 1, 'the days strip never spends live searches');
+  await drain('serpapi_flights');
+  const vOff = await flights.search({ from: 'TLV', to: 'VIE', date: `${ym}-${vDay.slice(8) === '22' ? '21' : '22'}`, adults: 2 });
+  check(serpCalls.length === 1 && vOff.provider !== 'google', 'a spent month sends nothing; the sheet falls back as before');
+  delete process.env.SERPAPI_KEY;
   delete process.env.TRAVELPAYOUTS_TOKEN;
 
   global.fetch = realFetch;
