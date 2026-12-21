@@ -864,31 +864,29 @@ const TripChecklist = (() => {
         title: core ? `⭐ ${esc(it.title)}` : 'פריט ברשימה',
         sub: core ? 'אחד משלושת הפריטים החשובים — אפשר לסמן ולתייג, לא למחוק' : `${it.scope === 'shared' ? 'משותף — סימון אחד לכולם' : it.mine ? 'אישי ופרטי — רק אתם רואים' : 'אישי — כל משתתף מסמן לעצמו'}${it.source === 'ai' ? ' · הוצע על ידי ה-AI' : ''}`,
         cls: 'cl-sheet',
+        // what a traveller touches on most items stays up top (name, note, what to do with it,
+        // when); who/where/link/search keywords and the rare actions wait behind "עוד אפשרויות"
         html: `
           <form id="cl-item-form" autocomplete="off">
-            ${core ? '' : `<label class="cl-f"><span>כותרת</span><input name="title" value="${esc(it.title)}" maxlength="120" required></label>`}
-            <label class="cl-f"><span>הערה</span><textarea name="note" rows="2" maxlength="300" placeholder="איפה, כמה, למה…">${esc(it.note || '')}</textarea></label>
-            <div class="cl-f"><span>תגיות</span><div class="cl-tagpick">${T.TAGS.map((t) => `<button type="button" class="cl-tagbtn${it.tags.includes(t.key) ? ' on' : ''}" data-tag="${t.key}" style="--c:${t.color}" title="${esc(t.hint)}">${t.emoji} ${esc(t.label)}</button>`).join('')}</div></div>
-            <div class="cl-f-row">
-              <div class="cl-f"><span>עדיפות</span><div class="cl-prio" role="radiogroup">${[0, 1, 2].map((p) => `<button type="button" class="cl-prio-btn${it.priority === p ? ' on' : ''}" data-p="${p}" role="radio" aria-checked="${it.priority === p}">${p === 0 ? 'רגיל' : p === 1 ? '★ חשוב' : '★★ קריטי'}</button>`).join('')}</div></div>
-              <label class="cl-f"><span>מועד</span><select name="due_days">${T.DUE_OPTIONS.map((o) => `<option value="${o.days === null ? '' : o.days}"${it.due_days === o.days ? ' selected' : ''}>${esc(o.label)}</option>`).join('')}</select>${due && due.cls !== 'nodate' ? `<small class="cl-due ${due.cls}">${esc(due.text)}</small>` : ''}</label>
-            </div>
-            <div class="cl-f-row">
-              ${core ? '' : `<div class="cl-f"><span>סוג</span><div class="cl-seg" role="radiogroup"><button type="button" class="cl-seg-btn${it.scope === 'shared' ? ' on' : ''}" data-scope="shared" role="radio" aria-checked="${it.scope === 'shared'}">${ICON.users} משותף</button><button type="button" class="cl-seg-btn${it.scope === 'personal' ? ' on' : ''}" data-scope="personal" role="radio" aria-checked="${it.scope === 'personal'}">${ICON.user} אישי</button></div></div>`}
+            ${core ? '' : `<div class="cl-f"><span>כותרת</span><div class="cl-title-row"><input name="title" value="${esc(it.title)}" maxlength="120" required><button type="button" class="cl-star${it.priority ? ' on' : ''}" aria-pressed="${!!it.priority}" aria-label="חשוב" title="חשוב">${it.priority === 2 ? '★★' : '★'}</button></div></div>`}
+            <label class="cl-f"><span>הערה</span><textarea name="note" rows="1" maxlength="300" placeholder="איפה, כמה, למה…">${esc(it.note || '')}</textarea></label>
+            <div class="cl-f"><span>מה צריך לעשות</span><div class="cl-tagpick">${T.TAGS.filter((t) => t.key !== 'later').map((t) => `<button type="button" class="cl-tagbtn${it.tags.includes(t.key) ? ' on' : ''}" data-tag="${t.key}" style="--c:${t.color}" title="${esc(t.hint)}">${t.emoji} ${esc(t.label)}</button>`).join('')}</div></div>
+            <label class="cl-f"><span>עד מתי</span><select name="due_days">${T.DUE_OPTIONS.map((o) => `<option value="${o.days === null ? '' : o.days}"${it.due_days === o.days ? ' selected' : ''}>${esc(o.label)}${o.days !== null && it.due_days === o.days && due && due.cls !== 'nodate' ? ` · ${esc(due.text)}` : ''}</option>`).join('')}</select></label>
+            <details class="cl-more-opts">
+              <summary>עוד אפשרויות</summary>
+              ${core ? '' : `<div class="cl-f"><span>למי</span><div class="cl-seg" role="radiogroup"><button type="button" class="cl-seg-btn${it.scope === 'shared' ? ' on' : ''}" data-scope="shared" role="radio" aria-checked="${it.scope === 'shared'}">${ICON.users} משותף</button><button type="button" class="cl-seg-btn${it.scope === 'personal' ? ' on' : ''}" data-scope="personal" role="radio" aria-checked="${it.scope === 'personal'}">${ICON.user} אישי</button></div></div>`}
               <label class="cl-f cl-f-assignee"${it.scope === 'shared' ? '' : ' hidden'}><span>אחראי/ת</span><select name="assignee_id"><option value="">— אין —</option>${(people.length ? people : [{ id: me(), name: myName() }]).map((p) => `<option value="${p.id}"${it.assignee_id === p.id ? ' selected' : ''}>${esc(p.id === me() ? `${myName()} (אני)` : p.name)}</option>`).join('')}</select></label>
-            </div>
-            ${core ? '' : `<label class="cl-f"><span>סעיף</span><input name="section" list="cl-sections" value="${esc(it.section)}" maxlength="60"><datalist id="cl-sections">${secNames.map((s) => `<option value="${esc(s)}">`).join('')}</datalist></label>`}
-            <div class="cl-f-row">
+              ${core ? '' : `<label class="cl-f"><span>סעיף</span><input name="section" list="cl-sections" value="${esc(it.section)}" maxlength="60"><datalist id="cl-sections">${secNames.map((s) => `<option value="${esc(s)}">`).join('')}</datalist></label>`}
               ${core ? '' : `<label class="cl-f"><span>קישור</span><input name="link" type="url" inputmode="url" dir="ltr" placeholder="https://…" value="${esc(it.link || '')}"></label>`}
               <label class="cl-f"><span>מילות חיפוש</span><input name="search" value="${esc(it.search || '')}" maxlength="160" placeholder="${esc(it.title)}"></label>
-            </div>
-            <div class="cl-sheet-acts">
-              <a class="btn btn-ghost" href="${esc(it.link ? outLink(it.link) : searchUrl(it))}" target="_blank" rel="${relFor(it.link ? outLink(it.link) : '')}">${it.link ? ICON.link : ICON.search} ${it.link ? 'פתיחת הקישור' : 'חיפוש אונליין'}</a>
-              <button type="button" class="btn btn-ghost" id="cl-sheet-snooze">⏳ ${isSnoozed(it) ? 'להחזיר לרשימה' : 'לדחות להמשך'}</button>
-              ${core ? '' : `<button type="button" class="btn btn-ghost danger" id="cl-sheet-del">${ICON.trash} מחיקה</button>`}
-            </div>
+              <div class="cl-sheet-acts">
+                <a class="btn btn-ghost" href="${esc(it.link ? outLink(it.link) : searchUrl(it))}" target="_blank" rel="${relFor(it.link ? outLink(it.link) : '')}">${it.link ? ICON.link : ICON.search} ${it.link ? 'פתיחת הקישור' : 'חיפוש אונליין'}</a>
+                <button type="button" class="btn btn-ghost" id="cl-sheet-snooze">⏳ ${isSnoozed(it) ? 'להחזיר לרשימה' : 'לדחות להמשך'}</button>
+                ${core ? '' : `<button type="button" class="btn btn-ghost danger" id="cl-sheet-del">${ICON.trash} מחיקה</button>`}
+              </div>
+            </details>
             <div class="cl-sheet-foot">
-              <button type="button" class="btn btn-ghost" id="cl-sheet-toggle">${it.done ? '↺ ביטול הסימון' : '✓ סימון כבוצע'}</button>
+              <button type="button" class="btn btn-ghost" id="cl-sheet-toggle">${it.done ? '↺ ביטול הסימון' : '✓ בוצע'}</button>
               <button type="submit" class="btn btn-amber">שמירה</button>
             </div>
           </form>`,
@@ -898,7 +896,8 @@ const TripChecklist = (() => {
           let priority = it.priority;
           let scope = it.scope;
           el.querySelectorAll('.cl-tagbtn').forEach((b) => { b.onclick = () => { const k = b.dataset.tag; if (tags.has(k)) tags.delete(k); else tags.add(k); b.classList.toggle('on', tags.has(k)); }; });
-          el.querySelectorAll('.cl-prio-btn').forEach((b) => { b.onclick = () => { priority = +b.dataset.p; el.querySelectorAll('.cl-prio-btn').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); }; });
+          const star = el.querySelector('.cl-star');
+          if (star) star.onclick = () => { priority = priority ? 0 : 1; star.classList.toggle('on', !!priority); star.setAttribute('aria-pressed', !!priority); star.textContent = '★'; };
           el.querySelectorAll('.cl-seg-btn').forEach((b) => {
             b.onclick = () => {
               scope = b.dataset.scope;
