@@ -47,6 +47,17 @@ const AI_MODEL_STRONG = process.env.AI_MODEL_STRONG || 'gpt-4o'; // used where t
 const AI_REASONING_EFFORT = process.env.AI_REASONING_EFFORT || '';
 const OUTLINE_EFFORT = process.env.AI_OUTLINE_EFFORT || 'low';
 const takesReasoningEffort = (model) => !!AI_REASONING_EFFORT && !/^gpt-4/.test(model);
+// The two chats think before they answer; everything else stays at AI_REASONING_EFFORT.
+// "none" was set for the builds, whose tight token budgets a thinking model spent on
+// thinking (above) — but it also left צפי answering every turn with no thought at all,
+// on prompts that since 2026-12-21 lean on its judgement rather than on rules. A chat
+// turn gets its own effort and, with it, room to think on top of its answer budget, so
+// the thinking never eats the JSON. "" turns it off (back to AI_REASONING_EFFORT).
+const AI_CHAT_EFFORT = process.env.AI_CHAT_EFFORT != null ? process.env.AI_CHAT_EFFORT : 'low';
+const CHAT_THINK_TOKENS = parseInt(process.env.AI_CHAT_THINK_TOKENS, 10) || 6000;
+const chatThinking = (model, answerTokens) => (AI_CHAT_EFFORT && !/^gpt-4/.test(model)
+  ? { effort: AI_CHAT_EFFORT, maxTokens: answerTokens + CHAT_THINK_TOKENS }
+  : { maxTokens: answerTokens });
 // from this many days on, a single broad destination is asked which regions to
 // COMBINE (multi-select) rather than which one to focus on
 const COMBINE_REGIONS_FROM_DAYS = 10;
@@ -205,6 +216,8 @@ async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_
         $ai_output_choices: [{ role: 'assistant', content, ...(toolCalls.length && { tool_calls: toolCalls }) }],
         $ai_input_tokens: data.usage?.prompt_tokens ?? null,
         $ai_output_tokens: data.usage?.completion_tokens ?? null,
+        // the thinking part of the output (billed as output) — what a chat's effort costs
+        $ai_reasoning_tokens: data.usage?.completion_tokens_details?.reasoning_tokens ?? null,
         // the part of the input the provider served from its prompt cache (billed at a
         // fraction) — the number that says whether the stable-prefix order below works
         $ai_cache_read_input_tokens: data.usage?.prompt_tokens_details?.cached_tokens ?? null,
@@ -2776,7 +2789,7 @@ async function tripRecsOnce({ trip, items, message, history, edit = false, prefs
     user: recsUserPrompt(history, message, files) + (repair || ''),
     schemaName: edit ? 'trip_recs_edit' : 'trip_recs',
     schema: edit ? RECS_EDIT_SCHEMA : RECS_SCHEMA,
-    maxTokens: edit ? 2600 : 1400,
+    ...chatThinking(AI_MODEL_STRONG, edit ? 2600 : 1400),
     model: AI_MODEL_STRONG,
     // a turn that looks things up takes longer than one that answers from memory
     timeoutMs: 90000,
@@ -3262,6 +3275,7 @@ module.exports.cleanCost = cleanCost;
 module.exports.AI_CATEGORIES = AI_CATEGORIES;
 module.exports.STOP_CATEGORIES = STOP_CATEGORIES;
 module.exports.AI_MODEL_STRONG = AI_MODEL_STRONG;
+module.exports.chatThinking = chatThinking;
 module.exports.AI_MODEL_WEAK = AI_MODEL_WEAK;
 // routes/trips.js runs this after a publish-to-gallery toggle — fire-and-forget
 module.exports.proofreadPublicTripCopy = proofreadPublicTripCopy;
