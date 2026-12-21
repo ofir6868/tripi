@@ -53,7 +53,7 @@ const takesReasoningEffort = (model) => !!AI_REASONING_EFFORT && !/^gpt-4/.test(
 // on prompts that since 2026-12-21 lean on its judgement rather than on rules. A chat
 // turn gets its own effort and, with it, room to think on top of its answer budget, so
 // the thinking never eats the JSON. "" turns it off (back to AI_REASONING_EFFORT).
-const AI_CHAT_EFFORT = process.env.AI_CHAT_EFFORT != null ? process.env.AI_CHAT_EFFORT : 'low';
+const AI_CHAT_EFFORT = process.env.AI_CHAT_EFFORT || '';
 const CHAT_THINK_TOKENS = parseInt(process.env.AI_CHAT_THINK_TOKENS, 10) || 6000;
 const chatThinking = (model, answerTokens) => (AI_CHAT_EFFORT && !/^gpt-4/.test(model)
   ? { effort: AI_CHAT_EFFORT, maxTokens: answerTokens + CHAT_THINK_TOKENS }
