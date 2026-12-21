@@ -213,7 +213,7 @@ const TripCalendar = (() => {
     const span = tr && tr.dep && tr.arr
       ? `<span class="sc-time sc-span" dir="ltr" title="המראה–נחיתה">${esc(tr.dep)}–${esc(tr.arr)}${tr.arr_days ? `<sup>+${tr.arr_days}</sup>` : ''}</span>` : '';
     const lands = '';
-    const tix = tr && tr.tickets && tr.tickets.length ? '<span class="sc-tix" title="יש כרטיס שמור" aria-label="יש כרטיס שמור">🎫</span>' : '';
+    const tix = tr && tr.tickets && tr.tickets.length ? '<span class="sc-tix" title="יש כרטיס שמור" aria-label="יש כרטיס שמור"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a3 3 0 0 0 0 6v3a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3a3 3 0 0 0 0-6V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg></span>' : '';
     return `
       <div class="stop-card ${cls}${travel ? ' travel' : ''}${tr ? ' leg' : ''}${travel && /^\s*(נחיתה|הגעה|landing|arriv)/i.test(it.title || '') ? ' arrive' : ''}" ${attrs}
         role="button" tabindex="0" title="לחיצה לפרטי התחנה">

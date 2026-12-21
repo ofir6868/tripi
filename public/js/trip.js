@@ -1118,7 +1118,7 @@
       try { if (localStorage.getItem(KEY) || localStorage.getItem(SHARED_KEY)) return; } catch { return; }
       let tries = 0;
       const tryShow = () => {
-        if (shareSheet('edit_nudge', 'המסלול מקבל צורה ✨', 'רוצים לשמוע מה החבורה חושבת? שלחו להם, הם רואים הכל בלי להירשם.')) {
+        if (shareSheet('edit_nudge', 'המסלול מקבל צורה', 'רוצים לשמוע מה החבורה חושבת? שלחו להם, הם רואים הכל בלי להירשם.')) {
           try { localStorage.setItem(KEY, '1'); } catch { /* once per load then */ }
           return;
         }

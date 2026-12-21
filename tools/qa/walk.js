@@ -63,7 +63,25 @@ async function api(pathname, { method = 'GET', token, body } = {}) {
   const text = await r.text();
   let json = null; try { json = JSON.parse(text); } catch { /* not json */ }
   if (!r.ok) throw new Error(`${method} ${pathname} → ${r.status} ${text.slice(0, 200)}`);
+  // every trip the walk makes is remembered until its own DELETE, so a stopped job still
+  // removes it (the signal handler below)
+  if (method === 'POST' && pathname === '/api/trips' && json && json.id) LIVE.set(json.id, token);
+  if (method === 'DELETE') { const m = pathname.match(/^\/api\/trips\/(\d+)$/); if (m) LIVE.delete(Number(m[1])); }
   return json;
+}
+
+// A job that hits its time limit gets SIGINT, then SIGTERM a few seconds later: delete the
+// trips still alive first, so a stopped walk never leaves a test trip on the site (Dec 20:
+// a timed-out chromium walk left one behind).
+const LIVE = new Map();
+let stopping = false;
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, async () => {
+    if (stopping) return; stopping = true;
+    console.error(`${sig}: deleting ${LIVE.size} test trip(s) before stopping`);
+    await Promise.all([...LIVE].map(([id, token]) => api(`/api/trips/${id}`, { method: 'DELETE', token }).catch((e) => console.error('delete failed:', e.message))));
+    process.exit(130);
+  });
 }
 
 let OWN = null; // the walk's own trip, for a step that changes it (rainDay)

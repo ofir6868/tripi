@@ -337,7 +337,10 @@ body::after { opacity: .025; }
 .tm-route > .stop-card.travel.leg .sc-name { font-family: var(--font-display); letter-spacing: .01em; }
 .stop-card .sc-span { unicode-bidi: isolate; white-space: nowrap; }
 .stop-card .sc-span sup { font-size: .62rem; margin-inline-start: 1px; }
-.stop-card .sc-tix { flex: none; font-size: .8rem; }
+/* a saved ticket: the same line icon as the leg sheet's ticket button, in the row's quiet
+   colour (no emoji in the interface: the 🎫 was the one yellow thing on the row) */
+.stop-card .sc-tix { flex: none; display: inline-grid; place-items: center; color: var(--paper-dim); }
+.stop-card .sc-tix svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- the leg's own sheet (web/src/trip/transit.jsx) ----------
    One card that reads like a boarding pass and is the editor too: the two codes big, the

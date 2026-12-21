@@ -10,6 +10,10 @@
 // Keys are the exact text as it reaches the page, trimmed. {0}, {1} stand for the parts a
 // script fills in (`${n} ימים` → "{0} ימים"); each filled part is translated too.
 const I18N_EN = {
+  "הטיול הבא · בתכנון": "Next trip · In the works",
+  "הטיולים האלה שמורים רק בדפדפן הזה. חשבון חינם שומר אותם בכל מכשיר.": "These trips are saved in this browser only. A free account keeps them on every device.",
+  "יוצאים": "Leaving",
+  "המסלול מקבל צורה": "The itinerary is taking shape",
   "להמחשה": "Illustrative",
   "(היעד)": "(destination)",
   "(לא חובה — כמה שרוצים)": "(optional — pick as many as you like)",

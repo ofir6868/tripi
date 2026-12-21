@@ -57,9 +57,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const w = t.when;
     let big, small;
     if (w.phase === 'now') { big = w.dayNo; small = w.total > 1 ? `יום מתוך ${w.total}` : 'היום'; }
-    else if (w.inDays === 0) { big = '🛫'; small = 'יוצאים היום'; }
+    else if (w.inDays === 0) { big = 'היום'; small = 'יוצאים'; }
     else { big = w.inDays; small = w.inDays === 1 ? 'יום ליציאה' : 'ימים ליציאה'; }
-    const eyebrow = w.phase === 'now' ? '<span class="live-dot" aria-hidden="true"></span>עכשיו בטיול' : (t.is_draft ? '✍️ הטיול הבא · בתכנון' : 'הטיול הבא');
+    const eyebrow = w.phase === 'now' ? '<span class="live-dot" aria-hidden="true"></span>עכשיו בטיול' : (t.is_draft ? 'הטיול הבא · בתכנון' : 'הטיול הבא');
     const progress = w.phase === 'now'
       ? `<div class="mn-progress" role="progressbar" aria-valuemin="1" aria-valuemax="${w.total}" aria-valuenow="${w.dayNo}" aria-label="יום ${w.dayNo} מתוך ${w.total}">${
         Array.from({ length: Math.min(w.total, 30) }, (_, i) => `<i class="${i + 1 < w.dayNo ? 'past' : i + 1 === w.dayNo ? 'today' : ''}"></i>`).join('')}</div>`
@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       <div class="my-next-wrap" data-id="${t.id}">
       <a class="my-next${w.phase === 'now' ? ' is-now' : ''}" href="${href(t)}">
         ${img(t, 'mn-img')}
-        <span class="mn-emoji" aria-hidden="true">${esc(t.emoji || '🧭')}</span>
+        ${t.cover_image ? '' : `<span class="mn-emoji" aria-hidden="true">${esc(t.emoji || '🧭')}</span>`}
         <div class="mn-shade"></div>
         <div class="mn-count" aria-hidden="true"><b>${big}</b><small>${small}</small></div>
         <div class="mn-body">
@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           ${progress}
           <div class="mn-cta">${w.phase === 'now' ? 'לתוכנית של היום' : t.is_draft && t.is_mine ? 'להמשיך לתכנן' : 'לפתוח את הטיול'} <span aria-hidden="true">←</span></div>
         </div>
-        ${t.is_mine ? '' : '<span class="mt-tag shared mn-tag">👥 משותף</span>'}
+        ${t.is_mine ? '' : '<span class="mt-tag shared mn-tag">משותף</span>'}
       </a>
       <button type="button" class="mt-more mn-more" aria-label="פעולות ל${esc(t.title)}" data-id="${t.id}">${dots}</button>
       </div>`;
@@ -88,16 +88,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   function row(t) {
     const w = t.when;
     const chip = t.is_draft && w.phase !== 'past'
-      ? `<span class="mt-chip draft">✍️ ${w.phase === 'next' ? TripWhen.label(w) : 'בתכנון'}</span>`
+      ? `<span class="mt-chip draft">${w.phase === 'next' ? TripWhen.label(w) : 'בתכנון'}</span>`
       : `<span class="mt-chip ${w.phase}">${TripWhen.label(w)}</span>`;
     const when = w.start ? TripWhen.range(w) + ' · ' + daysTxt(w.days) : daysTxt(w.days);
     return `
       <div class="mt-row ${w.phase}" data-id="${t.id}">
         <a class="mt-link" href="${href(t)}">
-          <span class="mt-thumb"><span class="mt-emoji" aria-hidden="true">${esc(t.emoji || '🧭')}</span>${img(t, 'mt-img')}</span>
+          <span class="mt-thumb">${t.cover_image ? img(t, 'mt-img') : `<span class="mt-emoji" aria-hidden="true">${esc(t.emoji || '🧭')}</span>`}</span>
           <span class="mt-text">
             <span class="mt-title">${esc(t.title)}</span>
-            <span class="mt-place">${t.is_mine ? '' : '<span class="mt-tag shared">👥 משותף</span>'}<span class="mt-flags">${flags(t)}</span>${place(t)}</span>
+            <span class="mt-place">${t.is_mine ? '' : '<span class="mt-tag shared">משותף</span>'}<span class="mt-flags">${flags(t)}</span>${place(t)}</span>
             <span class="mt-when">${when}</span>
           </span>
           ${chip}
@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (TRIPMAKER.isGuest() && trips.length) {
     const note = document.createElement('div');
     note.className = 'guest-note glass';
-    note.innerHTML = `<span>🧳 הטיולים האלה שמורים בדפדפן הזה בלבד. חשבון חינם שומר אותם לכל מכשיר — ולא מאבד כלום.</span>
+    note.innerHTML = `<span>הטיולים האלה שמורים רק בדפדפן הזה. חשבון חינם שומר אותם בכל מכשיר.</span>
       <button type="button" class="btn btn-ghost" id="guest-signup">הרשמה</button>`;
     wrap.before(note);
     note.querySelector('#guest-signup').onclick = () => openAuthModal(() => location.reload(), 'register', 'my_trips_guest');
@@ -220,7 +220,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       <div class="mt-sheet glass" role="dialog" aria-modal="true" aria-label="${esc(t.title)}">
         <div class="mt-sheet-grab" aria-hidden="true"></div>
         <div class="mt-sheet-head">
-          <span class="mt-thumb sm"><span class="mt-emoji" aria-hidden="true">${esc(t.emoji || '🧭')}</span>${img(t, 'mt-img')}</span>
+          <span class="mt-thumb sm">${t.cover_image ? img(t, 'mt-img') : `<span class="mt-emoji" aria-hidden="true">${esc(t.emoji || '🧭')}</span>`}</span>
           <div><b>${esc(t.title)}</b><small>${t.when.start ? TripWhen.range(t.when) : place(t)}</small></div>
         </div>
         <a class="mt-act" href="${href(t)}"><span aria-hidden="true">🧭</span>פתיחת הטיול</a>

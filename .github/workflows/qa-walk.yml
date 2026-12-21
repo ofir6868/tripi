@@ -41,7 +41,8 @@ permissions:
 jobs:
   walk:
     runs-on: ubuntu-24.04 # WebKit's system libraries for this Playwright exist up to 24.04
-    timeout-minutes: 30
+    # the full chromium walk takes ~28-30 min (Dec 18: 27, Dec 19: 24, Dec 20: cut at 30)
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
