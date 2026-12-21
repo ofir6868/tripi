@@ -446,6 +446,8 @@ const I18N_EN = {
   "ביום היציאה": "On departure day",
   "ביטוח": "Insurance",
   "ביטוח נסיעות לחו״ל": "Travel insurance abroad",
+  "אי אפשר לקנות אחרי שצריך": "Can't buy it once you need it",
+  "בלי זה אין ניווט ואין קשר": "No maps, no calls without it",
   "ביטול": "Cancel",
   "ביטול האהבתי": "Unlike",
   "ביטול מסגרת התקציב": "Remove budget cap",

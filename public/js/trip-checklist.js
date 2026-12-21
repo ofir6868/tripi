@@ -335,6 +335,15 @@ const TripChecklist = (() => {
       <div class="clw-tiles">${[0, 1, 2].map(() => `<div class="clw-tile is-skl"><span class="skl clw-skl-check"></span><span class="clw-skl-text"><span class="skl"></span><span class="skl short"></span></span></div>`).join('')}</div>`;
   }
 
+  // the line under a headline tile gets one line on a phone (about 150px beside the link),
+  // so the two core items carry short ones. Trips made before that still hold the long
+  // wording in their rows; the widget shows the short one for them too.
+  const SHORT_WHY = {
+    'בלי זה אין ניווט, אין תרגום ואין קשר בשדה': 'בלי זה אין ניווט ואין קשר',
+    'הדבר היחיד ברשימה שאי אפשר לקנות אחרי שצריך אותו': 'אי אפשר לקנות אחרי שצריך',
+  };
+  const tileWhy = (it) => { const w = it.why || it.note || ''; return SHORT_WHY[w] || w; };
+
   function tileHtml(it, kind) {
     const linkLabel = it.key === 'esim' ? 'לרכישת eSIM' : it.key === 'insurance' ? 'להצעת ביטוח' : 'לפרטים';
     // a link only where it leads somewhere: the item's own link, or a search the AI wrote
@@ -346,7 +355,7 @@ const TripChecklist = (() => {
         <button type="button" class="cl-check" data-id="${it.id}" aria-pressed="${it.done}" aria-label="${it.done ? 'ביטול סימון' : 'סימון כבוצע'}: ${esc(it.title)}">${ICON.check}</button>
         <div class="clw-text">
           <b>${esc(it.title)}</b>
-          <small>${esc(it.why || it.note || '')}</small>
+          <small>${esc(tileWhy(it))}</small>
           ${due && !it.done && (due.cls === 'overdue' || due.cls === 'today' || due.cls === 'soon') ? `<span class="cl-due ${due.cls}">${esc(due.text)}</span>` : ''}
         </div>
         ${href ? `<a class="clw-link" href="${esc(href)}" target="_blank" rel="${relFor(href)}">${it.link ? ICON.link : ICON.search}<span>${linkLabel}</span></a>` : ''}
