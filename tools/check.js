@@ -48,6 +48,7 @@ for (const d of dyn) { failed++; console.log(`  ✗ ${d} — write require('./fi
 const CHECKS = [
   'tools/opening-hours-check.js',
   'tools/chat-chips-check.js',
+  'tools/leg-conflicts-check.js',
   'tools/travel-fit-check.js',
   'tools/day-recs-plan-check.js',
   'tools/docs-classify-check.js',

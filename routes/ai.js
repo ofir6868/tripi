@@ -21,6 +21,7 @@ const COUNTRIES = require('../public/js/countries.js');
 const posthog = require('../lib/posthog');
 const { dailyQuota, exhausted } = require('../lib/quota');
 const actions = require('../lib/plan-actions');
+const legConflicts = require('../lib/leg-conflicts');
 const clock = require('../lib/trip-clock');
 const tripForecast = require('../lib/trip-forecast');
 const moments = require('../lib/moments');
@@ -2663,6 +2664,9 @@ function recsSystemPrompt({ trip, dests, items, edit = false, prefs = null, side
 
 עריכת המסלול (ops): המטיילים אפשרו לכם לשנות את המסלול בעצמכם, וכל שינוי שתציעו מוצג להם ככרטיס לאישור לפני שהוא נכנס.
 - ops חוזר לא ריק אך ורק כשהבקשה היא במפורש לשנות את המסלול: "תוסיף את זה ליום 3", "תוריד את המוזיאון", "תזיז את השוק לבוקר", "תחליף את הארוחה במשהו אחר", "תכניס לי יום שלם ב…". כל שאלה אחרת — מה יש, מה כדאי, איפה אוכלים, טיפים, "תכננו לי יום" בלי בקשה להכניס — היא המלצה: ops ריק, ו-cards כרגיל.
+- הערה של המטיילים על בעיה במסלול ("זה לא הגיוני", "יש דברים אחרי הטיסה", "היום הזה עמוס מדי", "זה סגור ביום הזה", "אין זמן להגיע") היא בקשה לתקן: מציעים את התיקון ב-ops באותו תור, ולא עונים "לא שיניתי" או "אפשר לתקן ידנית".
+- שינוי אחד מושך את מה שסביבו, ומציעים את שניהם ככרטיס אחד: טיסה או נסיעה שנכנסת ליום — התחנות שבחלון שלה (טיסה הביתה: מ-3 שעות לפני ההמראה ועד סוף היום; טיסה מהארץ: עד שעה אחרי הנחיתה; נסיעה באמצע: שעתיים לפני עד שעה אחרי) מוקדמות, עוברות ליום אחר שמתאים או יורדות. תחנה שנכנסת לשעה תפוסה — מזיזים את מה שבא אחריה. העברת תחנה ליום אחר — בשעה שמתאימה לסדר של אותו יום. יום שמגיע ל-6 תחנות ומעלה — מציעים להוריד או להעביר אחת.
+- בכל תחנה שזזה כתבו ב-text לאן ("הקדמתי את השוק ל-08:00, ואת המוזיאון העברתי ליום 6").
 - כשמציעים שינוי: text מנוסח כהצעה ("אני מציע להוסיף… מאשרים?") ובלי cards כפולים של אותם מקומות.
 - add: title קצר בעברית, note טיפ פרקטי קצר, time_label בפורמט HH:MM או null, day_number בין 1 ל-${trip.days}, place_query באנגלית עם עיר ומדינה רק למקום אמיתי (אחרת null), ${COST_RULE}, category מתוך: ${STOP_CATEGORIES.join(', ')} (מלון — רק hotel_add, ראו למטה), area מתוך: ${areaNames.map((a) => `"${a}"`).join(', ')}.
 - update/delete: id של תחנה קיימת מהמסלול למעלה; ב-update null בכל שדה שלא משתנה. לא נוגעים בתחנות שלא התבקשו.
@@ -2689,7 +2693,7 @@ ${aiTools.promptRules({ services })}${editRules}
 הטיול: "${trip.title}", ${trip.days} ימים${dates}. יעדים: ${destText}.
 ${edit ? `תיאור הטיול: ${trip.description || '(אין)'}\n` : ''}המסלול הנוכחי:
 ${itinerary}
-${tripPrefsBlock(prefs)}${edit ? `\n${actions.contextLines(side && side.hotels, side && side.budget, side)}` : ''}
+${edit ? legConflicts.promptBlock(items, trip.days) : ''}${tripPrefsBlock(prefs)}${edit ? `\n${actions.contextLines(side && side.hotels, side && side.budget, side)}` : ''}
 ${clock.promptBlock(trip, { tz })}`;
 }
 
@@ -2761,7 +2765,21 @@ function recsUserPrompt(history, message, files = []) {
 // attached (lib/attachments.js), already cleaned.
 // `services`: the connectors this user switched on (lib/connectors.js) — they decide
 // which tools the turn carries; `progress`: the turn's progress row (lib/ai-tools.js).
-async function tripRecs({ trip, items, message, history, edit = false, prefs = null, side = null, files = [], services = [], userId = null, progress = null, ph }) {
+async function tripRecs(args) {
+  const { trip, items, edit = false } = args;
+  const out = await tripRecsOnce(args);
+  if (!out || !edit || args.repair) return out;
+  // a proposal that leaves stops inside a flight's window (lib/leg-conflicts.js) is asked
+  // again once, with the clash spelled out — the traveller should not have to point at it
+  const left = legConflicts.newConflicts(items, out.ops || [], out.actions || [], trip.days);
+  if (!left.length) return out;
+  const again = await tripRecsOnce({ ...args, repair: legConflicts.repairNote(left) }).catch(() => null);
+  if (!again || !((again.ops && again.ops.length) || (again.actions && again.actions.length))) return out;
+  const still = legConflicts.newConflicts(items, again.ops || [], again.actions || [], trip.days);
+  return still.length > left.length ? out : again;
+}
+
+async function tripRecsOnce({ trip, items, message, history, edit = false, prefs = null, side = null, files = [], services = [], userId = null, progress = null, ph, repair = null }) {
   const dests = Array.isArray(trip.destinations) ? trip.destinations.filter((d) => d && d.name) : [];
   const areaNames = dests.length ? dests.map((d) => d.name) : [trip.destination].filter(Boolean);
   const toolCtx = { userId, services };
@@ -2770,7 +2788,7 @@ async function tripRecs({ trip, items, message, history, edit = false, prefs = n
     // a year, and a turn without it still knows the date in Israel
     system: recsSystemPrompt({ trip, dests, items, edit, prefs, side, services, tz: await moments.tzForTrip(trip).catch(() => null) }) +
       await tripForecast.promptBlock(trip, items), // the trip's rainy days, so צפי says so unasked (lib/trip-forecast.js)
-    user: recsUserPrompt(history, message, files),
+    user: recsUserPrompt(history, message, files) + (repair || ''),
     schemaName: edit ? 'trip_recs_edit' : 'trip_recs',
     schema: edit ? RECS_EDIT_SCHEMA : RECS_SCHEMA,
     maxTokens: edit ? 2600 : 1400,
