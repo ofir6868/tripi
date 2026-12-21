@@ -33,7 +33,12 @@ const turn = (model) => ai.aiJson({ system: 's', user: 'u', schemaName: 'check',
   assert.ok(calls.every((c) => c.url.endsWith('/v1/responses')), 'a thinking turn stays on /v1/responses');
   assert.ok(calls[0].body.reasoning.effort, 'the turn carries an effort');
   assert.ok(calls[0].body.max_output_tokens > 1000, 'room to think on top of the answer');
-  assert.ok(calls[0].body.tools.every((t) => t.name && !t.function), 'tools in the flat shape');
+  const sent = calls[0].body.tools;
+  assert.ok(sent.filter((t) => t.type === 'function').every((t) => t.name && !t.function), 'function tools in the flat shape');
+  const hostedSearch = sent.find((t) => t.type === 'web_search');
+  assert.ok(hostedSearch && hostedSearch.filters.allowed_domains.includes('booking.com'), 'the provider searches, on the allowlist only');
+  assert.ok(!hostedSearch.filters.allowed_domains.some((d) => d.includes('/')), 'domains without paths');
+  assert.ok(!sent.some((t) => t.name === 'web_search' || t.name === 'read_page'), 'our scraper is not offered beside it');
   assert.deepStrictEqual(calls[1].body.input.slice(2).map((i) => i.type), ['reasoning', 'function_call', 'function_call_output'], 'the reasoning goes back with the tool round');
 
   calls.length = 0; refuse = true;

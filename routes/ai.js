@@ -28,6 +28,7 @@ const moments = require('../lib/moments');
 const attachments = require('../lib/attachments');
 const aiTools = require('../lib/ai-tools');
 const { parseFirstJson } = require('../lib/first-json');
+const webSearch = require('../lib/web-search');
 const connectors = require('../lib/connectors');
 
 const i18n = require('../lib/i18n');
@@ -61,6 +62,9 @@ const takesReasoningEffort = (model) => !!AI_REASONING_EFFORT && !/^gpt-4/.test(
 // endpoint refuses the call (any 4xx), the same turn is sent the old way, with no
 // thinking, in the same request: a refusal costs a second, never an answer.
 const AI_CHAT_EFFORT = process.env.AI_CHAT_EFFORT != null ? process.env.AI_CHAT_EFFORT : 'medium';
+let hostedSearchOk = process.env.AI_HOSTED_SEARCH !== 'off'; // off for the life of the process once refused
+// the allowlist as the provider's filter takes it: bare domains, no paths
+const SEARCH_DOMAINS = webSearch.ALL_HOSTS.filter((h) => !h.includes('/')).slice(0, 100);
 const CHAT_THINK_TOKENS = parseInt(process.env.AI_CHAT_THINK_TOKENS, 10) || 6000;
 const chatThinking = (model, answerTokens) => (AI_CHAT_EFFORT && !/^gpt-4/.test(model)
   ? { thinking: { effort: AI_CHAT_EFFORT, maxTokens: answerTokens + CHAT_THINK_TOKENS }, maxTokens: answerTokens }
@@ -261,8 +265,18 @@ async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_
   // with each tool round (stateless: store=false, encrypted), so it keeps thinking across
   // the look-ups instead of starting over. Returns { value } or { refused } (4xx: the
   // caller falls back).
-  const viaResponses = async () => {
-    const flatTools = useTools ? tools.map((t) => ({ type: 'function', ...(t.function || t) })) : [];
+  const viaResponses = async (allowHosted = true) => {
+    // Our own web_search scrapes keyless search pages, and from Vercel's addresses those
+    // refuse most calls (half the chat eval's look-ups failed on 2026-12-21). Here the
+    // provider's own search stands in for it — restricted to the very same allowlist of
+    // sites (lib/web-search.js), which it reads pages on as well, so read_page goes too.
+    // AI_HOSTED_SEARCH=off keeps ours.
+    const hosted = allowHosted && hostedSearchOk && useTools && tools.some((t) => (t.function || t).name === 'web_search');
+    const flatTools = useTools
+      ? tools.map((t) => ({ type: 'function', ...(t.function || t) }))
+        .filter((t) => !hosted || (t.name !== 'web_search' && t.name !== 'read_page'))
+        .concat(hosted ? [{ type: 'web_search', search_context_size: 'low', filters: { allowed_domains: SEARCH_DOMAINS } }] : [])
+      : [];
     let input = [
       { role: 'system', content: messages[0].content },
       images.length
@@ -296,6 +310,12 @@ async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_
         if (!r.ok) {
           const errBody = await r.text().catch(() => '');
           console.error(`OpenAI responses ${schemaName} error`, r.status, errBody.slice(0, 300));
+          // the provider's search refused on this model: stop offering it, and try again without
+          if (hosted && r.status === 400 && /web_search|web search/i.test(errBody)) {
+            hostedSearchOk = false;
+            aiEvent(started, { $ai_http_status: r.status, $ai_is_error: true, $ai_error: `responses (hosted search): ${errBody.slice(0, 260)}` });
+            return { hostedRefused: true };
+          }
           aiEvent(started, { $ai_http_status: r.status, $ai_is_error: true, $ai_error: `responses: ${errBody.slice(0, 280)}` });
           return { refused: true };
         }
@@ -310,6 +330,14 @@ async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_
       }
       const out = Array.isArray(data.output) ? data.output : [];
       const calls = out.filter((o) => o.type === 'function_call');
+      // the provider's searches ran inside this call: they show on the progress line like ours
+      if (progress) {
+        for (const o of out.filter((x) => x.type === 'web_search_call')) {
+          const q = (o.action && (o.action.query || (o.action.queries || [])[0] || o.action.url)) || '';
+          const step = progress.start('web_search', JSON.stringify({ query: String(q).slice(0, 120) }));
+          progress.finish(step, o.status !== 'failed');
+        }
+      }
       const text = out.filter((o) => o.type === 'message')
         .flatMap((o) => (Array.isArray(o.content) ? o.content : []))
         .filter((c) => c.type === 'output_text').map((c) => c.text).join('');
@@ -355,7 +383,8 @@ async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_
     }
   };
   if (thinking) {
-    const r = await viaResponses();
+    let r = await viaResponses();
+    if (r.hostedRefused) r = await viaResponses(false);
     if (r.value) return r.value;
     console.warn(`OpenAI ${schemaName}: the thinking turn did not come back — answering without it`);
     if (progress) progress.thinking();
