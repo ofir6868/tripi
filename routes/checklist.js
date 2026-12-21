@@ -223,8 +223,8 @@ async function ensureCoreItems(trip) {
   );
   const have = new Set(rows.map((r) => r.key));
   const core = [
-    { key: 'esim', title: 'eSIM לחו״ל', note: 'אינטרנט מהרגע שנוחתים — מתקינים בבית, מפעילים בנחיתה', why: 'בלי זה אין ניווט, אין תרגום ואין קשר בשדה', link: esimUrl(trip), tags: ['online'], due_days: 3, sort: 0 },
-    { key: 'insurance', title: 'ביטוח נסיעות לחו״ל', note: 'כולל כיסוי רפואי, כבודה וביטול; מי שעושה ספורט אתגרי מוסיף הרחבה', why: 'הדבר היחיד ברשימה שאי אפשר לקנות אחרי שצריך אותו', link: INSURANCE_URL, tags: ['online', 'urgent'], due_days: 7, sort: 1 },
+    { key: 'esim', title: 'eSIM לחו״ל', note: 'אינטרנט מהרגע שנוחתים — מתקינים בבית, מפעילים בנחיתה', why: 'בלי זה אין ניווט ואין קשר', link: esimUrl(trip), tags: ['online'], due_days: 3, sort: 0 },
+    { key: 'insurance', title: 'ביטוח נסיעות לחו״ל', note: 'כולל כיסוי רפואי, כבודה וביטול; מי שעושה ספורט אתגרי מוסיף הרחבה', why: 'אי אפשר לקנות אחרי שצריך', link: INSURANCE_URL, tags: ['online', 'urgent'], due_days: 7, sort: 1 },
   ];
   for (const c of core) {
     if (have.has(c.key)) continue;
