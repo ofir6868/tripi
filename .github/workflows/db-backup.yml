@@ -34,6 +34,11 @@ jobs:
       BACKUP_URL: ${{ vars.BACKUP_URL || 'https://tripmaker.co.il/api/cron/backup' }}
       AUDIENCE: ${{ vars.BACKUP_OIDC_AUDIENCE || 'tripmaker-backup' }}
       BRANCH: db-rotation-backups
+      # The day DB_BACKUP_KEY was last replaced (YYYYMMDD). Every file older than this was
+      # encrypted with a key the app no longer has, so it can't be restored — and on a public
+      # branch it is only something to attack offline. The run drops those files. Replacing
+      # the key again: set the new key in Vercel, then this to that day, in the same deploy.
+      KEY_SINCE: '20261221'
     steps:
       - name: fetch the encrypted dump from the app
         id: fetch
@@ -76,6 +81,12 @@ jobs:
           # the monthly copy keeps the name the old in-app backup used
           if [ "$(date -u +%d)" = "01" ]; then cp ../dump.enc "backups/tripi-db-${day}-$(date -u +%H%M).json.enc"; fi
           ls -1 backups/daily/*.json.enc | sort -r | tail -n +15 | xargs -r rm -f
+          # files from before the current key (KEY_SINCE above) leave the branch
+          for f in backups/daily/tripi-db-*.json.enc backups/tripi-db-*.json.enc; do
+            [ -e "$f" ] || continue
+            d=$(basename "$f" | sed -E 's/^tripi-db-([0-9]{8}).*/\1/')
+            if [ "$d" \< "$KEY_SINCE" ]; then rm -f "$f"; echo "dropped $f (older than the key)"; fi
+          done
           git config user.name "tripmaker-backup"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --quiet --orphan fresh
