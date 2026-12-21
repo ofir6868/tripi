@@ -93,6 +93,13 @@ function summarizeMsg(m) {
   };
 }
 
+// day → the stops' titles, short, to read what a rebuild put where
+const summarizeDays = (items) => {
+  const by = new Map();
+  for (const it of items) { if (!by.has(it.day_number)) by.set(it.day_number, []); by.get(it.day_number).push(`${it.title}${it.area ? ' (' + it.area + ')' : ''}`); }
+  return [...by.keys()].sort((x, y) => x - y).map((d) => `${d}: ${by.get(d).slice(0, 4).join(' · ')}`);
+};
+
 async function runScenario(sc) {
   const log = { id: sc.id, title: sc.title, why: sc.why, turns: [], setup: {} };
   const g = await api('/api/auth/guest', { method: 'POST', body: {} });
@@ -138,7 +145,21 @@ async function runScenario(sc) {
       if (r.json && r.json.state) log.stage = r.json.state.stage;
       if (r.json && Array.isArray(r.json.items)) log.stops = r.json.items.length;
     }
-    log.turns.push({ say: turn.say, recs: !!turn.recs, good: turn.good, ms: r.ms, reply, flags });
+    // `approve: true` presses the card's אישור like a person would, and records what it did
+    let approved = null;
+    if (turn.approve && r.json && r.json.message && r.json.message.payload && r.json.message.payload.decision === 'pending') {
+      const before = log.stops;
+      const d = await api(`/api/trips/code/${code}/plan/decide`, { method: 'POST', token, body: { message_id: r.json.message.id, decision: 'accept' }, timeoutMs: 200000 });
+      const mp = (d.json && d.json.message && d.json.message.payload) || {};
+      approved = { status: d.status, ms: d.ms, decision: mp.decision || null, applied: mp.applied || null, skipped: mp.skipped || null,
+        areas: d.json && d.json.state ? (d.json.state.areas || []).map((a) => `${a.area} ${a.from}-${a.to}`) : null,
+        stops: d.json && Array.isArray(d.json.items) ? `${before} → ${d.json.items.length}` : null,
+        days: d.json && Array.isArray(d.json.items) ? summarizeDays(d.json.items) : null,
+        follow: d.json && d.json.follow ? d.json.follow.text : null };
+      if (Array.isArray(d.json && d.json.items)) log.stops = d.json.items.length;
+      if (mp.decision !== 'applied') flags.push('approval not applied: ' + (mp.decision || d.status));
+    } else if (turn.approve) flags.push('no card to approve');
+    log.turns.push({ say: turn.say, recs: !!turn.recs, good: turn.good, ms: r.ms, reply, flags, approved });
     process.stdout.write(`  ${sc.id}: ${turn.say.slice(0, 40)} → ${flags.length ? '⚠ ' + flags.join(' | ') : 'ok'} (${Math.round(r.ms / 1000)}s)\n`);
   }
   if (!KEEP) {
@@ -166,6 +187,13 @@ function markdown(logs) {
       if (r.cards && r.cards.length) out.push(`🃏 ${r.cards.join(' · ')}  `);
       if (r.suggestions && r.suggestions.length) out.push(`💬 ${r.suggestions.join(' / ')}  `);
       if (r.extra && r.extra.length) out.push(`➕ ${r.extra.join(', ')}  `);
+      if (t.approved) {
+        const a = t.approved;
+        out.push(`👍 אישור: ${a.decision || a.status}${a.applied ? ' ' + JSON.stringify(a.applied) : ''}${a.skipped ? ' ' + JSON.stringify(a.skipped) : ''} · ${Math.round(a.ms / 1000)}s${a.stops ? ' · תחנות ' + a.stops : ''}  `);
+        if (a.areas) out.push(`🗺 ${a.areas.join(' · ')}  `);
+        if (a.days) out.push(...a.days.map((d) => `· ${d}  `));
+        if (a.follow) out.push(`🧭↩ ${a.follow}  `);
+      }
       out.push(`${t.flags.length ? '⚠️ ' + t.flags.join(' | ') : '✓ אין דגל אוטומטי'} · ${Math.round(t.ms / 1000)}s`, '');
     }
   }

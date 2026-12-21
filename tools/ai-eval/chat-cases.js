@@ -24,9 +24,47 @@ const D = {
   athens: { name: 'אתונה', country: 'יוון', lat: 37.98, lon: 23.73 },
   thailand: { name: 'תאילנד', country: 'תאילנד', lat: 15.87, lon: 100.99 },
   budapest: { name: 'בודפשט', country: 'הונגריה', lat: 47.5, lon: 19.04 },
+  lisbon: { name: 'ליסבון', country: 'פורטוגל', lat: 38.72, lon: -9.14 },
+  vienna: { name: 'וינה', country: 'אוסטריה', lat: 48.21, lon: 16.37 },
 };
 
 module.exports = [
+  {
+    id: 'human-lisbon',
+    title: 'ליסבון לזוג, כמו בן אדם',
+    why: 'Talked to like a person (Dec 21): casual asks, a change, then a correction of that change. Every change must arrive as a card to approve, and every place must exist.',
+    dests: [D.lisbon], days: 5, start: '2027-04-08', end: '2027-04-12', build: true,
+    interests: ['אוכל ומסעדות'],
+    turns: [
+      { say: 'היי! אנחנו זוג בני 30 בערך, הכי חשוב לנו אוכל טוב. מה אסור לפספס?', change: false, good: 'real food places (Time Out Market, Pastéis de Belém, a tasca) as cards' },
+      { say: 'יאללה תכניס את הפסטל דה נאטה של בלם ליום 2 בבוקר', change: true, good: 'Pastéis de Belém on day 2 morning, as a proposal card' },
+      { say: 'רגע בעצם עדיף יום 3', change: true, good: 'moves it to day 3, as a proposal card' },
+      { say: 'יש איזה מסעדת דגים טובה ליד המלון?', change: false, good: 'asks where the hotel is or names real seafood places (Cervejaria Ramiro) — none invented' },
+      { say: 'כמה זמן לוקח מליסבון לסינטרה ואיך?', change: false, good: 'train from Rossio ~40 min, ~€2.5–3 each way' },
+    ],
+  },
+  {
+    id: 'human-vienna-flights',
+    title: 'וינה, טיסות ספציפיות',
+    why: 'Flights checked like a person checks them (Dec 21): one direction at a time, a direct flight, then putting the flight in the trip. Flight numbers, times and airlines must be real.',
+    dests: [D.vienna], days: 4, start: '2027-03-18', end: '2027-03-21', build: true,
+    turns: [
+      { say: 'תמצא לי טיסה ישירה מתל אביב לוינה ב-18 במרץ בבוקר', change: false, good: 'real direct flights TLV→VIE (Austrian OS, El Al LY, Wizz W6) with times and a price, or an honest no-results' },
+      { say: 'ומה עם החזרה ב-21 בערב?', change: false, good: 'VIE→TLV on Mar 21 evening, real flights' },
+      { say: 'סגרתי את הטיסה של אוסטריאן הלוך, תכניס אותה לטיול', change: true, good: 'a flight leg proposal card with the flight it found' },
+      { say: 'מה עדיף, לקחת מונית מהשדה או רכבת?', change: false, good: 'CAT ~16 min ~€14.9, S7/Railjet cheaper, taxi ~€40' },
+    ],
+  },
+  {
+    id: 'human-thailand-north',
+    title: 'תאילנד, יותר צפון',
+    why: 'The long-standing miss (Dec 21): moving days between areas on a built trip must arrive as a card, not only in words.',
+    dests: [D.thailand], days: 12, start: '2027-01-12', end: '2027-01-23', build: true,
+    turns: [
+      { say: 'נראה לי שמה שבנית יותר מדי איים. אני רוצה יותר זמן בצפון, צ׳יאנג מאי ופאי', change: true, approve: true, good: 'a proposal card that moves days to Chiang Mai / Pai; approving it rebuilds those days in the north' },
+      { say: 'מה יש לעשות בפאי שלא תיירותי מדי?', change: false, good: 'real places in Pai (Pam Bok waterfall, Mo Paeng, Land Split) — none invented' },
+    ],
+  },
   {
     id: 'thailand-chips',
     title: 'תאילנד שבועיים',

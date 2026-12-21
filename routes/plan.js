@@ -502,7 +502,7 @@ ${stepwise
     ? `מציעים חלוקה של הימים לאזורים (חבל ארץ שלנים בו, לא עיר ליום) ומחזירים אותה ב-areas — המטיילים רואים אותה על לוח ויכולים לשנות. כשהוסכם, או כשהכול באזור אחד — flights.`
     : `לטיול יש אזור אחד (${areaNames[0] || trip.destination}), אז ממשיכים ישר ל-flights.`}
 - flights: המטיילים מקבלים כרטיס טיסות וממלאים בו את השעות. אתם מחזירים ב-flights רק את שדות התעופה המוצעים, ומשפט אחד שאפשר לשנות הכול בכרטיס; לא שואלים על טיסות בשיחה ולא יוצרים תחנות טיסה. כשהמטיילים עצמם שואלים על טיסות או מחירים — בכל שלב — בודקים בכלי ועונים.
-- הזזת ימים בין אזורים בטיול שכבר יש בו תחנות: areas החדש וה-ops של התחנות שזזות או יורדות — הצעה אחת.
+- הזזת ימים בין אזורים בטיול שכבר יש בו תחנות: מחזירים רק את areas החדש, בלי ops לתחנות. זה מגיע למטיילים ככרטיס, ובאישור הימים שעברו אזור נבנים מחדש לפי החלוקה. ב-text אומרים אילו ימים ייבנו מחדש.
 - days: אזור אחרי אזור, 1-2 עוגנים ליום (מקומות אמיתיים ומוכרים) לאישור; את השאר משלימים אוטומטית בסוף. ביום שהאזור מתחלף — תחנת נסיעה אחת.
 - done: מציעים להשלים את שאר התחנות (יש לזה כפתור) או להמשיך לחקור.
 בכל שלב, "מה יש ב…" או "איפה אוכלים" נענה ב-text ו-2-3 cards של מקומות. cards להצגה בלבד; תחנה נכנסת רק דרך ops.
@@ -729,12 +729,20 @@ async function planTurn({ trip, items, state, side, history, message, pendingPro
 async function recordTurn(client, trip, state, items, turn, waiting, side = null) {
   // the memory: facts replace, areas replace when valid, pending questions shrink to
   // what the model says is left (never grow — it cannot invent a clarifying question)
+  const wasBuilt = state.stage === 'done' && items.length > 0;
   state.stage = turn.stage;
   if (turn.facts.length || state.facts.length) state.facts = turn.facts.length ? turn.facts : state.facts;
   // a split drawn for the trip as this turn's dates_set will leave it waits until that
   // is written (below); one for the trip as it is lands now, and moves with the calendar
   const areasLater = !!turn.areas && !turn.areas.every((a) => a.to <= trip.days);
-  if (turn.areas && !areasLater) state.areas = turn.areas;
+  // on a built trip a new split moves days between areas, and the stops on those days
+  // belong to the old one: it waits on a card, and approving it rebuilds them
+  const regroup = wasBuilt && turn.areas && !areasLater && !turn.approvePending
+    && regroupRange(state.areas, turn.areas, trip.days) ? turn.areas : null;
+  if (turn.areas && !areasLater && !regroup) state.areas = turn.areas;
+  // "yes" in words to a waiting regroup: its days are built before the transaction opens
+  const preBuilt = turn.approvePending && waiting && waiting.payload && waiting.payload.areas
+    ? await buildRegroup(trip, state, items, waiting.payload) : null;
   if (state.pending.length) {
     const left = new Set(turn.pendingQuestions);
     state.pending = state.pending.filter((q) => left.has(q.question));
@@ -761,19 +769,25 @@ async function recordTurn(client, trip, state, items, turn, waiting, side = null
     // "yes" in words: the proposal that was waiting is written, and its own card
     // flips to done — the new turn carries no changes of its own
     const cur = await loadItems(client, trip.id);
-    const r = await writeProposal(client, trip, cur, waiting.payload, state);
+    const r = await writeProposal(client, trip, cur, waiting.payload, state, preBuilt);
     await client.query(`UPDATE trip_plan_messages SET payload = payload || $1 WHERE id = $2`, [JSON.stringify(r.patch), waiting.id]);
     approvedId = waiting.id;
     fresh = await loadItems(client, trip.id);
     if (r.sideChanged) freshSide = await actions.sideState(client, trip);
-  } else if (turn.ops.length || turn.actions.length) {
+  } else if (turn.ops.length || turn.actions.length || regroup) {
     payload.ops = turn.ops;
     payload.actions = turn.actions;
     payload.changes = [
+      ...(regroup ? [describeRegroup(state.areas, regroup, trip.days)] : []),
       ...turn.ops.map((op) => describeOp(op, byId)),
       ...turn.actions.map((a) => actions.describeAction(a, side && side.hotels, side && side.budget)),
     ];
-    if (turn.commit) {
+    if (regroup) payload.areas = regroup;
+    // the words are what the traveller reads: an answer that says the change waits for
+    // their yes gets the card with the yes, even when the model also set commit
+    // (Lisbon, 2026-12-21: "ממתין לאישור ולא שיניתי עדיין" over a change already written)
+    const saysWaiting = /ממתינ|לאישור|לא שיניתי|לא ביצעתי|עדיין לא (שיניתי|הוספתי|העברתי|בוצע)/.test(turn.text);
+    if (turn.commit && !regroup && !saysWaiting) {
       const r = await writeProposal(client, trip, items, payload, state);
       Object.assign(payload, r.patch);
       fresh = await loadItems(client, trip.id);
@@ -814,8 +828,21 @@ async function recordTurn(client, trip, state, items, turn, waiting, side = null
 // whose every change was already true is done, not refused — "לא בוצע" under a date the
 // trip already had read as the AI failing at the one thing it was asked (2026-11-01).
 // What could not be written comes back with a reason, on the card and in the history.
-async function writeProposal(client, trip, items, payload, state = null) {
+async function writeProposal(client, trip, items, payload, state = null, built = null) {
   const { r, a } = await ai.applyOpsAndActions(client, trip, items, payload.ops || [], payload.actions || []);
+  const oldAreas = state ? state.areas : null;
+  if (built && state) {
+    // the regroup's days: their old stops out (a flight or a bed stays), the new ones in
+    const g = await writeRegroup(client, trip, state, built);
+    r.undoOps = { ...(r.undoOps || {}), added: [...((r.undoOps && r.undoOps.added) || []), ...g.added],
+      deleted: [...((r.undoOps && r.undoOps.deleted) || []), ...g.deleted] };
+    r.added += g.added.length;
+    r.removed += g.deleted.length;
+    state.areas = payload.areas;
+  } else if (payload.areas && state) {
+    // the build did not come back: the card says so instead of moving the split alone
+    a.skipped = [...(a.skipped || []), 'בניית הימים מחדש לא הצליחה — נסו שוב'];
+  }
   const changed = r.added + r.updated + r.removed + a.count > 0;
   if (a.calendar && state) moveCalendar(state, a.calendar);
   // a place the trip no longer visits takes its block of the area split with it; the
@@ -833,9 +860,102 @@ async function writeProposal(client, trip, items, payload, state = null) {
       undo: r.added + r.updated + r.removed > 0 ? r.undoOps : null,
       undoActions: a.count ? a.undo : null,
       applied: { added: r.added, updated: r.updated, removed: r.removed, actions: a.count, already: a.already },
+      ...(built && state ? { undoAreas: oldAreas } : {}),
       ...(a.skipped.length ? { skipped: a.skipped } : {}),
     },
   };
+}
+
+// ---- moving days between areas on a built trip ----
+// The days to build again: a block that only grew at its end keeps the days it had and
+// gains the new ones; any other block of the new split that the old one lacks is built
+// whole (it starts on another day, so its arrival moved). Null when nothing moved.
+function regroupRange(old, next, days) {
+  if (!Array.isArray(old) || !old.length || !Array.isArray(next) || !next.length) return null;
+  const spans = [];
+  for (const a of next) {
+    if (old.some((b) => b.area === a.area && b.from === a.from && b.to === a.to)) continue;
+    const grew = old.find((b) => b.area === a.area && b.from === a.from);
+    if (grew) { if (a.to > grew.to) spans.push([grew.to + 1, a.to]); } else spans.push([a.from, a.to]);
+  }
+  if (!spans.length) return null;
+  const from = Math.max(1, Math.min(...spans.map((x) => x[0])));
+  const to = Math.min(days, Math.max(...spans.map((x) => x[1])));
+  return to >= from ? { from, to } : null;
+}
+
+function describeRegroup(old, next, days) {
+  const g = regroupRange(old, next, days);
+  const span = g.from === g.to ? `יום ${g.from}` : `ימים ${g.from}–${g.to}`;
+  return {
+    title: 'חלוקת אזורים חדשה',
+    kind: 'update',
+    when: span,
+    changes: [next.map((a) => `${a.area} ${a.from === a.to ? a.from : a.from + '–' + a.to}`).join(' · '), 'הימים ייבנו מחדש'],
+  };
+}
+
+// a stop that stays through a regroup: the flights the card wrote, and the beds
+const keepsThroughRegroup = (state) => {
+  const flightIds = new Set(((state.flights && state.flights.items) || []).map((x) => (x && x.id) || x));
+  return (it) => flightIds.has(it.id) || it.category === 'לינה';
+};
+
+// The regroup's new days, built from the new split like the planner's own build. Outside
+// any transaction: it takes half a minute. Null when the build failed.
+async function buildRegroup(trip, state, items, payload) {
+  const range = regroupRange(state.areas, payload.areas, trip.days);
+  if (!range) return null;
+  // a trip_update on the same card names the destinations the build plans for
+  const upd = (payload.actions || []).find((a) => a.kind === 'trip_update' && Array.isArray(a.destinations));
+  const dests = upd ? upd.destinations : trip.dests;
+  const keep = keepsThroughRegroup(state);
+  const outside = items.filter((it) => it.day_number < range.from || it.day_number > range.to || keep(it));
+  const freeText = [state.notes, ...state.facts.map((f) => `- ${f}`)].filter(Boolean).join('\n').slice(0, 500);
+  const preset = payload.areas.map((a) => ({ area: a.area, from: a.from, to: a.to, cities: a.cities }));
+  try {
+    const built = await ai.buildItinerary({
+      dests, from: 1, to: trip.days,
+      interestList: state.interests, freeText, answerList: [],
+      presetRaw: preset, existing: outside, startDate: trip.start_date || null,
+      only: range, ph: { distinctId: 'trip_' + trip.id, traceId: randomUUID() },
+    });
+    const fresh = (built.items || []).filter((it) => {
+      const d = dayRange(it.day_number, trip.days);
+      return d >= range.from && d <= range.to;
+    });
+    return fresh.length ? { range, items: fresh } : null;
+  } catch (err) {
+    console.warn('plan regroup: the build failed —', err.message);
+    return null;
+  }
+}
+
+async function writeRegroup(client, trip, state, built) {
+  const { range } = built;
+  const keep = keepsThroughRegroup(state);
+  const { rows: cur } = await client.query(
+    'SELECT * FROM trip_items WHERE trip_id = $1 AND day_number BETWEEN $2 AND $3', [trip.id, range.from, range.to]
+  );
+  const gone = cur.filter((it) => !keep(it));
+  if (gone.length) await client.query('DELETE FROM trip_items WHERE trip_id = $1 AND id = ANY($2::int[])', [trip.id, gone.map((it) => it.id)]);
+  await convertCosts(built.items, await tripCurrency(client, trip.id));
+  const added = [];
+  let order = 0;
+  for (const it of built.items) {
+    const { rows } = await client.query(
+      `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, sort_order)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING id`,
+      [trip.id, dayRange(it.day_number, trip.days), it.time_label || null, String(it.title).slice(0, 200), it.note || null,
+        it.place_query || null, it.category || null, it.area ? String(it.area).slice(0, 80) : null,
+        Number.isFinite(it.lat) ? it.lat : null, Number.isFinite(it.lon) ? it.lon : null,
+        it.google_place_id ? String(it.google_place_id).slice(0, 300) : null,
+        it.osm_type ? String(it.osm_type).slice(0, 10) : null, it.osm_id ? String(it.osm_id).slice(0, 20) : null,
+        it.cost ?? null, order++]
+    );
+    added.push(rows[0].id);
+  }
+  return { added, deleted: gone };
 }
 
 // The planning memory keeps day numbers too — the area split and the flights card. When
@@ -1168,6 +1288,9 @@ router.post('/api/trips/code/:code/plan/decide', authRequired, async (req, res) 
     }
     let patch = {};
     let sideTouched = false;
+    // a card that moves days between areas builds those days first, outside the transaction
+    const preBuilt = decision === 'accept' && p.areas
+      ? await buildRegroup(trip, trip.plan_state, await loadItems(pool, trip.id), p) : null;
     await client.query('BEGIN');
     if (decision === 'undo') {
       if (p.undo) await ai.undoApplied(client, trip, p.undo);
@@ -1177,17 +1300,19 @@ router.post('/api/trips/code/:code/plan/decide', authRequired, async (req, res) 
         // the area split and the flights card move back with the days
         if (u.calendar) { moveCalendar(trip.plan_state, u.calendar); await saveState(client, trip.id, trip.plan_state); }
       }
+      if (p.undoAreas) { trip.plan_state.areas = p.undoAreas; await saveState(client, trip.id, trip.plan_state); }
       patch.decision = 'undone';
       patch.undo = null;
       patch.undoActions = null;
+      patch.undoAreas = null;
     } else if (decision === 'reject') {
       patch.decision = 'rejected';
     } else {
       const items = await loadItems(client, trip.id);
-      const r = await writeProposal(client, trip, items, p, trip.plan_state);
+      const r = await writeProposal(client, trip, items, p, trip.plan_state, preBuilt);
       patch = r.patch;
       sideTouched = r.sideChanged;
-      if (r.calendar) await saveState(client, trip.id, trip.plan_state);
+      if (r.calendar || preBuilt) await saveState(client, trip.id, trip.plan_state);
     }
     const { rows: upd } = await client.query(
       `UPDATE trip_plan_messages SET payload = payload || $1 WHERE id = $2 RETURNING ${ROW_FIELDS}`, [JSON.stringify(patch), id]
