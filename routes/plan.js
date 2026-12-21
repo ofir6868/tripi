@@ -377,7 +377,7 @@ const TURN_SCHEMA = {
     commit: { type: 'boolean', description: 'true: ops/actions מתבצעים מיד (עם ביטול); false: מוצגים כהצעה לאישור' },
     approve_pending: { type: 'boolean', description: 'true כשהמטיילים מאשרים במילים את "הצעה ממתינה" (ואז ops ריק)' },
     trip_ready: { type: 'boolean', description: 'true כשהטיול מגובש: אזורים וטיסות סגורים ולרוב הימים יש עוגן. מפעיל הצעה להזמין חברים' },
-    suggestions: { type: 'array', items: { type: 'string' }, description: '2-3 צ\'יפים: ההודעה הבאה שהכי סביר שהמטיילים ישלחו, במילים שלהם, עד 4 מילים' },
+    suggestions: { type: 'array', items: { type: 'string' }, description: '2-3 צ\'יפים: ההודעה הבאה שהכי סביר שהמטיילים ישלחו, במילים שלהם, עד 4 מילים. בלי פרטים שהם לא אמרו ושלא בדקתם (מספר טיסה, שעה, מחיר)' },
     facts: { type: 'array', items: { type: 'string' }, description: 'הזיכרון שלכם: הרשימה המלאה של מה שהוסכם או נודע, עד 20 שורות קצרות' },
     pending_questions: { type: 'array', items: { type: 'string' }, description: 'שאלות ההבהרה שעוד לא נענו' },
     areas: {
