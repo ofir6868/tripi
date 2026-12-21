@@ -60,7 +60,7 @@ const takesReasoningEffort = (model) => !!AI_REASONING_EFFORT && !/^gpt-4/.test(
 // for ten minutes. So a chat turn goes to /v1/responses with its effort, and if that
 // endpoint refuses the call (any 4xx), the same turn is sent the old way, with no
 // thinking, in the same request: a refusal costs a second, never an answer.
-const AI_CHAT_EFFORT = process.env.AI_CHAT_EFFORT != null ? process.env.AI_CHAT_EFFORT : 'low';
+const AI_CHAT_EFFORT = process.env.AI_CHAT_EFFORT != null ? process.env.AI_CHAT_EFFORT : 'medium';
 const CHAT_THINK_TOKENS = parseInt(process.env.AI_CHAT_THINK_TOKENS, 10) || 6000;
 const chatThinking = (model, answerTokens) => (AI_CHAT_EFFORT && !/^gpt-4/.test(model)
   ? { thinking: { effort: AI_CHAT_EFFORT, maxTokens: answerTokens + CHAT_THINK_TOKENS }, maxTokens: answerTokens }
