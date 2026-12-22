@@ -1,0 +1,47 @@
+name: walk-one
+
+# One or two named scenes of tools/qa/walk.js against the live site, right now: nothing is
+# published to qa-reports, so it needs no turn in qa-walk's queue (a waiting run there is
+# dropped when a newer one arrives). The answer is in the job's log, the pictures in the
+# run's artifact.
+#   Actions → walk-one → Run workflow (only = weather-towns), or a push to a claude/ branch
+#   whose message has [walk: weather-towns]
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'scene names, comma-separated (tools/qa/walk.js)'
+        required: true
+  push:
+    branches: ['claude/**']
+
+permissions:
+  contents: read
+
+jobs:
+  walk:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[walk:')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: browser
+        run: |
+          cd tools/visual && npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: walk
+        env:
+          NODE_PATH: tools/visual/node_modules
+          ONLY: ${{ inputs.only }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          only="${ONLY:-$(printf '%s' "$MESSAGE" | sed -n 's/.*\[walk:[[:space:]]*\([a-z0-9, -]*\)\].*/\1/p' | head -1)}"
+          [ -n "$only" ] || { echo "no scene named"; exit 1; }
+          node tools/qa/walk.js --out qa-out --engine chromium --only "$only"
+          cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY"
+          node -e 'const r=require("./qa-out/report.json"); const bad=r.results.filter((x)=>x.error||x.broken.length); if(!r.results.length||bad.length){console.error(r.results.length?bad.map((x)=>x.scene+": "+(x.error||x.broken.join(" | "))).join("\n"):"no such scene");process.exit(1)}'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: walk-one, path: qa-out, retention-days: 7 }
