@@ -11,7 +11,8 @@ const HHMM = (d) => d.toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', 
 // a stop's ✕, on whichever day it is
 async function tapDelete(page, title) {
   const row = page.locator('.cal-devt[data-item]', { hasText: title }).first();
-  await row.scrollIntoViewIfNeeded();
+  // to the middle, as a thumb would: at the bottom edge the dock and צפי's bubble lie over the ✕
+  await row.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(250);
   await row.locator('.item-del').click();
 }
 const seen = (loc) => loc.first().waitFor({ timeout: 6000 }).then(() => true, () => false);
