@@ -18,14 +18,14 @@ const day = (n) => async (page) => {
 const tap = (sel) => async (page) => { const b = page.locator(sel).first(); await b.scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {}); await b.click({ timeout: 6000 }); };
 const SCREENS = [
   ['home', '/'], ['plan', '/plan'], ['my-trips', '/my'], ['my-trip-menu', '/my', tap('.mt-more')],
-  ['trip-top', 'trip'], ['trip-day', 'trip', day(2), (p) => p.locator('.cal-day-strip, .cal-day-list').first().evaluate((e) => scrollBy(0, e.getBoundingClientRect().top - 120))],
+  ['trip-top', 'trip'], ['trip-draft', 'draft'], ['trip-day', 'trip', day(2), (p) => p.locator('.cal-day-strip, .cal-day-list').first().evaluate((e) => scrollBy(0, e.getBoundingClientRect().top - 120))],
   ['trip-all-days', 'trip', tap('#view-toggle button[data-v="days"]')],
   ['trip-ready-open', 'trip', tap('#tt-ready .rd-sum')],
   ['stop', 'trip', day(2), tap('.cal-devt[data-item]:not([data-ticon])')],
   ['stop-edit', 'trip', day(2), tap('.cal-devt[data-item]:not([data-ticon])'), tap('.sm-edit')],
   ['flight', 'trip', day(1), tap('.cal-devt[data-ticon]')],
   ['add-stop', 'trip', day(2), tap('.day-add-stop')], ['add-stop-by-hand', 'trip', day(2), tap('.day-add-stop'), tap('.das-manual')],
-  ['trip-menu', 'trip', tap('#tt-gear')], ['who-is-in', 'trip', tap('#participants-chip')], ['dates', 'trip', tap('#dates-chip')],
+  ['trip-menu', 'trip', tap('#tt-gear')], ['who-is-in', 'trip#friends', tap('text=הזמנת חברים וניהול')], ['dates', 'trip', tap('#dates-chip')],
   ['tzafi', 'trip#recs'], ['friends', 'trip#friends'], ['money', 'trip#budget'], ['money-add', 'trip#budget', tap('.mx-fab')],
   ['hotels', 'trip#hotels'], ['hotel-form', 'trip#hotels', tap('.hg-have')], ['transport', 'trip#transport'],
   ['reminders', 'trip#moments'], ['reminders-offers', 'bare#moments'], ['reminders-empty', 'blank#moments'], ['reminder-form', 'bare#moments', tap('#mo-add')], ['reminder', 'trip#moments', tap('.mo-alarm')],
@@ -52,28 +52,33 @@ async function makeTrips(api, plus, me) {
   const bare = await api('POST', '/api/trips', { ...base, title: 'סוף שבוע ברומא', days: 3, end_date: plus(42), items: items.slice(0, 7) });
   // nothing in it that has an hour: what an empty tab looks like
   const blank = await api('POST', '/api/trips', { ...base, title: 'רומא, עוד בלי טיסה', days: 3, end_date: plus(42), items: items.slice(1, 3) });
+  // the first thing most people see of a trip: a draft just built, no dates yet
+  const draft = await api('POST', '/api/trips', { ...base, title: 'טיול לרומא ופירנצה', draft: true, start_date: null, end_date: null, description: 'שלושה ימים ברומא העתיקה ובוותיקן, ואז רכבת לפירנצה: הדואומו, גלריית אופיצי ושקיעה מעל העיר.', items: items.filter((i) => i.category !== 'נסיעה') });
   const code = `/api/trips/code/${trip.share_code}`;
   await api('POST', `${code}/hotels`, { name: 'Hotel Artemide', night_start: 1, night_end: 2, status: 'booked', price_total: 2400 });
   await api('POST', `${code}/expenses`, { amount: 420, title: 'כרטיסים לקולוסיאום', paid_by: me, category: 'אטרקציות' }).catch(() => {});
   await api('POST', `${code}/moments`, { kind: 'flight', title: 'טיסה מתל אביב לרומא', local_time: `${plus(40)}T06:10`, tz: 'Asia/Jerusalem', lead_minutes: 180 }).catch(() => {});
-  return { trip, bare, blank };
+  return { trip, bare, blank, draft };
 }
 
-async function screens(page, shot, { base, trip, bare, blank, visitor, only = [] }) {
-  const missed = [];
+async function screens(page, shot, { base, trip, bare, blank, draft, visitor, only = [] }) {
+  const missed = []; const skipped = [];
   const list = SCREENS.map((s, i) => [String(i + 1).padStart(2, '0'), ...s]).filter(([, name]) => !only.length || only.includes(name));
   for (const [n, name, where, ...taps] of list) {
     try {
-      const url = where.replace(/^trip/, `/trip/${trip}`).replace(/^bare/, `/trip/${bare}`).replace(/^blank/, `/trip/${blank}`).replace(/^visitor/, `/trip/${visitor}`);
+      const url = where.replace(/^trip/, `/trip/${trip}`).replace(/^bare/, `/trip/${bare}`).replace(/^blank/, `/trip/${blank}`).replace(/^draft/, `/trip/${draft}`).replace(/^visitor/, `/trip/${visitor}`);
       await page.goto('about:blank'); // a hash alone would not load the page again
       await page.goto(base + url, { waitUntil: 'load' });
       await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {});
       await sleep(900);
+      // a guest has nobody to invite: that window is the signed-in owner's (look.js sees it)
+      if (name === 'who-is-in' && !(await page.getByText('הזמנת חברים וניהול').first().isVisible())) { skipped.push(name); continue; }
       for (const t of taps) { await t(page); await sleep(700); }
       await sleep(500);
       await shot(`${n}-${name}`, { check: true });
     } catch (e) { missed.push(`${name}: ${String(e.message).split('\n')[0]}`); }
   }
+  if (skipped.length) console.log(`screens not there for this visitor: ${skipped.join(', ')}`);
   if (missed.length) throw new Error(`screens not reached: ${missed.join(' | ')}`);
 }
 module.exports = { SCREENS, screens, makeTrips };

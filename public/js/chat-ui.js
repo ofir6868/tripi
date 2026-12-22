@@ -218,6 +218,16 @@ const ChatUI = (() => {
   // copied from the app's share button a second ago — so the item reads it and sends it
   // in one tap. No clipboard (or no link on it): the composer waits for the paste.
   const VIDEO_RE = /https?:\/\/[^\s]*(tiktok\.com|youtube\.com|youtu\.be|instagram\.com)\/[^\s]+/i;
+  // a pasted video link reads in the traveller's bubble as what it is — a video on a
+  // platform — instead of a wrapped line of query string
+  const VIDEO_ALL = /https?:\/\/[^\s<>"']*(tiktok\.com|youtube\.com|youtu\.be|instagram\.com)\/[^\s<>"']*/gi;
+  const VIDEO_NAME = { tiktok: 'טיקטוק', youtube: 'יוטיוב', youtu: 'יוטיוב', instagram: 'אינסטגרם' };
+  function userText(text) {
+    return esc(text).replace(VIDEO_ALL, (u, host) => {
+      const name = VIDEO_NAME[host.split('.')[0].toLowerCase()] || '';
+      return `<span class="chat-vlink" title="${u}">${ICON.video}<span>סרטון ב${name}</span></span>`;
+    });
+  }
   function videoItem(box, send) {
     return {
       icon: ICON.video, label: 'מקומות מסרטון', sub: 'לינק מטיקטוק, יוטיוב או אינסטגרם',
@@ -420,5 +430,5 @@ const ChatUI = (() => {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', handleReturn); else handleReturn();
 
-  return { ICON, VIDEO_RE, videoItem, md, workHtml, paintWork, progressPoll, turnId, actionsHtml, handleActionClick, composer, plusMenu, closeMenu, scrollButton, importSheet, importedHtml, connectorsSheet };
+  return { ICON, VIDEO_RE, videoItem, userText, md, workHtml, paintWork, progressPoll, turnId, actionsHtml, handleActionClick, composer, plusMenu, closeMenu, scrollButton, importSheet, importedHtml, connectorsSheet };
 })();

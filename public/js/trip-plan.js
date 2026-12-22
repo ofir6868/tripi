@@ -496,7 +496,7 @@ const TripPlan = (() => {
     // "✓ אישרנו" bubble under it is the app telling the traveller what they just did
     if (m.role === 'user') return m.payload && m.payload.receipt
       ? ''
-      : `<div class="chat-msg user"><div class="chat-bubble">${esc(m.text)}</div>${sentFilesHtml(m.payload && m.payload.files)}</div>`;
+      : `<div class="chat-msg user"><div class="chat-bubble">${ChatUI.userText(m.text)}</div>${sentFilesHtml(m.payload && m.payload.files)}</div>`;
     if (m.quota) return quotaMsgHtml(m, referralInfo);
     const cards = m.cards || [];
     const p = m.payload || {};
@@ -1045,7 +1045,7 @@ const TripPlan = (() => {
     // screen, so that part stays put and only the rest fades in after it
     let grown = !hello;
     const pendingHtml = () => `
-      <div class="chat-msg user chat-in chat-pending"><div class="chat-bubble">${esc(nextQ)}</div>
+      <div class="chat-msg user chat-in chat-pending"><div class="chat-bubble">${ChatUI.userText(nextQ)}</div>
         <small class="chat-pending-note">יישלח ברגע שאסיים לענות</small></div>`;
     function growOpening() {
       if (grown || !loaded) return;
@@ -1132,7 +1132,21 @@ const TripPlan = (() => {
       send('מאשרים את החלוקה: ' + blocks.map((b) => `${b.area} ימים ${b.from}–${b.to}`).join(', '), { receipt: true });
     }
 
-    const shape = (row) => ({ ...row, cards: (row.payload?.cards || []).map((c) => TripRecs.fromServerCard(c, ctx)) });
+    // A card whose place is already a stop says on which day — the thread comes from the
+    // server, and a ➕ pressed before a reload must not be offered again after it.
+    const sameSpot = (c, it) => (c.google_place_id && c.google_place_id === it.google_place_id)
+      || (c.place_query && c.place_query === it.place_query)
+      || (Number.isFinite(c.lat) && Number.isFinite(+it.lat) && it.lat !== null
+        && Math.abs(c.lat - it.lat) < 0.0005 && Math.abs(c.lon - it.lon) < 0.0005);
+    const shape = (row) => ({
+      ...row,
+      cards: (row.payload?.cards || []).map((c) => {
+        const card = TripRecs.fromServerCard(c, ctx);
+        const stop = !card.added && ctx.items ? ctx.items().find((it) => it.category !== 'נסיעה' && sameSpot(card, it)) : null;
+        if (stop) card.added = stop.day_number;
+        return card;
+      }),
+    });
 
     async function load() {
       try {

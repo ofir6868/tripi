@@ -517,6 +517,9 @@
       const el = document.getElementById('trip-desc');
       if (!trip.description) { el.innerHTML = ''; el.style.display = 'none'; return; }
       el.style.display = '';
+      // on a phone, whoever edits the trip knows what it is: the route comes first, and its
+      // description waits under the days. For a friend who was sent it, it stays the opening line.
+      if (canEdit && matchMedia('(max-width: 640px)').matches) document.getElementById('days-container').after(el);
       el.innerHTML =
         `<div class="trip-desc-text" id="trip-desc-text" data-no-i18n dir="auto">${TRIPMAKER.esc(trip.description)}</div>`;
       setupDescToggle();
@@ -3113,7 +3116,7 @@
       document.getElementById('draft-card-sub').textContent = canSend && TRIPMAKER.isGuest()
         ? 'המסלול שמור רק בדפדפן הזה'
         : canSend
-          ? 'בשמירה נפתח גם תכנון משותף עם חברים'
+          ? 'בשמירה אפשר להזמין חברים'
           : 'עורכים בחופשיות — בשמירה הטיול מקבל קוד שיתוף וקישורי הזמנה לחברים';
     }
     function applyDraftState() {
