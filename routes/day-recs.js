@@ -59,6 +59,10 @@ const router = express.Router();
 // build / planning / recs quota the change that triggered them already spent
 const refreshMeter = dailyQuota('dayrecs', 40); // AI_QUOTA_DAYRECS overrides
 const CARDS_PER_DAY = 3;
+// A day that already has stops is filtered harder (near them, not one of them), and three
+// asked for could leave none: day 5 of a Sicily trip answered "found nothing" with one pick
+// unverified, one too far and one already in the day. So it asks for spares and shows three.
+const CANDIDATES_WITH_STOPS = 6;
 const DAYS_PER_CALL = 6; // free days one call covers, inside one area and never across areas
 const CALLS_AT_ONCE = 2; // in flight at once; they start in day order, so the trip fills from its first day
 const STALE_MS = 3 * 60 * 1000; // a 'pending' this old, with no pass running here, died with the process
@@ -369,7 +373,7 @@ ${tripPrefsBlock(trip.plan_state)}
 
 כרטיסים (cards):
 - כרטיס הוא מקום אמיתי אחד שאפשר להגיע אליו: אתר, מסעדה, שוק, פארק, שכונה, מוזיאון, חוף. לא רעיון כללי ולא "סיור" בלי מקום.
-- אין להציע מקום שכבר נמצא במסלול, ולא מקום מרשימת "לא להציע שוב" של אותו יום.
+- אין להציע מקום שכבר נמצא במסלול, גם לא בשם אחר, ולא מקום מרשימת "לא להציע שוב" של אותו יום.
 - title: שם המקום בעברית, כפי שמטייל ישראלי מכיר אותו (עד 50 תווים).
 - place_query: השם הרשמי באנגלית (או בשפה המקומית באותיות לטיניות), ואחריו העיר והמדינה מופרדים בפסיקים, כך שמנוע מפות ימצא אותו. למשל: "Mercato di Testaccio, Rome, Italy".
 - blurb: משפט-שניים קונקרטיים (עד 160 תווים): מה עושים שם, מתי הכי טוב להגיע, טיפ אחד.
@@ -433,6 +437,7 @@ function blockUserPrompt(trip, items, block, days, { seenByDay, contexts }) {
     if (ctx.after) parts.push(`יום ${day + 1} מתחיל ב"${ctx.after}"`);
     const own = items.filter((it) => it.day_number === day);
     if (own.length) {
+      parts.push(`ליום הזה ${CANDIDATES_WITH_STOPS} כרטיסים במקום ${CARDS_PER_DAY}, הטובים ביותר קודם, כולם מקומות אחרים ממה שכבר יש בו (גם לא אותו מקום בשם אחר)`);
       parts.push(`כבר יש בו: ${own.map(stopLabel).slice(0, 6).join(' · ')}`);
       const towns = townsOf(own);
       if (towns.length) parts.push(`היום הזה נמצא ב: ${towns.join(', ')} — רק מקומות שם או עד כחצי שעת נסיעה משם`);
@@ -460,7 +465,7 @@ async function generateBlock(trip, items, { block, days }, { seenByDay, contexts
     user: blockUserPrompt(trip, items, block, days, { seenByDay, contexts }),
     schemaName: 'trip_day_recs',
     schema: DAY_RECS_SCHEMA,
-    maxTokens: 500 + 650 * days.length,
+    maxTokens: 500 + days.reduce((n, d) => n + (items.some((it) => it.day_number === d) ? 1300 : 650), 0),
     model: ai.AI_MODEL_STRONG,
     timeoutMs: 45000,
     ph,
@@ -476,15 +481,20 @@ async function generateBlock(trip, items, { block, days }, { seenByDay, contexts
     if (!cards) { results.set(d, null); return; }
     const area = (contexts.get(d) || {}).area;
     // a card the model filed under an area name it made up belongs to the day's area
-    const filed = cards.slice(0, CARDS_PER_DAY).map((c) => ({ ...c, area: areaNames.includes(c.area) ? c.area : area }));
+    const own = items.filter((it) => it.day_number === d);
+    const filed = cards.slice(0, own.length ? CANDIDATES_WITH_STOPS : CARDS_PER_DAY).map((c) => ({ ...c, area: areaNames.includes(c.area) ? c.area : area }));
     try {
-      const { cards: verified, dropped } = await ai.verifyRecCards(filed, { dests, areaNames });
+      const narrow = (cards) => {
+        const near = withinReach(cards, own);
+        const fresh = notInTrip(near, items);
+        if (fresh.length < cards.length) console.warn(`day-recs: trip ${trip.id} day ${d}: ${cards.length - near.length} picks too far from the day's own stops, ${near.length - fresh.length} already in the trip under another name`);
+        return fresh.slice(0, CARDS_PER_DAY + 1); // one spare for a place shut that day
+      };
+      const { cards: verified, dropped } = await ai.verifyRecCards(filed, { dests, areaNames, max: CANDIDATES_WITH_STOPS, narrow });
       if (dropped) console.warn(`day-recs: trip ${trip.id} day ${d}: ${dropped} of ${filed.length} picks dropped in verification`);
-      const near = withinReach(verified, items.filter((it) => it.day_number === d));
-      if (near.length < verified.length) console.warn(`day-recs: trip ${trip.id} day ${d}: ${verified.length - near.length} picks too far from the day's own stops`);
-      const fresh = notInTrip(near, items);
-      if (fresh.length < near.length) console.warn(`day-recs: trip ${trip.id} day ${d}: ${near.length - fresh.length} picks already in the trip under another name`);
-      results.set(d, await keepOnlyOpen(trip, d, fresh));
+      const open = await keepOnlyOpen(trip, d, verified);
+      // the best three, put back in the order of the day
+      results.set(d, (open || []).slice(0, CARDS_PER_DAY).sort((a, b) => String(a.time || '').localeCompare(String(b.time || ''))));
     } catch (err) {
       console.error(`day-recs: trip ${trip.id} day ${d} verification failed`, err.message);
       results.set(d, null);

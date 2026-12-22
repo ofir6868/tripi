@@ -3138,8 +3138,10 @@ router.post('/api/trips/code/:code/classify-stop', authOptional, async (req, res
 
 // model-proposed place cards → verified, geolocated, photographed cards; what the
 // recs chat and the planning chat both show. Returns the survivors and how many fell.
-async function verifyRecCards(rawCards, { dests, areaNames }) {
-  const cards = (Array.isArray(rawCards) ? rawCards : []).slice(0, 4).map((c) => ({
+// `narrow`: the caller's own rule on the verified cards, applied before any photo is looked
+// up, so a card about to be dropped never costs one
+async function verifyRecCards(rawCards, { dests, areaNames, max = 4, narrow = null }) {
+  const cards = (Array.isArray(rawCards) ? rawCards : []).slice(0, max).map((c) => ({
     title: String(c.title || '').trim().slice(0, 80),
     blurb: String(c.blurb || '').trim().slice(0, 240),
     category: REC_CATS.includes(c.category) ? c.category : 'אטרקציה',
@@ -3175,7 +3177,8 @@ async function verifyRecCards(rawCards, { dests, areaNames }) {
   }
   const foreign = new Set(foreignCountryStops(entries, dests).map((e) => e.card));
   for (const c of foreign) console.warn(`recs: dropped foreign place "${c.place_query}"`);
-  const survivors = kept.filter((c) => !foreign.has(c));
+  const real = kept.filter((c) => !foreign.has(c));
+  const survivors = narrow ? narrow(real) : real;
 
   // Photos for the survivors, through the identity each card just earned — the very same
   // stopPhoto the itinerary's own cards use (lib/stop-photos.js): the OSM element the
