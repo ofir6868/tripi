@@ -133,10 +133,13 @@ function freshPage(key) {
 }
 // the page's own scripts and sheets, into the browser's cache (their stamped addresses are
 // immutable there): without them the page would be here and its look still on the way
+let lastMove = 0; // when somebody last went to a page: the line is theirs, warming can wait
 async function warmFiles(html) {
   const urls = [...new Set([...String(html).matchAll(/(?:href|src)="(\/(?:css|js)\/[^"]+\?v=[^"]+)"/g)].map((m) => m[1]))];
-  for (let i = 0; i < urls.length; i += 6) {
-    await Promise.all(urls.slice(i, i + 6).map((u) => fetch(u, { cache: 'force-cache', priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {})));
+  const began = Date.now();
+  for (let i = 0; i < urls.length; i += 4) {
+    if (lastMove > began) return; // the page they went to asks for what it needs itself
+    await Promise.all(urls.slice(i, i + 4).map((u) => fetch(u, { cache: 'force-cache', priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {})));
   }
 }
 // a trip whose link was just tapped (js/motion.js): its data is asked for right then, and
@@ -159,16 +162,19 @@ self.addEventListener('message', (e) => {
   const m = e.data;
   if (m && m.tm === 'trip' && /^[\w-]{3,40}$/.test(m.code || '') && m.auth) { e.waitUntil(askAhead(m.code, String(m.auth))); return; }
   if (!m || m.tm !== 'warm' || !Array.isArray(m.pages)) return;
+  const asked = Date.now();
   e.waitUntil((async () => {
     for (const key of m.pages.filter((k) => ['/', '/my', '/plan', '/shell/trip'].includes(k))) {
       const hit = await (await caches.open(PAGES)).match(key);
       if (hit && ageOf(hit) < (m.files ? 5 * 60e3 : PAGE_FRESH)) continue;
+      if (m.files && lastMove > asked) return;
       const html = await freshPage(key);
       if (html && m.files) await warmFiles(html);
     }
   })());
 });
 async function openPage(e, key) {
+  lastMove = Date.now();
   const cache = await caches.open(PAGES);
   let hit = await cache.match(key);
   // asked for on touch-down a moment ago and still on its way: that is the same request
