@@ -7,6 +7,8 @@ const { authRequired, authOptional, isAdmin } = require('../lib/auth');
 const { rateLimiter } = require('../lib/rate-limit');
 const { tripWithEditAuth, cleanDestinations, isParticipant, tripPrefsBlock } = require('../lib/trips');
 const { verifyPlaces, findNear, statsSnapshot: geoStats } = require('../lib/places');
+const { guideFacts } = require('../lib/guide-route');
+const { pinNear } = require('../lib/stop-photos');
 const placeNear = require('../lib/place-near');
 const { stopPhoto } = require('../lib/stop-photos');
 const { fitItinerary } = require('../lib/hours-fit');
@@ -20,6 +22,7 @@ const { convertCosts, tripCurrency, COST_RULE, COST_CURRENCY_FIELD } = require('
 const COUNTRIES = require('../public/js/countries.js');
 const DEST_PHOTOS = require('../public/js/dest-photos.js');
 const posthog = require('../lib/posthog');
+const videoPlaces = require('../lib/video-places');
 const { dailyQuota, exhausted } = require('../lib/quota');
 const actions = require('../lib/plan-actions');
 const legConflicts = require('../lib/leg-conflicts');
@@ -690,6 +693,9 @@ function cleanPresetPlan(raw, { from, to, areaNames, broadSingle }) {
 // travellers came for and on what the region actually holds, so no days-per-region
 // ratio is imposed here. The one pacing rule the prompt states is the one that keeps
 // a short trip from becoming a move a day.
+// our guide's leading places, as a fact beside the others in the brief (lib/guide-route.js)
+const guideLine = (name) => { const g = guideFacts(name); return g ? `\n${g}.` : ''; };
+
 async function aiCountryRegions({ dest, from, to, interestList, freeText, answers, ph }) {
   const days = to - from + 1;
   const call = () => aiJson({
@@ -698,7 +704,7 @@ async function aiCountryRegions({ dest, from, to, interestList, freeText, answer
       'אתה מחזיר אך ורק JSON תקין לפי הסכמה.',
     user:
       `טיול של ${days} ימים ב${destDescFull([dest])}.` +
-      tripPrefsText({ interestList, freeText, answers }) +
+      tripPrefsText({ interestList, freeText, answers }) + guideLine(dest.name) +
       `\nלאילו אזורים גיאוגרפיים לחלק את הטיול, לפי סדר ביקור הגיוני? ` +
       `קבע את מספרם לפי כמה ימים כל אזור מצדיק עבור המטיילים האלה — אזור שיש בו הרבה ממה שמעניין אותם מחזיק יותר ימים. ` +
       `שקלל את מחיר המעבר: כל מעבר בין אזורים אוכל חצי יום עד יום מ-${days} הימים (אריזה, נסיעה, צ'ק-אין), ` +
@@ -1169,6 +1175,26 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
       e.osm_id = r.best.osm_id || null;
     };
     for (const e of entries) if (e.place_query) setGeo(e, results.get(e.place_query));
+    // a sight the geocoder missed is asked of Wikidata, near the rest of its day (or the
+    // trip's destinations): famous places are exactly the ones it knows. Meals are not.
+    const lost = entries.filter((e) => e.place_query && e.lat == null && !['נסיעה', 'אוכל', 'לינה'].includes(e.category)).slice(0, 8);
+    if (lost.length) {
+      const pins = await Promise.race([
+        Promise.all(lost.map((e) => {
+          const mate = entries.find((o) => o !== e && o.lat != null && o.day_number != null && o.day_number === e.day_number);
+          const dest = (dests || []).find((d) => d && d.lat != null && d.name === (e.area || where)) || (dests || []).find((d) => d && d.lat != null);
+          const c = mate || dest;
+          return c ? pinNear(e.place_query, { lat: +c.lat, lon: +c.lon }, mate ? 60 : 150).catch(() => null) : null;
+        })),
+        new Promise((done) => { setTimeout(done, 6000, []); }),
+      ]);
+      lost.forEach((e, i) => {
+        if (!pins[i]) return;
+        e.lat = pins[i].lat; e.lon = pins[i].lon;
+        results.set(e.place_query, { verdict: 'ok', best: { ...pins[i] } });
+      });
+      if (pins.some(Boolean)) console.log(`place verification: ${pins.filter(Boolean).length}/${lost.length} sight(s) pinned by Wikidata in "${where}"`);
+    }
     const unfound = (q) => { const r = results.get(q); return r && (r.verdict === 'mismatch' || r.verdict === 'none'); };
     const failing = entries.filter((e) => e.place_query && unfound(e.place_query));
     for (const extra of flagMore ? flagMore(entries) : []) {
@@ -1303,6 +1329,13 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
         // placeless stop and it applies; a replacement that failed the recheck does
         // not — its title names the very place that was just rejected.
         if (fixByIndex.has(i) && fixByIndex.get(i) === null && titleByIndex.has(i)) e.newTitle = titleByIndex.get(i);
+        // a restaurant nobody found keeps neither its name nor its tip: the card is the meal
+        // itself, and opens the real ones around it (trip-calendar.js foodNear)
+        else if (e.category === 'אוכל' && !e.drop) {
+          const h = parseInt(e.time_label, 10);
+          e.newTitle = Number.isFinite(h) ? `ארוחת ${h < 11 ? 'בוקר' : h < 17 ? 'צהריים' : 'ערב'}` : 'עצירה לאכול';
+          e.note = null;
+        }
         strike(e);
       }
     });
@@ -1458,7 +1491,7 @@ async function aiWriteBlock(args) {
 // detail, and that part splits cleanly once the plan is fixed
 async function aiBlockOutline({ dests, area, from, to, tripDays = null, interestList, freeText, answers, transferFrom, existing = [], avoid = [], ph, evalOpts = null }) {
   const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
-  const userMsg = blockUserMsg({ dests, area, from, to, tripDays, interestList, freeText, answers, transferFrom, anchors, avoid }) +
+  const userMsg = blockUserMsg({ dests, area, from, to, tripDays, interestList, freeText, answers, transferFrom, anchors, avoid }) + guideLine(area) +
     `\nבשלב הזה רק מתכננים את השלד: לכל יום מ-${from} עד ${to} החזר focus (האזור או השכונה והנושא של היום, עד 8 מילים בעברית) ` +
     `ו-places: המקומות האמיתיים של היום לפי סדר הביקור — כמה, לפי הקצב שמתאים ליום הזה (ראו "קצב" למעלה; שם באנגלית כפי שמחפשים בגוגל מפות). ` +
     `כל מקום מופיע פעם אחת בלבד בכל הימים, גם לא בשם אחר (שוק או מתחם שיש לו שני שמות הוא מקום אחד), בכל יום יש לפחות מקום אוכל אחד (צהריים או ערב) אם המטיילים לא ביקשו אחרת, וימים רצופים זזים בסדר גאוגרפי הגיוני בלי קפיצות הלוך ושוב` +
@@ -1589,6 +1622,7 @@ async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interes
   const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
   // a leg of landmarks has no day to pace: the stops-a-day guidance stays out of its brief
   let userMsg = blockUserMsg({ dests, area, from, to, tripDays, interestList, freeText, answers, transferFrom, anchors, avoid, pace: !landmarks });
+  if (!dayPlan) userMsg += guideLine(area);
   if (dayPlan) {
     userMsg += `\nהתוכנית ליום הזה כבר נקבעה יחד עם שאר ימי הטיול (היצמד אליה — אלה המקומות, ואתה כותב להם שעה, כותרת, טיפ ומחיר; מותר להחליף מקום רק אם הוא לא קיים או סגור): ${dayPlan}`;
   }
@@ -1608,12 +1642,12 @@ async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interes
     system: 'אתה מתכנן טיולים ישראלי מנוסה שבונה מסלולים ריאליים ומהנים. ' +
       (landmarks ? 'כאן בונים שלד של טיול ארוך: נקודות ציון לאורך הקטע, לא תחנות בכל יום. '
         : 'לכל יום תכנן תחנות בסדר כרונולוגי, כמה שמתאים ליום הזה לפי הקצב שבהודעה. ') +
-      'title קצר וקולע בעברית; note טיפ פרקטי קצר בעברית (הזמנות מראש, מתי להגיע, מה לא לפספס); ' +
+      'title קצר וקולע בעברית, ובארוחה עם שם המקום; note טיפ פרקטי קצר בעברית (הזמנות מראש, מתי להגיע, מה לא לפספס); ' +
       'place_query הוא שם המקום באנגלית כפי שמחפשים בגוגל מפות, ותמיד חייב לכלול גם את שם העיר וגם את שם המדינה (למשל "Sensoji Temple, Asakusa, Tokyo, Japan" ולא סתם "Sensoji Temple") — כדי שגוגל מפות לא יטעה למקום דומה במדינה אחרת; ' +
       'time_label בפורמט HH:MM; ' +
       `${COST_RULE}. המחיר הוא כרטיס כניסה, ארוחה ממוצעת או מחיר נסיעה — לתחנה חינמית (רחוב, פארק, נוף, שוק בלי קנייה) החזר null. ` +
       'גוון בין קטגוריות והימנע מתחנות גנריות. ' +
-      'לינה אינה תחנה: אל תוסיף צ\'ק-אין, צ\'ק-אאוט, "חזרה למלון" או מלון כתחנה — המלונות מנוהלים בנפרד, והאפליקציה מציגה את מקום הלינה בסוף כל יום בעצמה.',
+      'לינה אינה תחנה, גם לא צ\'ק-אין או "חזרה למלון": המלונות מנוהלים בנפרד.',
     user: userMsg,
     schemaName: 'itinerary',
     maxTokens: 10000,
@@ -3214,7 +3248,11 @@ router.post('/api/trips/code/:code/recs', authRequired, async (req, res) => {
     const b = req.body || {};
     const message = String(b.message || '').trim();
     if (!message) return res.status(400).json({ error: 'כתבו שאלה' });
-    if (message.length > AI_RECS_MAX_MESSAGE) {
+    // a video link (or the caption the chat asked for after one) is read by its own
+    // turn (lib/video-places.js), and may carry a caption longer than a question
+    const videoWait = typeof b.video_wait === 'string' && videoPlaces.findVideoLink(b.video_wait) ? b.video_wait : null;
+    const aboutVideo = !!(videoPlaces.findVideoLink(message) || videoWait);
+    if (message.length > (aboutVideo ? videoPlaces.CAPTION_MAX + 300 : AI_RECS_MAX_MESSAGE)) {
       return res.status(400).json({ error: `השאלה ארוכה מדי — עד ${AI_RECS_MAX_MESSAGE} תווים`});
     }
     const history = (Array.isArray(b.history) ? b.history : []).slice(-AI_RECS_HISTORY)
@@ -3252,6 +3290,19 @@ router.post('/api/trips/code/:code/recs', authRequired, async (req, res) => {
     // 30 questions a day per user; admins are counted but never capped, as everywhere here
     const quota = await recsMeter.check(req);
     if (!quota) return exhausted(res, 'recs', 'ניצלתם את שאלות ההמלצות להיום');
+
+    if (aboutVideo) {
+      const vt = await videoPlaces.videoTurn({
+        message, captionFor: videoWait, trip, ph: { distinctId: 'user_' + req.user.id, traceId: randomUUID() },
+      });
+      if (vt) {
+        if (vt.ai) quota.spend();
+        posthog.capture('video_places', 'user_' + req.user.id, {
+          platform: vt.video.platform, via: vt.video.via, found: vt.cards.length, waiting: !!vt.wait,
+        });
+        return res.json({ text: vt.text, cards: vt.cards, video: vt.video, video_wait: vt.wait || null, remaining: quota.remaining });
+      }
+    }
 
     const { rows: items } = await pool.query(
       'SELECT id, day_number, time_label, title, category, area, place_query FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id', [trip.id]

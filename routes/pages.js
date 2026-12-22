@@ -5,6 +5,7 @@ const { pool } = require('../lib/db');
 const { stampAssets, VERSION } = require('../lib/asset-version');
 const i18n = require('../lib/i18n');
 const buildBoot = require('../lib/build-boot');
+const pageShell = require('../lib/page-shell');
 const { codeMiss } = require('../lib/rate-limit');
 
 const router = express.Router();
@@ -21,7 +22,7 @@ function readPage(file, lang = 'he', paths = {}) {
     let raw = fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
     // the build screen, painted with the page itself (lib/build-boot.js)
     if (file === 'plan.html' || file === 'trip.html') raw = buildBoot.inject(raw, { trip: file === 'trip.html' });
-    pageCache.set(key, stampAssets(i18n.localizePage(raw, lang, paths)));
+    pageCache.set(key, stampAssets(pageShell.inject(i18n.localizePage(raw, lang, paths), file)));
   }
   return pageCache.get(key);
 }
@@ -119,6 +120,13 @@ router.get('/trip/:code', async (req, res) => {
     }
   } catch { /* serve the plain page on any error */ }
   res.type('html').send(html);
+});
+// The trip page with no trip in it: the same document /trip/CODE answers with, minus the
+// share tags only a chat preview reads. The service worker keeps it, so a tap on a trip
+// opens the page at once and only the trip itself is fetched (sw.js, "the pages").
+router.get('/shell/trip', (req, res) => {
+  res.set('X-Robots-Tag', 'noindex');
+  sendPage(req, res, 'trip.html');
 });
 const HOME = { pathHe: '/', pathEn: '/en' };
 // The Hebrew home page is Hebrew for everyone who hasn't chosen English — a crawler has no

@@ -253,14 +253,16 @@ const TripModals = (() => {
   function basePhoto(state, base) {
     if (typeof TripPhotos === 'undefined' || base.lat == null) return null;
     let best = null;
-    for (const it of state.items || []) {
+    // the town from outside before a museum's door: Málaga opened on the Picasso museum's sign
+    const inside = (it) => (/מוזיאון|גלרי|museum|museo|gallery/i.test(`${it.title} ${it.place_query || ''}`) || ['אמנות', 'קניות'].includes(it.category) ? 1 : 0);
+    for (const it of (state.items || []).slice().sort((x, y) => inside(x) - inside(y))) {
       if (it.lat == null || ['נסיעה', 'אוכל', 'לינה'].includes(it.category)) continue;
       if (TripBases.km({ lat: +it.lat, lon: +it.lon }, base) > 15) continue;
       const p = TripPhotos.get(it.id);
       if (!p || !p.url || p.generic || (p.w && p.w < 600)) continue;
       const slept = it.day_number >= base.from && it.day_number <= base.to + 1;
+      if (slept && !inside(it)) return p.large || p.url;
       if (!best || (slept && !best.slept)) best = { url: p.large || p.url, slept };
-      if (best.slept) break;
     }
     return best ? best.url : null;
   }
@@ -322,7 +324,7 @@ const TripModals = (() => {
     const { state } = ctx;
     if (typeof TripPages === 'undefined') return;
     if (TripPages.current() === 'hotels') hotelsRender?.();
-    else TripPages.open('hotels');
+    else TripPages.open('hotels', { top: !!(opts.focusNight || opts.addNight) });
     if (opts.addNight && nightCount(state) > 0) {
       const h = nightHotel(state, opts.addNight);
       if (h) openStaySheet(ctx, h, h.night_start, h.night_end);
@@ -1420,8 +1422,8 @@ const TripModals = (() => {
       budgetView.showSettings = location.hash === '#budget-settings';
       setBudgetOpen(true);
       budgetRender();
-    } else {
-      setBudgetOpen(false);
+    } else if (document.body.classList.contains('budget-open')) {
+      setBudgetOpen(false); // only when it is: a second move would cut the page's own slide short
     }
   });
 
@@ -1669,13 +1671,16 @@ const TripModals = (() => {
     budgetRender = render;
 
     budgetView.showSettings = false;
-    // opened from another dock page: swap that page for this one, the way the tabs swap
-    // among themselves — back returns to the itinerary, not to the page left behind
-    const swapping = !!(history.state && history.state.tripmakerPage);
+    // opened from another page: over it when the dock isn't showing us as a tab, so back
+    // returns there; in its place when it is, the way the tabs swap among themselves
+    const how = typeof TripPages !== 'undefined' ? TripPages.entryFor('budget') : 'push';
+    const over = how === 'stack' ? [...TripPages.trail(), TripPages.current()] : [];
     setBudgetOpen(true);
     scroller.scrollTop = 0;
-    if (swapping) {
-      history.replaceState(null, '', '#budget');
+    if (how === 'stack') {
+      history.pushState({ tripmakerOver: over }, '', '#budget');
+    } else if (how === 'swap') {
+      history.replaceState({ tripmakerOver: TripPages.trail() }, '', '#budget');
     } else {
       // one clean history entry per open — a reload that kept the hash is normalized first
       if (isBudgetHash()) history.replaceState(null, '', location.pathname + location.search);
@@ -1684,7 +1689,7 @@ const TripModals = (() => {
 
     page.querySelector('.bp-settings-btn').onclick = () => {
       budgetView.showSettings = true;
-      history.pushState(null, '', '#budget-settings');
+      history.pushState({ tripmakerOver: [...(typeof TripPages !== 'undefined' ? TripPages.trail() : []), 'budget'] }, '', '#budget-settings');
       render();
       scroller.scrollTop = 0;
     };
