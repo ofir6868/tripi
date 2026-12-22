@@ -8,6 +8,7 @@ const { rateLimiter } = require('../lib/rate-limit');
 const { tripWithEditAuth, cleanDestinations, isParticipant, tripPrefsBlock } = require('../lib/trips');
 const { verifyPlaces, findNear, statsSnapshot: geoStats } = require('../lib/places');
 const { guideFacts } = require('../lib/guide-route');
+const { pinNear } = require('../lib/stop-photos');
 const placeNear = require('../lib/place-near');
 const { stopPhoto } = require('../lib/stop-photos');
 const { fitItinerary } = require('../lib/hours-fit');
@@ -1174,6 +1175,26 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
       e.osm_id = r.best.osm_id || null;
     };
     for (const e of entries) if (e.place_query) setGeo(e, results.get(e.place_query));
+    // a sight the geocoder missed is asked of Wikidata, near the rest of its day (or the
+    // trip's destinations): famous places are exactly the ones it knows. Meals are not.
+    const lost = entries.filter((e) => e.place_query && e.lat == null && !['נסיעה', 'אוכל', 'לינה'].includes(e.category)).slice(0, 8);
+    if (lost.length) {
+      const pins = await Promise.race([
+        Promise.all(lost.map((e) => {
+          const mate = entries.find((o) => o !== e && o.lat != null && o.day_number != null && o.day_number === e.day_number);
+          const dest = (dests || []).find((d) => d && d.lat != null && d.name === (e.area || where)) || (dests || []).find((d) => d && d.lat != null);
+          const c = mate || dest;
+          return c ? pinNear(e.place_query, { lat: +c.lat, lon: +c.lon }, mate ? 60 : 150).catch(() => null) : null;
+        })),
+        new Promise((done) => { setTimeout(done, 6000, []); }),
+      ]);
+      lost.forEach((e, i) => {
+        if (!pins[i]) return;
+        e.lat = pins[i].lat; e.lon = pins[i].lon;
+        results.set(e.place_query, { verdict: 'ok', best: { ...pins[i] } });
+      });
+      if (pins.some(Boolean)) console.log(`place verification: ${pins.filter(Boolean).length}/${lost.length} sight(s) pinned by Wikidata in "${where}"`);
+    }
     const unfound = (q) => { const r = results.get(q); return r && (r.verdict === 'mismatch' || r.verdict === 'none'); };
     const failing = entries.filter((e) => e.place_query && unfound(e.place_query));
     for (const extra of flagMore ? flagMore(entries) : []) {
@@ -1614,12 +1635,12 @@ async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interes
     system: 'אתה מתכנן טיולים ישראלי מנוסה שבונה מסלולים ריאליים ומהנים. ' +
       (landmarks ? 'כאן בונים שלד של טיול ארוך: נקודות ציון לאורך הקטע, לא תחנות בכל יום. '
         : 'לכל יום תכנן תחנות בסדר כרונולוגי, כמה שמתאים ליום הזה לפי הקצב שבהודעה. ') +
-      'title קצר וקולע בעברית; note טיפ פרקטי קצר בעברית (הזמנות מראש, מתי להגיע, מה לא לפספס); ' +
+      'title קצר וקולע בעברית, ובארוחה עם שם המקום; note טיפ פרקטי קצר בעברית (הזמנות מראש, מתי להגיע, מה לא לפספס); ' +
       'place_query הוא שם המקום באנגלית כפי שמחפשים בגוגל מפות, ותמיד חייב לכלול גם את שם העיר וגם את שם המדינה (למשל "Sensoji Temple, Asakusa, Tokyo, Japan" ולא סתם "Sensoji Temple") — כדי שגוגל מפות לא יטעה למקום דומה במדינה אחרת; ' +
       'time_label בפורמט HH:MM; ' +
       `${COST_RULE}. המחיר הוא כרטיס כניסה, ארוחה ממוצעת או מחיר נסיעה — לתחנה חינמית (רחוב, פארק, נוף, שוק בלי קנייה) החזר null. ` +
       'גוון בין קטגוריות והימנע מתחנות גנריות. ' +
-      'לינה אינה תחנה: אל תוסיף צ\'ק-אין, צ\'ק-אאוט, "חזרה למלון" או מלון כתחנה — המלונות מנוהלים בנפרד, והאפליקציה מציגה את מקום הלינה בסוף כל יום בעצמה.',
+      'לינה אינה תחנה, גם לא צ\'ק-אין או "חזרה למלון": המלונות מנוהלים בנפרד.',
     user: userMsg,
     schemaName: 'itinerary',
     maxTokens: 10000,

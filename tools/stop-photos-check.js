@@ -195,6 +195,24 @@ global.fetch = async (url) => {
     assert.ok(!heInside('שיטוט בגן העיר', ['גן העיר']));
   });
 
+  console.log('a landmark the geocoder missed');
+  await check('its pin comes from the item with its name near the day, and from no other', async () => {
+    const { pinNear } = require('../lib/stop-photos');
+    const prev = global.fetch;
+    global.fetch = async (url) => {
+      const u = new URL(url);
+      const json = (data) => ({ ok: true, json: async () => data });
+      return u.searchParams.get('list') === 'search'
+        ? json({ query: { search: [{ title: 'Q2' }, { title: 'Q998239' }] } }) : json({ entities: ENTITIES });
+    };
+    try {
+      const near = { lat: 36.57, lon: 136.65 };
+      assert.deepStrictEqual(await pinNear('Kenrokuen Garden, Kanazawa, Japan', near, 60), { lat: 36.5622, lon: 136.6626 });
+      assert.strictEqual(await pinNear('Kanazawa Castle, Kanazawa, Japan', near, 60), null);
+      assert.strictEqual(await pinNear('Kenrokuen Garden, Kanazawa, Japan', { lat: 35, lon: 139 }, 60), null, 'too far from the day');
+    } finally { global.fetch = prev; }
+  });
+
   console.log('a photo taken there, named after it');
   await check('the file that carries the whole name wins; a map, a plaque and a neighbour do not', async () => {
     const { commonsNear } = _test;
