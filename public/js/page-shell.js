@@ -57,6 +57,10 @@
 
   var from = came();
   if (from) de.classList.add('tm-moved');
+  // the home page keeps room for the trips of whoever has them, from the first frame
+  if (depth(location.pathname) === 0 && get(L, 'tripmaker_token')) {
+    try { var mineNow = JSON.parse(get(L, 'tripmaker_trips') || 'null'); if (!mineNow || mineNow.length) de.classList.add('tm-mine'); } catch (e) { /* a new visitor's page */ }
+  }
 
   // ---- leaving ----
   var goingTo = '';
@@ -95,7 +99,9 @@
       de.removeAttribute('data-nav');
       if (el) el.style.viewTransitionName = '';
     };
-    film = vt.finished.then(over, over);
+    var done = vt.finished.then(over, over);
+    // by then it has all but stopped: the long soft tail needn't hold the page back
+    film = Promise.race([done, vt.ready.then(function () { return new Promise(function (ok) { setTimeout(ok, 280); }); }, function () {})]);
   });
 
   var Shell = window.TMShell = {
@@ -103,7 +109,7 @@
     from: from ? from.p : '',
     depth: depth,
     went: function (p) { goingTo = p; },
-    // when the page has landed: heavy drawing waits for it, so it never stutters the move.
+    // when the page has as good as landed: heavy drawing waits for it, so it never stutters the move.
     // Never longer than a move takes; at once when there is none.
     landed: function () {
       return new Promise(function (ok) {
@@ -128,14 +134,13 @@
       try { var v = JSON.parse(get(L, PRE + id) || 'null'); return v && v.k === stamp ? v.h : null; } catch (e) { return null; }
     },
     save: function (id, h) { set(L, PRE + id, JSON.stringify({ k: stamp, h: h, t: Date.now() })); },
-    // the element this inline script stands right after gets its last look back
-    put: function (id) {
+    // an element of the page gets its last look back
+    put: function (id, at) {
       var h = Shell.read(id);
-      var me = document.currentScript;
-      if (h == null || !me || !me.previousElementSibling) return false;
-      me.previousElementSibling.innerHTML = h;
-      me.previousElementSibling.setAttribute('data-snap', '');
-      return true;
+      var el = h == null ? null : document.getElementById(at);
+      if (!el) return;
+      el.innerHTML = h;
+      el.setAttribute('data-snap', '');
     },
     drop: function (id) {
       try {
@@ -145,10 +150,12 @@
     // a trip's hero, drawn with the page: from the last visit to it, or from what the list
     // that was just tapped already knew (its name and its picture). Then there is nothing
     // to hide behind the compass loader, which stays for a trip this phone has never seen.
-    trip: function () {
+    // know() runs in <head>, so the loader never shows and the picture is there with its box,
+    // even on a frame drawn before the page's first script (Chrome does that); trip() fills
+    // in the words.
+    know: function () {
       var code = codeOf(location.pathname);
-      if (!code || de.classList.contains('tm-boot') || /^#(plan|recs|docs|moments|nearby|moment-\d+)$/.test(location.hash)) return;
-      var hero = document.querySelector('.trip-hero');
+      if (!code || /^#(plan|recs|docs|moments|nearby|moment-\d+)$/.test(location.hash)) return;
       var h = Shell.read('trip_' + code);
       if (!h) {
         var t = null;
@@ -157,6 +164,19 @@
         if (!t || !t.title) return;
         h = { name: t.title, cover: t.cover_image, route: !!t.abroad, days: t.days, dow: t.start_date ? new Date(t.start_date).getDay() : null };
       }
+      Shell.known = h;
+      de.classList.add('tm-known');
+      if (h.cover) {
+        h.bg = "url('" + String(h.cover).replace(/['\\\n<]/g, '') + "')";
+        var st = document.createElement('style');
+        st.textContent = '#trip-cover{background-image:' + h.bg + '}';
+        document.head.appendChild(st);
+      }
+    },
+    trip: function () {
+      var h = Shell.known;
+      if (!h) return;
+      var hero = document.querySelector('.trip-hero');
       if (h.title) document.getElementById('trip-title').innerHTML = h.title;
       else {
         var s = document.createElement('span');
@@ -164,11 +184,10 @@
         var box = document.getElementById('trip-title'); box.textContent = ''; box.appendChild(s);
       }
       if (h.meta) document.getElementById('trip-meta').innerHTML = h.meta;
-      if (h.cover) document.getElementById('trip-cover').style.backgroundImage = "url('" + String(h.cover).replace(/['\\\n]/g, '') + "')";
+      if (h.bg) document.getElementById('trip-cover').style.backgroundImage = h.bg;
       if (h.route) { hero.classList.add('has-route'); if (h.top) hero.style.setProperty('--g-top', h.top); }
-      Shell.known = h;
-      de.classList.add('tm-known');
     },
   };
   if (from) Shell.shared = !!from.c;
+  Shell.know();
 })();

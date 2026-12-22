@@ -100,20 +100,11 @@
 
     <!-- A returning traveller came back for THEIR trips, not for the pitch (Dec 15:
          "קצת קשה להגיע לטיולים שלי"): the trips come first, the pitch after them and
-         shorter. The class is set before the hero is parsed, from what this device last
+         shorter. The class is set in <head> (js/page-shell.js), from what this device last
          saw (js/common.js noteTrips), so the first paint already has the block in place
          and js/home.js fills it from the same copy at once — no hero that the trips
          later push down. A sign-in this device has not seen yet counts as having trips:
          the block holds its shape until the answer says otherwise. -->
-    <script>
-      (function () {
-        try {
-          if (!localStorage.getItem('tripmaker_token')) return;
-          var t = JSON.parse(localStorage.getItem('tripmaker_trips') || 'null');
-          if (!t || t.length) document.documentElement.classList.add('tm-mine');
-        } catch (e) { /* no storage: the page for a new visitor */ }
-      })();
-    </script>
     <section class="home-trips" id="home-trips" aria-labelledby="ht-title">
       <div class="ht-head">
         <h2 id="ht-title">הטיולים שלכם</h2>

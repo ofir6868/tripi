@@ -283,6 +283,8 @@
   // after the last write the trip is read again and kept (the database is awake anyway).
   let touched = 0;
   let edited = false; // …by the traveller, not by the page filling in a pin or a day's name
+  let hands = false;  // a finger or a key has been on this page: before that, nothing it writes is an edit
+  for (const k of ['pointerdown', 'keydown']) window.addEventListener(k, () => { hands = true; }, { once: true, capture: true, passive: true });
   let recheck = 0;
   const plainFetch = window.fetch;
   window.fetch = function tripFetch(input, init) {
@@ -293,8 +295,7 @@
       if (method !== 'GET' && url.origin === location.origin && url.pathname.startsWith('/api/') && !/^\/api\/(analytics|push|me|auth|announcements)\b|\/day-recs\//.test(url.pathname)) {
         const mine = code;
         touched = Date.now();
-        if (!/\/(locate|day-names)$/.test(url.pathname)) edited = true;
-        dropKept(mine);
+        if (hands && !/\/(locate|day-names)$/.test(url.pathname)) { edited = true; dropKept(mine); }
         clearTimeout(recheck);
         const again = () => {
           touched = Date.now();
@@ -303,7 +304,7 @@
             const t = touched;
             const d = await TRIPMAKER.api('/api/trips/code/' + encodeURIComponent(mine)).catch(() => null);
             if (d && t === touched) keepTrip(d);
-          }, 4000);
+          }, 2000);
         };
         out.then(again, again);
       }
@@ -435,12 +436,16 @@
     // opens by itself: that code is here before the first paint, so the itinerary never
     // flashes on the way to the screen the visitor was sent to. Every other visit paints
     // now and fetches it behind the itinerary (the end of this function).
+    const mark = (n) => { try { performance.mark('tm:' + n); } catch { /* old browser */ } }; // read by tools/qa/pages.js
+    mark(fromKept ? 'kept' : 'data');
     if (TripLate.eager || (data.canEdit && !data.trip.is_draft && tripDayNow(data.trip))) await TripLate.start();
     // the stops' photos, asked for beside the trip (trip.html): a short wait for them, so
     // the first itinerary already has its photo cards at their final size
     if (typeof TripPhotos !== 'undefined' && TripPhotos.ready) await TripPhotos.ready(code, fromKept ? 120 : 900).catch(() => {}); // a const global, not on window
+    mark('photos');
     // the itinerary is the heavy part: it is drawn once the page has finished coming in
     if (window.TMShell && TMShell.landed) await TMShell.landed();
+    mark('landed');
     hideTripLoader();
     // what needs the late code: in place when it is already here (the landings above,
     // and every load after the first), else as soon as it arrives — in the same order

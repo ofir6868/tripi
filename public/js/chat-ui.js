@@ -230,7 +230,7 @@ const ChatUI = (() => {
   }
   function videoItem(box, send) {
     return {
-      icon: ICON.video, label: 'מקומות מסרטון', sub: 'לינק מטיקטוק, יוטיוב או אינסטגרם',
+      icon: ICON.video, label: 'מקומות מסרטון', sub: 'לינק לסרטון ביוטיוב',
       onClick: async () => {
         let clip = '';
         try { clip = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : ''; } catch { /* denied — paste by hand */ }
