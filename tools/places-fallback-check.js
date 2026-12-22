@@ -102,5 +102,28 @@ const { plausible } = require('../lib/pin-sweep');
   assert.ok(plausible({ lat: 9.55, lon: 100.0, cc: null }, { day_number: 12 }, trip), 'near a pinned neighbour day');
   assert.ok(!plausible({ lat: 9.55, lon: 100.0, cc: null }, { day_number: 20 }, trip), 'a pin far off in the trip is no neighbour');
 
+  // 6. destinations without a point (lib/dest-points.js): a country goes to its inland
+  // point, a region to the median of its own pinned stops, the rest stays null
+  const { fillDestPoints } = require('../lib/dest-points');
+  const dests = [
+    { name: 'פוקט', country: 'תאילנד', lat: 7.89, lon: 98.4 },
+    { name: 'קוסמוי', country: 'תאילנד', lat: null, lon: null },
+    { name: "צ'ילה", country: "צ'ילה", lat: null, lon: null },
+    { name: 'וויאטנם', country: null, lat: null, lon: null },
+  ];
+  const items = [
+    { area: 'קוסמוי', lat: 9.53, lon: 100.06 }, { area: 'קוסמוי', lat: 9.46, lon: 100.0 },
+    { area: 'קוסמוי', lat: 9.55, lon: 100.07 }, { area: 'קוסמוי', lat: null, lon: null },
+    { area: 'פוקט', lat: 7.9, lon: 98.3 },
+  ];
+  const filled = fillDestPoints(dests, items);
+  assert.strictEqual(filled.changed, 2);
+  assert.deepStrictEqual(filled.dests[0], dests[0], 'a located destination is untouched');
+  assert.deepStrictEqual([filled.dests[1].lat, filled.dests[1].lon], [9.53, 100.06], 'Samui: the median of its stops');
+  assert.strictEqual(filled.dests[1].country, 'תאילנד', 'nothing else on it changes');
+  assert.ok(filled.dests[2].lat < -20 && filled.dests[2].lon < -60, 'Chile: inland, not at sea');
+  assert.strictEqual(filled.dests[3].lat, null, 'a name nobody can read stays without a point');
+  assert.strictEqual(dests[1].lat, null, 'the input is not mutated');
+
   console.log('places-fallback-check: ok');
 })().catch((e) => { console.error(e); process.exit(1); });
