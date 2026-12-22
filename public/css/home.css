@@ -142,6 +142,8 @@ html.tm-mine .hx .search-box { margin-top: 18px; }
 .next-trip.is-draft { padding-inline-end: 42px; }
 .next-trip .nt-x { position: absolute; top: 50%; inset-inline-end: 8px; margin-top: -13px; width: 26px; height: 26px; font-size: .72rem;
   background: rgb(var(--ink-rgb) / .92); border: 1px solid var(--line); color: var(--paper-dim); }
+/* the mark stays small; the finger gets a 44px target */
+.next-trip .nt-x::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
 /* room for the share flag at the left edge, only while it shows */
 @media (prefers-reduced-motion: reduce) { .next-trip, .nt-dot, html.tm-mine .home-trips { animation: none; } }
 

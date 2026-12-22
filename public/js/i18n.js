@@ -36,6 +36,16 @@ const TM_I18N = (() => {
   }
   // the most specific pattern wins: "{0} ימים לטיול" before "{0} ימים"
   patterns.sort((a, b) => b.weight - a.weight);
+  // The UI dropped its emoji (docs/ux-rules.md), but many keys here still start with one
+  // ("🏨 איפה ישנים"). The page now says "איפה ישנים", so each such key also answers for its
+  // text without the emoji, and the English loses the emoji the same way.
+  const LEAD = /^[^֐-׿\w"'(]+/u;
+  for (const [k, v] of Object.entries(DICT)) {
+    const key = norm(k);
+    if (/\{\d+\}/.test(key) || !/\p{Extended_Pictographic}/u.test((LEAD.exec(key) || [''])[0])) continue;
+    const bare = key.replace(LEAD, '');
+    if (bare && HEB.test(bare) && !exact.has(bare)) exact.set(bare, String(v).replace(LEAD, ''));
+  }
 
   // Hebrew glues prepositions onto the noun: "לרומא", "ברומא", "מרומא", "ולרומא"
   const PREFIX = [['ול', 'and to '], ['וב', 'and in '], ['ומ', 'and from '], ['ל', 'to '], ['ב', 'in '], ['מ', 'from '], ['ו', 'and '], ['ה', '']];
