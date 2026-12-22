@@ -761,7 +761,10 @@
     // a whole sentence ("5 ימים בהונג קונג לזוג…") is a request, not a place name: it
     // goes to צפי as the traveller's first message (js/plan-chat.js reads it), who pulls
     // out the place, the days and the rest. Never a destination chip of its own.
-    if (!cc && window.PlanText?.isSentence(raw)) { window.PLAN_SEED = raw.slice(0, 480); return; }
+    // The same for a short one no place answers to ("סופ״ש רומנטי ברומא"), typed in the box on
+    // /ai-trip-planner; the homepage search draws the same line (isAiFallback in js/home.js).
+    const known = !cc && typeof DESTINATIONS !== 'undefined' ? DESTINATIONS.search(raw, 1)[0] : null;
+    if (!cc && (window.PlanText?.isSentence(raw) || (!known && /\S\s+\S/.test(raw)))) { window.PLAN_SEED = raw.slice(0, 480); return; }
     // ?start=YYYY-MM-DD&days=N — the holiday pages (lib/seo-holidays.js) open the wizard on
     // the holiday's own dates. A past or malformed date is dropped; the length still applies.
     const days = parseInt(params.get('days'), 10);
@@ -777,6 +780,14 @@
       const dest = { name: q, country: cn, lat: null, lon: null, cc };
       addDestination(dest);
       goStep(2); // dest-context line in the panel shows what was picked
+      fillCoords(dest);
+      return;
+    }
+    // a name typed exactly as the index has it is a pick, with no geocoder to wait for
+    if (known && known.name === q) {
+      const dest = { name: known.name, country: known.country || known.name, lat: null, lon: null, cc: known.cc };
+      addDestination(dest);
+      goStep(2);
       fillCoords(dest);
       return;
     }
