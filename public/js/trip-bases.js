@@ -159,7 +159,7 @@ const TripBases = (() => {
     for (const [s, ps] of seen) {
       let far = 0, all = 0;
       for (let i = 0; i < ps.length; i++) for (let j = 0; j < i; j++) { all++; if (km(ps[i], ps[j]) > STAY_KM) far++; }
-      if (far && (far / all > 0.34 || ps.length === 2)) region.add(s);
+      if (far && (far / all > 0.2 || ps.length === 2)) region.add(s);
     }
     for (const b of bases) {
       const its = mine.get(b) || [];
