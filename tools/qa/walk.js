@@ -712,10 +712,11 @@ async function renameWalk(page, shot) {
   console.log(`rename other-day: "${name1}" on day ${last} → q "${q6}" · ${s6} · warns ${JSON.stringify(w6)}`);
   if (q6 && !q6.includes('לחלק') && !w6.length) throw new Error(`a day named after day 1 got a plain proposal: "${q6}"`);
   await page.locator(`.dv-row[data-day="${last}"] .dv-prop-no`).click().catch(() => {});
-  // another place: day 3 becomes Disneyland
+  // another place within reach: day 3 becomes Ostia Antica (the walk's own trip is in Rome;
+  // Disneyland, from the Paris days of this scene, is rightly answered with "far")
   const stops3 = await page.locator('.dv-row[data-day="3"] .dv-meta').innerText();
   const in3 = page.locator('.dv-row[data-day="3"] input.dv-name');
-  await in3.click(); await in3.fill('דיסנילנד'); await page.keyboard.press('Enter');
+  await in3.click(); await in3.fill('אוסטיה אנטיקה'); await page.keyboard.press('Enter');
   await page.locator('.dv-row[data-day="3"] .dv-prop').waitFor({ timeout: 15_000 });
   await sleep(400);
   await shot('thinking');
@@ -724,7 +725,7 @@ async function renameWalk(page, shot) {
   await sleep(500);
   const q3 = await page.locator('.dv-row[data-day="3"] .dv-prop-q').innerText();
   await shot('proposal', { check: true });
-  if (!q3.includes('דיסנילנד')) throw new Error(`the proposal is not about the name typed: "${q3}"`);
+  if (!q3.includes('אוסטיה')) throw new Error(`the proposal is not about the name typed: "${q3}"`);
   await page.locator('.dv-row[data-day="3"] .dv-prop-go').click();
   await page.locator('.tm-undo').waitFor({ timeout: 20_000 });
   await sleep(600);

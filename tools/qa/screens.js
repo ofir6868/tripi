@@ -60,7 +60,7 @@ async function makeTrips(api, plus, me) {
 }
 
 async function screens(page, shot, { base, trip, bare, blank, visitor, only = [] }) {
-  const missed = [];
+  const missed = []; const skipped = [];
   const list = SCREENS.map((s, i) => [String(i + 1).padStart(2, '0'), ...s]).filter(([, name]) => !only.length || only.includes(name));
   for (const [n, name, where, ...taps] of list) {
     try {
@@ -69,11 +69,14 @@ async function screens(page, shot, { base, trip, bare, blank, visitor, only = []
       await page.goto(base + url, { waitUntil: 'load' });
       await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {});
       await sleep(900);
+      // a guest has nobody to invite: that window is the signed-in owner's (look.js sees it)
+      if (name === 'who-is-in' && !(await page.locator('#participants-chip').isVisible())) { skipped.push(name); continue; }
       for (const t of taps) { await t(page); await sleep(700); }
       await sleep(500);
       await shot(`${n}-${name}`, { check: true });
     } catch (e) { missed.push(`${name}: ${String(e.message).split('\n')[0]}`); }
   }
+  if (skipped.length) console.log(`screens not there for this visitor: ${skipped.join(', ')}`);
   if (missed.length) throw new Error(`screens not reached: ${missed.join(' | ')}`);
 }
 module.exports = { SCREENS, screens, makeTrips };
