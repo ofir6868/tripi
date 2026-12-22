@@ -66,7 +66,7 @@ const TMMotion = (() => {
   const PRESS = [
     'button', '.btn', '[role="button"]', 'a.chip', '.chip[data-v]', '.cds-btn', '.cal-cell',
     '.cal-devt', '.item-card.tappable', '.map-stop', '.trip-card', '.night-card.is-tap',
-    '.night-booked.is-tap', '.rec-card', '.ch-card', '.doc-tile', '.mo-row', '.mo-docadd', '.tt-head', 'summary',
+    '.night-booked.is-tap', '.rec-card', '.ch-card', '.doc-tile', '.mo-row', '.mo-offer', '.mo-docadd', '.tt-head', 'summary',
     '.next-trip', '.ht-tile', '.my-next', '.copyable', '.st-act',
   ].join(',');
   const NO_PRESS = '[data-no-press], .drag-ghost, .leaflet-container, .maplibregl-map, input, textarea, select';
