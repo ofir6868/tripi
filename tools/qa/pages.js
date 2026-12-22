@@ -26,7 +26,7 @@ const BASE = opt('base', 'https://tripmaker.co.il').replace(/\/$/, '');
 const LIVE = 'https://tripmaker.co.il'; // the public trip the walk copies is read from here
 const OUT = path.resolve(opt('out', 'qa-pages'));
 const ENGINE = opt('engine', 'chromium');
-const CPU = Number(opt('cpu', '4'));
+const CPU = Number(opt('cpu', args.includes('--quick') ? '1' : '4'));
 const SOURCE_TRIP = opt('source', '731502');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 for (const d of ['strips', 'clips', 'video', 'shots']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
@@ -124,8 +124,8 @@ function probe() {
   addEventListener('pointerup', () => send({ kind: 'tap' }), true);
   addEventListener('pageshow', (e) => send({ kind: 'pageshow', persisted: e.persisted, y: Math.round(scrollY) }));
   addEventListener('popstate', (e) => send({ kind: 'popstate', ua: !!e.hasUAVisualTransition }));
-  addEventListener('pagereveal', (e) => send({ kind: 'reveal', vt: !!e.viewTransition, types: e.viewTransition && e.viewTransition.types ? [...e.viewTransition.types] : [] }));
-  try { new PerformanceObserver((l) => l.getEntries().forEach((en) => { if (en.value > 0.002) send({ kind: 'shift', value: +en.value.toFixed(4), had: en.hadRecentInput }); })).observe({ type: 'layout-shift', buffered: true }); } catch { /* */ }
+  addEventListener('pagereveal', (e) => send({ kind: 'reveal', nav: document.documentElement.dataset.nav || '', fold: !!document.getElementById('tm-fold'), kids: document.body ? document.body.children.length : -1, cls: document.documentElement.className, y: Math.round(scrollY), vt: !!e.viewTransition, types: e.viewTransition && e.viewTransition.types ? [...e.viewTransition.types] : [] }));
+  try { new PerformanceObserver((l) => l.getEntries().forEach((en) => { if (en.value > 0.002) send({ kind: 'shift', value: +en.value.toFixed(4), had: en.hadRecentInput, what: (en.sources || []).slice(0, 4).map((x) => `${x.node ? (x.node.id ? '#' + x.node.id : (x.node.className || x.node.nodeName)) : '?'} ${Math.round(x.previousRect.x)},${Math.round(x.previousRect.y)},${Math.round(x.previousRect.width)}x${Math.round(x.previousRect.height)}>${Math.round(x.currentRect.x)},${Math.round(x.currentRect.y)},${Math.round(x.currentRect.width)}x${Math.round(x.currentRect.height)}`) }); })).observe({ type: 'layout-shift', buffered: true }); } catch { /* */ }
   try { new PerformanceObserver((l) => l.getEntries().forEach((en) => send({ kind: 'long', ms: Math.round(en.duration) }))).observe({ type: 'longtask' }); } catch { /* */ }
 }
 
@@ -195,7 +195,7 @@ function probe() {
 
     await page.goto(BASE + '/', { waitUntil: 'load' }); await settle(5000);
     report.features = await page.evaluate(() => ({ crossDocVT: typeof PageRevealEvent !== 'undefined', vt: 'startViewTransition' in document, nav: 'navigation' in window, sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller), ua: navigator.userAgent }));
-    for (const round of ['1', '2']) {
+    for (const round of args.includes('--quick') ? ['1'] : ['1', '2']) {
       const n = (s) => `${round}-${s}`;
       await hop(n('home-to-my'), tap('.site-header .nav-trips'), at('/my')); await settle();
       await page.evaluate(() => window.scrollTo({ top: 420, behavior: 'instant' })); await sleep(500);
