@@ -13,10 +13,10 @@ on:
     inputs:
       only: { description: 'only scenes whose name contains this (empty = all)', required: false, default: '' }
 
-# a burst of pushes is checked once, on the last of them
+# one at a time: the run under way finishes, and of the pushes behind it the last is checked
 concurrency:
   group: promises-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read

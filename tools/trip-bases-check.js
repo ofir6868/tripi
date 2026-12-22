@@ -71,6 +71,13 @@ const TEN = [['Plaza de la Candelaria, Santa Cruz de Tenerife, Tenerife, Spain',
 const ADE = [['Puerto Colón, Adeje, Tenerife, Spain', 28.08, -16.74], ['Playa del Duque, Adeje, Tenerife, Spain', 28.09, -16.74]];
 assert.deepStrictEqual(show(trip('טנריף', [TEN, TEN, ADE, ADE])), ['1-2 Santa Cruz de Tenerife', '3-3 Adeje']);
 
+// 4b. one town of a region on a trip across the country: the town, not the region (2026-12-22),
+// while a quarter still gives way to its city
+const ROM = ['Colosseum, Rome, Italy', 41.89, 12.49];
+assert.deepStrictEqual(show(trip('איטליה', [[PAL, PAL2], [ROM], [['Uffizi Gallery, Florence, Tuscany, Italy', 43.77, 11.26]], [ROM]])), ['1-1 Palermo', '2-2 Rome', '3-3 Florence']);
+assert.deepStrictEqual(show(trip('איטליה', [[ROM], [['Ortigia Market, Ortigia, Syracuse, Italy', 37.06, 15.29]], [ROM]])), ['1-1 Rome', '2-2 Syracuse']);
+assert.deepStrictEqual(show(trip('ארה"ב', [[['Bellagio, Las Vegas, NV, USA', 36.11, -115.17]], [['Griffith Observatory, Los Angeles, California, USA', 34.12, -118.30]], [ROM]])), ['1-1 Las Vegas', '2-2 Los Angeles']);
+
 // 5. the traveller's own split stands even when the two are near, and an area's two names
 // for one place (a real trip: "אתונה ואטיקה" and "יוון", both in central Athens) are one bed
 const MES = ['Piazza Ferretto, Mestre, Italy', 45.49, 12.24];

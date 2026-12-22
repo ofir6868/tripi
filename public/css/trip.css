@@ -5452,13 +5452,23 @@ body.tt-on #participants-chip.is-solo { display: none; }
 /* the trip first (R4): on a phone everything above day 1 is a line each — the globe's band
    lower, the chips on one row that slides, the save card and the tabs without a second line */
 @media (max-width: 640px) {
-  body .trip-hero.has-route { --g-h: min(40vw, 165px); }
+  body .trip-hero.has-route { --g-h: min(36vw, 150px); }
   body .trip-meta { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
   .trip-meta::-webkit-scrollbar { display: none; }
   .trip-meta > * { flex: none; }
-  body.tt-on .tt-rail > .draft-card { padding: 9px 14px; }
+  body.tt-on .tt-rail > .draft-card { padding: 7px 14px 7px 8px; border-radius: 16px; }
+  body.tt-on .tt-rail > .draft-card #draft-finish-btn { padding: 8px 14px; }
+  body.tt-on #days-container ~ .trip-desc { margin: 18px 0 0; }
+  /* "הטיולים שלי" is in the header right above: the way back is said once, and the ⋯ moves
+     down to the title's line */
+  body.tt-on .trip-hero .crumb:not([data-shared]) { display: none; }
+  body.tt-on .trip-hero:has(.crumb:not([data-shared])) h1 { margin-top: 0; padding-inline-end: 46px; }
+  body.tt-on .trip-hero:has(.crumb:not([data-shared])) .tt-gear { top: -2px; }
+  body.tt-on .tt-rail { margin-bottom: 8px; }
+  body.tt-on #days-container .cal-day-strip { margin-bottom: 4px; padding-bottom: 6px; }
+  body.tt-on #days-container .cal-day-list { margin-top: 10px; }
   body.tt-on .tt-rail > .draft-card .side-card-title { font-size: .92rem; }
-  body.tt-on .tt-tabset > .tt-panel > .tt-head { min-height: 42px; }
+  body.tt-on .tt-tabset > .tt-panel > .tt-head { min-height: 38px; }
   body.tt-on .tt-tabset > .tt-panel > .tt-head .tt-sum { display: none; }
 }
 /* a wide screen has the room: the day's bar and its tools share one line */

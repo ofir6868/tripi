@@ -102,6 +102,7 @@
 .seo-more { color: var(--mint); text-decoration: none; }
 @media (max-width: 640px) {
   .seo-ask { flex-direction: column; }
+  .seo-ask .btn { justify-content: center; }
   .seo-asks { flex-direction: column; }
 }
 
