@@ -238,7 +238,9 @@ if (typeof window !== 'undefined') {
     window.tmSetLang = (to) => {
       document.cookie = `tm_lang=${to}; path=/; max-age=31536000; samesite=lax`;
       try { localStorage.setItem('tm_lang', to); } catch { /* no storage */ }
-      location.href = otherUrl();
+      // the pages the service worker keeps are in the language they were asked for in
+      const go = () => { location.href = otherUrl(); };
+      Promise.resolve(window.TMMotion?.forgetPages?.()).then(go, go);
     };
     // a floating way back to Hebrew, on English pages that have no header of their own.
     // Hebrew pages get nothing: the language is changed in the account settings

@@ -334,6 +334,17 @@
 
   let drawnSig = '';
   let draftCode = '';
+  // the block as this page last left it is already on screen (page-shell.js, first frame):
+  // each part is written again only if it came out different, so nothing on it blinks. The
+  // draft's card in it stays until the server says whether there still is a draft.
+  const wasDraft = tripsEl.hasAttribute('data-snap') ? draftSlot.firstElementChild : null;
+  if (wasDraft) draftCode = decodeURIComponent((/\/trip\/([^/#?]+)/.exec(wasDraft.getAttribute('href') || '') || [])[1] || '');
+  const write = (el, html) => {
+    const t = document.createElement('div');
+    t.innerHTML = html;
+    if (el.innerHTML !== t.innerHTML) el.innerHTML = html;
+  };
+  const keepLook = () => { if (tripsEl.classList.contains('is-drawn')) window.TMShell?.save('home', tripsEl.innerHTML); };
   function drawTrips(list) {
     const sig = JSON.stringify(list);
     if (sig === drawnSig) return;
@@ -344,19 +355,31 @@
     }
     document.documentElement.classList.add('tm-mine');
     const { lead, rest, total } = arrange(list);
-    nextSlot.innerHTML = lead ? nextCard(lead) : '';
+    write(nextSlot, lead ? nextCard(lead) : '');
     const shown = rest.filter((t) => t.share_code !== draftCode);
     const more = shown.length > RAIL_MAX ? total - RAIL_MAX - (lead ? 1 : 0) : 0;
-    rail.innerHTML = shown.slice(0, RAIL_MAX).map(tile).join('')
-      + (more > 0 ? `<a class="ht-tile ht-more" role="listitem" href="/my"><span class="ht-cover"><span aria-hidden="true">+${more}</span></span><b>כל הטיולים</b><small>${total} טיולים</small></a>` : '');
+    write(rail, shown.slice(0, RAIL_MAX).map(tile).join('')
+      + (more > 0 ? `<a class="ht-tile ht-more" role="listitem" href="/my"><span class="ht-cover"><span aria-hidden="true">+${more}</span></span><b>כל הטיולים</b><small>${total} טיולים</small></a>` : ''));
     rail.hidden = !rail.children.length;
     rail.scrollLeft = 0; // Safari otherwise opens an RTL rail snapped one card in
     tripsEl.classList.add('is-drawn');
+    tripsEl.removeAttribute('data-snap');
+    keepLook();
   }
 
   if (TRIPMAKER.token && typeof TripWhen !== 'undefined') {
     const cached = TRIPMAKER.cachedTrips();
     if (cached && cached.length) drawTrips(cached);
+    // stepped back to: the page is as it was left, the trips may not be
+    let asked = Date.now();
+    window.addEventListener('pageshow', async (e) => {
+      if (!e.persisted || Date.now() - asked < 3000) return;
+      asked = Date.now();
+      const list = await TRIPMAKER.api('/api/my-trips').catch(() => null);
+      if (!Array.isArray(list)) return;
+      TRIPMAKER.noteTrips(list);
+      drawTrips(TRIPMAKER.cachedTrips() || []);
+    });
     (async () => {
       let trips;
       try { trips = await TRIPMAKER.api('/api/my-trips'); } catch { trips = null; }
@@ -373,12 +396,20 @@
     })();
     // the draft card names one trip already; the rail doesn't name it twice
     DraftNudge.offer(draftSlot, { via: 'home', card: true, place: 'beforeend' }).then(() => {
+      // the card from last time gives way to the one that just arrived, or to nothing
+      if (wasDraft) {
+        const next = [...draftSlot.children].find((c) => c !== wasDraft);
+        wasDraft.remove();
+        if (!next) { draftCode = ''; drawnSig = ''; drawTrips(TRIPMAKER.cachedTrips() || []); }
+      }
       const a = draftSlot.querySelector('a[href^="/trip/"]');
+      keepLook();
       const m = a && /\/trip\/([^/#?]+)/.exec(a.getAttribute('href'));
       if (!m) return;
       draftCode = decodeURIComponent(m[1]);
       rail.querySelector(`.ht-tile[data-code="${CSS.escape(draftCode)}"]`)?.remove();
       rail.hidden = !rail.children.length;
+      keepLook();
       // "לא עכשיו" on the card hides the nudge, not the trip: it goes back on the rail
       new MutationObserver((_, obs) => {
         if (draftSlot.querySelector('a')) return;

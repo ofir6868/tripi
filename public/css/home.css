@@ -47,7 +47,15 @@
 html.aaa-motion .hero-kicker,
 html.aaa-motion .hero-sub,
 html.aaa-motion .hero-feats,
-html.aaa-motion .search-box {
+html.aaa-motion .search-box,
+/* …and for someone coming back to the home page from inside the site (page-shell.js) */
+html.tm-moved .hero-kicker,
+html.tm-moved .hero-sub,
+html.tm-moved .search-box,
+html.tm-moved .next-trip,
+html.tm-moved.tm-mine .home-trips,
+html.tm-moved .hx .hx-title,
+html.tm-moved .hx-proof {
   opacity: 1;
   transform: none;
   animation: none;

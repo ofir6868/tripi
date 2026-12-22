@@ -14,6 +14,7 @@
 // for a signed-out visitor. As a file loaded last, it registers last and runs last,
 // which is the order it always relied on.
 document.addEventListener('DOMContentLoaded', async () => {
+  const Shell = window.TMShell || { read() { return null; }, save() {}, drop() {} }; // a page kept from before it had one
   const wrap = document.getElementById('my-wrap');
   const sub = document.getElementById('my-sub');
   const esc = TRIPMAKER.esc;
@@ -48,7 +49,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const daysTxt = (n) => (n === 1 ? 'יום אחד' : n === 2 ? 'יומיים' : `${n} ימים`);
   const href = (t) => `/trip/${encodeURIComponent(t.share_code)}${t.is_draft && t.is_mine ? '#plan' : ''}`;
   const img = (t, cls) => (t.cover_image
-    ? `<img class="${cls}" src="${esc(t.cover_image)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">`
+    ? `<img class="${cls}" src="${esc(t.cover_image)}" alt="" loading="${cls === 'mn-img' ? 'eager' : 'lazy'}" decoding="async" onerror="this.remove()">`
     : '');
   const dots = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 
@@ -142,11 +143,38 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  let trips;
+  const byId = new Map();
+  let sheet = null; // the ⋯ sheet that is open
+  const closeSheet = () => {
+    if (!sheet) return;
+    const s = sheet; sheet = null;
+    s.classList.remove('open');
+    setTimeout(() => s.remove(), 220);
+  };
+  wrap.addEventListener('click', (e) => {
+    if (e.target.closest('#guest-signup')) { openAuthModal(() => location.reload(), 'register', 'my_trips_guest'); return; }
+    const more = e.target.closest('.mt-more');
+    if (!more) return;
+    e.preventDefault();
+    const t = byId.get(more.dataset.id);
+    if (t) openSheet(t);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
+  const take = (list) => { byId.clear(); list.forEach((t) => { t.when = TripWhen.of(t); byId.set(String(t.id), t); }); };
+  // what is on the page, as it was written: writing the same thing again would only make
+  // the pictures blink and the cards rise a second time
+  let drawn = wrap.hasAttribute('data-snap') ? Shell.read('my') : null;
+
+  // the trips this phone already knows are on the page at once (the first frame has them
+  // as a picture, page-shell.js; this makes them work), and the answer only corrects them
+  const known = TRIPMAKER.cachedTrips();
+  let trips = null;
+  if (known && known.length) { take(known); done(); render(); }
   try {
     trips = await TRIPMAKER.api('/api/my-trips');
   } catch (err) {
     done();
+    if (known && known.length) return; // the trips as last seen are better than an apology
     wrap.innerHTML = `<div class="my-empty glass"><h2>לא הצלחנו לטעון את הטיולים</h2><p>${esc(err.message)}</p>
       <button type="button" class="btn btn-ghost" onclick="location.reload()">לנסות שוב</button></div>`;
     return;
@@ -155,22 +183,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   // the header's "הטיולים שלי" and the home page's trips block draw from this copy
   TRIPMAKER.noteTrips(trips);
 
-  // a guest's trips live on a token in this browser and nowhere else — the one
-  // place this is said out loud, above the trips it is about
-  if (TRIPMAKER.isGuest() && trips.length) {
-    const note = document.createElement('div');
-    note.className = 'guest-note glass';
-    note.innerHTML = `<span>הטיולים האלה שמורים רק בדפדפן הזה. חשבון חינם שומר אותם בכל מכשיר.</span>
-      <button type="button" class="btn btn-ghost" id="guest-signup">הרשמה</button>`;
-    wrap.before(note);
-    note.querySelector('#guest-signup').onclick = () => openAuthModal(() => location.reload(), 'register', 'my_trips_guest');
-  }
-  if (!trips.length) { empty(); return; }
+  if (!trips.length) { Shell.drop('my'); drawn = null; empty(); return; }
+  take(trips);
+  render();
 
-  const byId = new Map();
-  trips.forEach((t) => { t.when = TripWhen.of(t); byId.set(String(t.id), t); });
+  // stepped back to: the page is as it was left, and the trip just visited may not be
+  let asked = Date.now();
+  window.addEventListener('pageshow', async (e) => {
+    if (!e.persisted || Date.now() - asked < 3000) return;
+    asked = Date.now();
+    const list = await TRIPMAKER.api('/api/my-trips').catch(() => null);
+    if (!Array.isArray(list) || sheet) return;
+    TRIPMAKER.noteTrips(list);
+    if (!list.length) { drawn = null; byId.clear(); Shell.drop('my'); empty(); return; }
+    take(list);
+    render();
+  });
 
-  const render = () => {
+  function render() {
     const all = [...byId.values()];
     const now = all.filter((t) => t.when.phase === 'now').sort((a, b) => a.when.start - b.when.start);
     const next = all.filter((t) => t.when.phase === 'next').sort((a, b) => a.when.start - b.when.start);
@@ -190,27 +220,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (aheadN) counts.push(aheadN === 1 ? 'טיול אחד לפניכם' : `${aheadN} טיולים לפניכם`);
     if (past.length) counts.push(past.length === 1 ? 'אחד מאחוריכם' : `${past.length} מאחוריכם`);
     sub.textContent = counts.join(' · ') || 'המסלולים שיצרתם והטיולים שהצטרפתם אליהם, במקום אחד';
+    Shell.save('my-sub', esc(sub.textContent));
 
-    wrap.innerHTML = `
+    // a guest's trips live on a token in this browser and nowhere else — the one
+    // place this is said out loud, above the trips it is about
+    const html = `${TRIPMAKER.isGuest() ? `
+      <div class="guest-note glass"><span>הטיולים האלה שמורים רק בדפדפן הזה. חשבון חינם שומר אותם בכל מכשיר.</span>
+        <button type="button" class="btn btn-ghost" id="guest-signup">הרשמה</button></div>` : ''}
       ${hero ? feature(hero) : ''}
       ${section('ahead', 'בקרוב', ahead)}
       ${section('planning', 'בתכנון', planning, ahead.length || hero ? '' : 'כשקובעים תאריך הטיול עובר ל"בקרוב", עם ספירה לאחור')}
       ${section('past', 'טיולים שהיו', past)}`;
+    if (html !== drawn) {
+      wrap.innerHTML = html;
+      drawn = html;
+      Shell.save('my', html);
+    }
+    wrap.removeAttribute('data-snap');
     // no "+ טיול חדש" card under the list: the header's own "+ טיול חדש" is on screen the
     // whole time, and a second one at the bottom (dashed, under the accessibility button)
     // was the same action twice (docs/ux-rules.md R2, R12)
-    if (!byId.size) empty();
-  };
-  render();
+    if (!byId.size) { drawn = null; Shell.drop('my'); empty(); }
+  }
 
   // ---- the ⋯ sheet: copy the code, send it, delete (owner only) ----
-  let sheet = null;
-  const closeSheet = () => {
-    if (!sheet) return;
-    const s = sheet; sheet = null;
-    s.classList.remove('open');
-    setTimeout(() => s.remove(), 220);
-  };
   function openSheet(t) {
     closeSheet();
     const shareText = `מצטרפים לטיול שלי "${t.title}" ב-TRIP MAKER — קוד ${t.share_code}\n${location.origin}/trip/${t.share_code}`;
@@ -266,12 +299,4 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     });
   }
-  wrap.addEventListener('click', (e) => {
-    const more = e.target.closest('.mt-more');
-    if (!more) return;
-    e.preventDefault();
-    const t = byId.get(more.dataset.id);
-    if (t) openSheet(t);
-  });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 });
