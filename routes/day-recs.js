@@ -400,6 +400,17 @@ function withinReach(cards, stops) {
   return cards.filter((c) => { const p = at(c); return !p || pins.some((q) => km(p, q) <= DAY_REACH_KM); });
 }
 
+// The same place under another name: day 5's "פסיפסים מרהיבים בווילה הרומית" was offered back
+// as "וילה רומנה דל קזאלה". The Hebrew titles share nothing; the maps name is one and the same.
+const mapsName = (x) => String((x && x.place_query) || '').split(',')[0].trim();
+const mapsKey = (x) => mapsName(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function notInTrip(cards, items) {
+  const taken = new Set(items.map(mapsKey).filter(Boolean));
+  return cards.filter((c) => !taken.has(mapsKey(c)));
+}
+// a stop as the model should know it: its title, and the place behind it
+const stopLabel = (it) => (mapsName(it) && normTitle(mapsName(it)) !== normTitle(it.title) ? `${it.title} (${mapsName(it)})` : it.title);
+
 // one call's worth: the area, what is already fixed in its days (context — never
 // offered again), and the days that actually need picks
 function blockUserPrompt(trip, items, block, days, { seenByDay, contexts }) {
@@ -408,7 +419,7 @@ function blockUserPrompt(trip, items, block, days, { seenByDay, contexts }) {
     const stops = items.filter((it) => it.day_number === d);
     // not "- יום N" like the list below it: the days that need picks are the ones
     // written that way, and a background day must not read as one of them
-    if (stops.length && !days.includes(d)) fixed.push(`יום ${d} (קבוע): ${stops.map((it) => it.title).slice(0, 6).join(' · ')}`);
+    if (stops.length && !days.includes(d)) fixed.push(`יום ${d} (קבוע): ${stops.map(stopLabel).slice(0, 6).join(' · ')}`);
   }
   const lines = days.map((day) => {
     const ctx = contexts.get(day) || {};
@@ -422,7 +433,7 @@ function blockUserPrompt(trip, items, block, days, { seenByDay, contexts }) {
     if (ctx.after) parts.push(`יום ${day + 1} מתחיל ב"${ctx.after}"`);
     const own = items.filter((it) => it.day_number === day);
     if (own.length) {
-      parts.push(`כבר יש בו: ${own.map((it) => it.title).slice(0, 6).join(' · ')}`);
+      parts.push(`כבר יש בו: ${own.map(stopLabel).slice(0, 6).join(' · ')}`);
       const towns = townsOf(own);
       if (towns.length) parts.push(`היום הזה נמצא ב: ${towns.join(', ')} — רק מקומות שם או עד כחצי שעת נסיעה משם`);
     }
@@ -471,7 +482,9 @@ async function generateBlock(trip, items, { block, days }, { seenByDay, contexts
       if (dropped) console.warn(`day-recs: trip ${trip.id} day ${d}: ${dropped} of ${filed.length} picks dropped in verification`);
       const near = withinReach(verified, items.filter((it) => it.day_number === d));
       if (near.length < verified.length) console.warn(`day-recs: trip ${trip.id} day ${d}: ${verified.length - near.length} picks too far from the day's own stops`);
-      results.set(d, await keepOnlyOpen(trip, d, near));
+      const fresh = notInTrip(near, items);
+      if (fresh.length < near.length) console.warn(`day-recs: trip ${trip.id} day ${d}: ${near.length - fresh.length} picks already in the trip under another name`);
+      results.set(d, await keepOnlyOpen(trip, d, fresh));
     } catch (err) {
       console.error(`day-recs: trip ${trip.id} day ${d} verification failed`, err.message);
       results.set(d, null);
@@ -858,4 +871,5 @@ module.exports.batchesOf = batchesOf;
 module.exports.dayContext = dayContext;
 module.exports.townsOf = townsOf;
 module.exports.withinReach = withinReach;
+module.exports.notInTrip = notInTrip;
 module.exports.DAYS_PER_CALL = DAYS_PER_CALL;

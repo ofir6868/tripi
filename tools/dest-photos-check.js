@@ -51,6 +51,11 @@ check('a day\'s ideas stay within reach of its own stops', () => {
   const cards = [{ title: 'שמורת זינגרו', lat: 38.09, lon: 12.79 }, { title: 'סקאלה דיי טורקי', lat: 37.29, lon: 13.47 }, { title: 'בלי נקודה', lat: null, lon: null }];
   assert.deepStrictEqual(recs.withinReach(cards, day5).map((c) => c.title), ['סקאלה דיי טורקי', 'בלי נקודה']);
   assert.strictEqual(recs.withinReach(cards, []).length, 3); // a free day has no pins to measure from
+  // the same place under another Hebrew name is already in the trip
+  const villa = { title: 'וילה רומנה דל קזאלה', place_query: 'Villa Romana del Casale, Piazza Armerina, Italy' };
+  const town = { title: 'המרכז ההיסטורי', place_query: 'Centro storico di Piazza Armerina, Piazza Armerina, Italy' };
+  const stops = [{ title: 'פסיפסים מרהיבים בווילה הרומית', place_query: 'Villa Romana del Casale, Piazza Armerina, Sicily, Italy' }, { title: 'ארוחה', place_query: null }];
+  assert.deepStrictEqual(recs.notInTrip([villa, town], stops), [town]);
 });
 
 if (failed) process.exit(1);
