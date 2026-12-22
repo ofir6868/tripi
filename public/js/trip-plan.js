@@ -506,7 +506,7 @@ const TripPlan = (() => {
         <div class="chat-col">
           ${ChatUI.workHtml(p.tools)}
           ${m.text ? `<div class="chat-bubble chat-md">${ChatUI.md(m.text)}</div>` : ''}
-          ${cards.length ? `<div class="rec-strip">${cards.map((c, j) => TripRecs.cardHtml(c, i, j)).join('')}</div>` : ''}
+          ${cards.length ? TripRecs.stripHtml(cards, i) : ''}
           ${changeCardHtml(m, latestApplied)}
           ${p.unlocked ? unlockedHtml() : ''}
           ${p.built ? `<div class="plan-card pc-applied"><div class="pc-head">${p.built.to ? `ימים ${p.built.from}–${p.built.to} נבנו` : p.built.fill ? 'הימים הושלמו' : 'הטיול נבנה'} — ${p.built.count} תחנות</div></div>` : ''}
