@@ -193,7 +193,10 @@ const TripPages = (() => {
   }, true);
 
   window.addEventListener('popstate', () => {
-    if (landing) { const then = landing; landing = null; then(); return; }
+    if (landing) {
+      if (trail().length) return; // a closed window's spent entry was on top (overlay-back.js steps over it)
+      const then = landing; landing = null; then(); return;
+    }
     const name = location.hash.slice(1);
     if (lateWait(name)) { TripLate.start().then(() => { if (location.hash.slice(1) === name && pages[name]) move(here(), name, () => show(name)); }); return; }
     if (pages[name]) { move(here(), name, () => show(name)); return; }
