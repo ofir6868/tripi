@@ -1,0 +1,521 @@
+// The promises themselves (run.js). Each one: `said`, what the screen tells the traveller;
+// `run`, the taps and then the look at what came of them, where a person would look: after a
+// reload, on another phone, on the lock screen. `must(ok, what happened instead)`.
+//
+// A new button that says it did something gets a line here with it. Not a test per button:
+// a promise per thing the traveller would be upset to find out later did not happen.
+const LEG = (x = {}) => ({ id: null, day_number: 4, title: 'טיסה הביתה', mode: 'flight', from_code: 'FCO', from_name: 'רומא', to_code: 'TLV', to_name: 'תל אביב', dep: '18:50', arr: '23:10', carrier: 'אל על', number: 'LY 386', booking: null, seat: null, ticket: null, ...x });
+const ACT = { kind: null, id: null, name: null, night_start: null, night_end: null, status: null, stars: null, price_total: null, link: null, note: null, total: null, currency: null, travelers: null, start_date: null, end_date: null, days: null, keep_calendar: null, title: null, description: null, destinations: null, leg: null, moment: null };
+const HHMM = (d) => d.toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hour12: false });
+
+// a stop's ✕, on whichever day it is
+async function tapDelete(page, title) {
+  const row = page.locator('.cal-devt[data-item]', { hasText: title }).first();
+  await row.scrollIntoViewIfNeeded();
+  await row.locator('.item-del').click();
+}
+const seen = (loc) => loc.first().waitFor({ timeout: 6000 }).then(() => true, () => false);
+const accept = async (page) => {
+  await page.locator('.pc-accept').last().click();
+  await page.locator('.plan-card.pc-applied, .plan-card.pc-rejected').last().waitFor();
+};
+
+module.exports = [
+  {
+    name: 'chat-flight', said: 'צפי מציע טיסה, לוחצים אישור, והטיסה במסלול עם השעה והמספר',
+    async run({ person, romeTrip, phone, open, route, has, ask, says, must, RECS }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      says('trip_recs_edit', 'תוסיף את הטיסה הביתה', { ...RECS, text: 'מצאתי טיסה ב-18:50.', actions: [{ ...ACT, kind: 'leg_set', leg: LEG() }] });
+      await open(page, trip, '#recs');
+      await ask(page, 'תוסיף את הטיסה הביתה');
+      await page.locator('.pc-accept').last().waitFor();
+      // answered on the bus, approved at home: the card outlives the page
+      await open(page, trip, '#recs');
+      await accept(page);
+      must(await page.locator('.plan-card.pc-applied').count(), 'אחרי אישור הכרטיס אומר שהשינוי לא בוצע');
+      const days = await route(page, trip);
+      must(has(days[4], '18:50'), `ביום 4 אין טיסה ב-18:50: ${JSON.stringify(days[4])}`);
+      must(has(days[4], 'LY 386') || has(days[4], 'LY386'), `הטיסה נכנסה בלי מספר הטיסה: ${JSON.stringify(days[4])}`);
+    },
+  },
+  {
+    name: 'chat-stops', said: 'צפי מציע להוסיף, להזיז ולמחוק תחנות; אישור עושה את שלושתם, וביטול מחזיר הכול',
+    async run({ api, person, romeTrip, phone, open, route, has, ask, says, must, RECS, OP }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      const { items } = await api(me, `/api/trips/code/${trip.share_code}`);
+      const id = (t) => items.find((i) => i.title === t).id;
+      const before = await route(page, trip);
+      says('trip_recs_edit', 'תעשה לי סדר ביום 3', { ...RECS, text: 'סידרתי.', ops: [
+        { ...OP, action: 'add', day_number: 3, time_label: '13:00', title: 'צהריים בטסטאצ׳ו', category: 'אוכל' },
+        { ...OP, action: 'update', id: id('הפורום הרומי'), day_number: 3, time_label: '16:30' },
+        { ...OP, action: 'delete', id: id('וילה בורגזה') }] });
+      await open(page, trip, '#recs');
+      await ask(page, 'תעשה לי סדר ביום 3');
+      await accept(page);
+      const days = await route(page, trip);
+      must(has(days[3], '13:00', 'צהריים בטסטאצ׳ו'), `התחנה החדשה לא ביום 3: ${JSON.stringify(days[3])}`);
+      must(has(days[3], '16:30', 'הפורום הרומי') && !has(days[1], 'הפורום הרומי'), `ההזזה לא קרתה: יום 1 ${JSON.stringify(days[1])}, יום 3 ${JSON.stringify(days[3])}`);
+      must(!has(days[3], 'וילה בורגזה'), 'התחנה שנמחקה עדיין ביום 3');
+      await open(page, trip, '#recs');
+      await page.locator('.pc-undo').last().click();
+      await page.locator('.plan-card.pc-undone').waitFor();
+      const back = await route(page, trip);
+      must(JSON.stringify(back) === JSON.stringify(before), `ביטול לא החזיר את המסלול: ${JSON.stringify(back)}`);
+    },
+  },
+  {
+    name: 'chat-undo-flight', said: 'צפי מוחק טיסה, מבטלים, והטיסה חוזרת כמו שהייתה, עם המספר והמושב',
+    async run({ api, person, romeTrip, phone, open, ask, says, must, RECS, OP }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      const get = async () => (await api(me, `/api/trips/code/${trip.share_code}`)).items.find((i) => /טיסה/.test(i.title));
+      const leg = await get();
+      await api(me, `/api/trips/code/${trip.share_code}/items/${leg.id}`, { method: 'PATCH', body: { transit: { mode: 'flight', from: { code: 'TLV' }, to: { code: 'FCO' }, dep: '06:10', arr: '09:20', number: 'LY 381', seat: '14C' } } });
+      says('trip_recs_edit', 'תוריד את הטיסה הלוך', { ...RECS, text: 'הורדתי.', ops: [{ ...OP, action: 'delete', id: leg.id }] });
+      await open(page, trip, '#recs');
+      await ask(page, 'תוריד את הטיסה הלוך');
+      await accept(page);
+      must(!(await get()), 'אחרי אישור הטיסה עדיין במסלול');
+      await page.locator('.pc-undo').last().click();
+      await page.locator('.plan-card.pc-undone').waitFor();
+      const back = await get();
+      must(back, 'הביטול לא החזיר את הטיסה');
+      must(back.transit && back.transit.number === 'LY 381' && back.transit.seat === '14C', `הטיסה חזרה בלי הפרטים שלה (מספר, מושב): ${JSON.stringify(back.transit)}`);
+    },
+  },
+  {
+    name: 'chat-place-card', said: 'צפי ממליץ על מקום, לוחצים הוספה, והוא ביום שהמסך אמר',
+    async run({ person, romeTrip, phone, open, route, has, ask, says, must, RECS }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      says('trip_recs_edit', 'איפה אוכלים פסטה', { ...RECS, text: 'הנה אחד.', cards: [{ title: 'רושולי', place_query: 'Roscioli, Rome, Italy', blurb: 'קרבונרה.', category: 'אוכל', duration: 'שעה', cost: '₪₪', time: '13:30', area: 'רומא' }] });
+      await open(page, trip, '#recs');
+      await ask(page, 'איפה אוכלים פסטה');
+      await page.locator('.rec-add').first().click();
+      await page.locator('.wc-day[data-day="3"]').click();
+      await page.locator('.wc-confirm').click();
+      const said = await page.locator('.rec-added').first().innerText();
+      const day = (said.match(/\d+/) || [])[0];
+      const days = await route(page, trip);
+      must(has(days[day], 'רושולי'), `כתוב "${said}" ואין שם רושולי: ${JSON.stringify(days)}`);
+    },
+  },
+  {
+    name: 'chat-everything-else', said: 'מלון, תזכורת, תקציב ותאריכים שצפי מציע נכנסים כל אחד לדף שלו',
+    async run({ api, person, romeTrip, phone, open, ask, says, must, plus, RECS }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      says('trip_recs_edit', 'סגרנו את Hotel Artemide', { ...RECS, text: 'רשמתי.', actions: [
+        { ...ACT, kind: 'hotel_add', name: 'Hotel Artemide', night_start: 1, night_end: 3, status: 'booked', price_total: 2400 },
+        { ...ACT, kind: 'budget_set', total: 9000, currency: 'EUR', travelers: 2 },
+        { ...ACT, kind: 'moment_add', moment: { kind: 'activity', title: 'כניסה לקולוסיאום', local_time: `${plus(31)}T12:00`, tz: 'Europe/Rome', lead_minutes: 60, details: {}, docs: [], hotel: null } }] });
+      await open(page, trip, '#recs');
+      await ask(page, 'סגרנו את Hotel Artemide');
+      await accept(page);
+      await open(page, trip, '#hotels');
+      must(await seen(page.locator('.tp-body').getByText('Hotel Artemide')), 'המלון לא בדף המלונות');
+      await open(page, trip, '#moments');
+      const alarm = page.locator('.mo-alarm', { hasText: 'כניסה לקולוסיאום' }).first();
+      must(await seen(alarm), 'התזכורת לא בדף התזכורות');
+      must(/11:00/.test(await alarm.innerText()), `התזכורת לשעה לפני 12:00 לא מראה 11:00: ${(await alarm.innerText()).replace(/\s+/g, ' ')}`);
+      const t = await api(me, `/api/trips/code/${trip.share_code}`);
+      must(t.budget && +t.budget.total === 9000 && t.budget.currency === 'EUR', `התקציב לא נשמר: ${JSON.stringify(t.budget)}`);
+    },
+  },
+  {
+    name: 'plan-chat-approve', said: 'בטיול שעוד מתוכנן, אישור על הצעה בשיחת התכנון נכנס למסלול',
+    async run({ person, romeTrip, phone, open, route, has, says, must, sleep, TURN, OP }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me, { draft: true, plan_state: { stage: 'done', mode: 'manual' } }); const page = await phone(me);
+      says('plan_turn', 'תוסיף ג׳לטו ביום 2', { ...TURN, text: 'מציע ג׳לטו ב-16:00. מאשרים?', ops: [{ ...OP, action: 'add', day_number: 2, time_label: '16:00', title: 'ג׳לטו בנבונה', category: 'אוכל' }] });
+      await open(page, trip, '#plan');
+      const box = page.locator('.page-chat textarea:visible, #plan-input:visible, textarea.cp-input:visible').first();
+      await box.fill('תוסיף ג׳לטו ביום 2');
+      await page.locator('.cp-send:visible').first().click();
+      await page.locator('.pc-accept').last().click();
+      await page.locator('.plan-card.pc-applied').last().waitFor();
+      await sleep(400);
+      const days = await route(page, trip);
+      must(has(days[2], '16:00', 'ג׳לטו בנבונה'), `אחרי אישור התחנה לא ביום 2: ${JSON.stringify(days[2])}`);
+    },
+  },
+  {
+    name: 'stop-delete', said: 'תחנה שנמחקה לא חוזרת אחרי טעינה, וביטול מחזיר אותה לתמיד',
+    async run({ person, romeTrip, phone, open, route, has, onDay, must, sleep }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      await open(page, trip); await onDay(page, 1);
+      await tapDelete(page, 'קולוסיאום');
+      await page.locator('.tm-undo .tu-act').click();
+      await sleep(900);
+      let days = await route(page, trip);
+      must(has(days[1], '12:00', 'קולוסיאום'), `אחרי ביטול וטעינה התחנה איננה: ${JSON.stringify(days[1])}`);
+      await onDay(page, 1);
+      await tapDelete(page, 'קולוסיאום');
+      await sleep(700); // and the page is left while "ביטול" is still up, as people do
+      days = await route(page, trip);
+      must(!has(days[1], 'קולוסיאום'), 'התחנה שנמחקה חזרה אחרי טעינה');
+    },
+  },
+  {
+    name: 'stop-edit', said: 'שעה, הערה ועלות ששמרנו בעריכת תחנה נשארות אחרי טעינה',
+    async run({ person, romeTrip, phone, open, onDay, must, sleep }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      const edit = async () => { await onDay(page, 2); await page.locator('.cal-devt[data-item]', { hasText: 'הוותיקן' }).first().click(); await page.locator('.sm-edit').click(); await page.locator('.se-save').waitFor(); };
+      await open(page, trip); await edit();
+      await page.locator('#se-time').fill('11:30');
+      await page.locator('.se-more > summary').click();
+      await page.locator('#se-note').fill('כניסה מהצד הצפוני');
+      await page.locator('#se-cost').fill('90');
+      must(await seen(page.locator('.se-scope-field')), 'כתבנו עלות, ואין איפה לבחור אם היא משותפת');
+      await page.locator('.se-save').click(); await sleep(1200);
+      await open(page, trip); await edit();
+      await page.locator('.se-more > summary').click();
+      const now = [await page.locator('#se-time').inputValue(), await page.locator('#se-note').inputValue(), await page.locator('#se-cost').inputValue()];
+      must(now.join('|') === '11:30|כניסה מהצד הצפוני|90', `אחרי טעינה חזר: ${now.join(' | ')}`);
+    },
+  },
+  {
+    name: 'flight-delete-undo', said: 'טיסה עם תזכורת נמחקת ומוחזרת, והתזכורת עדיין שם',
+    async run({ api, person, romeTrip, phone, open, onDay, must, sleep, plus }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      const base = `/api/trips/code/${trip.share_code}`;
+      const leg = (await api(me, base)).items.find((i) => /טיסה/.test(i.title));
+      await api(me, `${base}/items/${leg.id}`, { method: 'PATCH', body: { transit: { mode: 'flight', from: { code: 'TLV' }, to: { code: 'FCO' }, dep: '06:10', arr: '09:20', number: 'LY 381' } } });
+      const offer = (await api(me, `${base}/moments`)).suggestions.find((o) => o.kind === 'flight');
+      await api(me, `${base}/moments`, { method: 'POST', body: { kind: 'flight', title: offer.title, local_time: `${plus(30)}T06:10`, tz: 'Asia/Jerusalem', lead_minutes: 180, details: offer.details || {}, source: { type: 'item', id: leg.id }, item_id: leg.id } });
+      await open(page, trip); await onDay(page, 1);
+      await tapDelete(page, 'LY 381');
+      await page.locator('.tm-undo .tu-act').click();
+      await sleep(1200);
+      const back = (await api(me, base)).items.find((i) => i.transit && i.transit.number === 'LY 381');
+      must(back, 'הטיסה לא חזרה עם המספר שלה');
+      const { moments } = await api(me, `${base}/moments`);
+      must(moments.some((m) => m.kind === 'flight'), 'הטיסה חזרה, אבל התזכורת שלה נעלמה');
+    },
+  },
+  {
+    name: 'stop-add', said: 'תחנה שמוסיפים ידנית נמצאת ביום ובשעה שנבחרו',
+    async run({ person, romeTrip, phone, open, route, has, onDay, must, sleep }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      await open(page, trip); await onDay(page, 2);
+      await page.locator('.day-add-stop:visible').first().click();
+      await page.locator('.das-manual').click();
+      await page.locator('#se-title').fill('פיאצה נבונה');
+      await page.locator('#se-time').fill('16:45');
+      await page.locator('.se-save').click();
+      await sleep(1500);
+      const days = await route(page, trip);
+      must(has(days[2], '16:45', 'פיאצה נבונה'), `התחנה לא ביום 2 ב-16:45: ${JSON.stringify(days)}`);
+    },
+  },
+  {
+    name: 'flight-details', said: 'מספר טיסה ושעה שכתבנו בכרטיס הטיסה (״נשמר״) נשארים, והשורה במסלול מתעדכנת',
+    async run({ person, romeTrip, phone, open, route, has, onDay, must, sleep }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      await open(page, trip); await onDay(page, 1);
+      await page.locator('.cal-devt[data-ticon]').first().click();
+      const sheet = page.locator('#transit-modal.open .tr-sheet');
+      await sheet.locator('.tr-num input').fill('LY 381');
+      await sheet.locator('.tr-clock input').first().fill('07:25');
+      await page.waitForFunction(() => /נשמר/.test((document.querySelector('#transit-modal .tr-state') || {}).textContent || ''));
+      await sleep(600);
+      const days = await route(page, trip);
+      must(has(days[1], '07:25', 'LY 381'), `אחרי טעינה השורה ביום 1 בלי הפרטים: ${JSON.stringify(days[1])}`);
+    },
+  },
+  {
+    name: 'reminder-rings', slow: 2, said: 'תזכורת שקבענו מצלצלת בדקה שכתובה עליה',
+    async run({ S, db, person, romeTrip, phone, open, must, sleep, plus, pushes }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me, { startIn: 0 }); const page = await phone(me);
+      // a phone that takes notifications, as the browser would have registered it
+      const box = `/fcm/send/qa-${me.user.id}`;
+      const keys = require('crypto').createECDH('prime256v1'); keys.generateKeys();
+      await db.query('INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4)', [me.user.id, `https://fcm.googleapis.com${box}`, keys.getPublicKey('base64url'), require('crypto').randomBytes(16).toString('base64url')]);
+      await open(page, trip, '#moments');
+      await page.locator('#mo-add:visible, #mo-first').first().click();
+      const f = page.locator('#mo-form');
+      await f.locator('input[name="title"]').fill('לאסוף את אמא');
+      // the next whole minute that leaves time to fill the form, an hour's notice before it
+      const ring = new Date(Math.ceil((Date.now() + 15_000) / 60_000) * 60_000);
+      const event = new Date(+ring + 3600e3);
+      await f.locator('input[name="date"]').fill(event.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }));
+      await f.locator('input[name="time"]').fill(HHMM(event));
+      await f.locator('select[name="tz"]').selectOption('Asia/Jerusalem').catch(() => {});
+      await f.locator('.mo-leads .mo-chip', { hasText: 'שעה' }).first().click();
+      const shown = (await f.locator('.mo-result').innerText()).replace(/\s+/g, ' ');
+      must(shown.includes(HHMM(ring)), `הטופס מבטיח "${shown}" ולא ${HHMM(ring)}`);
+      await f.locator('.mo-save').click();
+      const card = page.locator('.mo-alarm', { hasText: 'לאסוף את אמא' }).first();
+      await card.waitFor();
+      must((await card.innerText()).includes(HHMM(ring)), `הכרטיס לא מראה את שעת הצלצול ${HHMM(ring)}: ${(await card.innerText()).replace(/\s+/g, ' ')}`);
+      const mine = () => pushes().filter((l) => l.endsWith(box));
+      must(!mine().length, 'התזכורת צלצלה כבר בשמירה');
+      while (Date.now() < +ring + 20_000 && !mine().length) await sleep(500);
+      must(mine().length, `עברו 20 שניות מ-${HHMM(ring)} ולא נשלחה התראה`);
+      const late = (new Date(mine()[0].split(' ')[0]) - ring) / 1000;
+      must(Math.abs(late) <= 15, `ההתראה נשלחה ${Math.round(late)} שניות מהשעה הכתובה`);
+      await sleep(2500);
+      must(mine().length === 1, `התזכורת צלצלה ${mine().length} פעמים`);
+    },
+  },
+  {
+    name: 'reminder-follows', said: 'תזכורת לטיסה מהמסלול: הטיסה זזה, והתזכורת זזה איתה',
+    async run({ api, person, romeTrip, phone, open, must, sleep }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      await open(page, trip, '#moments');
+      await page.locator('.mo-offer').first().click();
+      await page.locator('#mo-form .mo-save').click();
+      const card = page.locator('.mo-alarm').first();
+      await card.waitFor();
+      must(/03:10/.test(await card.innerText()), `טיסה ב-06:10, 3 שעות לפני, והכרטיס לא מראה 03:10: ${(await card.innerText()).replace(/\s+/g, ' ')}`);
+      const leg = (await api(me, `/api/trips/code/${trip.share_code}`)).items.find((i) => /טיסה/.test(i.title));
+      await api(me, `/api/trips/code/${trip.share_code}/items/${leg.id}`, { method: 'PATCH', body: { time_label: '09:00' } });
+      await sleep(500);
+      await open(page, trip, '#moments');
+      await card.waitFor(); await sleep(900);
+      must(/06:00/.test(await card.innerText()), `הטיסה זזה ל-09:00 והתזכורת עדיין: ${(await card.innerText()).replace(/\s+/g, ' ')}`);
+    },
+  },
+  {
+    name: 'share-link', said: 'הקישור שהועתק נפתח אצל מי שלא מחובר, עם אותו מסלול',
+    async run({ person, romeTrip, phone, open, route, has, must, sleep, BASE }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      await open(page, trip);
+      await page.locator('#tt-gear').click();
+      await page.locator('.more-row', { hasText: 'העתקת קישור' }).click();
+      await sleep(600);
+      const link = await page.evaluate(() => navigator.clipboard.readText());
+      must(link.includes(trip.share_code), `מה שהועתק הוא לא קישור לטיול: "${link}"`);
+      const other = await phone(null);
+      await other.goto(link.replace(/^https?:\/\/[^/]+/, BASE));
+      await other.locator('.cal-day-list').first().waitFor();
+      const days = await route(other, trip);
+      must(has(days[1], 'קולוסיאום') && has(days[2], 'הוותיקן'), `אצל החבר המסלול שונה: ${JSON.stringify(days)}`);
+    },
+  },
+  {
+    name: 'invite', said: 'חבר שנכנס מקישור ההזמנה הוא בטיול, ומה שהוא מוסיף מופיע אצלי',
+    async run({ api, person, romeTrip, phone, open, route, has, must, sleep, BASE }) {
+      const me = await person('נועה לוי'); const friend = await person('דניאל כהן'); const trip = await romeTrip(me); const page = await phone(me);
+      await open(page, trip);
+      await page.locator('#participants-chip').click();
+      await page.locator('#invite-copy').click();
+      await sleep(600);
+      const link = ((await page.evaluate(() => navigator.clipboard.readText())).match(/https?:\/\/\S+/) || [''])[0];
+      const his = await phone(friend);
+      await his.goto(link.replace(/^https?:\/\/[^/]+/, BASE));
+      await his.locator('.cal-day-list').first().waitFor();
+      await sleep(1500);
+      await his.reload();
+      must(await his.locator('.day-add-stop').first().waitFor({ state: 'attached' }).then(() => true, () => false), 'החבר נכנס מההזמנה ולא יכול להוסיף תחנה');
+      await api(friend, `/api/trips/code/${trip.share_code}/items`, { method: 'POST', body: { day_number: 3, time_label: '20:00', title: 'קוקטייל על הגג', category: 'חיי לילה' } });
+      const days = await route(page, trip);
+      must(has(days[3], 'קוקטייל על הגג'), 'מה שהחבר הוסיף לא מופיע אצלי');
+      await page.locator('#participants-chip').click(); await sleep(700);
+      must(await seen(page.locator('.modal-backdrop.open').getByText('דניאל')), 'החבר לא ברשימת המטיילים');
+    },
+  },
+  {
+    name: 'checklist', said: 'פריט שהוספנו וסימנו בצ׳קליסט נשאר מסומן',
+    async run({ person, romeTrip, phone, open, must, sleep }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      await open(page, trip, '#checklist');
+      const add = page.locator('form:visible').filter({ has: page.locator('input[aria-label="פריט חדש"]') }).first();
+      await add.locator('input').fill('מתאם לשקע');
+      await add.locator('button').first().click();
+      const mine = page.locator('.cl-check[aria-label*="מתאם לשקע"]').first();
+      await mine.waitFor();
+      await mine.click();
+      await sleep(900);
+      await open(page, trip, '#checklist');
+      await sleep(500);
+      const done = page.getByText('מתאם לשקע').first();
+      must(await done.count(), 'הפריט שהוספנו איננו אחרי טעינה');
+      must(await page.locator('.cl-check[aria-label*="מתאם לשקע"]').first().evaluate((b) => b.getAttribute('aria-pressed') === 'true' || /ביטול|בוצע/.test(b.getAttribute('aria-label').split(':')[0].replace('סימון כבוצע', '')) || !!b.closest('.done, .is-done')), 'הסימון נעלם אחרי טעינה');
+    },
+  },
+  {
+    name: 'hotel-booked', said: '"כבר הזמנתי" עם שם המלון סוגר את הלילות שנבחרו',
+    async run({ person, romeTrip, phone, open, must, sleep }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      await open(page, trip, '#hotels');
+      await page.locator('.hg-have').first().click();
+      await page.locator('#he-name').fill('Hotel Artemide');
+      await page.locator('.hf-save').click();
+      await sleep(1200);
+      await open(page, trip, '#hotels');
+      must(await seen(page.locator('.tp-body').getByText('Hotel Artemide')), 'המלון לא מופיע אחרי טעינה');
+      must(!(await page.locator('.hp-night.is-gap').count()), 'כל הלילות נסגרו, והדף עדיין מראה לילות פתוחים');
+    },
+  },
+  {
+    name: 'expense', said: 'הוצאה משותפת נרשמת, ו"מי חייב למי" מראה את החוב הנכון',
+    async run({ api, person, romeTrip, phone, open, must, sleep, db }) {
+      const me = await person('נועה לוי'); const friend = await person('דניאל כהן'); const trip = await romeTrip(me);
+      await db.query('INSERT INTO trip_participants (trip_id, user_id) VALUES ($1, $2)', [trip.id, friend.user.id]);
+      const page = await phone(me);
+      await open(page, trip, '#budget');
+      await page.locator('.mx-fab').click();
+      await page.locator('.mx-amt').first().fill('300');
+      await page.locator('#mx-what').fill('ארוחת ערב');
+      await page.locator('.hf-save').click();
+      await sleep(1200);
+      const his = await phone(friend);
+      await open(his, trip, '#budget');
+      const text = (await his.locator('.tp-body').first().innerText()).replace(/\s+/g, ' ');
+      must(text.includes('ארוחת ערב'), 'ההוצאה לא מופיעה אצל החבר');
+      must(/150/.test(text), `החוב של החבר הוא 150 ולא כתוב כך: ${text.slice(0, 200)}`);
+    },
+  },
+  {
+    name: 'dates-move', said: 'תאריכים חדשים נשמרים ומופיעים בכותרת ובימים',
+    async run({ api, person, romeTrip, phone, open, must, sleep }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      await open(page, trip);
+      await page.locator('#dates-chip').click();
+      await page.locator('.dp-nav').last().click(); await sleep(400);
+      await page.locator('.dp-day', { hasText: /^10$/ }).first().click();
+      await page.locator('#dates-save').click();
+      await sleep(1300);
+      const t = (await api(me, `/api/trips/code/${trip.share_code}`)).trip;
+      await open(page, trip);
+      const chip = await page.locator('#dates-chip').innerText();
+      must(/10/.test(chip), `בחרנו יציאה ב-10 לחודש, והכותרת אומרת "${chip.trim()}" (${t.start_date})`);
+      const first = await page.locator('.cds-btn[data-day="1"]').innerText();
+      const want = new Date(`${String(t.start_date).slice(0, 10)}T12:00:00`).toLocaleDateString('he-IL', { weekday: 'narrow' });
+      must(first.includes(want), `יום 1 יוצא ביום ${want}, ובסרגל הימים כתוב: ${first.replace(/\s+/g, ' ')}`);
+    },
+  },
+  {
+    name: 'copy-trip', said: 'שכפול הטיול נותן עותק עם כל מה שיש בו, גם פרטי הטיסה',
+    async run({ api, person, romeTrip, phone, open, must }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      const base = `/api/trips/code/${trip.share_code}`;
+      const leg = (await api(me, base)).items.find((i) => /טיסה/.test(i.title));
+      await api(me, `${base}/items/${leg.id}`, { method: 'PATCH', body: { transit: { mode: 'flight', from: { code: 'TLV' }, to: { code: 'FCO' }, dep: '06:10', arr: '09:20', number: 'LY 381', booking: 'X7K2P' } } });
+      await open(page, trip);
+      await page.locator('#tt-gear').click();
+      await page.locator('.more-row', { hasText: 'שכפול הטיול' }).click();
+      await page.waitForURL((u) => /\/trip\/\d+/.test(u.pathname) && !u.pathname.includes(trip.share_code), { timeout: 12_000 });
+      const code = new URL(page.url()).pathname.split('/')[2];
+      const copy = await api(me, `/api/trips/code/${code}`);
+      must(copy.items.length === 7, `בעותק ${copy.items.length} תחנות מתוך 7`);
+      const t = (copy.items.find((i) => /טיסה/.test(i.title)) || {}).transit;
+      must(t && t.number === 'LY 381' && t.dep === '06:10', `בעותק הטיסה בלי הפרטים שלה: ${JSON.stringify(t)}`);
+    },
+  },
+  {
+    name: 'trip-delete', said: 'טיול שנמחק מהרשימה לא חוזר',
+    async run({ person, romeTrip, phone, must, sleep, BASE }) {
+      const me = await person('נועה לוי'); await romeTrip(me); const page = await phone(me);
+      page.on('dialog', (d) => d.accept());
+      await page.goto(`${BASE}/my`);
+      await page.locator('.mt-more').last().click();
+      await page.locator('.mt-act.danger').click();
+      await sleep(700);
+      const sure = page.locator('button:visible').filter({ hasText: /^(כן, )?(למחוק|מחיקה|מחיקת הטיול|כן)/ }).last();
+      if (await sure.count()) await sure.click().catch(() => {});
+      await sleep(1300);
+      await page.reload(); await sleep(1500);
+      must(!(await page.locator('.mt-link').count()), 'הטיול שנמחק עדיין ברשימה');
+    },
+  },
+  {
+    name: 'save-draft', said: 'אורח שבנה טיול נרשם ("שמירת הטיול"), והטיול בחשבון החדש עם כל התחנות',
+    async run({ api, romeTrip, phone, open, route, has, must, sleep, BASE }) {
+      const guest = await api(null, '/api/auth/guest', { method: 'POST' });
+      const trip = await romeTrip(guest, { draft: true, plan_state: { stage: 'done', mode: 'manual' } }); const page = await phone(guest);
+      await open(page, trip);
+      await page.locator('button:visible', { hasText: 'שמירת הטיול' }).first().click();
+      const modal = page.locator('.modal-backdrop.open, .auth-modal').first();
+      await modal.waitFor();
+      await sleep(500);
+      const tab = page.locator('button:visible, a:visible').filter({ hasText: /הרשמה עם אימייל|עם אימייל|^הרשמה$/ }).first();
+      if (await tab.count()) { await tab.click(); await sleep(400); }
+      const name = page.locator('input[name="name"]:visible, #auth-name:visible').first();
+      if (await name.count()) await name.fill('אורי טל');
+      await page.locator('input[type="email"]:visible').first().fill(`qa-${Date.now()}@example.test`);
+      await page.locator('input[type="password"]:visible').first().fill('Rome-2027-qa');
+      await page.locator('form:visible button[type="submit"]').last().click();
+      await sleep(3000);
+      await page.goto(`${BASE}/my`); await sleep(1500);
+      must(await page.locator('.mt-link, .my-next').count(), 'אחרי ההרשמה הטיול לא ב"הטיולים שלי"');
+      const days = await route(page, trip);
+      must(has(days[1], 'קולוסיאום') && has(days[4], 'טרווי'), `אחרי ההרשמה חסרות תחנות: ${JSON.stringify(days)}`);
+    },
+  },
+  {
+    name: 'double-tap', said: 'לחיצה כפולה על שמירה שומרת פעם אחת: תחנה, הוצאה, תזכורת',
+    async run({ api, person, romeTrip, phone, open, onDay, must, sleep, plus }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      const base = `/api/trips/code/${trip.share_code}`;
+      // a quick thumb: the second tap lands about a tenth of a second after the first
+      const twice = (sel) => page.locator(sel).first().evaluate((b) => new Promise((r) => { b.click(); setTimeout(() => { b.click(); r(); }, 110); }));
+      await open(page, trip); await onDay(page, 2);
+      await page.locator('.day-add-stop:visible').first().click();
+      await page.locator('.das-manual').click();
+      await page.locator('#se-title').fill('פיאצה נבונה');
+      await twice('.se-save'); await sleep(1500);
+      const stops = (await api(me, base)).items.filter((i) => i.title === 'פיאצה נבונה').length;
+      must(stops === 1, `לחיצה כפולה הוסיפה את התחנה ${stops} פעמים`);
+      await open(page, trip, '#budget');
+      await page.locator('.mx-fab').click();
+      await page.locator('.mx-amt').first().fill('80');
+      await twice('.hf-save'); await sleep(1200);
+      const spent = ((await api(me, base)).expenses || []).length;
+      must(spent === 1, `לחיצה כפולה רשמה את ההוצאה ${spent} פעמים`);
+      await open(page, trip, '#moments');
+      await page.locator('#mo-add:visible, #mo-first').first().click();
+      await page.locator('#mo-form input[name="title"]').fill('לצאת לשדה');
+      await page.locator('#mo-form input[name="date"]').fill(plus(29));
+      await page.locator('#mo-form input[name="time"]').fill('20:00');
+      await twice('#mo-form .mo-save'); await sleep(1200);
+      const set = (await api(me, `${base}/moments`)).moments.length;
+      must(set === 1, `לחיצה כפולה יצרה ${set} תזכורות`);
+    },
+  },
+  {
+    name: 'phone-back', said: '"חזרה" של הטלפון סוגרת את מה שפתוח, ולא זורקת מהטיול',
+    async run({ person, romeTrip, phone, open, onDay, must, sleep }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      const still = () => new URL(page.url()).pathname === `/trip/${trip.share_code}`;
+      const cases = [
+        ['כרטיס התחנה', async () => { await onDay(page, 2); await page.locator('.cal-devt[data-item]:not([data-ticon])').first().click(); }, '#stop-modal.open'],
+        ['הוספת תחנה', async () => { await page.locator('.day-add-stop:visible').first().click(); }, '.day-add-card'],
+        ['כרטיס הטיסה', async () => { await onDay(page, 1); await page.locator('.cal-devt[data-ticon]').first().click(); }, '#transit-modal.open'],
+        ['בחירת התאריכים', async () => { await page.locator('#dates-chip').click(); }, '#dates-save'],
+        ['לשונית המלונות', async () => { await page.locator('#hotels-btn').click(); }, '.page-hotels, .hp-night, .hg-have'],
+      ];
+      for (const [what, go, sel] of cases) {
+        await open(page, trip);
+        await go();
+        await page.locator(sel).first().waitFor(); await sleep(700);
+        await page.goBack().catch(() => {}); await sleep(900);
+        must(still(), `${what} פתוח, לחצנו חזרה, ויצאנו מהטיול`);
+        must(await page.locator(sel).first().waitFor({ state: 'hidden', timeout: 4000 }).then(() => true, () => false), `${what}: חזרה לא סגרה`);
+      }
+      // closed with its ✕, a window leaves nothing behind: from there one "back" leaves the tab,
+      // and one more leaves the trip
+      await open(page, trip);
+      await page.locator('#hotels-btn').click(); await page.locator('.hg-have').first().waitFor(); await sleep(500);
+      await page.locator('#itinerary-btn').click(); await sleep(700);
+      await cases[0][1](); await page.locator('#stop-modal.open').waitFor(); await sleep(500);
+      await page.locator('#stop-modal .modal-close').click(); await sleep(700);
+      must(still(), 'סגירת הכרטיס ב-✕ יצאה מהטיול');
+      await page.goBack().catch(() => {}); await sleep(900);
+      must(!still(), 'אחרי שסגרנו כרטיס ב-✕, לחיצה אחת על חזרה לא עושה כלום');
+    },
+  },
+  {
+    name: 'reminder-undo', said: 'תזכורת שנמחקה וחזרה בביטול נמצאת גם אחרי טעינה, באותה שעה',
+    async run({ api, person, romeTrip, phone, open, must, sleep, plus }) {
+      const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
+      await api(me, `/api/trips/code/${trip.share_code}/moments`, { method: 'POST', body: { kind: 'other', title: 'לצאת לשדה', local_time: `${plus(29)}T20:00`, tz: 'Asia/Jerusalem', lead_minutes: 60 } });
+      await open(page, trip, '#moments');
+      await page.locator('.mo-alarm').first().click();
+      await page.locator('.mo-del').click();
+      await page.locator('.tm-undo .tu-act').click();
+      await sleep(1200);
+      await open(page, trip, '#moments');
+      const card = page.locator('.mo-alarm', { hasText: 'לצאת לשדה' });
+      must(await seen(card), 'אחרי ביטול וטעינה התזכורת איננה');
+      must(/19:00/.test(await card.first().innerText()), `התזכורת חזרה בשעה אחרת: ${(await card.first().innerText()).replace(/\s+/g, ' ')}`);
+    },
+  },
+];

@@ -162,15 +162,16 @@ const TripDocs = (() => {
     }
 
     function paint() {
+      // an empty page asks once: the button in its middle, not that and a + above it
+      tools.querySelector('#docs-add').hidden = !docs.length;
       if (!docs.length) {
         body.innerHTML = `
           <div class="tp-inner">
             <div class="docs-empty glass">
-              <div class="de-icons" aria-hidden="true">✈️ 🛂 🏨 🛡️</div>
-              <h3>המסמכים של הטיול, במקום אחד</h3>
-              <p>כרטיסי טיסה, דרכון, הזמנות מלון, ביטוח — מוסיפים פעם אחת, והתיוג החכם מסדר אותם לתיקיות. בשדה התעופה הכול במרחק לחיצה, גם בלי קליטה.</p>
+              <h3>כל הכרטיסים וההזמנות במקום אחד</h3>
+              <p>נפתחים גם בלי קליטה, בשדה התעופה או במלון.</p>
               <button type="button" class="btn btn-amber" id="docs-first">${ICON.plus} הוספת מסמך ראשון</button>
-              <p class="de-privacy">🔒 נשמר במכשיר הזה בלבד — לא עולה לשרת ולא נשלח לאף אחד.</p>
+              <p class="de-privacy">נשמרים רק בטלפון הזה</p>
             </div>
           </div>`;
         body.querySelector('#docs-first').onclick = () => fileInput.click();

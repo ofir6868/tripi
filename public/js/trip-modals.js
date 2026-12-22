@@ -741,7 +741,7 @@ const TripModals = (() => {
         <div class="he-nights">${chips()}</div>
         <p class="he-range">${rangeText()}</p>
         <div class="he-l">סטטוס</div>
-        <div class="seg hf-status">
+        <div class="seg seg-quiet hf-status">
           <button type="button" data-v="booked" class="${!h || h.status === 'booked' ? 'active' : ''}">✅ הוזמן</button>
           <button type="button" data-v="idea" class="${h && h.status === 'idea' ? 'active' : ''}">💡 רק רעיון</button>
         </div>
