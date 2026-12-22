@@ -5652,6 +5652,9 @@ body:has(#budget-page:not([hidden]) .mx-fab:not([hidden])) .tm-toast { bottom: 8
 /* the first route on its way (trip.js routeBuilding): the bar stands where the days will be,
    and the empty days and their controls wait under it instead of offering "add a stop" */
 body.route-building #days-container, body.route-building #tt-foldbar, body.route-building #view-toggle { display: none !important; }
+/* a map with no stop on it is a street map of the destination's middle: for Sicily, a field.
+   It and the footer wait for the route too, so the wait itself is what the screen shows */
+body.route-building .map-card, body.route-building footer { display: none !important; }
 .next-week-bar.is-building p { margin-bottom: 10px; }
 .nw-progress { height: 6px; border-radius: 999px; background: rgb(var(--paper-rgb) / .12); overflow: hidden; }
 .nw-progress span {

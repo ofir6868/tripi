@@ -33,14 +33,23 @@ const DEST_PHOTOS = (() => {
     'צרפת': 'photo-1502602898657-3e91760cbb34', 'בריטניה': 'photo-1513635269975-59663e0ac1ad', 'הולנד': 'photo-1534351590666-13e3e96b5017',
     'גרמניה': 'photo-1560930950-5cc20e80e392', "צ'כיה": 'photo-1541849546-216549ae216d', 'הונגריה': 'photo-1541343672885-9be56236302a',
     'יוון': 'photo-1613395877344-13d4a8e0d49e', 'ארצות הברית': 'photo-1496442226666-8d4d0e62e6e9', 'בולגריה': 'photo-1551524559-8af4e6624178',
+    // the guides added later, each with its own first photo (lib/seo-guide-photos.js, Pexels)
+    'סיציליה': 'px:4563289', 'אמלפי': 'px:12464291', 'הדולומיטים': 'px:32713329', 'דולומיטים': 'px:32713329',
+    'בטומי': 'px:34682357', 'קורפו': 'px:20320144', 'מיקונוס': 'px:11575624', 'שווייץ': 'px:34242011',
+    'היער השחור': 'px:28732910', 'קרקוב': 'px:37459506', 'מלטה': 'px:37807535', 'זנזיבר': 'px:7101641', 'מינכן': 'px:37602414',
   };
   const GENERIC = ['photo-1469854523086-cc02fe5d8800', 'photo-1539635278303-d4002c07eae3', 'photo-1552733407-5d5c46c3bb3b', 'photo-1530521954074-e64f6810b32d'];
-  const img = (id, w = 720) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`;
-  // a destination's own photo, else its country's; `exact` says which one it is
+  const img = (id, w = 720) => String(id).startsWith('px:')
+    ? `https://images.pexels.com/photos/${id.slice(3)}/pexels-photo-${id.slice(3)}.jpeg?auto=compress&cs=tinysrgb&w=${w}&h=${Math.round(w * 2 / 3)}&fit=crop`
+    : `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`;
+  // a destination's own photo, else its country's; `exact` says which one it is. A country
+  // that wears its headline city's photo lends it to nobody else: Italy's is the Colosseum,
+  // and a week in Sicily opened under it, beach cards included (2026-12-22)
   function find(d) {
     if (!d) return null;
     if (BY_NAME[d.name]) return { id: BY_NAME[d.name], exact: true };
-    if (d.country && BY_NAME[d.country]) return { id: BY_NAME[d.country], exact: false };
+    const id = d.country && BY_NAME[d.country];
+    if (id && !Object.keys(BY_NAME).some((name) => name !== d.country && BY_NAME[name] === id)) return { id, exact: false };
     return null;
   }
   return { byName: BY_NAME, generic: GENERIC, img, find };

@@ -98,7 +98,7 @@ const DAY_RECS_SCHEMA = {
 };
 
 const loadItems = (tripId) => pool.query(
-  'SELECT id, day_number, time_label, title, category, area, place_query FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id',
+  'SELECT id, day_number, time_label, title, category, area, place_query, lat, lon FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id',
   [tripId]
 ).then((r) => r.rows);
 
@@ -379,6 +379,27 @@ ${tripPrefsBlock(trip.plan_state)}
 כל מקום בכרטיס חייב להיות מקום שקיים באמת ושאתם בטוחים בשמו; מקום שאינכם בטוחים בו לא נכנס לכרטיס.`;
 }
 
+// The towns a day's stops stand in, read off the maps name each one carries ("Valley of the
+// Temples, Agrigento, Sicily, Italy" → Agrigento). An area can be a whole island: day 5 in
+// Agrigento was offered a morning, a beach and an evening around Trapani, three hours away.
+function townsOf(stops) {
+  const out = [];
+  for (const it of stops) {
+    const p = String(it.place_query || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (p.length >= 3 && !out.includes(p[1])) out.push(p[1]);
+  }
+  return out.slice(0, 3);
+}
+// ...and the same rule on the verified pins, because a model told "nearby" still strays
+const DAY_REACH_KM = 45;
+function withinReach(cards, stops) {
+  const at = (x) => (x.lat != null && x.lon != null && Number.isFinite(+x.lat) && Number.isFinite(+x.lon) ? { lat: +x.lat, lon: +x.lon } : null);
+  const pins = stops.map(at).filter(Boolean);
+  if (!pins.length) return cards;
+  const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos(a.lat * Math.PI / 180));
+  return cards.filter((c) => { const p = at(c); return !p || pins.some((q) => km(p, q) <= DAY_REACH_KM); });
+}
+
 // one call's worth: the area, what is already fixed in its days (context — never
 // offered again), and the days that actually need picks
 function blockUserPrompt(trip, items, block, days, { seenByDay, contexts }) {
@@ -400,7 +421,11 @@ function blockUserPrompt(trip, items, block, days, { seenByDay, contexts }) {
     if (ctx.before) parts.push(`יום ${day - 1} נגמר ב"${ctx.before}"`);
     if (ctx.after) parts.push(`יום ${day + 1} מתחיל ב"${ctx.after}"`);
     const own = items.filter((it) => it.day_number === day);
-    if (own.length) parts.push(`כבר יש בו: ${own.map((it) => it.title).slice(0, 6).join(' · ')}`);
+    if (own.length) {
+      parts.push(`כבר יש בו: ${own.map((it) => it.title).slice(0, 6).join(' · ')}`);
+      const towns = townsOf(own);
+      if (towns.length) parts.push(`היום הזה נמצא ב: ${towns.join(', ')} — רק מקומות שם או עד כחצי שעת נסיעה משם`);
+    }
     const seen = seenByDay.get(day) || [];
     if (seen.length) parts.push(`לא להציע שוב: ${seen.join(', ')}`);
     return '- ' + parts.join(' · ');
@@ -444,7 +469,9 @@ async function generateBlock(trip, items, { block, days }, { seenByDay, contexts
     try {
       const { cards: verified, dropped } = await ai.verifyRecCards(filed, { dests, areaNames });
       if (dropped) console.warn(`day-recs: trip ${trip.id} day ${d}: ${dropped} of ${filed.length} picks dropped in verification`);
-      results.set(d, await keepOnlyOpen(trip, d, verified));
+      const near = withinReach(verified, items.filter((it) => it.day_number === d));
+      if (near.length < verified.length) console.warn(`day-recs: trip ${trip.id} day ${d}: ${verified.length - near.length} picks too far from the day's own stops`);
+      results.set(d, await keepOnlyOpen(trip, d, near));
     } catch (err) {
       console.error(`day-recs: trip ${trip.id} day ${d} verification failed`, err.message);
       results.set(d, null);
@@ -829,4 +856,6 @@ module.exports.areaPlan = areaPlan;
 module.exports.repairBlocks = repairBlocks;
 module.exports.batchesOf = batchesOf;
 module.exports.dayContext = dayContext;
+module.exports.townsOf = townsOf;
+module.exports.withinReach = withinReach;
 module.exports.DAYS_PER_CALL = DAYS_PER_CALL;

@@ -1560,8 +1560,25 @@ const TripMap = (() => {
 
   // called from the renderItinerary funnel: add/edit/delete/drag all repaint pins
   function refresh() {
-    if (map && ctx) { renderDayChips(); renderPins(); renderStrip(); if (fullscreen) renderPanel(); else syncFlyButton(); }
+    if (map && ctx) {
+      // drawn while its card was hidden (the build's wait): measure before framing the pins
+      if (!map.getSize().x) map.invalidateSize({ animate: false });
+      renderDayChips(); renderPins(); renderStrip();
+      if (fullscreen) renderPanel(); else syncFlyButton();
+    }
   }
 
-  return { available, init, showDest, refresh, selectDay, mini, openFull, dayColor };
+  // the list moved to another day and the map goes with it (it stayed on day 1's Palermo
+  // over day 5's Agrigento). Only on a change, so a day picked on the map itself holds
+  // through repaints, and "כל הימים" stays whole.
+  let followed = null;
+  function follow(day) {
+    if (day === followed) return;
+    const first = followed == null;
+    followed = day;
+    if (first || !map || !ctx || fullscreen || !selectedDay || selectedDay === day) return;
+    selectDay(day);
+  }
+
+  return { available, init, showDest, refresh, selectDay, follow, mini, openFull, dayColor };
 })();

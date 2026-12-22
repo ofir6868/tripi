@@ -76,7 +76,8 @@ const TripRecs = (() => {
     const found = dest && DEST_PHOTOS.find(dest);
     if (found) return IMG(found.id);
     const countries = new Set(dests.map((d) => d.country).filter(Boolean));
-    if (!dest && countries.size <= 1 && DEST_PHOTO[ctx.trip.country]) return IMG(DEST_PHOTO[ctx.trip.country]);
+    const ofCountry = !dest && countries.size <= 1 && DEST_PHOTOS.find({ name: null, country: ctx.trip.country });
+    if (ofCountry) return IMG(ofCountry.id);
     const key = String((card && card.title) || area || '');
     let h = 0;
     for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

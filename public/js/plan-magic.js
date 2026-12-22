@@ -45,7 +45,7 @@ const PlanMagic = (() => {
   const located = (s) => (s ? s.destinations.filter((d) => d.lat != null && d.lon != null) : []);
   const photoFor = (d, w) => {
     const hit = DEST_PHOTOS.find(d);
-    return DEST_PHOTOS.img(hit ? hit.id : DEST_PHOTOS.generic[0], w);
+    return DEST_PHOTOS.img(hit ? hit.id : DEST_PHOTOS.generic[1], w); // travellers, not a desert road
   };
 
   // ================================================================ sparkle bursts

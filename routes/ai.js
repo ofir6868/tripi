@@ -18,6 +18,7 @@ const { convertCosts, tripCurrency, COST_RULE, COST_CURRENCY_FIELD } = require('
 // public/ because the browser and the service worker load it too — one table, so a
 // country can never be spelled one way for a flag and another way for this check.
 const COUNTRIES = require('../public/js/countries.js');
+const DEST_PHOTOS = require('../public/js/dest-photos.js');
 const posthog = require('../lib/posthog');
 const { dailyQuota, exhausted } = require('../lib/quota');
 const actions = require('../lib/plan-actions');
@@ -911,8 +912,10 @@ const COVER_TAGS = {
   'שונית אלמוגים וצוללנים': ['אילת', 'ים סוף', 'סיני', 'טאבה', 'eilat', 'sinai'],
   'גבעות ירוקות בערפל': ['רמת הגולן', 'גולן', 'גליל', 'כנרת', 'טבריה', 'צפת', 'חרמון', 'ישראל', 'israel', 'golan', 'galilee'],
 };
+// The country counts only when the trip is to the country: "איטליה" beside Sicily used to
+// let the Colosseum in (2026-12-22), and New York's Times Square over any American city.
 function validateCoverChoice(chosenName, dests) {
-  const hay = dests.map((d) => `${d.name} ${d.country || ''}`).join(' ').toLowerCase();
+  const hay = dests.map((d) => String(d.name || '')).join(' ').toLowerCase();
   const tags = COVER_TAGS[chosenName];
   if (!tags) return chosenName; // generic photo — always fine
   if (tags.some((t) => hay.includes(t))) return chosenName;
@@ -926,13 +929,31 @@ function validateCoverChoice(chosenName, dests) {
 // the trip went somewhere else: a landmark cover that no longer matches its places is
 // swapped by the same rule as at creation — a match for the new places, else the generic
 // road — with no model call. A generic or custom cover stays. → the new URL, or null.
+// the destination's own photo from the hand-checked table (public/js/dest-photos.js), or null
+function curatedCover(dests) {
+  const hit = dests && dests[0] && DEST_PHOTOS.find(dests[0]);
+  return hit && hit.exact ? DEST_PHOTOS.img(hit.id, 1200) : null;
+}
 function coverForDests(currentUrl, dests) {
   const cur = COVER_OPTIONS.find((c) => c.url === currentUrl);
+  if (!cur) {
+    // a cover from that table goes when its place does
+    const of = Object.keys(DEST_PHOTOS.byName).filter((n) => DEST_PHOTOS.img(DEST_PHOTOS.byName[n], 1200) === currentUrl);
+    if (!of.length || dests.some((d) => of.includes(d.name))) return null;
+    const next = validateCoverChoice(COVER_OPTIONS.find((c) => COVER_TAGS[c.name]).name, dests);
+    return (COVER_TAGS[next] && COVER_OPTIONS.find((c) => c.name === next).url) || curatedCover(dests) || COVER_OPTIONS[0].url;
+  }
   if (!cur || !COVER_TAGS[cur.name]) return null;
   const name = validateCoverChoice(cur.name, dests);
   if (name === cur.name) return null;
+  if (!COVER_TAGS[name]) return curatedCover(dests) || COVER_OPTIONS[0].url;
   return (COVER_OPTIONS.find((c) => c.name === name) || COVER_OPTIONS[0]).url;
 }
+
+// n of a list, evenly spaced from its first to its last: the first five stops of a one-area
+// week are all day 1, and Sicily's description never left Palermo (2026-12-22)
+const spread = (list, n) => (list.length <= n ? list
+  : Array.from({ length: n }, (_, i) => list[Math.round(i * (list.length - 1) / (n - 1))]));
 
 // `route`: the areas in the order the trip runs them, each with its cities; `stops`:
 // a few real stop titles per area. With them the description is about this route —
@@ -973,9 +994,12 @@ async function aiTripMeta({ dests, from, to, interestList, freeText, answers, ro
   if (!meta) return null;
   const coverName = validateCoverChoice(meta.cover, dests);
   let cover = (COVER_OPTIONS.find((c) => c.name === coverName) || COVER_OPTIONS[0]).url;
-  // a generic photo means the list has nothing of this place: its own Wikipedia lead
-  // photo does better than a desert road for Hong Kong (lib/stop-photos.js placeCover)
-  if (!COVER_TAGS[coverName] && dests && dests[0]) {
+  // a generic photo means the list has nothing of this place: the guides' own photo of it,
+  // else its Wikipedia lead photo, does better than a desert road for Hong Kong
+  // (lib/stop-photos.js placeCover)
+  const curated = COVER_TAGS[coverName] ? null : curatedCover(dests);
+  if (curated) cover = curated;
+  else if (!COVER_TAGS[coverName] && dests && dests[0]) {
     try {
       const own = await require('../lib/stop-photos').placeCover([dests[0].name, dests[0].country]);
       if (own && own.url) cover = own.url;
@@ -1894,9 +1918,9 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
     ? aiTripMeta({
       dests, from, to, interestList, freeText, answers: answerList, ph,
       route: blocks.map((b) => ({ area: b.dest.name, cities: regionCities.get(b.dest.name) || [] })),
-      stops: blocks.flatMap((b) => items
-        .filter((it) => it.area === b.dest.name && it.category !== 'נסיעה' && it.category !== 'לינה' && it.title)
-        .slice(0, 5).map((it) => String(it.title).slice(0, 60))).slice(0, 24),
+      stops: blocks.flatMap((b) => spread(items
+        .filter((it) => it.area === b.dest.name && !['נסיעה', 'לינה', 'אוכל'].includes(it.category) && it.title), blocks.length > 1 ? 5 : 8)
+        .map((it) => String(it.title).slice(0, 60))).slice(0, 24),
     }).catch(() => null)
     : Promise.resolve(null);
 
@@ -3423,3 +3447,4 @@ module.exports.AI_MODEL_WEAK = AI_MODEL_WEAK;
 module.exports.proofreadPublicTripCopy = proofreadPublicTripCopy;
 module.exports.recsSystemPrompt = recsSystemPrompt;
 module.exports.coverForDests = coverForDests;
+module.exports.COVER_ROME = COVER_OPTIONS.find((c) => c.name === 'הקולוסיאום ורומא העתיקה').url; // tools/dest-photos-check.js
