@@ -25,7 +25,7 @@ const SCREENS = [
   ['stop-edit', 'trip', day(2), tap('.cal-devt[data-item]:not([data-ticon])'), tap('.sm-edit')],
   ['flight', 'trip', day(1), tap('.cal-devt[data-ticon]')],
   ['add-stop', 'trip', day(2), tap('.day-add-stop')], ['add-stop-by-hand', 'trip', day(2), tap('.day-add-stop'), tap('.das-manual')],
-  ['trip-menu', 'trip', tap('#tt-gear')], ['who-is-in', 'trip', tap('#participants-chip')], ['dates', 'trip', tap('#dates-chip')],
+  ['trip-menu', 'trip', tap('#tt-gear')], ['who-is-in', 'trip#friends', tap('text=הזמנת חברים וניהול')], ['dates', 'trip', tap('#dates-chip')],
   ['tzafi', 'trip#recs'], ['friends', 'trip#friends'], ['money', 'trip#budget'], ['money-add', 'trip#budget', tap('.mx-fab')],
   ['hotels', 'trip#hotels'], ['hotel-form', 'trip#hotels', tap('.hg-have')], ['transport', 'trip#transport'],
   ['reminders', 'trip#moments'], ['reminders-offers', 'bare#moments'], ['reminders-empty', 'blank#moments'], ['reminder-form', 'bare#moments', tap('#mo-add')], ['reminder', 'trip#moments', tap('.mo-alarm')],
@@ -72,7 +72,7 @@ async function screens(page, shot, { base, trip, bare, blank, draft, visitor, on
       await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {});
       await sleep(900);
       // a guest has nobody to invite: that window is the signed-in owner's (look.js sees it)
-      if (name === 'who-is-in' && !(await page.locator('#participants-chip').isVisible())) { skipped.push(name); continue; }
+      if (name === 'who-is-in' && !(await page.getByText('הזמנת חברים וניהול').first().isVisible())) { skipped.push(name); continue; }
       for (const t of taps) { await t(page); await sleep(700); }
       await sleep(500);
       await shot(`${n}-${name}`, { check: true });

@@ -294,7 +294,8 @@ module.exports = [
     async run({ api, person, romeTrip, phone, open, route, has, must, sleep, BASE }) {
       const me = await person('נועה לוי'); const friend = await person('דניאל כהן'); const trip = await romeTrip(me); const page = await phone(me);
       await open(page, trip);
-      await page.locator('#participants-chip').click();
+      // alone, the way in is the חברים tab (the chip comes back with a second traveller)
+      await page.locator('#tt-friends-btn').click(); await page.getByText('הזמנת חברים וניהול').first().click();
       await page.locator('#invite-copy').click();
       await sleep(600);
       const link = ((await page.evaluate(() => navigator.clipboard.readText())).match(/https?:\/\/\S+/) || [''])[0];
