@@ -447,6 +447,7 @@
       if (TripLate.done) run(); else lateAfterPaint().then(run);
     };
     const { trip, items, isOwner } = data;
+    TripBases.seed(data.towns);
     const isAdmin = !!data.isAdmin; // admins edit any trip
     const canEdit = !!data.canEdit;
     let participants = data.participants || [];

@@ -8,12 +8,12 @@ const ent = (en, he, n, extra = {}) => ({ labels: { en: { value: en }, ...(he ? 
 
 (async () => {
   // the city, not its province or its football club
-  assert.strictEqual(pick('Agrigento', [ent('Province of Agrigento', 'אגריג׳נטו (נפה)', 60), ent('Agrigento', 'אגריג׳נטו', 110), ent('Agrigento', 'מועדון אגריג׳נטו', 9)]), 'אגריג׳נטו');
+  assert.strictEqual(pick('Agrigento', [ent('Province of Agrigento', 'אגריג׳נטו (נפה)', 60), ent('Agrigento', 'אגריג׳נטו', 110), ent('Agrigento', 'מועדון אגריג׳נטו', 9)]).he, 'אגריג׳נטו');
   // accents and the local spelling are the same town; a bracket after the name goes
-  assert.strictEqual(pick('Cefalu', [ent('Cefalù', 'צ׳פאלו', 70)]), 'צ׳פאלו');
-  assert.strictEqual(pick('Siracusa', [ent('Syracuse', 'סירקוזה (איטליה)', 120, { aliases: { it: [{ value: 'Siracusa' }] } })]), 'סירקוזה');
+  assert.strictEqual(pick('Cefalu', [ent('Cefalù', 'צ׳פאלו', 70)]).he, 'צ׳פאלו');
+  assert.strictEqual(pick('Siracusa', [ent('Syracuse', 'סירקוזה (איטליה)', 120, { aliases: { it: [{ value: 'Siracusa' }] } })]).he, 'סירקוזה');
   // no Hebrew name at all, or somewhere else's name, is no answer
-  assert.strictEqual(pick('Porticello', [ent('Porticello', null, 5)]), null);
+  assert.strictEqual(pick('Porticello', [ent('Porticello', null, 5)]).he, null);
   assert.strictEqual(pick('Noto', [ent('Noto Marina', 'נוטו מרינה', 5)]), null);
   assert.strictEqual(plain("L'Aquila"), 'l aquila');
 

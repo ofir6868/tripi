@@ -7,8 +7,10 @@
 // Postgres afterwards, for every viewer.
 const express = require('express');
 const { pool } = require('../lib/db');
-const { stopPhoto, namePhoto, placeCover } = require('../lib/stop-photos');
+const { stopPhoto, namePhoto, placeCover, townPhoto } = require('../lib/stop-photos');
 const { genericPhotos } = require('../lib/generic-photos');
+const { ourName } = require('../lib/town-names');
+const tripBases = require('../public/js/trip-bases.js');
 const { DESTINATIONS } = require('../lib/seo');
 const GUIDE_PHOTOS = require('../lib/seo-guide-photos');
 
@@ -39,6 +41,40 @@ async function cityPhotos(trip) {
     if (c && c.url) out.push({ url: c.url, large: c.url, link: c.link || null });
   }
   return out;
+}
+// ...and the photos a stop may borrow. The destination's own only where the destination is:
+// Sicily's guide opens on Taormina and Cefalù, and both used to stand in for Monreale, Noto
+// and the Valley of the Temples (2026-12-22). A stop in another town borrows that town's.
+const CITY_KM = 25;
+function placeOf(trip, items) {
+  const dests = Array.isArray(trip.destinations) ? trip.destinations.filter((d) => d && d.name) : [];
+  const beds = tripBases.compute(trip, items);
+  const region = tripBases.regions(items);
+  const pin = (x) => (x && x.lat != null && x.lon != null ? { lat: +x.lat, lon: +x.lon } : null);
+  const far = (d, p) => !!pin(d) && !!p && tripBases.km(pin(d), p) > CITY_KM;
+  const byId = new Map(items.map((it) => [it.id, it]));
+  const townIn = (it, p) => {
+    const { own, rest } = tripBases.partsOf(it.place_query);
+    // a part that is the destination's own name is a town only when the destination is here
+    const towns = rest.filter((s) => !region.has(s) && !dests.some((d) => ourName(s) === d.name && far(d, p)));
+    return towns[towns.length - 1] || (rest.length ? own : null);
+  };
+  return (s) => {
+    let it = byId.get(s.id) || {};
+    let p = pin(it);
+    let town = p ? townIn(it, p) : null;
+    if (!town) {
+      // no name of its own: the day's nearest neighbour in the itinerary, then the day's bed
+      const day = items.filter((x) => x.day_number === it.day_number && pin(x) && x.category !== 'נסיעה');
+      const mate = p ? day.slice().sort((a, b) => tripBases.km(pin(a), p) - tripBases.km(pin(b), p))[0] : day[0];
+      if (mate && (!p || tripBases.km(pin(mate), p) <= CITY_KM)) { town = townIn(mate, pin(mate)); p = p || pin(mate); }
+    }
+    // with no town to go by, the destination's photos are right only for a trip that is one place
+    if (!town) return { home: beds.length <= 1 && !region.size };
+    const he = ourName(town);
+    const home = dests.some((d) => (he && d.name.includes(he) && !far(d, p)) || (beds.length <= 1 && pin(d) && !far(d, p)));
+    return { home, town, ...p };
+  };
 }
 const { rateLimiter, codeMissLimit, codeMiss, CODE_MISS_ERROR } = require('../lib/rate-limit');
 
@@ -79,7 +115,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
   try {
     // another door onto "does this code exist" — it shares the enumeration bucket
     if (codeMissLimit.blocked(req.ip)) return res.status(429).json({ error: CODE_MISS_ERROR });
-    const { rows: trips } = await pool.query('SELECT id, destination, destinations, cover_image FROM trips WHERE share_code = $1', [req.params.code]);
+    const { rows: trips } = await pool.query('SELECT id, destination, destinations, cover_image, days FROM trips WHERE share_code = $1', [req.params.code]);
     const trip = trips[0];
     if (!trip) { codeMiss(req); return res.status(404).json({ error: 'הטיול לא נמצא' }); }
 
@@ -102,13 +138,24 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     const answer = (body) => res.json(more ? { ...body, more: true } : body);
     // a photo of the place itself is looked up only for a stop that carries the place
     const items = every.filter((it) => it.osm_id || it.google_place_id || (it.lat != null && it.lon != null && it.place_query));
+    // the whole trip's stops, whatever was asked about: which town each card stands in
+    const { rows: route } = await pool.query(
+      'SELECT id, day_number, time_label, title, category, area, place_query, lat, lon FROM trip_items WHERE trip_id = $1 ORDER BY day_number, time_label NULLS LAST, sort_order, id', [trip.id]);
+    const whereIs = placeOf(trip, route);
+    let own = null;
+    const cityFor = async (s) => {
+      const at = whereIs(s);
+      if (at.home) return (own = own || await cityPhotos(trip));
+      const p = at.town ? await townPhoto(at.town, at.lat, at.lon).catch(() => null) : null;
+      return p ? [p] : [];
+    };
     // the rest — and, once every lookup is in, a place that found nothing — get a picture of
     // what the stop is (lib/generic-photos.js: cycling, a dinner, a boat), marked as such
     const withGeneric = async (stops, settled) => {
       const want = every.filter((it) => !stops[it.id] && (settled || (!items.includes(it) && !center)));
       if (!want.length) return stops;
       const used = new Set(Object.values(stops).map((p) => p.url));
-      const gen = await genericPhotos(want.map((it) => ({ id: it.id, title: it.title, category: it.category, time: it.time_label, day: it.day_number })), { city: await cityPhotos(trip) }).catch(() => ({}));
+      const gen = await genericPhotos(want.map((it) => ({ id: it.id, title: it.title, category: it.category, time: it.time_label, day: it.day_number })), { city: cityFor }).catch(() => ({}));
       const out = { ...stops };
       // a generic picture never repeats a real one on the page; it may repeat across days
       for (const [id, p] of Object.entries(gen)) if (!used.has(p.url)) out[id] = p;
@@ -136,8 +183,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     // a stop with no pin at all is asked by its Hebrew name, near the pins of its own day
     // (or the closest day that has one: a 60-day trip crosses a country, its mean is nowhere)
     // the pins of the whole trip, not only of the cards asked about (?ids= holds few)
-    const { rows: pinned } = await pool.query(
-      'SELECT day_number, lat, lon FROM trip_items WHERE trip_id = $1 AND lat IS NOT NULL AND lon IS NOT NULL', [trip.id]);
+    const pinned = route.filter((x) => x.lat != null && x.lon != null);
     const areaOf = (it) => {
       if (!pinned.length) return null;
       const gap = (x) => Math.abs((x.day_number || 0) - (it.day_number || 0));
@@ -165,4 +211,4 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
 });
 
 module.exports = router;
-module.exports._test = { onePerPhoto, cityPhotos };
+module.exports._test = { onePerPhoto, cityPhotos, placeOf };

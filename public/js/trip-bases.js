@@ -144,23 +144,7 @@ const TripBases = (() => {
       const bd = Math.min(...ds);
       if (bd <= TOWN_KM) pinned.forEach((b, i) => { if (ds[i] <= bd + 2) mine.get(b).push(it); });
     }
-    // a part shared by stops that are far apart is the region (Sicily), never the town —
-    // by the share of far pairs, so one misplaced pin doesn't make Athens a region
-    const seen = new Map();
-    const region = new Set();
-    for (const it of items) {
-      const p = at(it);
-      if (!p || !it.place_query || it.category === TRAVEL) continue;
-      for (const s of partsOf(it.place_query).rest) {
-        if (!seen.has(s)) seen.set(s, []);
-        if (seen.get(s).length < 40) seen.get(s).push(p);
-      }
-    }
-    for (const [s, ps] of seen) {
-      let far = 0, all = 0;
-      for (let i = 0; i < ps.length; i++) for (let j = 0; j < i; j++) { all++; if (km(ps[i], ps[j]) > STAY_KM) far++; }
-      if (far && (far / all > 0.2 || ps.length === 2)) region.add(s);
-    }
+    const region = regions(items);
     for (const b of bases) {
       const its = mine.get(b) || [];
       const votes = new Map();
@@ -182,6 +166,27 @@ const TripBases = (() => {
       b.country = land ? land[0].slice(0, 60) : null;
       if (b.lat == null) { const d = dests.find((x) => x.name === b.area && at(x)); if (d) { b.lat = +d.lat; b.lon = +d.lon; } }
     }
+  }
+
+  // a part of the map names shared by stops that are far apart is the region (Sicily),
+  // never the town — by the share of far pairs, so one misplaced pin doesn't make Athens one
+  function regions(items) {
+    const seen = new Map();
+    const region = new Set();
+    for (const it of items) {
+      const p = at(it);
+      if (!p || !it.place_query || it.category === TRAVEL) continue;
+      for (const s of partsOf(it.place_query).rest) {
+        if (!seen.has(s)) seen.set(s, []);
+        if (seen.get(s).length < 40) seen.get(s).push(p);
+      }
+    }
+    for (const [s, ps] of seen) {
+      let far = 0, all = 0;
+      for (let i = 0; i < ps.length; i++) for (let j = 0; j < i; j++) { all++; if (km(ps[i], ps[j]) > STAY_KM) far++; }
+      if (far && (far / all > 0.2 || ps.length === 2)) region.add(s);
+    }
+    return region;
   }
 
   // ---- the Hebrew names, kept in the browser ----
@@ -208,6 +213,9 @@ const TripBases = (() => {
   // what a map or a booking site finds without guessing between two Syracuses
   const query = (b, fallback = '') => (b && !b.one && b.town ? [b.town, b.country].filter(Boolean).join(', ') : (b && b.area) || fallback);
 
+  // the names the trip's own answer already carried (routes/trips.js): the first paint has them
+  const seed = (map) => { if (map) Object.assign(known(), map); };
+
   // the bases of the trip on the page, computed once per state of its stops
   const memo = new WeakMap();
   function of(state) {
@@ -229,7 +237,8 @@ const TripBases = (() => {
   function load(state, done) {
     if (english()) return Promise.resolve(false);
     const want = of(state).filter((b) => needs(b) && !askedFor.has(keyOf(b)));
-    if (!want.length) return asking || Promise.resolve(false);
+    // two screens may wait for the same answer (the itinerary, and the hotels page over it)
+    if (!want.length) return asking ? asking.then((got) => { if (got && done) done(); return got; }) : Promise.resolve(false);
     want.forEach((b) => askedFor.add(keyOf(b)));
     const q = [...new Map(want.map((b) => [keyOf(b), b])).entries()].slice(0, 20);
     asking = fetch(`/api/towns?q=${encodeURIComponent(q.map(([, b]) => `${b.town.replace(/[|;]/g, ' ')}|${(+b.lat).toFixed(1)}|${(+b.lon).toFixed(1)}`).join(';'))}`)
@@ -250,7 +259,7 @@ const TripBases = (() => {
     return asking;
   }
 
-  return { compute, of, ofNight, ofDay, label, query, load, km, partsOf };
+  return { compute, regions, keyOf, seed, of, ofNight, ofDay, label, query, load, km, partsOf };
 })();
 
 if (typeof module !== 'undefined') module.exports = TripBases;
