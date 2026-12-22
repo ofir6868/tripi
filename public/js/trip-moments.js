@@ -356,10 +356,11 @@ const TripMoments = (() => {
     badge();
     const addBtn = slots.tools.querySelector('#mo-add');
     // an empty page asks once: the button in its middle, not that and a + above it
-    if (addBtn) addBtn.hidden = !all.length && !offers.length;
+    // (while the answer is on its way the + stays: a slow night must not leave a blank page)
+    const known = devices !== null || !navigator.onLine;
+    if (addBtn) addBtn.hidden = known && !all.length && !offers.length;
     if (!all.length && !offers.length) {
       // nothing known yet is not "nothing": the page waits blank for the answer, a moment
-      const known = devices !== null || !navigator.onLine;
       slots.body.innerHTML = known ? `
         <div class="tp-inner">
           <div class="mo-empty">
