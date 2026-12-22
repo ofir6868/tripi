@@ -1647,6 +1647,8 @@ const I18N_EN = {
   "מעקב מזג אוויר קיצוני": "Extreme weather watch",
   "מעתיקים את הטיול אליכם…": "Copying the trip to your account…",
   "מפה": "Map",
+  "מסעדות ליד": "Restaurants nearby",
+  "מסעדות ליד ›": "Restaurants nearby ›",
   "מפה כהה, בצבעי האתר": "Dark map, in the site's colors",
   "מפה לכל יום": "A map for every day",
   "מפעילים…": "Turning on…",

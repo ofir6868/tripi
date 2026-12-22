@@ -191,10 +191,24 @@ const TripCalendar = (() => {
     return `<button type="button" class="day-add-stop day-add-row" data-day="${day}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg><span>הוספת תחנה ליום ${day}</span></button>`;
   }
 
+  // "lunch in Agrigento" with no restaurant behind it (the build drops a name it can't find
+  // on the map, and never makes one up) was a dead end: it opens the real ones around the
+  // stop before it — or after, when it opens the day.
+  function foodNear(ctx, it) {
+    if (it.category !== 'אוכל' || it.place_query || it.lat != null) return null;
+    const day = ctx.state.items.filter((x) => x.day_number === it.day_number && x !== it && x.lat != null && x.lon != null && x.category !== 'נסיעה');
+    if (!day.length) return null;
+    const at = (x) => String(x.time_label || '');
+    const before = day.filter((x) => at(x) <= at(it)).sort((a, b) => at(b).localeCompare(at(a)))[0];
+    const by = before || day.sort((a, b) => at(a).localeCompare(at(b)))[0];
+    return `https://www.google.com/maps/search/restaurants/@${+by.lat},${+by.lon},16z`;
+  }
+
   function stopCardHtml(ctx, it, { cls = '', attrs = '', votes = '', del = false, area = false } = {}) {
     const travel = it.category === 'נסיעה';
     // a ride and a hotel never get a stop photo (routes/photos.js), so their tile holds no room for one
     const hasMap = !!(it.place_query || (it.lat != null && it.lon != null));
+    const near = foodNear(ctx, it);
     const meta = [
       costChip(ctx, it, 'sc-cost'),
       area && it.area ? `<span class="sc-area">${esc(it.area)}</span>` : '',
@@ -228,7 +242,8 @@ const TripCalendar = (() => {
           <span class="sc-meta">
             ${meta}
             ${hasMap ? `<a class="sc-map" target="_blank" rel="noopener" title="נפתח בגוגל מפות, בחלון חדש"
-              href="${esc(TRIPMAKER.mapsSearchUrl(it.place_query || `${it.lat},${it.lon}`, it.google_place_id))}">${icMap} מפה</a>` : ''}
+              href="${esc(TRIPMAKER.mapsSearchUrl(it.place_query || `${it.lat},${it.lon}`, it.google_place_id))}">${icMap} מפה</a>`
+    : near ? `<a class="sc-map" target="_blank" rel="noopener" title="נפתח בגוגל מפות, בחלון חדש" href="${esc(near)}">${icMap} מסעדות ליד</a>` : ''}
           </span>
         </span>
         ${del ? `<button type="button" class="item-del" data-id="${it.id}" title="מחיקת תחנה" aria-label="מחיקת תחנה">✕</button>` : ''}
@@ -1449,7 +1464,8 @@ const TripCalendar = (() => {
         : hasMap ? `<iframe class="item-mini-map" loading="lazy" title="מפת התחנה" src="${TRIPMAKER.mapsEmbedUrlExact(it)}"></iframe>` : ''}
       ${it.place_query || photo ? '<div class="stop-gallery"></div>' : ''}
       ${hasMap ? `<a class="btn btn-ghost sm-maps" target="_blank" rel="noopener"
-        href="${esc(TRIPMAKER.mapsSearchUrl(it.place_query || `${it.lat},${it.lon}`, it.google_place_id))}">פתיחה בגוגל מפות ›</a>` : ''}
+        href="${esc(TRIPMAKER.mapsSearchUrl(it.place_query || `${it.lat},${it.lon}`, it.google_place_id))}">פתיחה בגוגל מפות ›</a>`
+        : foodNear(ctx, it) ? `<a class="btn btn-ghost sm-maps" target="_blank" rel="noopener" href="${esc(foodNear(ctx, it))}">מסעדות ליד ›</a>` : ''}
       ${ctx.canEdit && it.category === 'לינה' && ctx.stopToHotel && ctx.trip.days >= 2 ? `
         <div class="sm-lodge">
           <p>מלון הוא לא תחנה: בדף המלונות יש לו לילות, מחיר והצעות קרובות, והמסלול והמפה מציגים אותו כנקודת הלינה בסוף היום.</p>
