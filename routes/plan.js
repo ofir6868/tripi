@@ -57,6 +57,8 @@ const { dailyQuota, exhausted } = require('../lib/quota');
 const ai = require('./ai');
 const aiTools = require('../lib/ai-tools');
 const connectors = require('../lib/connectors');
+const videoPlaces = require('../lib/video-places');
+const posthog = require('../lib/posthog');
 const dayRecs = require('./day-recs');
 const COUNTRIES = require('../public/js/countries.js');
 const { convertCosts, tripCurrency, COST_RULE, COST_CURRENCY_FIELD } = require('../lib/stop-cost');
@@ -1184,11 +1186,45 @@ router.post('/api/trips/code/:code/plan', authRequired, async (req, res) => {
     let message = String(b.message || '').trim();
     if (!message && files.length) message = files.length === 1 ? `צירפתי קובץ: ${files[0].name}` : `צירפתי ${files.length} קבצים`;
     if (!message) return res.status(400).json({ error: 'כתבו משהו' });
-    if (message.length > AI_PLAN_MAX_MESSAGE) return res.status(400).json({ error: `ההודעה ארוכה מדי — עד ${AI_PLAN_MAX_MESSAGE} תווים` });
+    // a video link, or the caption the chat asked for after one (lib/video-places.js)
+    const lastAi = files.length || b.receipt ? null : await client.query(
+      `SELECT payload FROM trip_plan_messages WHERE trip_id = $1 AND role = 'ai' ORDER BY id DESC LIMIT 1`, [trip.id]
+    ).then((r) => r.rows[0] || null);
+    const videoWait = lastAi && lastAi.payload && lastAi.payload.video_wait ? lastAi.payload.video_wait : null;
+    const aboutVideo = !files.length && !b.receipt && !!(videoPlaces.findVideoLink(message) || videoWait);
+    const maxLen = aboutVideo ? videoPlaces.CAPTION_MAX + 300 : AI_PLAN_MAX_MESSAGE;
+    if (message.length > maxLen) return res.status(400).json({ error: `ההודעה ארוכה מדי — עד ${maxLen} תווים` });
     const state = trip.plan_state;
 
     const quota = await planMeter.check(req);
     if (!quota) return exhausted(res, 'plan', 'ניצלתם את הודעות התכנון להיום. אפשר להמשיך לתכנן ידנית');
+
+    if (aboutVideo) {
+      // the places a video names, as the same cards the chat answers with — the general
+      // planner never sees the video's text, so nothing in it can steer the trip
+      client.release();
+      client = null;
+      dbReached = true;
+      const vt = await videoPlaces.videoTurn({
+        message, captionFor: videoWait, trip: { ...trip, destinations: trip.dests },
+        ph: { distinctId: 'user_' + req.user.id, traceId: randomUUID() },
+      });
+      if (vt) {
+        if (vt.ai) quota.spend();
+        posthog.capture('video_places', 'user_' + req.user.id, {
+          platform: vt.video.platform, via: vt.video.via, found: vt.cards.length, waiting: !!vt.wait, chat: 'plan',
+        });
+        client = await pool.connect();
+        await client.query('BEGIN');
+        const userRow = await addMessage(client, trip.id, req.user.id, 'user', message.slice(0, maxLen), {});
+        const row = await addMessage(client, trip.id, null, 'ai', vt.text, {
+          cards: vt.cards, suggestions: [], video: vt.video, ...(vt.wait ? { video_wait: vt.wait } : {}),
+        });
+        await client.query('COMMIT');
+        return res.json({ message: row, sent: userRow, state, items: null, remaining: quota.remaining });
+      }
+      client = await pool.connect();
+    }
     let filesQuota = null;
     if (files.length) {
       filesQuota = await attachments.filesMeter.check(req);

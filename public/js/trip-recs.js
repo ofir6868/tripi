@@ -87,14 +87,17 @@ const TripRecs = (() => {
   // an editor's explicit change request comes back as a proposal — stops (ops) and
   // hotels / budget / dates (actions) on the same card the planning chat uses, written
   // only on approval. `files`: documents read on the device (TripPlan.attachments).
-  async function ask(question, ctx, history, files = [], turnId = null) {
+  // `videoWait`: the video link whose caption the last answer asked for (Instagram keeps
+  // its captions closed) — the server reads this turn as that caption
+  async function ask(question, ctx, history, files = [], turnId = null, videoWait = null) {
     const r = await TRIPMAKER.api(`/api/trips/code/${ctx.trip.share_code}/recs`, {
       method: 'POST',
-      body: JSON.stringify({ message: question, history, attachments: files, turn_id: turnId }),
+      body: JSON.stringify({ message: question, history, attachments: files, turn_id: turnId, ...(videoWait ? { video_wait: videoWait } : {}) }),
     });
     const cards = (r.cards || []).map((c) => fromServerCard(c, ctx));
     // what the turn looked up rides on the payload, where the planning chat keeps it too
     const out = { kind: cards.length ? 'places' : 'text', text: r.text, cards, remaining: r.remaining, files: r.files, payload: r.tools && r.tools.length ? { tools: r.tools } : {} };
+    if (r.video_wait) out.video_wait = r.video_wait;
     if ((Array.isArray(r.ops) && r.ops.length) || (Array.isArray(r.actions) && r.actions.length)) {
       out.payload = { ops: r.ops || [], actions: r.actions || [], changes: r.changes || [], decision: 'pending', undo: null, undoActions: null };
     }
@@ -275,7 +278,7 @@ const TripRecs = (() => {
       // the chip row once a conversation is under way
       foot.innerHTML = `<div class="chat-chips" id="chat-chips"${msgs.length ? '' : ' hidden'}>${QUICK(mainDest).map((q) =>
         `<button type="button" class="chat-chip">${esc(q)}</button>`).join('')}</div>`;
-      box = ChatUI.composer(foot, { id: 'chat', placeholder: PLACEHOLDER, maxLength: 300, onSend: (v) => send(v) });
+      box = ChatUI.composer(foot, { id: 'chat', placeholder: PLACEHOLDER, maxLength: 2800, onSend: (v) => send(v) });
       input = box.input;
       foot.querySelectorAll('.chat-chip').forEach((b) => { b.onclick = () => send(b.textContent); });
       // a ticket or a booking handed to the chat — read on the device, sent as text —
@@ -294,6 +297,7 @@ const TripRecs = (() => {
       box.plus.onclick = () => ChatUI.plusMenu(box.plus, [
         attach && TripPages.canSnap ? { icon: ChatUI.ICON.camera, label: 'צילום', sub: attach.left() === 0 ? 'ניצלתם את שלושת הקבצים להיום' : 'כרטיס מודפס, שלט, תפריט — ישר מהמצלמה', disabled: attach.left() === 0, onClick: () => attach.snap() } : null,
         attach ? { icon: ChatUI.ICON.clip, label: 'צירוף מסמך', sub: attach.left() === 0 ? 'ניצלתם את שלושת הקבצים להיום' : 'כרטיס טיסה, אישור מלון, צילום מסך', disabled: attach.left() === 0, onClick: () => attach.open() } : null,
+        ctx.canEdit ? ChatUI.videoItem(box, (v) => send(v)) : null,
         ctx.canEdit ? { icon: ChatUI.ICON.import, label: 'ייבוא תוכנית', sub: 'טקסט מ-AI אחר או מחבר — בונה או מתקן לפיו', onClick: () => ChatUI.importSheet(ctx, { onDone: imported }) } : null,
         ctx.canEdit ? { icon: ChatUI.ICON.plug, label: 'חיבורים', sub: 'יומן, Gmail, Drive — לקריאה, באישורכם', onClick: () => ChatUI.connectorsSheet(ctx) } : null,
         !ctx.canEdit ? { icon: ChatUI.ICON.copy, label: 'העתקת הטיול אליי', sub: 'כדי לשאול, לשנות ולהוסיף תחנות', onClick: () => thread.querySelector('.pc-unlock-cta, .pc-unlock-join')?.click() } : null,
@@ -533,7 +537,8 @@ const TripRecs = (() => {
       const turnId = ChatUI.turnId();
       startPoll(turnId);
       try {
-        const reply = await ask(text.trim(), ctx, history, files, turnId);
+        const prevAi = msgs.slice(0, -1).reverse().find((m) => m.role === 'ai');
+        const reply = await ask(text.trim(), ctx, history, files, turnId, prevAi && prevAi.video_wait);
         endPoll();
         if (attach) attach.clear();
         if (reply.files) mine.files = reply.files; // how each one was read, for the bubble
@@ -682,7 +687,7 @@ const TripRecs = (() => {
         <div class="das-thread" aria-live="polite"></div>
         <div class="das-chips">${chips.map((c, i) => `<button type="button" class="chat-chip das-chip" data-i="${i}">${esc(c.label)}</button>`).join('')}</div>
         <form class="das-form">
-          <textarea class="das-input" rows="1" maxlength="300" enterkeyhint="send" aria-label="${esc(askLabel || `מה להוסיף ליום ${day}`)}"></textarea>
+          <textarea class="das-input" rows="1" maxlength="2800" enterkeyhint="send" aria-label="${esc(askLabel || `מה להוסיף ליום ${day}`)}"></textarea>
           <button type="submit" class="das-send" aria-label="שליחה">${ChatUI.ICON.up}</button>
         </form>
         ${manual ? `<div class="das-foot"><button type="button" class="das-manual">${esc(manualLabel)}</button></div>` : ''}`,
@@ -748,7 +753,8 @@ const TripRecs = (() => {
           stopPoll = ChatUI.progressPoll(turnId, (steps) => ChatUI.paintWork(thread.querySelector('.chat-wait .chat-work'), steps));
           let reply;
           try {
-            reply = await ask(q, ctx, [], [], turnId);
+            const prevAi = items.slice(0, -2).reverse().find((m) => m.role === 'ai');
+            reply = await ask(q, ctx, [], [], turnId, prevAi && prevAi.video_wait);
             delete reply.files;
             TripPlan.lastOne(reply.remaining, 'recs');
           } catch (err) {
