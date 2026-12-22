@@ -253,14 +253,16 @@ const TripModals = (() => {
   function basePhoto(state, base) {
     if (typeof TripPhotos === 'undefined' || base.lat == null) return null;
     let best = null;
-    for (const it of state.items || []) {
+    // the town from outside before a museum's door: Málaga opened on the Picasso museum's sign
+    const inside = (it) => (/מוזיאון|גלרי|museum|museo|gallery/i.test(`${it.title} ${it.place_query || ''}`) || ['אמנות', 'קניות'].includes(it.category) ? 1 : 0);
+    for (const it of (state.items || []).slice().sort((x, y) => inside(x) - inside(y))) {
       if (it.lat == null || ['נסיעה', 'אוכל', 'לינה'].includes(it.category)) continue;
       if (TripBases.km({ lat: +it.lat, lon: +it.lon }, base) > 15) continue;
       const p = TripPhotos.get(it.id);
       if (!p || !p.url || p.generic || (p.w && p.w < 600)) continue;
       const slept = it.day_number >= base.from && it.day_number <= base.to + 1;
+      if (slept && !inside(it)) return p.large || p.url;
       if (!best || (slept && !best.slept)) best = { url: p.large || p.url, slept };
-      if (best.slept) break;
     }
     return best ? best.url : null;
   }

@@ -11,6 +11,9 @@
 # - The result is status.md (and state.json) on the seo-status branch; the morning
 #   brief reads status.md from there. The branch is one commit, rewritten every run.
 #
+# - Daily, the position of every query and page goes to PostHog as seo_query / seo_page
+#   events (tools/seo/queries.mjs), and not to that branch: the repo is public.
+#
 # The logic is tools/seo/gsc.mjs, byte-identical in practik-law (scripts/seo/gsc.mjs).
 name: seo-index
 on:
@@ -21,6 +24,9 @@ on:
       mode:
         description: 'daily = also check index status; push = sitemap + new URLs only'
         default: daily
+      query_days:
+        description: 'how many finished days of search queries to send to PostHog'
+        default: '7'
   push:
     branches: [main]
     paths: ['lib/seo*.js', 'routes/seo.js', 'public/robots.txt', '.github/workflows/seo-index.yml', 'tools/seo/**']
@@ -71,6 +77,12 @@ jobs:
           MODE: ${{ github.event_name == 'push' && 'push' || inputs.mode || 'daily' }}
           STATE_DIR: seo-state
         run: node tools/seo/gsc.mjs
+      - name: search queries to PostHog (private; this log is public)
+        if: always() && github.event_name != 'push' && steps.google.outputs.access_token != ''
+        env:
+          GOOGLE_TOKEN: ${{ steps.google.outputs.access_token }}
+          QUERY_DAYS: ${{ inputs.query_days || '7' }}
+        run: node tools/seo/queries.mjs
       - name: save the state to the seo-status branch
         if: always()
         env:
