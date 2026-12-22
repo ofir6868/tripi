@@ -1120,6 +1120,9 @@ async function notch(ctx, page, mode) {
 // the walk's own two trips for the "screens" scene, made as the same guest and deleted with it
 const extraTrips = [];
 async function everyScreen(page, shot) {
+  // Safari is the phone these are judged for, and it walks them in 8 minutes; Chromium's
+  // software globe took three times that (Dec 22)
+  if (ENGINE !== 'webkit') return;
   const plus = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10);
   const made = await makeTrips(async (method, p, body) => {
     const r = await api(p, { method, body, token: OWN.token });
