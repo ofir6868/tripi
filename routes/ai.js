@@ -20,6 +20,7 @@ const { convertCosts, tripCurrency, COST_RULE, COST_CURRENCY_FIELD } = require('
 const COUNTRIES = require('../public/js/countries.js');
 const DEST_PHOTOS = require('../public/js/dest-photos.js');
 const posthog = require('../lib/posthog');
+const videoPlaces = require('../lib/video-places');
 const { dailyQuota, exhausted } = require('../lib/quota');
 const actions = require('../lib/plan-actions');
 const legConflicts = require('../lib/leg-conflicts');
@@ -3214,7 +3215,11 @@ router.post('/api/trips/code/:code/recs', authRequired, async (req, res) => {
     const b = req.body || {};
     const message = String(b.message || '').trim();
     if (!message) return res.status(400).json({ error: 'כתבו שאלה' });
-    if (message.length > AI_RECS_MAX_MESSAGE) {
+    // a video link (or the caption the chat asked for after one) is read by its own
+    // turn (lib/video-places.js), and may carry a caption longer than a question
+    const videoWait = typeof b.video_wait === 'string' && videoPlaces.findVideoLink(b.video_wait) ? b.video_wait : null;
+    const aboutVideo = !!(videoPlaces.findVideoLink(message) || videoWait);
+    if (message.length > (aboutVideo ? videoPlaces.CAPTION_MAX + 300 : AI_RECS_MAX_MESSAGE)) {
       return res.status(400).json({ error: `השאלה ארוכה מדי — עד ${AI_RECS_MAX_MESSAGE} תווים`});
     }
     const history = (Array.isArray(b.history) ? b.history : []).slice(-AI_RECS_HISTORY)
@@ -3252,6 +3257,19 @@ router.post('/api/trips/code/:code/recs', authRequired, async (req, res) => {
     // 30 questions a day per user; admins are counted but never capped, as everywhere here
     const quota = await recsMeter.check(req);
     if (!quota) return exhausted(res, 'recs', 'ניצלתם את שאלות ההמלצות להיום');
+
+    if (aboutVideo) {
+      const vt = await videoPlaces.videoTurn({
+        message, captionFor: videoWait, trip, ph: { distinctId: 'user_' + req.user.id, traceId: randomUUID() },
+      });
+      if (vt) {
+        if (vt.ai) quota.spend();
+        posthog.capture('video_places', 'user_' + req.user.id, {
+          platform: vt.video.platform, via: vt.video.via, found: vt.cards.length, waiting: !!vt.wait,
+        });
+        return res.json({ text: vt.text, cards: vt.cards, video: vt.video, video_wait: vt.wait || null, remaining: quota.remaining });
+      }
+    }
 
     const { rows: items } = await pool.query(
       'SELECT id, day_number, time_label, title, category, area, place_query FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id', [trip.id]

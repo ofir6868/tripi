@@ -30,6 +30,7 @@ const ChatUI = (() => {
     check: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
     x: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
     rebuild: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 21v-5h5"/></svg>',
+    video: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3Z"/></svg>',
     fix: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 5 5l-9.4 9.4a2.1 2.1 0 0 1-3-3l9.4-9.4Z"/><path d="m16 8 .01 0"/></svg>',
   };
 
@@ -206,6 +207,29 @@ const ChatUI = (() => {
     });
     openMenu = menu;
     requestAnimationFrame(() => menu.classList.add('open'));
+  }
+
+  // =================================================================
+  //  A VIDEO LINK — the places a TikTok / YouTube / Instagram video names
+  // =================================================================
+  //
+  // The server reads any message that carries a video link (lib/video-places.js); this
+  // is only the way to it from the +. The link is usually already on the clipboard —
+  // copied from the app's share button a second ago — so the item reads it and sends it
+  // in one tap. No clipboard (or no link on it): the composer waits for the paste.
+  const VIDEO_RE = /https?:\/\/[^\s]*(tiktok\.com|youtube\.com|youtu\.be|instagram\.com)\/[^\s]+/i;
+  function videoItem(box, send) {
+    return {
+      icon: ICON.video, label: 'מקומות מסרטון', sub: 'לינק מטיקטוק, יוטיוב או אינסטגרם',
+      onClick: async () => {
+        let clip = '';
+        try { clip = navigator.clipboard && navigator.clipboard.readText ? await navigator.clipboard.readText() : ''; } catch { /* denied — paste by hand */ }
+        const m = VIDEO_RE.exec(clip || '');
+        if (m) { send(m[0]); return; }
+        box.setPlaceholder('הדביקו כאן את הלינק לסרטון');
+        box.focus();
+      },
+    };
   }
 
   // the floating "back to the bottom" button over a thread that has been scrolled up
@@ -396,5 +420,5 @@ const ChatUI = (() => {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', handleReturn); else handleReturn();
 
-  return { ICON, md, workHtml, paintWork, progressPoll, turnId, actionsHtml, handleActionClick, composer, plusMenu, closeMenu, scrollButton, importSheet, importedHtml, connectorsSheet };
+  return { ICON, VIDEO_RE, videoItem, md, workHtml, paintWork, progressPoll, turnId, actionsHtml, handleActionClick, composer, plusMenu, closeMenu, scrollButton, importSheet, importedHtml, connectorsSheet };
 })();

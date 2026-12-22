@@ -752,7 +752,7 @@ const TripPlan = (() => {
     foot.innerHTML = '<div class="chat-chips" id="plan-chips"></div>';
     // the composer: one pill, the + for everything that is not typing (ChatUI)
     const PLACEHOLDER = 'כתבו לצפי מה תרצו…';
-    const box = ChatUI.composer(foot, { id: 'plan', placeholder: PLACEHOLDER, maxLength: 400, onSend: (v) => send(v) });
+    const box = ChatUI.composer(foot, { id: 'plan', placeholder: PLACEHOLDER, maxLength: 2800, onSend: (v) => send(v) });
     const thread = body.querySelector('#plan-thread');
     const chips = foot.querySelector('#plan-chips');
     const input = box.input;
@@ -771,6 +771,7 @@ const TripPlan = (() => {
     box.plus.onclick = () => ChatUI.plusMenu(box.plus, [
       TripPages.canSnap ? { icon: ChatUI.ICON.camera, label: 'צילום', sub: attach.left() === 0 ? 'ניצלתם את שלושת הקבצים להיום' : 'כרטיס מודפס, שלט, תפריט — ישר מהמצלמה', disabled: attach.left() === 0, onClick: () => attach.snap() } : null,
       { icon: ChatUI.ICON.clip, label: 'צירוף מסמך', sub: attach.left() === 0 ? 'ניצלתם את שלושת הקבצים להיום' : 'כרטיס טיסה, אישור מלון, צילום מסך', disabled: attach.left() === 0, onClick: () => attach.open() },
+      ChatUI.videoItem(box, (v) => send(v)),
       { icon: ChatUI.ICON.import, label: 'ייבוא תוכנית', sub: 'טקסט מ-AI אחר או מחבר — בונה או מתקן לפיו', onClick: () => ChatUI.importSheet(ctx, { onDone: imported }) },
       { icon: ChatUI.ICON.plug, label: 'חיבורים', sub: 'יומן, Gmail, Drive — לקריאה, באישורכם', onClick: () => ChatUI.connectorsSheet(ctx) },
     ]);
