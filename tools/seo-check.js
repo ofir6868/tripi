@@ -34,6 +34,18 @@ for (const d of seo.DESTINATIONS.filter(seoEn.hasEn)) {
   const he = seen.match(/\S*[\u0590-\u05FF]\S*/);
   if (he) fail(`en/${d.slug}: Hebrew left on the page ("${he[0]}")`);
 }
+// The home page is the page for "מתכנן טיולים AI"; /ai-trip-planner is for how to plan with
+// one. Two pages with the same title split the same search between them (2026-12-22).
+{
+  const html = seo.renderAiPage();
+  const title = (h) => (h.match(/<title>([^<]+)<\/title>/) || [])[1] || '';
+  const home = title(require('fs').readFileSync(require('path').join(__dirname, '../public/index.html'), 'utf8'));
+  if (/undefined/.test(html)) fail('ai-trip-planner: "undefined" in the page');
+  for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(m[1]);
+  if (!/action="\/plan"/.test(html)) fail('ai-trip-planner: the planner box is gone');
+  if (!home.includes('מתכנן טיולים')) fail('home: the title no longer says מתכנן טיולים');
+  if (title(html).includes('מתכנן טיולים')) fail('ai-trip-planner: its title competes with the home page');
+}
 const sitemap = seo.renderSitemap();
 if (!sitemap.includes('/en/destinations/rome</loc>')) fail('the English guides are missing from the sitemap');
 for (const slug of Object.keys(GUIDES)) {

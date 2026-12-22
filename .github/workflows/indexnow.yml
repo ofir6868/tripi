@@ -3,13 +3,15 @@
 #
 # Runs when a guide file changes on main. "Changed" means its `updated` date — the sitemap
 # lastmod — is today, so bump `updated` when you edit a guide and this sends that page.
+# The home page has no such date: a push that edits public/index.html sends it by itself.
+# (Until 2026-12-22 nothing ever did, and Bing and DuckDuckGo did not have it at all.)
 # The push deploys the site at the same moment, so the run waits until the live sitemap
 # shows today's pages before it sends. Run it by hand to send anything else.
 name: indexnow
 on:
   push:
     branches: [main]
-    paths: ['lib/seo.js', 'lib/seo-guides*.js', 'lib/seo-holidays.js']
+    paths: ['public/index.html', 'lib/seo.js', 'lib/seo-guides*.js', 'lib/seo-holidays.js']
   workflow_dispatch:
     inputs:
       since:
@@ -31,6 +33,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -38,9 +42,16 @@ jobs:
         env:
           SINCE: ${{ github.event.inputs.since }}
           URLS: ${{ github.event.inputs.urls }}
+          BEFORE: ${{ github.event.before }}
         run: |
           set -u
           if [ -n "$URLS" ]; then node tools/indexnow.js $URLS; exit $?; fi
+          home=0
+          if [ -n "${BEFORE:-}" ] && git diff --name-only "$BEFORE" HEAD 2>/dev/null | grep -qx 'public/index.html'; then
+            home=1; sleep 150   # let the deploy of this push land first
+            node tools/indexnow.js https://tripmaker.co.il/ || exit $?
+          fi
+          if [ "$home" = 1 ] && ! git diff --name-only "$BEFORE" HEAD | grep -q '^lib/seo'; then exit 0; fi
           since="${SINCE:-$(date -u +%F)}"
           # wait for the deploy: up to ~12 minutes for the live sitemap to list a page
           # dated $since (a push that changed no `updated` date simply ends with nothing)
