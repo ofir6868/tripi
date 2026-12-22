@@ -38,6 +38,24 @@ const { plausible } = require('../lib/pin-sweep');
   nominatimRows = [];
   const empty = await verifyPlace('Druga Violina, Ljubljana, Slovenia', { nominatimWaitMs: 5000 });
   assert.strictEqual(empty.verdict, 'skipped', 'Nominatim cannot convict a place');
+  assert.ok(empty.nominatimAnswered, 'but the sweep can tell it looked');
+
+  // 2b. a second spelling for a caller with time: the bare name with the country
+  const asked = [];
+  const realFetch = global.fetch;
+  global.fetch = async (url) => {
+    const u = decodeURIComponent(String(url));
+    if (u.includes('nominatim')) {
+      asked.push(u.split('q=')[1]);
+      nominatimRows = u.endsWith('Wat Phra Yai, Thailand') ? [{ lat: '9.57', lon: '100.06', name: 'Wat Phra Yai',
+        address: { island: 'Ko Samui', city: 'Ko Samui', country: 'Thailand', country_code: 'th' } }] : [];
+    }
+    return realFetch(url);
+  };
+  const two = await verifyPlace('Wat Phra Yai, Koh Samui, Thailand', { nominatimWaitMs: 5000, nominatimVariants: 2, photon: false });
+  global.fetch = realFetch;
+  assert.deepStrictEqual(asked, ['Wat Phra Yai, Koh Samui, Thailand', 'Wat Phra Yai, Thailand']);
+  assert.strictEqual(two.verdict, 'ok', 'found on the second spelling');
 
   // 3. a same-name place in the wrong country does not vouch
   nominatimRows = [{ lat: '40.7', lon: '-74', name: 'Lumpini Park', address: { city: 'New York', country: 'United States', country_code: 'us' } }];
