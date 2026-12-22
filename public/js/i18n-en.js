@@ -763,6 +763,8 @@ const I18N_EN = {
   "המסלול כבר בנוי — הוא מחכה בדף הטיול": "The itinerary is already built — it's waiting on the trip page",
   "המסלול לצד המפה": "Itinerary beside the map",
   "📌 כרגע המסלול שמור רק בדפדפן הזה. בשמירה הוא נשמר אצלכם ומקבל קישורי הזמנה לחברים": "📌 For now this itinerary lives only in this browser. Save it to keep it and get invite links for friends",
+  "המסלול שמור רק בדפדפן הזה": "This route is saved only in this browser",
+  "בשמירה נפתח גם תכנון משותף עם חברים": "Saving also lets friends plan with you",
   "המסלול מוכן לשליחה. בשמירה הוא מקבל גם קישורי הזמנה לתכנון משותף": "The itinerary is ready to send. Once saved, it also gets invite links for planning together",
   "המסלול מוכן — פותחים אותו… ✈️": "The itinerary is ready — opening it… ✈️",
   "המסלול מוכן 🎉": "The itinerary is ready 🎉",
