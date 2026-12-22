@@ -175,6 +175,18 @@ check('words: half an hour is not rounded away, and a title names its own kind',
   assert.strictEqual(kinds.guessKind('רכבת לפירנצה'), 'transport');
 });
 
+check('words: days ahead are counted on the calendar of the moment’s own clock', () => {
+  const away = (local, at, tz, now) => kinds.awayText(local, Date.parse(at), tz, Date.parse(now)).text;
+  // an evening in December, a ring before dawn: rounding the hours said eleven
+  assert.strictEqual(away('2027-01-03T04:10', '2027-01-03T02:10Z', 'Asia/Jerusalem', '2026-12-22T19:05Z'), 'עוד 12 ימים');
+  assert.strictEqual(away('2027-01-03T23:50', '2027-01-03T21:50Z', 'Asia/Jerusalem', '2026-12-22T05:00Z'), 'עוד 12 ימים');
+  assert.strictEqual(away('2026-12-24T01:00', '2026-12-23T23:00Z', 'Asia/Jerusalem', '2026-12-22T19:10Z'), 'עוד יומיים');
+  assert.strictEqual(away('2026-12-23T18:00', '2026-12-23T16:00Z', 'Asia/Jerusalem', '2026-12-22T19:10Z'), 'מחר');
+  assert.strictEqual(away('2026-12-23T04:10', '2026-12-23T02:10Z', 'Asia/Jerusalem', '2026-12-22T19:10Z'), 'עוד 7 שעות');
+  // already the 23rd in Tokyo
+  assert.strictEqual(kinds.awayText('2026-12-23T09:00', Date.parse('2026-12-23T00:00Z'), 'Asia/Tokyo', Date.parse('2026-12-22T19:00Z')).days, 0);
+});
+
 check('kinds: one table serves the server and the browser', () => {
   assert.strictEqual(moments.KINDS, kinds.KINDS);
   assert.deepStrictEqual(moments.KIND_KEYS, kinds.KIND_KEYS);

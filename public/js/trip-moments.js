@@ -20,7 +20,7 @@
 // from outside the page (a stop's sheet, the documents) the same thing is asked in a sheet.
 const TripMoments = (() => {
   const esc = (s) => TRIPMAKER.esc(s);
-  const { KINDS, KIND_KEYS, DETAIL_KEYS, DETAIL_LABELS, leadText, guessKind } = MOMENT_KINDS;
+  const { KINDS, KIND_KEYS, DETAIL_KEYS, DETAIL_LABELS, leadText, awayText, guessKind } = MOMENT_KINDS;
   const HASH = /^#moment-(\d+)$/;
 
   const HOME_TZ = 'Asia/Jerusalem';
@@ -103,7 +103,7 @@ const TripMoments = (() => {
     const left = minutesLeft(m);
     if (left < -180) return 'עבר';
     if (left < 0) return 'עכשיו';
-    return leadText(left);
+    return m.local_time ? awayText(m.local_time, new Date(m.starts_at).getTime(), m.tz || tz).text : leadText(left);
   }
   // when the phone rings, on the same clock the hour is written on
   const ringLocal = (local, lead) => new Date(new Date(`${local.slice(0, 16)}:00Z`).getTime() - lead * 60000).toISOString();
@@ -302,16 +302,17 @@ const TripMoments = (() => {
   function alarmHtml(m) {
     const rang = m.notified_at || ringAt(m) <= Date.now() || !m.local_time;
     const iso = m.local_time ? (rang ? m.local_time : ringLocal(m.local_time, m.lead_minutes)) : '';
-    const left = ((rang ? new Date(m.starts_at).getTime() : ringAt(m)) - Date.now()) / 60000;
     const zone = m.tz && tz && m.tz !== tz ? tzLabel(m.tz) : '';
     const other = !rang && iso.slice(0, 10) !== m.local_time.slice(0, 10) ? `${dayLabel(m)}, ` : '';
     const k = kindOf(m);
-    const what = !rang ? shortDay(iso) : /^שעת ה\S+$/.test(k.when) ? k.when : k === KINDS.other ? '' : k.short;
+    const away = rang ? null : awayText(iso, ringAt(m), m.tz || tz);
+    const day = !away ? '' : away.days === 0 ? 'היום' : away.days === 1 ? 'מחר' : shortDay(iso);
+    const what = !rang ? day : /^שעת ה\S+$/.test(k.when) ? k.when : k === KINDS.other ? '' : k.short;
     const docs = (m.docs || []).length;
     const sub = [ringState(m) === 'missed' ? 'לא נשלחה, לא היה טלפון שמקבל התראות' : m.reached > 0 ? 'התזכורת נשלחה' : rang ? '' : `${other}${kindOf(m).says}${clock(m)}`, zone].filter(Boolean).join(' · ');
     return `<button type="button" class="mo-alarm${rang ? ' is-soon' : ''}" data-id="${m.id}">
         <span class="mo-alarm-main">
-          <small>${esc([what, left < 0 ? relative(m) : leadText(left)].filter(Boolean).join(' · '))}</small>
+          <small>${esc([what, !away ? relative(m) : away.text === day ? '' : away.text].filter(Boolean).join(' · '))}</small>
           <strong>${esc(iso.slice(11, 16))}</strong>
           <b>${esc(m.title)}</b>
           <small>${esc(sub)}${docs ? `<i aria-label="${docs === 1 ? 'מסמך אחד מצורף' : `${docs} מסמכים מצורפים`}">${ICON.file}</i>` : ''}</small>

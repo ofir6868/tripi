@@ -58,6 +58,19 @@
     return `${prefix}${d === 1 ? 'יום' : d === 2 ? 'יומיים' : `${d} ימים`}`;
   }
 
+  // How far off a moment is, in days as a calendar counts them: Dec 22 to Jan 3 is twelve
+  // whatever the hour (rounding the hours said eleven). Both days are read on the moment's
+  // own clock. Under half a day, and on the day itself, the hours say more than the date.
+  function awayText(local, at, tz, now = Date.now()) {
+    const left = (at - now) / 60000;
+    let today;
+    try { today = new Intl.DateTimeFormat('en-CA', { timeZone: tz || undefined, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now); }
+    catch { return { days: null, text: leadText(left) }; }
+    const days = Math.round((Date.parse(`${local.slice(0, 10)}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+    if (days < 1 || left < 720) return { days, text: leadText(left) };
+    return { days, text: days === 1 ? 'מחר' : days === 2 ? 'עוד יומיים' : `עוד ${days} ימים` };
+  }
+
   // what a title says it is: "טיסה לרומא" is a flight before anyone picks a chip. null when
   // the words don't say.
   const GUESS = [
@@ -70,5 +83,5 @@
   ];
   const guessKind = (title) => (GUESS.find(([, re]) => re.test(String(title || ''))) || [null])[0];
 
-  return { KINDS, KIND_KEYS, DETAIL_KEYS, DETAIL_LABELS, LEAD_OPTIONS, leadText, guessKind };
+  return { KINDS, KIND_KEYS, DETAIL_KEYS, DETAIL_LABELS, LEAD_OPTIONS, leadText, awayText, guessKind };
 });
