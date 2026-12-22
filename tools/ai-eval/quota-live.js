@@ -1,31 +1,31 @@
-// Temporary, work branch only: one small build as a test and one as a traveller.
+// Temporary, work branch only: places we hold, asked for in wordings the cache has never
+// seen, as a marked test (lib/test-traffic.js), so no new Google call is possible.
 const BASE = 'https://tripmaker.co.il';
-async function api(p, { method = 'GET', token, body, test } = {}) {
-  const r = await fetch(BASE + p, { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(test ? { 'x-tripmaker-test': '1' } : {}) },
-    body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(300000) });
+async function api(p, { method = 'GET', token, body } = {}) {
+  const r = await fetch(BASE + p, { method, headers: { 'content-type': 'application/json', 'x-tripmaker-test': '1', ...(token ? { authorization: 'Bearer ' + token } : {}) },
+    body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(120000) });
   const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch {}
   if (!r.ok) throw new Error(`${method} ${p} ${r.status} ${t.slice(0, 200)}`);
   return j;
 }
-const claims = (t) => JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString());
-async function build(test, dest) {
-  const g = await api('/api/auth/guest', { method: 'POST', body: {}, test });
-  const trip = await api('/api/trips', { method: 'POST', token: g.token, body: { title: 'בדיקה — מכסת גוגל', destinations: [dest], days: 2, start_date: '2027-03-10', end_date: '2027-03-11', emoji: '🧭', items: [], description: null, draft: true, plan_state: { interests: [], notes: '', mode: 'manual', autobuild: true } } });
+const CASES = [
+  ['Meiji Jingu Shrine, Harajuku, Tokyo, Japan', 35.6764, 139.69933],
+  ['Trattoria Da Enzo, Trastevere, Rome, Italy', 41.88808, 12.47786],
+  ['The Chillva Market, Phuket Town, Phuket, Thailand', 7.90704, 98.37329],
+  ['Mercado Bazurto, Cartagena, Colombia', 10.41277, -75.52315],
+];
+(async () => {
+  const g = await api('/api/auth/guest', { method: 'POST', body: {} });
+  const trip = await api('/api/trips', { method: 'POST', token: g.token, body: { title: 'בדיקה — ניסוח אחר', destinations: [{ name: 'טוקיו', country: 'יפן', query: 'Tokyo, Japan', lat: null, lon: null }],
+    days: 1, emoji: '🧭', draft: true, items: CASES.map(([q]) => ({ title: 'בדיקה ' + q.split(',')[0], day_number: 1, place_query: q })) } });
   try {
     const t0 = Date.now();
-    // the later calls carry only the token, as the browser's do
-    const b = await api(`/api/trips/code/${trip.share_code}/plan/build`, { method: 'POST', token: g.token, body: { auto: true } });
-    const places = b.items.filter((i) => i.place_query);
-    console.log(JSON.stringify({ as: test ? 'test' : 'traveller', trip: trip.id, tokenMarked: claims(g.token).test === true, dest: dest.name, seconds: Math.round((Date.now() - t0) / 1000),
-      stops: b.items.length, withPlace: places.length, pinned: places.filter((i) => i.lat != null).length, googleId: places.filter((i) => i.google_place_id).length }));
+    const out = await api(`/api/trips/code/${trip.share_code}/locate`, { method: 'POST', token: g.token, body: {} });
+    console.log('RESULT', JSON.stringify({ at: new Date().toISOString(), ms: Date.now() - t0, attempted: out.attempted, located: out.located.length }));
+    const pts = out.located.map((l) => [+(+l.lat).toFixed(5), +(+l.lon).toFixed(5)]);
+    for (const [q, lat, lon] of CASES) console.log('RESULT', q, '→', pts.some((p) => Math.abs(p[0] - lat) < 2e-5 && Math.abs(p[1] - lon) < 2e-5) ? 'the pin we hold' : 'another pin or none');
+    console.log('RESULT pins', JSON.stringify(pts));
   } finally {
-    await api(`/api/trips/${trip.id}`, { method: 'DELETE', token: g.token }).then(() => console.log('deleted', trip.id));
+    await api(`/api/trips/${trip.id}`, { method: 'DELETE', token: g.token }).then(() => console.log('RESULT deleted', trip.id));
   }
-}
-(async () => {
-  await build(true, { name: 'ריגה', country: 'לטביה', query: 'Riga, Latvia', lat: 56.9496, lon: 24.1052 });
-  console.log('gap', new Date().toISOString());
-  await new Promise((r) => setTimeout(r, 20000));
-  await build(false, { name: 'טאלין', country: 'אסטוניה', query: 'Tallinn, Estonia', lat: 59.437, lon: 24.7536 });
-  console.log('end', new Date().toISOString());
 })().catch((e) => { console.error(e); process.exit(1); });
