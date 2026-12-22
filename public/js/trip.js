@@ -3221,8 +3221,13 @@
       let near = placed(it.day_number);
       if (!near.length) near = [it.day_number - 1, it.day_number + 1].flatMap(placed);
       const nearOk = (h) => near.some((x) => kmApart(h, x) <= LOCATE_MAX_KM);
+      // the stop's own destination may carry no point (a Phuket trip's "קוסמוי" was
+      // saved without one): then "nearest located destination" is the wrong island
+      // 200km away and every Samui stop was turned away. Its country still vouches.
+      const own = tripDests.find((d) => d.name === it.area);
+      const ownCc = own && own.lat == null ? (ccOf(own.country) || ccOf(own.name)) : null;
       const dest = destForItem(it);
-      const countryCc = dest && ccOf(dest.name);
+      const countryCc = ownCc || (dest && ccOf(dest.name));
       // a travel day moves 700km (Bangkok → Chiang Mai), so a hit away from the day's
       // other stops is still taken when the destination vouches for it — but a hit
       // next to them always wins

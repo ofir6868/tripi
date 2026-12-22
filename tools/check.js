@@ -78,6 +78,7 @@ const CHECKS = [
   'tools/swipe-check.js',
   'tools/generic-photos-check.js',
   'tools/place-near-check.js',
+  'tools/places-fallback-check.js',
   'tools/ui-build-check.js',
   'tools/checklist-sync-check.js',
   'tools/shadow-check.js',

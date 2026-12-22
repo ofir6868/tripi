@@ -1,0 +1,28 @@
+# Rings /api/cron/pins (lib/pin-sweep.js): stops saved without a map pin while both
+# geocoders were out get one back from the free OSM geocoders, a few dozen per ring.
+# Same doorbell shape as moments-clock.yml: an OIDC token GitHub signs, no copied secret.
+name: pins-clock
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  id-token: write
+concurrency:
+  group: pins-clock
+  cancel-in-progress: false
+jobs:
+  ring:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      CRON_URL: ${{ vars.PINS_CRON_URL || 'https://tripmaker.co.il/api/cron/pins' }}
+      AUDIENCE: ${{ vars.CRON_OIDC_AUDIENCE || 'tripmaker-cron' }}
+    steps:
+      - name: ring the pins doorbell
+        run: |
+          set -eu
+          token=$(curl -fsS --max-time 30 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -r .value)
+          [ -n "$token" ] && [ "$token" != "null" ] || { echo "::error::no OIDC token from GitHub"; exit 1; }
+          curl -fsS --max-time 90 -H "Authorization: Bearer $token" "$CRON_URL"

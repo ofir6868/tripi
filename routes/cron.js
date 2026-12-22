@@ -83,6 +83,16 @@ async function tick(_req, res) {
 router.get('/api/cron/tick', cronAuth, tick);
 router.post('/api/cron/tick', cronAuth, tick);
 
+// The map-pin net (lib/pin-sweep.js): stops saved without coordinates while both
+// geocoders were out get them back, a few dozen per ring, from the free OSM geocoders.
+// Rung every ten minutes by .github/workflows/pins-clock.yml; harmless at any frequency.
+async function pinsOnly(_req, res) {
+  const results = await Promise.all([run('pins', () => require('../lib/pin-sweep').run())]);
+  res.json({ ok: true, ran: Object.fromEntries(results) });
+}
+router.get('/api/cron/pins', cronAuth, pinsOnly);
+router.post('/api/cron/pins', cronAuth, pinsOnly);
+
 async function momentsOnly(_req, res) {
   const results = await Promise.all([
     run('moments', async () => { const n = await require('../lib/reminders').momentsTick(); return n; }),
