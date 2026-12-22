@@ -1088,7 +1088,8 @@ async function weatherTowns(page, shot) {
       if (await btn.count()) { await btn.click(); await sleep(900); }
       const text = await page.evaluate((n) => {
         const badge = [...document.querySelectorAll('.day-badge')].find((b) => b.getClientRects().length && b.textContent.trim() === `יום ${n}`);
-        const chip = badge && badge.parentElement.querySelector('.day-weather');
+        const info = badge && badge.parentElement.nextElementSibling; // the chips' row under the head
+        const chip = info && info.matches('.day-info') && info.querySelector('.day-weather');
         return chip ? chip.textContent.trim() : '';
       }, day);
       const m = text.match(/(-?\d+)\s*°/);
