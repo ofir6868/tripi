@@ -19,6 +19,25 @@ const { verifyPlace } = require('../lib/places');
 const { plausible } = require('../lib/pin-sweep');
 
 (async () => {
+  // 0. Photon answers but only in English, and misses; Google is spent: Nominatim carries
+  // the local name too, and vouches (the Kunsthistorisches Museum, 2026-12-22)
+  {
+    const realFetch = global.fetch;
+    global.fetch = async (url) => {
+      if (String(url).includes('photon.komoot.io')) return { ok: true, status: 200, json: async () => ({ features: [{
+        properties: { name: 'Art History Museum', city: 'Vienna', country: 'Austria', countrycode: 'AT' }, geometry: { coordinates: [16.3617, 48.2037] } }] }) };
+      if (String(url).includes('nominatim')) return { ok: true, status: 200, json: async () => [{
+        lat: '48.2037', lon: '16.3617', name: 'Art History Museum', osm_type: 'way', osm_id: 1,
+        address: { city: 'Vienna', country: 'Austria', country_code: 'at' },
+        namedetails: { name: 'Kunsthistorisches Museum Wien', 'name:en': 'Art History Museum' } }] };
+      return realFetch(url);
+    };
+    const khm = await verifyPlace('Kunsthistorisches Museum, Vienna, Austria', { nominatimWaitMs: 5000 });
+    global.fetch = realFetch;
+    assert.strictEqual(khm.verdict, 'ok', 'the museum keeps its pin when Photon only knows its English name');
+    assert.strictEqual(khm.best.source, 'nominatim');
+  }
+
   // 1. Photon refuses, no Google: Nominatim vouches, with OSM id and coordinates
   nominatimRows = [{
     lat: '46.0488', lon: '14.5087', name: 'Ljubljana Castle', osm_type: 'way', osm_id: 26616591,
