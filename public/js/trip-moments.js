@@ -15,11 +15,12 @@
 // What the page never does is promise a ring it cannot deliver (Ofir, Dec 22 2026:
 // "התזכורות לא עובדות טוב"). An iPhone in Safari receives no push at all, and the page used
 // to say "נזכיר לכם בזמן ✓" there like anywhere else. So saving a reminder on a phone that
-// is not reachable ends in one question — a notification, or the phone's own calendar,
-// which rings by itself and with no signal — and the page keeps saying where things stand.
+// is not reachable leaves the card saying "עוד לא מצלצלת" with one press beside it — a
+// notification, or the phone's own calendar, which rings by itself and with no signal. Set
+// from outside the page (a stop's sheet, the documents) the same thing is asked in a sheet.
 const TripMoments = (() => {
   const esc = (s) => TRIPMAKER.esc(s);
-  const { KINDS, KIND_KEYS, DETAIL_KEYS, DETAIL_LABELS, leadText, guessKind } = MOMENT_KINDS;
+  const { KINDS, KIND_KEYS, DETAIL_KEYS, DETAIL_LABELS, leadText, awayText, guessKind } = MOMENT_KINDS;
   const HASH = /^#moment-(\d+)$/;
 
   const HOME_TZ = 'Asia/Jerusalem';
@@ -39,6 +40,7 @@ const TripMoments = (() => {
   const ICON = {
     plus: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
     mail: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
+    bellOff: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.7 3a6 6 0 0 1 9.3 5c0 2.6.5 4.5 1.2 5.9"/><path d="M17 17H3s3-2 3-9c0-.6.1-1.2.3-1.7"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><path d="m3 3 18 18"/></svg>',
     bell: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>',
     open: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>',
     trash: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
@@ -101,15 +103,15 @@ const TripMoments = (() => {
     const left = minutesLeft(m);
     if (left < -180) return 'עבר';
     if (left < 0) return 'עכשיו';
-    return leadText(left);
+    return m.local_time ? awayText(m.local_time, new Date(m.starts_at).getTime(), m.tz || tz).text : leadText(left);
   }
   // when the phone rings, on the same clock the hour is written on
+  const ringLocal = (local, lead) => new Date(new Date(`${local.slice(0, 16)}:00Z`).getTime() - lead * 60000).toISOString();
+  const shortDay = (iso) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString('he-IL', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
   function ringLabel(local, lead) {
-    const at = new Date(new Date(`${local.slice(0, 16)}:00Z`).getTime() - lead * 60000);
-    const iso = at.toISOString();
-    const time = iso.slice(11, 16);
-    if (iso.slice(0, 10) === local.slice(0, 10)) return `ב־${time}`;
-    return `${at.toLocaleDateString('he-IL', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })} ב־${time}`;
+    const iso = ringLocal(local, lead);
+    const time = `ב־${iso.slice(11, 16)}`;
+    return iso.slice(0, 10) === local.slice(0, 10) ? time : `${shortDay(iso)} ${time}`;
   }
   const ringAt = (m) => new Date(m.starts_at).getTime() - m.lead_minutes * 60000;
   const isLive = (m) => m.status === 'active' && minutesLeft(m) > 0;
@@ -197,39 +199,47 @@ const TripMoments = (() => {
     btn.disabled = false;
   };
 
-  // One line on where the reminders arrive, only once there is something to be reminded of
-  // and only once we know. When a push gets through it is quiet; otherwise it holds the one
-  // thing that would make them ring.
-  function reachHtml(live) {
-    if (!live.length || push === null || devices === null) return '';
-    const line = (icon, text, acts, cls = '') => `<div class="mo-reach ${cls}"><span class="mo-reach-ic">${icon}</span><span class="mo-reach-t">${text}</span><span class="mo-reach-a">${acts}</span></div>`;
-    if (reached()) {
-      return line(ICON.bell, push === 'on' ? 'ההתראות מגיעות לטלפון הזה' : 'ההתראות מגיעות למכשיר אחר שלכם', '<button type="button" class="mo-link" data-act="test">בדיקה</button>', 'is-quiet');
-    }
-    const missing = live.filter((m) => !inCalendar(m));
-    if (!missing.length) return line(ICON.cal, 'התזכורות ביומן של הטלפון', push === 'off' ? '<button type="button" class="mo-link" data-act="on">גם בהתראה</button>' : '', 'is-quiet');
-    const cal = `<button type="button" class="btn ${push === 'off' ? 'btn-ghost' : 'btn-amber'}" data-act="cal">${ICON.cal}<span>ליומן</span></button>`;
-    if (push === 'off') return line(ICON.bell, '<b>ההתראות כבויות בטלפון הזה</b>', `<button type="button" class="btn btn-amber" data-act="on">${ICON.bell}<span>הפעלה</span></button>${cal}`, 'is-warn');
-    const some = missing.length < live.length;
-    const why = some ? `<b>${missing.length === 1 ? 'תזכורת אחת עוד לא ביומן' : `${missing.length} תזכורות עוד לא ביומן`}</b>`
-      : push === 'install' ? '<b>בספארי אין התראות</b><small>היומן של האייפון יצלצל במקומן, גם בלי קליטה</small>'
-        : push === 'blocked' ? '<b>ההתראות חסומות בדפדפן</b><small>היומן של הטלפון יצלצל במקומן</small>'
-          : '<b>הדפדפן הזה לא מקבל התראות</b><small>היומן של הטלפון יצלצל במקומן</small>';
-    return line(ICON.bell, why, cal + (push === 'install' && !some ? '<button type="button" class="mo-link" data-act="install">התקנה למסך הבית</button>' : ''), 'is-warn');
+  // What stands between a reminder and its ring, said on the reminder itself (Ofir, Dec 22 2026,
+  // on the banner that used to open this page: "את המסך הזה החדש פחות אהבתי"). null while we
+  // do not know; the rest is the mark at the end of the card.
+  function ringState(m) {
+    if (m.notified_at) return m.reached > 0 ? 'sent' : inCalendar(m) ? 'cal' : 'missed';
+    if (push === null || devices === null) return null;
+    return reached() ? 'bell' : inCalendar(m) ? 'cal' : 'off';
   }
-  function wireReach(root, live) {
-    root.querySelectorAll('.mo-reach [data-act]').forEach((b) => {
-      b.onclick = () => ({
-        on: () => busy(b, turnOn),
-        cal: () => busy(b, () => toCalendar(live.filter((m) => !inCalendar(m)))),
-        install: installSheet,
-        test: () => busy(b, async () => {
-          const r = await api('/test', { method: 'POST' });
-          TripPages.toast(r.sent ? 'נשלחה. היא אמורה להופיע עכשיו' : 'ההתראה לא הגיעה לאף מכשיר', r.sent ? 'ok' : undefined);
-          if (!r.sent) { devices = 0; push = await readPush(); if (push === 'on' && await TRIPMAKER_PUSH.sync({ force: true })) devices = 1; paint(); }
-        }),
-      })[b.dataset.act]();
+  const STATE = {
+    sent: [ICON.check, 'נשלחה'], cal: [ICON.cal, 'ביומן של הטלפון'], bell: [ICON.bell, 'תגיע כהתראה'],
+    off: [ICON.bellOff, 'עוד לא מצלצלת'], missed: [ICON.bellOff, 'לא נשלחה'],
+  };
+  const stateHtml = (m) => { const k = ringState(m); return k ? `<span class="mo-state is-${k}" role="img" aria-label="${STATE[k][1]}">${STATE[k][0]}</span>` : '<span class="mo-state"></span>'; };
+  const silent = (rows) => rows.filter((m) => isLive(m) && ringAt(m) > Date.now() && ringState(m) === 'off');
+
+  // the foot of the card, only while something in it would not ring: that, and the one press
+  // that changes it
+  function footHtml(rows) {
+    const off = silent(rows);
+    if (!off.length) return '';
+    const text = off.length === rows.length ? (off.length === 1 ? 'עוד לא מצלצלת' : 'עוד לא מצלצלות') : off.length === 1 ? 'אחת עוד לא מצלצלת' : `${off.length} עוד לא מצלצלות`;
+    return `<div class="mo-fix"><span class="mo-fix-t">${text}</span>${push === 'off'
+      ? '<button type="button" class="mo-link" data-act="cal">ליומן</button><button type="button" class="btn btn-amber" data-act="on">הפעלת התראות</button>'
+      : '<button type="button" class="btn btn-amber" data-act="cal">הוספה ליומן</button>'}</div>`;
+  }
+  function wireFoot(root, rows) {
+    root.querySelectorAll('.mo-fix [data-act]').forEach((b) => {
+      b.onclick = () => busy(b, async () => {
+        if (b.dataset.act === 'cal') { await toCalendar(silent(rows)); return; }
+        try { await turnOn(); } catch (err) { push = await readPush(); paint(); throw err; }
+      });
     });
+  }
+  async function testPush() {
+    const r = await api('/test', { method: 'POST' });
+    TripPages.toast(r.sent ? 'נשלחה. היא אמורה להופיע עכשיו' : 'ההתראה לא הגיעה לאף מכשיר', r.sent ? 'ok' : undefined);
+    if (r.sent) return;
+    devices = 0;
+    push = await readPush();
+    if (push === 'on' && await TRIPMAKER_PUSH.sync({ force: true })) devices = 1;
+    paint();
   }
 
   // the way to a push on an iPhone, step by step, with the button each step is about
@@ -287,29 +297,38 @@ const TripMoments = (() => {
     slots = null;
   }
 
-  // under the title: when it happens, and when the phone rings — or what became of the ring
-  function ringLine(m) {
-    if (m.status === 'proposed' || !m.local_time) return '';
-    if (m.notified_at) {
-      if (m.reached > 0) return `<small class="mo-ring">${ICON.check} נשלחה</small>`;
-      if (m.reached === 0 && !inCalendar(m)) return '<small class="mo-ring is-miss">לא נשלחה, לא היה טלפון שמקבל התראות</small>';
-      return '';
-    }
-    if (minutesLeft(m) <= 0) return '';
-    return `<small class="mo-ring">${ICON.bell} ${esc(ringLabel(m.local_time, m.lead_minutes))}</small>`;
+  // A reminder, the way a phone shows an alarm: the hour it rings is the thing you read, and
+  // under it what for. Once it rang (or its time passed) the hour that matters is the event's.
+  function alarmHtml(m) {
+    const rang = m.notified_at || ringAt(m) <= Date.now() || !m.local_time;
+    const iso = m.local_time ? (rang ? m.local_time : ringLocal(m.local_time, m.lead_minutes)) : '';
+    const zone = m.tz && tz && m.tz !== tz ? tzLabel(m.tz) : '';
+    const other = !rang && iso.slice(0, 10) !== m.local_time.slice(0, 10) ? `${dayLabel(m)}, ` : '';
+    const k = kindOf(m);
+    const away = rang ? null : awayText(iso, ringAt(m), m.tz || tz);
+    const day = !away ? '' : away.days === 0 ? 'היום' : away.days === 1 ? 'מחר' : shortDay(iso);
+    const what = !rang ? day : /^שעת ה\S+$/.test(k.when) ? k.when : k === KINDS.other ? '' : k.short;
+    const docs = (m.docs || []).length;
+    const sub = [ringState(m) === 'missed' ? 'לא נשלחה, לא היה טלפון שמקבל התראות' : m.reached > 0 ? 'התזכורת נשלחה' : rang ? '' : `${other}${kindOf(m).says}${clock(m)}`, zone].filter(Boolean).join(' · ');
+    return `<button type="button" class="mo-alarm${rang ? ' is-soon' : ''}" data-id="${m.id}">
+        <span class="mo-alarm-main">
+          <small>${esc([what, !away ? relative(m) : away.text === day ? '' : away.text].filter(Boolean).join(' · '))}</small>
+          <strong>${esc(iso.slice(11, 16))}</strong>
+          <b>${esc(m.title)}</b>
+          <small>${esc(sub)}${docs ? `<i aria-label="${docs === 1 ? 'מסמך אחד מצורף' : `${docs} מסמכים מצורפים`}">${ICON.file}</i>` : ''}</small>
+        </span>
+        ${stateHtml(m)}
+      </button>`;
   }
 
   function rowHtml(m) {
     const docs = (m.docs || []).length;
-    const left = minutesLeft(m);
-    const soon = left >= 0 && left <= m.lead_minutes;
     return `
-      <button type="button" class="mo-row${isPast(m) ? ' is-past' : ''}${soon ? ' is-soon' : ''}${m.status === 'proposed' ? ' is-proposed' : ''}" data-id="${m.id}">
+      <button type="button" class="mo-row${isPast(m) ? ' is-past' : ''}${m.status === 'proposed' ? ' is-proposed' : ''}" data-id="${m.id}">
         <span class="mo-em">${KIND_ICON[m.kind] || KIND_ICON.other}</span>
         <span class="mo-text">
           <b>${esc(m.title)}</b>
           <small>${esc(whenLine(m))}</small>
-          ${ringLine(m)}
         </span>
         <span class="mo-side">
           <em>${esc(relative(m))}</em>
@@ -320,8 +339,8 @@ const TripMoments = (() => {
 
   const offerWhen = (o) => [new Date(`${o.date}T12:00:00Z`).toLocaleDateString('he-IL', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }), o.time, tz && o.tz !== tz && o.time ? tzLabel(o.tz) : ''].filter(Boolean).join(' · ');
   const offerHtml = (o, i) => `
-      <button type="button" class="mo-row mo-offer" data-i="${i}">
-        <span class="mo-em">${KIND_ICON[o.kind] || KIND_ICON.other}</span>
+      <button type="button" class="mo-offer" data-i="${i}">
+        <span class="mo-offer-ic">${KIND_ICON[o.kind] || KIND_ICON.other}</span>
         <span class="mo-text"><b>${esc(o.kind === 'hotel_checkin' ? `צ׳ק-אין · ${o.title}` : o.title)}</b><small>${esc(offerWhen(o))}</small></span>
         <span class="mo-plus">${ICON.plus}</span>
       </button>`;
@@ -335,7 +354,9 @@ const TripMoments = (() => {
     const past = active.filter(isPast);
     const live = upcoming.filter(isLive);
     badge();
+    const addBtn = slots.tools.querySelector('#mo-add');
     if (!all.length && !offers.length) {
+      addBtn?.classList.remove('is-quiet');
       // nothing known yet is not "nothing": the page waits blank for the answer, a moment
       const known = devices !== null || !navigator.onLine;
       slots.body.innerHTML = known ? `
@@ -353,7 +374,6 @@ const TripMoments = (() => {
     }
     slots.body.innerHTML = `
       <div class="tp-inner">
-        ${reachHtml(live)}
         ${proposed.length ? `
           <section class="mo-section mo-proposed glass">
             <div class="mo-head"><b>${proposed.length === 1 ? 'הזמנה אחת מהמייל' : `${proposed.length} הזמנות מהמייל`}</b></div>
@@ -363,16 +383,18 @@ const TripMoments = (() => {
               <button type="button" class="btn btn-ghost" id="mo-dismiss-all">לא רלוונטי</button>
             </div>
           </section>` : ''}
-        ${upcoming.length ? `<section class="mo-section"><div class="mo-list">${upcoming.map(rowHtml).join('')}</div></section>` : ''}
+        ${upcoming.length ? `<section class="mo-section mo-alarms">${upcoming.length > 3 ? footHtml(live) : ''}${upcoming.map(alarmHtml).join('')}${upcoming.length > 3 ? '' : footHtml(live)}</section>` : ''}
         ${offers.length ? `
-          <section class="mo-section">
-            <div class="mo-head"><b>${upcoming.length ? 'עוד מהמסלול' : 'על מה להזכיר לכם?'}</b></div>
-            <div class="mo-list">${offers.map(offerHtml).join('')}</div>
+          <section class="mo-section mo-offers">
+            <div class="mo-head${upcoming.length ? ' is-quiet' : ''}"><b>${upcoming.length ? 'עוד מהמסלול' : 'על מה להזכיר לכם?'}</b></div>
+            <div>${offers.map(offerHtml).join('')}</div>
           </section>` : ''}
         ${past.length ? `<details class="mo-section mo-past"><summary>עברו · ${past.length}</summary><div class="mo-list">${past.map(rowHtml).join('')}</div></details>` : ''}
       </div>`;
-    wireReach(slots.body, live);
-    slots.body.querySelectorAll('.mo-row[data-id]').forEach((r) => { r.onclick = () => { const m = byId(r.dataset.id); if (m) openSheet(m); }; });
+    // one orange on the page: when a card asks for something, the + steps back
+    addBtn?.classList.toggle('is-quiet', !!proposed.length || !!silent(live).length);
+    wireFoot(slots.body, live);
+    slots.body.querySelectorAll('[data-id]').forEach((r) => { r.onclick = () => { const m = byId(r.dataset.id); if (m) openSheet(m); }; });
     slots.body.querySelectorAll('.mo-offer').forEach((r) => { r.onclick = () => openForm(null, presetOf(offers[+r.dataset.i])); });
     slots.body.querySelector('#mo-approve-all')?.addEventListener('click', () => approveMany(proposed));
     slots.body.querySelector('#mo-dismiss-all')?.addEventListener('click', () => removeWithUndo(proposed, proposed.length === 1 ? 'ההצעה הוסרה' : 'ההצעות הוסרו'));
@@ -408,17 +430,23 @@ const TripMoments = (() => {
     const src = m.source || {};
     const srcLine = src.type === 'gmail' ? `נקרא מהמייל${src.subject ? `: "${esc(src.subject)}"` : ''}` : src.type === 'chat' ? 'נוצר בצ׳אט מתוך קובץ שצורף' : src.type === 'doc' ? `נקרא מתוך ${esc(src.name || 'מסמך')}` : src.type === 'scan' ? 'נמצא בסריקת המייל' : '';
     const live = isLive(m);
-    const status = m.status === 'proposed' ? '' : !m.notified_at && live ? `התזכורת ${ringLabel(m.local_time, m.lead_minutes)}, ${leadText(m.lead_minutes, { prefix: '' })} לפני`
-      : m.reached > 0 ? 'התזכורת נשלחה' : m.notified_at && m.reached === 0 && !inCalendar(m) ? 'התזכורת לא נשלחה, לא היה טלפון שמקבל התראות' : '';
+    const waits = m.status === 'active' && live && !m.notified_at && ringAt(m) > Date.now() && m.local_time;
+    const st = m.status === 'proposed' ? null : ringState(m);
+    const status = waits ? `${leadText(m.lead_minutes, { prefix: '' })} לפני${st === 'cal' ? ' · ביומן של הטלפון' : st === 'bell' && push !== 'on' ? ' · במכשיר אחר שלכם' : ''}`
+      : st === 'sent' ? 'התזכורת נשלחה' : st === 'missed' ? 'לא נשלחה, לא היה טלפון שמקבל התראות' : '';
+    const hero = waits ? ringLocal(m.local_time, m.lead_minutes) : null;
     TripPages.sheet('moment-sheet', {
       title: esc(m.title),
       sub: esc(whenLine(m)),
       cls: 'moment-card',
       html: `
-        <div class="mo-when${minutesLeft(m) >= 0 && minutesLeft(m) <= m.lead_minutes ? ' is-soon' : ''}">
-          <b>${esc(relative(m))}</b>
-          <small>${esc(status)}</small>
-        </div>
+        <section class="mo-alarms mo-hero"><div class="mo-alarm">
+          <span class="mo-alarm-main">
+            ${hero ? `<small>${esc(hero.slice(0, 10) === m.local_time.slice(0, 10) ? 'התזכורת' : `התזכורת, ${shortDay(hero)}`)}</small>` : ''}
+            <strong${hero ? '' : ' class="is-text"'}>${esc(hero ? hero.slice(11, 16) : relative(m))}</strong>
+            ${status ? `<small>${esc(status)}</small>` : ''}
+          </span>${st ? stateHtml(m) : ''}
+        </div>${waits ? footHtml([m]) : ''}</section>
         <div class="mo-docs" id="mo-docs"></div>
         ${details ? `<div class="mo-details">${details}</div>` : ''}
         ${srcLine ? `<p class="mo-src">${srcLine}${src.link ? ` · <a href="${esc(src.link)}" target="_blank" rel="noopener">לפתיחה ב-Gmail</a>` : ''}</p>` : ''}
@@ -426,13 +454,25 @@ const TripMoments = (() => {
           ${m.status === 'proposed'
             ? `<button type="button" class="btn btn-amber mo-approve">${ICON.check} להזכיר לי</button><button type="button" class="btn btn-ghost mo-del">לא רלוונטי</button>`
             : `<button type="button" class="btn btn-ghost mo-edit">${ICON.edit} עריכה</button>
-               ${live && !reached() ? `<button type="button" class="btn btn-ghost mo-cal">${ICON.cal} ליומן</button>` : ''}
+               ${waits && st === 'bell' ? `<button type="button" class="btn btn-ghost mo-test">${ICON.bell} בדיקה</button>` : ''}
                <button type="button" class="btn btn-ghost mo-del">${ICON.trash} מחיקה</button>`}
-        </div>`,
+        </div>
+        ${waits && !reached() ? `<div class="mo-under">${st === 'cal' ? '<button type="button" class="mo-link mo-again">הוספה שוב ליומן</button>' : ''}${push === 'install' ? '<button type="button" class="mo-link mo-inst">התראות באייפון</button>' : push === 'off' && st === 'cal' ? '<button type="button" class="mo-link mo-on">הפעלת התראות</button>' : ''}</div>` : ''}`,
       onOpen: (body) => {
         paintDocs(body.querySelector('#mo-docs'), m);
         body.querySelector('.mo-edit')?.addEventListener('click', () => TripPages.closeSheet(() => openForm(m)));
-        body.querySelector('.mo-cal')?.addEventListener('click', (e) => busy(e.currentTarget, () => toCalendar([m])));
+        const on = (sel, fn) => body.querySelector(sel)?.addEventListener('click', (e) => busy(e.currentTarget, fn));
+        on('.mo-again', () => toCalendar([m]));
+        on('.mo-test', testPush);
+        on('.mo-on', async () => { await turnOn(); TripPages.closeSheet(); });
+        on('.mo-inst', () => TripPages.closeSheet(installSheet));
+        // the foot's press changes what this sheet says, so it hands back to the page
+        body.querySelectorAll('.mo-fix [data-act]').forEach((b) => {
+          b.onclick = () => busy(b, async () => {
+            if (b.dataset.act === 'cal') await toCalendar([m]); else await turnOn();
+            TripPages.closeSheet();
+          });
+        });
         body.querySelector('.mo-approve')?.addEventListener('click', async (e) => {
           e.currentTarget.disabled = true;
           TripPages.closeSheet(() => approveMany([m]));
@@ -546,6 +586,13 @@ const TripMoments = (() => {
     const one = live[0];
     if (!live.length || reached() || push === null) {
       TripPages.toast(!one ? 'נשמר ✓' : live.length > 1 ? `${live.length} תזכורות נשמרו ✓` : `נזכיר ${ringLabel(one.local_time, one.lead_minutes)} ✓`, 'ok');
+      return;
+    }
+    // on the page itself the card says it, with the press that fixes it: no second question
+    if (slots) {
+      const card = slots.body.querySelector(`[data-id="${one.id}"]`);
+      card?.classList.add('is-new');
+      (slots.body.querySelector('.mo-fix') || card)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
     const wasThere = live.some((m) => calMap()[m.id]);
@@ -675,7 +722,10 @@ const TripMoments = (() => {
           const gone = Number.isFinite(left) && left <= 0;
           res.classList.toggle('is-bad', gone);
           res.hidden = !loc;
-          if (loc) txt.innerHTML = gone ? 'השעה הזו כבר עברה' : left <= lead ? `${ICON.bell}<b>התזכורת תישלח מיד</b>` : `${ICON.bell}<b>נזכיר ${esc(ringLabel(loc, lead))}</b>`;
+          if (loc) txt.innerHTML = gone ? 'השעה הזו כבר עברה' : left <= lead ? `${ICON.bell}<b>התזכורת תישלח מיד</b>` : (() => {
+            const iso = ringLocal(loc, lead);
+            return `<span>${iso.slice(0, 10) === loc.slice(0, 10) ? 'נזכיר ב־' : `נזכיר ${esc(shortDay(iso))} ב־`}</span><strong>${iso.slice(11, 16)}</strong>`;
+          })();
           res.querySelector('.mo-zone span').textContent = tzLabel(zone);
           const sel = f.tz;
           if (sel.dataset.zone !== zone) {
