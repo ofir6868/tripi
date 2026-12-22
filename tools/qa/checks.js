@@ -130,7 +130,9 @@ async function runChecks(page, where) {
     for (const p of pieces) {
       if (!p.el.matches('button, a, [role=tab]')) continue;
       if (p.el.closest('p, li > span, .maplibregl-ctrl-attrib')) continue; // links inside a sentence
-      if (p.r.width < 28 && p.r.height < 28) out.push({ rule: 'R10', kind: 'tiny-target', detail: `${desc(p.el)} ${Math.round(p.r.width)}×${Math.round(p.r.height)}` });
+      // a small mark with a ::before that reaches past it (inset: -9px) is a full-size target
+      const pad = -parseFloat(getComputedStyle(p.el, '::before').top) || 0;
+      if (p.r.width + 2 * Math.max(0, pad) < 28 && p.r.height + 2 * Math.max(0, pad) < 28) out.push({ rule: 'R10', kind: 'tiny-target', detail: `${desc(p.el)} ${Math.round(p.r.width)}×${Math.round(p.r.height)}` });
     }
 
     // R4 the first screen isn't empty: how much of the viewport holds something

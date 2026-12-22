@@ -396,7 +396,7 @@ button.tr-end:not(:disabled):active { background: var(--glass); }
 .tr-hits b { grid-row: span 2; align-self: center; font-family: var(--font-display); }
 .tr-hits span { font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr-hits small { font-size: .74rem; color: var(--paper-dim); }
-.tr-clock { display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgb(var(--paper-rgb) / .14); }
+.tr-clock { display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 8px; margin-top: 14px; padding-top: 12px; border-top: 1px solid rgb(var(--paper-rgb) / .1); }
 .tr-tf { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tr-tf > span { font-size: .72rem; color: var(--paper-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tr-tf sup { color: var(--mint); font-weight: 700; }
