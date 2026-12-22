@@ -133,7 +133,7 @@ function probe() {
   const guest = await makeTrips();
   const main = MADE[0];
   const browser = await pw[ENGINE].launch(LAUNCH);
-  const report = { base: BASE, engine: ENGINE, version: browser.version(), cpu: ENGINE === 'chromium' ? CPU : 1, at: new Date().toISOString(), hops: [] };
+  const report = { base: BASE, engine: ENGINE, version: browser.version(), cpu: ENGINE === 'chromium' ? CPU : 1, at: new Date().toISOString(), hops: [], facts: [] };
   let ctx;
   try {
     ctx = await browser.newContext({ ...PHONE, recordVideo: { dir: path.join(OUT, 'video'), size: { width: 390, height: 844 } } });
@@ -215,6 +215,20 @@ function probe() {
       await page.evaluate(() => document.querySelector('#page-transport .tt-panel[data-panel="moments"]')?.scrollIntoView({ block: 'center', behavior: 'instant' })).catch(() => {}); await sleep(300);
       await hop(n('transport-to-reminders'), tap('#page-transport .tt-panel[data-panel="moments"] .tt-actions button'), tab('moments')); await sleep(900);
       await hop(n('reminders-back'), back, (e) => e.page !== 'page-moments'); await sleep(900);
+      if (round === '2') {
+        // where back lands, and what a tab tapped from a page laid over another leaves behind
+        const where = () => page.evaluate(() => { const p = [...document.querySelectorAll('.trip-page')].find((x) => !x.hidden && !x.classList.contains('tp-leaving')); return { page: p ? p.id : '', y: p ? Math.round(p.querySelector('.tp-body').scrollTop) : 0, hash: location.hash, over: (history.state && history.state.tripmakerOver) || [], len: history.length }; });
+        const fact = async (what) => { await sleep(700); report.facts.push({ what, ...await where() }); };
+        const toReminders = async () => { await page.evaluate(() => document.querySelector('#page-transport .tt-panel[data-panel="moments"] .tt-actions button').scrollIntoView({ block: 'center', behavior: 'instant' })); await sleep(200); await tap('#page-transport .tt-panel[data-panel="moments"] .tt-actions button')(); await sleep(700); };
+        try {
+          await fact('back from reminders: transport, where it was');
+          await toReminders(); await fact('reminders over transport');
+          await tap('#hotels-btn')(); await fact('hotels tapped from reminders');
+          await tap('#tt-transport-btn')(); await fact('transport again: where it was');
+          await toReminders(); await tap('#itinerary-btn')(); await fact('itinerary tapped from reminders');
+          await tap('#tt-transport-btn')(); await fact('transport from the itinerary');
+        } catch (e) { report.facts.push({ what: 'stopped', error: String(e.message).split('\n')[0] }); }
+      }
       await hop(n('tab-tzafi'), tap('#recs-btn'), (e) => e.page === 'page-recs' || e.page === 'page-plan'); await sleep(1500);
       await hop(n('tab-itinerary'), tap('#itinerary-btn'), (e) => e.page === ''); await sleep(900);
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await sleep(300);
@@ -251,6 +265,6 @@ function probe() {
     await removeTrips();
     fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2));
     const cols = ['name', 'reply', 'header', 'title', 'content', 'waiting', 'shift', 'longest', 'bfcache', 'vt', 'scroll'];
-    fs.writeFileSync(path.join(OUT, 'report.md'), `# pages · ${report.engine} ${report.version} · ${report.base} · cpu ×${report.cpu}\n\n\`${JSON.stringify(report.features || {})}\`\n\n| ${cols.join(' | ')} |\n|${cols.map(() => '---').join('|')}|\n${report.hops.map((h) => `| ${cols.map((c) => h[c] ?? (h.error && c === 'content' ? h.error.slice(0, 60) : '')).join(' | ')} |`).join('\n')}\n\nerrors:\n${(report.errors || []).map((e) => `- ${e}`).join('\n')}\n`);
+    fs.writeFileSync(path.join(OUT, 'report.md'), `# pages · ${report.engine} ${report.version} · ${report.base} · cpu ×${report.cpu}\n\n\`${JSON.stringify(report.features || {})}\`\n\n| ${cols.join(' | ')} |\n|${cols.map(() => '---').join('|')}|\n${report.hops.map((h) => `| ${cols.map((c) => h[c] ?? (h.error && c === 'content' ? h.error.slice(0, 60) : '')).join(' | ')} |`).join('\n')}\n\n${report.facts.map((f) => `- ${JSON.stringify(f)}`).join('\n')}\n\nerrors:\n${(report.errors || []).map((e) => `- ${e}`).join('\n')}\n`);
   }
 })().catch((e) => { console.error(e); process.exit(1); });

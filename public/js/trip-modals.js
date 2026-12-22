@@ -1392,8 +1392,8 @@ const TripModals = (() => {
       budgetView.showSettings = location.hash === '#budget-settings';
       setBudgetOpen(true);
       budgetRender();
-    } else {
-      setBudgetOpen(false);
+    } else if (document.body.classList.contains('budget-open')) {
+      setBudgetOpen(false); // only when it is: a second move would cut the page's own slide short
     }
   });
 
@@ -1641,13 +1641,16 @@ const TripModals = (() => {
     budgetRender = render;
 
     budgetView.showSettings = false;
-    // opened from another dock page: swap that page for this one, the way the tabs swap
-    // among themselves — back returns to the itinerary, not to the page left behind
-    const swapping = !!(history.state && history.state.tripmakerPage);
+    // opened from another page: over it when the dock isn't showing us as a tab, so back
+    // returns there; in its place when it is, the way the tabs swap among themselves
+    const how = typeof TripPages !== 'undefined' ? TripPages.entryFor('budget') : 'push';
+    const over = how === 'stack' ? [...TripPages.trail(), TripPages.current()] : [];
     setBudgetOpen(true);
     scroller.scrollTop = 0;
-    if (swapping) {
-      history.replaceState(null, '', '#budget');
+    if (how === 'stack') {
+      history.pushState({ tripmakerOver: over }, '', '#budget');
+    } else if (how === 'swap') {
+      history.replaceState({ tripmakerOver: TripPages.trail() }, '', '#budget');
     } else {
       // one clean history entry per open — a reload that kept the hash is normalized first
       if (isBudgetHash()) history.replaceState(null, '', location.pathname + location.search);
@@ -1656,7 +1659,7 @@ const TripModals = (() => {
 
     page.querySelector('.bp-settings-btn').onclick = () => {
       budgetView.showSettings = true;
-      history.pushState(null, '', '#budget-settings');
+      history.pushState({ tripmakerOver: [...(typeof TripPages !== 'undefined' ? TripPages.trail() : []), 'budget'] }, '', '#budget-settings');
       render();
       scroller.scrollTop = 0;
     };
