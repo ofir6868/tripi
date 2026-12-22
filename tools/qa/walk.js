@@ -1126,7 +1126,7 @@ async function everyScreen(page, shot) {
     if (method === 'POST' && p === '/api/trips') extraTrips.push(r.id);
     return r;
   }, plus, (OWN.user && OWN.user.name) || 'אורח');
-  await screens(page, shot, { base: BASE, trip: made.trip.share_code, bare: made.bare.share_code, blank: made.blank.share_code, visitor: VISITOR_TRIP });
+  await screens(page, shot, { base: BASE, trip: made.trip.share_code, bare: made.bare.share_code, blank: made.blank.share_code, draft: made.draft.share_code, visitor: VISITOR_TRIP });
 }
 
 async function runScene(browser, sc, own) {

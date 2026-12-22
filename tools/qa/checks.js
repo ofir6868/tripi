@@ -188,11 +188,11 @@ async function runChecks(page, where) {
     for (const [label, els] of Object.entries(acts)) {
       if (els.length > 1 && new Set(els.map((e) => e.className)).size > 1) out.push({ rule: 'R12', kind: 'same-action-twice', detail: `"${label.slice(0, 40)}" ×${els.length}` });
     }
-    // R4 the trip first: on the trip's own page the first stop shows within a screen and a bit
+    // R4 the trip first: on the trip's own page the first stop shows on the first screen
     const stop = front === document.body && window.scrollY < 10 && document.querySelector('.cal-devt[data-item]');
     if (stop) {
       const y = stop.getBoundingClientRect().top;
-      if (y > H * 1.15) out.push({ rule: 'R4', kind: 'route-buried', detail: `the first stop starts ${(y / H).toFixed(1)} screens down` });
+      if (y > H * 0.88) out.push({ rule: 'R4', kind: 'route-buried', detail: `the first stop starts ${(y / H).toFixed(1)} screens down` });
     }
 
     // R15 the top of the screen belongs to the phone and the header: an app on the Home
