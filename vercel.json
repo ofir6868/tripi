@@ -17,6 +17,6 @@
     { "path": "/api/cron/tick", "schedule": "0 6 * * *" }
   ],
   "git": {
-    "deploymentEnabled": { "claude/**": false }
+    "deploymentEnabled": { "claude/**": false, "claude/reminders-rework-h676l7": true }
   }
 }
