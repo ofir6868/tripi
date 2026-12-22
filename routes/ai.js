@@ -33,6 +33,7 @@ const webSearch = require('../lib/web-search');
 const connectors = require('../lib/connectors');
 
 const i18n = require('../lib/i18n');
+const { cleanTransit } = require('../lib/transit');
 const router = express.Router();
 
 // two tiers, named by capability rather than any one vendor's model family — swapping
@@ -2650,10 +2651,11 @@ async function undoApplied(client, trip, undo) {
   }
   for (const it of undo.deleted || []) {
     await client.query(
-      `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, sort_order)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
+      `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, transit, sort_order)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+      // transit: a flight comes back with its number, hours and seat, not as a bare title
       [trip.id, it.day_number, it.time_label, it.title, it.note, it.place_query, it.category, it.area,
-       it.lat, it.lon, it.google_place_id, it.osm_type ?? null, it.osm_id ?? null, it.cost, it.sort_order ?? 0]
+       it.lat, it.lon, it.google_place_id, it.osm_type ?? null, it.osm_id ?? null, it.cost, cleanTransit(it.transit), it.sort_order ?? 0]
     );
   }
 }
@@ -3056,7 +3058,7 @@ async function applyClientOps(req, res, mode) {
           area: it.area ? String(it.area).slice(0, 80) : null, lat: Number.isFinite(+it.lat) && it.lat !== null ? +it.lat : null,
           lon: Number.isFinite(+it.lon) && it.lon !== null ? +it.lon : null, google_place_id: it.google_place_id ? String(it.google_place_id).slice(0, 300) : null,
           osm_type: it.osm_type ? String(it.osm_type).slice(0, 10) : null, osm_id: it.osm_id ? String(it.osm_id).slice(0, 20) : null,
-          cost: cleanCost(it.cost), sort_order: parseInt(it.sort_order, 10) || 0,
+          cost: cleanCost(it.cost), transit: cleanTransit(it.transit), sort_order: parseInt(it.sort_order, 10) || 0,
         })),
       });
       }

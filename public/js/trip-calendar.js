@@ -1561,7 +1561,7 @@ const TripCalendar = (() => {
         <div class="field"><label for="se-cost">${isNew ? 'תקציב משוער' : 'עלות משוערת'}</label>
           <input id="se-cost" class="se-cost" type="number" min="0" placeholder="למשל 80"
             value="${costValue}"></div>
-        <div class="field span-2 se-scope-field">
+        <div class="field span-2 se-scope-field"${costValue ? '' : ' hidden'}>
           <label>העלות נכנסת ל</label>
           <div class="seg seg-sm seg-quiet se-cost-scope" role="radiogroup" aria-label="תקציב משותף או אישי">
             <button type="button" data-v="shared">${icUsers}<span>משותף</span></button>
@@ -1588,27 +1588,31 @@ const TripCalendar = (() => {
         <button type="button" class="btn btn-amber se-save"><span class="se-save-label">הוספה למסלול</span></button>
         <button type="button" class="btn btn-ghost se-cancel">ביטול</button>
       </div>` : `
-      <div class="sm-day">עריכת תחנה</div>
-      <h2 class="sm-title sm-edit-head">${stopEmoji(it)} ${esc(it.title)}</h2>
+      <h2 class="sm-title sm-edit-head">עריכת תחנה</h2>
       <div class="form-grid sm-form">
+        ${titleField}
         <div class="field"><label for="se-day">יום</label>
           <select id="se-day" class="se-day">${Array.from({ length: ctx.trip.days }, (_, i) => i + 1).map((n) => {
             const dt = ctx.dayDate(n);
             return `<option value="${n}"${n === it.day_number ? ' selected' : ''}>יום ${n}${dt ? ` · ${dt.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}` : ''}</option>`;
           }).join('')}</select></div>
         ${timeField}
-        ${titleField}
+        ${placeField}
+      </div>
+      <details class="se-more"${/note|cost|area|cat/.test(focusSel || '') ? ' open' : ''}>
+        <summary>${it.note || costValue ? 'הערה, עלות ועוד' : 'הוספת הערה, עלות ועוד'}</summary>
+        <div class="form-grid sm-form">
+        <div class="field span-2"><label for="se-note">הערה</label>
+          <textarea id="se-note" class="se-note" maxlength="500" placeholder="טיפ, הזמנה, מה שווה לדעת…">${esc(it.note || '')}</textarea></div>
+        ${costFields}
         <div class="field"><label for="se-cat">קטגוריה</label>
           <select id="se-cat" class="se-cat">${cats.map((c) =>
             `<option${c === it.category ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-        ${costFields}
-        ${areas.length ? `<div class="field span-2"><label for="se-area">אזור</label>
+        ${areas.length ? `<div class="field"><label for="se-area">אזור</label>
           <select id="se-area" class="se-area"><option value="">ללא אזור</option>${areas.map((a) =>
             `<option${a === it.area ? ' selected' : ''}>${esc(a)}</option>`).join('')}</select></div>` : ''}
-        ${placeField}
-        <div class="field span-2"><label for="se-note">הערה</label>
-          <textarea id="se-note" class="se-note" maxlength="500" placeholder="טיפ, הזמנה, מה שווה לדעת…">${esc(it.note || '')}</textarea></div>
-      </div>
+        </div>
+      </details>
       <div class="form-error se-err"></div>
       <div class="sm-foot">
         <button type="button" class="btn btn-amber se-save">שמירה</button>
@@ -1633,6 +1637,8 @@ const TripCalendar = (() => {
       b.onclick = () => { costScope = b.dataset.v; sheet.dirty = true; syncScope(); };
     });
     syncScope();
+    // whose budget is a question only once there is an amount
+    body.querySelector('.se-cost').addEventListener('input', (e) => { body.querySelector('.se-scope-field').hidden = !(+e.target.value > 0); });
     // native time pickers have no empty state once a value is set — the X
     // is how a stop goes back to no hour. Save already sends null for a blank.
     // Replacing the input (not just .value = '') is what actually clears
@@ -1757,7 +1763,8 @@ const TripCalendar = (() => {
     };
 
     wrap.querySelector('.modal-stop').scrollTop = 0;
-    ((focusSel && body.querySelector(focusSel)) || body.querySelector('.se-title')).focus();
+    // an edit opens on the whole form: the keyboard comes when a field is tapped
+    ((focusSel && body.querySelector(focusSel)) || (isNew ? body.querySelector('.se-title') : null))?.focus();
   }
 
   // openStop/openNewStop are shared with the list view — the stop sheet is the ONE

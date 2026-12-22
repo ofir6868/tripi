@@ -355,8 +355,9 @@ const TripMoments = (() => {
     const live = upcoming.filter(isLive);
     badge();
     const addBtn = slots.tools.querySelector('#mo-add');
+    // an empty page asks once: the button in its middle, not that and a + above it
+    if (addBtn) addBtn.hidden = !all.length && !offers.length;
     if (!all.length && !offers.length) {
-      addBtn?.classList.remove('is-quiet');
       // nothing known yet is not "nothing": the page waits blank for the answer, a moment
       const known = devices !== null || !navigator.onLine;
       slots.body.innerHTML = known ? `
@@ -365,7 +366,7 @@ const TripMoments = (() => {
             <span class="mo-empty-ic">${ICON.bell}</span>
             <h3>אין עדיין תזכורות</h3>
             <p>${ctx.trip.start_date ? 'טיסה, רכבת, צ׳ק-אין או כרטיס עם שעה' : 'כשייקבעו תאריכים, הטיסות והנסיעות מהמסלול יופיעו כאן'}</p>
-            <button type="button" class="btn btn-ghost" id="mo-first">${ICON.plus}<span>תזכורת חדשה</span></button>
+            <button type="button" class="btn btn-amber" id="mo-first">${ICON.plus}<span>תזכורת חדשה</span></button>
           </div>
         </div>` : '';
       const first = slots.body.querySelector('#mo-first');

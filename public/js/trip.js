@@ -2574,7 +2574,7 @@
     if (privileged) {
       TripPages.register('docs', {
         title: '🗂️ מסמכים',
-        sub: 'כרטיסי טיסה, דרכון, הזמנות וביטוח — מתויגים לתיקיות אוטומטית, ונשמרים במכשיר הזה בלבד',
+        sub: 'כרטיסים, דרכון, הזמנות וביטוח',
         render: (slots) => TripDocs.render(slots, pageCtx),
         onClose: () => pageCtx.onDocsClose?.(),
       });

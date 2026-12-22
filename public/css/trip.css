@@ -4303,14 +4303,16 @@ body.budget-open { overflow: hidden; }
 }
 .cl-star.on { opacity: 1; color: var(--amber); border-color: rgb(var(--accent-rgb) / .55); background: rgb(var(--accent-rgb) / .12); }
 .cl-more-opts { margin: 2px 0 12px; }
-.cl-more-opts > summary {
+.se-more { margin: 14px 0 4px; }
+.se-more .form-grid { padding-top: 2px; }
+.cl-more-opts > summary, .se-more > summary {
   list-style: none; cursor: pointer; font-size: .82rem; font-weight: 700; color: var(--paper-dim); padding: 6px 0;
   display: inline-flex; align-items: center; gap: 6px;
 }
-.cl-more-opts > summary::-webkit-details-marker { display: none; }
-.cl-more-opts > summary::after { content: '⌄'; transition: transform .2s; }
-.cl-more-opts[open] > summary::after { transform: rotate(180deg); }
-.cl-more-opts[open] > summary { margin-bottom: 8px; }
+.cl-more-opts > summary::-webkit-details-marker, .se-more > summary::-webkit-details-marker { display: none; }
+.cl-more-opts > summary::after, .se-more > summary::after { content: '⌄'; transition: transform .2s; }
+.cl-more-opts[open] > summary::after, .se-more[open] > summary::after { transform: rotate(180deg); }
+.cl-more-opts[open] > summary, .se-more[open] > summary { margin-bottom: 8px; }
 .cl-sheet-acts { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 4px; }
 .cl-sheet-acts .btn { padding: 7px 11px; font-size: .82rem; }
 .cl-sheet-acts .btn.danger { color: var(--danger); }
@@ -4891,6 +4893,7 @@ button.mo-alarm:active { background: rgb(var(--paper-rgb) / .04); }
 .mo-hero { margin: 4px 0 12px; }
 .mo-under { display: flex; justify-content: center; gap: 20px; }
 .mo-under .mo-link { color: var(--paper-dim); font-weight: 600; }
+.tp-tools .btn[hidden] { display: none; }
 .tp-tools #mo-add.is-quiet { background: transparent; color: var(--paper); border-color: var(--glass-border); box-shadow: none; }
 .mo-steps { list-style: none; margin: 4px 0 16px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .mo-steps li { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glass-border); }
