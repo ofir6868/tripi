@@ -121,6 +121,8 @@ function probe() {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+  // what the page asked our server for, and when it was answered (ms since the page began)
+  try { new PerformanceObserver((l) => l.getEntries().forEach((en) => { if (/\/api\//.test(en.name) && en.name.startsWith(location.origin)) send({ kind: 'api', what: en.name.slice(location.origin.length, location.origin.length + 70), from: Math.round(en.startTime), sent: Math.round(en.requestStart), first: Math.round(en.responseStart), end: Math.round(en.responseEnd), worker: Math.round(en.workerStart) }); })).observe({ type: 'resource', buffered: true }); } catch { /* */ }
   addEventListener('pointerup', () => send({ kind: 'tap' }), true);
   addEventListener('pageshow', (e) => send({ kind: 'pageshow', persisted: e.persisted, y: Math.round(scrollY) }));
   addEventListener('popstate', (e) => send({ kind: 'popstate', ua: !!e.hasUAVisualTransition }));
