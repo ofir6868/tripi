@@ -1132,7 +1132,21 @@ const TripPlan = (() => {
       send('מאשרים את החלוקה: ' + blocks.map((b) => `${b.area} ימים ${b.from}–${b.to}`).join(', '), { receipt: true });
     }
 
-    const shape = (row) => ({ ...row, cards: (row.payload?.cards || []).map((c) => TripRecs.fromServerCard(c, ctx)) });
+    // A card whose place is already a stop says on which day — the thread comes from the
+    // server, and a ➕ pressed before a reload must not be offered again after it.
+    const sameSpot = (c, it) => (c.google_place_id && c.google_place_id === it.google_place_id)
+      || (c.place_query && c.place_query === it.place_query)
+      || (Number.isFinite(c.lat) && Number.isFinite(+it.lat) && it.lat !== null
+        && Math.abs(c.lat - it.lat) < 0.0005 && Math.abs(c.lon - it.lon) < 0.0005);
+    const shape = (row) => ({
+      ...row,
+      cards: (row.payload?.cards || []).map((c) => {
+        const card = TripRecs.fromServerCard(c, ctx);
+        const stop = !card.added && ctx.items ? ctx.items().find((it) => it.category !== 'נסיעה' && sameSpot(card, it)) : null;
+        if (stop) card.added = stop.day_number;
+        return card;
+      }),
+    });
 
     async function load() {
       try {
