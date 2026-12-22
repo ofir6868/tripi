@@ -117,12 +117,20 @@ const { plausible } = require('../lib/pin-sweep');
     { area: 'פוקט', lat: 7.9, lon: 98.3 },
   ];
   const filled = fillDestPoints(dests, items);
-  assert.strictEqual(filled.changed, 2);
+  assert.strictEqual(filled.changed, 3);
   assert.deepStrictEqual(filled.dests[0], dests[0], 'a located destination is untouched');
   assert.deepStrictEqual([filled.dests[1].lat, filled.dests[1].lon], [9.53, 100.06], 'Samui: the median of its stops');
   assert.strictEqual(filled.dests[1].country, 'תאילנד', 'nothing else on it changes');
   assert.ok(filled.dests[2].lat < -20 && filled.dests[2].lon < -60, 'Chile: inland, not at sea');
-  assert.strictEqual(filled.dests[3].lat, null, 'a name nobody can read stays without a point');
+  assert.ok(filled.dests[3].lat > 8 && filled.dests[3].lon > 100, '"וויאטנם" is Vietnam, typo and all');
+  const { ccOfName } = require('../lib/dest-points');
+  assert.strictEqual(ccOfName('אורלנדו'), null, 'Orlando is not Ireland');
+  assert.strictEqual(ccOfName('אוקינאווה'), null, 'Okinawa is not Kenya');
+  const lone = fillDestPoints([{ name: 'תכנן לנו טיול בהונג קונג', country: null, lat: null, lon: null }],
+    [{ area: 'קאולון', lat: 22.3, lon: 114.17 }, { area: 'האי', lat: 22.28, lon: 114.16 }]);
+  assert.strictEqual(lone.changed, 1, 'a lone destination takes all the trip\'s stops');
+  assert.strictEqual(fillDestPoints([{ name: 'מקום', lat: null, lon: null }, { name: 'אחר', lat: null, lon: null }],
+    [{ area: 'זר', lat: 1, lon: 1 }]).changed, 0, 'with two destinations a stranger area places neither');
   assert.strictEqual(dests[1].lat, null, 'the input is not mutated');
 
   console.log('places-fallback-check: ok');
