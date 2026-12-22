@@ -4383,6 +4383,9 @@ body.budget-open { overflow: hidden; }
   border: 1px solid rgb(var(--accent-rgb) / .28); color: var(--paper); line-height: 1.55;
   white-space: pre-wrap; word-break: break-word;
 }
+/* a pasted video link in the traveller's bubble: the platform, not the query string */
+.chat-vlink { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; border-radius: 999px; background: rgb(0 0 0 / .22); font-size: .92em; vertical-align: middle; }
+.chat-vlink .ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* the small actions under an answer: faint, there when wanted */
 .chat-actions { display: flex; gap: 2px; margin-top: -4px; opacity: .55; transition: opacity .15s ease; }
 .chat-msg.ai:hover .chat-actions, .chat-actions:focus-within { opacity: 1; }

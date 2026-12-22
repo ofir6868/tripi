@@ -203,7 +203,7 @@ const TripRecs = (() => {
   }
 
   function msgHtml(m, i, latestApplied) {
-    if (m.role === 'user') return `<div class="chat-msg user"><div class="chat-bubble">${esc(m.text)}</div>${TripPlan.sentFilesHtml(m.files)}</div>`;
+    if (m.role === 'user') return `<div class="chat-msg user"><div class="chat-bubble">${ChatUI.userText(m.text)}</div>${TripPlan.sentFilesHtml(m.files)}</div>`;
     if (m.quota) return TripPlan.quotaMsgHtml(m, TripPlan.referral()); // the day's allowance is spent — the gentle card
     const cards = m.cards || [];
     const p = m.payload || {};
@@ -360,7 +360,7 @@ const TripRecs = (() => {
           <div class="chat-col">${ChatUI.workHtml(liveSteps, { live: true })}<div class="chat-bubble chat-typing" aria-label="חושב…"><i></i><i></i><i></i></div>
           ${TripPlan.waitNoteHtml(busySince)}</div></div>`);
       if (nextQ) thread.insertAdjacentHTML('beforeend', `
-        <div class="chat-msg user chat-in chat-pending"><div class="chat-bubble">${esc(nextQ)}</div>
+        <div class="chat-msg user chat-in chat-pending"><div class="chat-bubble">${ChatUI.userText(nextQ)}</div>
           <small class="chat-pending-note">יישלח ברגע שאסיים לענות</small></div>`);
       box?.setBusy(busy);
       painted = scroller.settle(msgs, painted, true);
@@ -710,7 +710,7 @@ const TripRecs = (() => {
         const paint = (scroll) => {
           thread.innerHTML = items.map((m, i) => {
             if (m.wait) return `<div class="chat-msg ai chat-wait"><span class="chat-avatar tz" aria-hidden="true"></span><div class="chat-col"><div class="chat-work"></div><div class="chat-bubble"><span class="chat-typing" aria-hidden="true"><i></i><i></i><i></i></span></div></div></div>`;
-            if (m.role === 'user') return `<div class="chat-msg user"><div class="chat-bubble">${esc(m.text)}</div></div>`;
+            if (m.role === 'user') return `<div class="chat-msg user"><div class="chat-bubble">${ChatUI.userText(m.text)}</div></div>`;
             if (m.quota) return TripPlan.quotaMsgHtml(m, TripPlan.referral());
             const cards = m.cards || [];
             const p = m.payload || {};
