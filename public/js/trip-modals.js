@@ -322,7 +322,7 @@ const TripModals = (() => {
     const { state } = ctx;
     if (typeof TripPages === 'undefined') return;
     if (TripPages.current() === 'hotels') hotelsRender?.();
-    else TripPages.open('hotels');
+    else TripPages.open('hotels', { top: !!(opts.focusNight || opts.addNight) });
     if (opts.addNight && nightCount(state) > 0) {
       const h = nightHotel(state, opts.addNight);
       if (h) openStaySheet(ctx, h, h.night_start, h.night_end);

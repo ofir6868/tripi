@@ -77,6 +77,7 @@
   });
 
   // ---- arriving ----
+  var film = null; // the move that is on screen now
   addEventListener('pagereveal', function (e) {
     var vt = e.viewTransition;
     if (!vt) return;
@@ -94,7 +95,7 @@
       de.removeAttribute('data-nav');
       if (el) el.style.viewTransitionName = '';
     };
-    vt.finished.then(over, over);
+    film = vt.finished.then(over, over);
   });
 
   var Shell = window.TMShell = {
@@ -102,6 +103,15 @@
     from: from ? from.p : '',
     depth: depth,
     went: function (p) { goingTo = p; },
+    // when the page has landed: heavy drawing waits for it, so it never stutters the move.
+    // Never longer than a move takes; at once when there is none.
+    landed: function () {
+      return new Promise(function (ok) {
+        if (!from) { ok(); return; }
+        setTimeout(ok, 650);
+        requestAnimationFrame(function () { if (film) film.then(ok); else ok(); });
+      });
+    },
     // the header, as it last stood: common.js wires it (or draws it anew) a moment later
     head: function () {
       var h = Shell.read('head');

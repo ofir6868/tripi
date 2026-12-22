@@ -132,8 +132,9 @@ const TripPages = (() => {
   // itinerary, 'stack' one over the open page, or 'swap' the open one (tab to tab)
   const entryFor = (name) => (!here() ? 'push' : isTab(name) ? 'swap' : 'stack');
 
-  function open(name, { still = false } = {}) {
-    if (lateWait(name)) { TripLate.start().then(() => open(name, { still })); return; }
+  // `top`: open it at its top — whoever opens it is about to point at something on it
+  function open(name, { still = false, top = false } = {}) {
+    if (lateWait(name)) { TripLate.start().then(() => open(name, { still, top })); return; }
     if (!pages[name]) return;
     if (current === name) { toTop(name); return; } // the tab you are on: back to its top
     const under = trail();
@@ -165,7 +166,7 @@ const TripPages = (() => {
       }
       show(name);
     };
-    if (still) go(); else move(here(), name, go, { fresh: how === 'stack' || !isTab(name) });
+    if (still) go(); else move(here(), name, go, { fresh: top || how === 'stack' || !isTab(name) });
     depth = trail().length;
   }
 
@@ -356,19 +357,17 @@ const TripPages = (() => {
     const want = tops[name] || 0;
     if (!b) return;
     b.scrollTop = want;
-    let set = b.scrollTop;
-    if (want - set < 2 || typeof ResizeObserver !== 'function') return;
+    if (want - b.scrollTop < 2 || typeof ResizeObserver !== 'function') return;
     // part of the page is still on its way: the place is taken as soon as there is room
-    // for it, unless a finger (or the page itself) has moved it meanwhile
+    // for it, unless a finger has moved it meanwhile
     const ro = new ResizeObserver(() => {
-      if (Math.abs(b.scrollTop - set) > 1) { stop(); return; }
       b.scrollTop = want;
-      set = b.scrollTop;
-      if (want - set < 2) stop();
+      if (want - b.scrollTop < 2) stop();
     });
-    const stop = () => { ro.disconnect(); b.removeEventListener('pointerdown', stop); clearTimeout(t); };
+    const HANDS = ['pointerdown', 'wheel', 'keydown'];
+    const stop = () => { ro.disconnect(); HANDS.forEach((k) => b.removeEventListener(k, stop)); clearTimeout(t); };
     const t = setTimeout(stop, 2500);
-    b.addEventListener('pointerdown', stop, { passive: true });
+    HANDS.forEach((k) => b.addEventListener(k, stop, { passive: true }));
     for (const c of b.children) ro.observe(c);
   }
 

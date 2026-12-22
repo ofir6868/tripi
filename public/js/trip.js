@@ -439,6 +439,8 @@
     // the stops' photos, asked for beside the trip (trip.html): a short wait for them, so
     // the first itinerary already has its photo cards at their final size
     if (typeof TripPhotos !== 'undefined' && TripPhotos.ready) await TripPhotos.ready(code, fromKept ? 120 : 900).catch(() => {}); // a const global, not on window
+    // the itinerary is the heavy part: it is drawn once the page has finished coming in
+    if (window.TMShell && TMShell.landed) await TMShell.landed();
     hideTripLoader();
     // what needs the late code: in place when it is already here (the landings above,
     // and every load after the first), else as soon as it arrives — in the same order
