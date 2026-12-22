@@ -85,6 +85,7 @@ const MAX_IDS = 60; // one ?ids= ask: about a screen of days
 // the pacing (four lookups in flight across the process) lives in lib/stop-photos.js, so
 // every stop can be asked at once here: cache hits answer at once, the rest queue there
 const DEADLINE_MS = 8000;
+const TOWN_MS = 1500;
 
 const lookupLimit = rateLimiter({
   windowMs: 10 * 60 * 1000,
@@ -146,15 +147,22 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     const cityFor = async (s) => {
       const at = whereIs(s);
       if (at.home) return (own = own || await cityPhotos(trip));
-      const p = at.town ? await townPhoto(at.town, at.lat, at.lon).catch(() => null) : null;
+      if (!at.town) return [];
+      // the lookups go on in the cache; a slow one leaves the card for the page's next ask
+      const p = await Promise.race([townPhoto(at.town, at.lat, at.lon).catch(() => null), new Promise((done) => { setTimeout(done, TOWN_MS, 'late'); })]);
+      if (p === 'late') { late++; return []; }
       return p ? [p] : [];
     };
+    let late = 0;
     // the rest — and, once every lookup is in, a place that found nothing — get a picture of
     // what the stop is (lib/generic-photos.js: cycling, a dinner, a boat), marked as such
     const withGeneric = async (stops, settled) => {
       const want = every.filter((it) => !stops[it.id] && (settled || (!items.includes(it) && !center)));
       if (!want.length) return stops;
       const used = new Set(Object.values(stops).map((p) => p.url));
+      // the towns are asked together: one after the other, five of them held the answer back
+      late = 0;
+      for (const it of want) { const at = whereIs(it); if (!at.home && at.town) townPhoto(at.town, at.lat, at.lon).catch(() => null); }
       const gen = await genericPhotos(want.map((it) => ({ id: it.id, title: it.title, category: it.category, time: it.time_label, day: it.day_number })), { city: cityFor }).catch(() => ({}));
       const out = { ...stops };
       // a generic picture never repeats a real one on the page; it may repeat across days
@@ -201,7 +209,7 @@ router.get('/api/trips/code/:code/photos', async (req, res) => {
     }));
     await Promise.race([Promise.all([all, byName]), new Promise((done) => { setTimeout(done, DEADLINE_MS); })]);
     const stops = await withGeneric(onePerPhoto(every, found), pending === 0);
-    if (pending > 0) return answer({ stops, pending });
+    if (pending + late > 0) return answer({ stops, pending: pending + late });
     answer({ stops });
   } catch (err) {
     console.error('stop photos failed', err.message);

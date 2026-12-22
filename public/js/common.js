@@ -131,8 +131,16 @@ const TRIPMAKER = {
   },
   noteTrips(list) {
     if (!Array.isArray(list)) return;
-    const keep = ['id', 'share_code', 'title', 'destination', 'country', 'emoji', 'cover_image', 'start_date', 'end_date', 'days', 'is_draft', 'is_mine'];
-    const slim = list.map((t) => Object.fromEntries(keep.map((k) => [k, t[k] ?? null])));
+    const keep = ['id', 'share_code', 'title', 'destination', 'country', 'emoji', 'cover_image', 'start_date', 'end_date', 'days', 'is_draft', 'is_mine', 'abroad'];
+    const slim = list.map((t) => {
+      const o = Object.fromEntries(keep.map((k) => [k, t[k] ?? null]));
+      const dests = Array.isArray(t.destinations) ? t.destinations.filter((d) => d) : [];
+      // the flags' countries, and whether the trip's hero opens on the globe (more than
+      // ~3.5° from home, trip-hero-globe.js abroad): page-shell.js draws the hero from here
+      o.destinations = dests.map((d) => ({ name: d.name || null, cc: d.cc || null }));
+      if (o.abroad == null) o.abroad = dests.some((d) => d.lat != null && d.lon != null && Math.hypot(d.lat - 32.01, (d.lon - 34.88) * 0.85) >= 3.5);
+      return o;
+    });
     const had = this.cachedTrips();
     try { localStorage.setItem('tripmaker_trips', JSON.stringify(slim)); } catch { /* full or blocked: the next visit asks again */ }
     // the header's button follows a change between "none" and "some"
@@ -189,7 +197,8 @@ const TRIPMAKER = {
     localStorage.removeItem('tripmaker_token');
     localStorage.removeItem('tripmaker_user');
     localStorage.removeItem('tripmaker_trips');
-    location.href = '/';
+    window.TMShell?.drop();
+    Promise.resolve(window.TMMotion?.forgetTrips?.()).catch(() => {}).then(() => { location.href = '/'; });
   },
   async api(path, opts = {}) {
     const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
@@ -378,9 +387,9 @@ function langSwitch() {
 }
 
 function renderHeader() {
-  document.querySelector('.site-header')?.remove(); // re-render after refreshUser()
+  const before = document.querySelector('.site-header'); // drawn already: by an earlier call, or with the page (page-shell.js)
   document.getElementById('nav-menu-panel')?.remove(); // panel lives on body for real backdrop blur
-  const el = document.createElement('header');
+  let el = document.createElement('header');
   el.className = 'site-header glass';
   const menuItems = [];
   // the accessibility drawer (wcag22.js) opens from here wherever its floating button
@@ -465,7 +474,13 @@ function renderHeader() {
       ${tripsBtn}
     </nav>`;
   el.classList.toggle('has-trips', !!tripsBtn);
-  document.body.prepend(el);
+  // the same header as the one standing keeps standing: replacing it blinked the glass
+  // behind it on every page, and again when /api/me answered
+  const look = el.outerHTML;
+  if (before && before.outerHTML === look) el = before;
+  else if (before) before.replaceWith(el);
+  else document.body.prepend(el);
+  window.TMShell?.save('head', look);
 
   const panel = document.createElement('div');
   panel.className = 'nav-menu-panel glass';
@@ -511,7 +526,7 @@ function renderHeader() {
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
     setOpen(panel.hidden);
-  });
+  }, { signal });
   panel.addEventListener('click', (e) => e.stopPropagation());
   document.addEventListener('click', () => setOpen(false), { signal });
   document.addEventListener('keydown', (e) => {
@@ -979,9 +994,11 @@ function showGoogleAuthError() {
 })();
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const atm = document.createElement('div');
-  atm.className = 'atmosphere';
-  document.body.prepend(atm);
+  if (!document.querySelector('.atmosphere')) { // the page brings its own (lib/page-shell.js)
+    const atm = document.createElement('div');
+    atm.className = 'atmosphere';
+    document.body.prepend(atm);
+  }
   const fromGoogle = await consumeGoogleAuthHash();
   renderHeader();
   renderAuthModal();

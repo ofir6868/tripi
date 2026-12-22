@@ -23,6 +23,10 @@
 //   expandFrom   the stop sheet opens out of the card that was tapped and closes back into it
 //   sheetDrag    a sheet follows the finger down and goes away past a point, or springs back
 //   undoToast    "X נמחקה · ביטול" that slides up, counts down, and can be swiped away
+//   from page to page   what a tap on a link does before the next page is here: the page
+//                is asked for on touch-down, the link stays pressed, and a way back is a
+//                real step back (the page as it was left, scroll and all). The film itself
+//                is the browser's, directed by js/page-shell.js and style.css.
 const TMMotion = (() => {
   const mq = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: true };
   const reduced = () => mq.matches || typeof Element === 'undefined' || !Element.prototype.animate;
@@ -494,8 +498,95 @@ const TMMotion = (() => {
     requestAnimationFrame(step);
   }
 
+  // ---------- from page to page ----------
+  // The service worker keeps the four pages of the app (sw.js, "the pages"): one asked for
+  // on touch-down, or while this page is idle, is there when the finger lifts.
+  const tellWorker = (msg) => { try { navigator.serviceWorker?.controller?.postMessage(msg); } catch { /* no worker: the network, as before */ } };
+  const lightNet = () => { const n = navigator.connection; return !!n && (n.saveData || /(^|-)2g$/.test(n.effectiveType || '')); };
+  const isHebrew = () => document.documentElement.lang !== 'en';
+  // the pages are kept in Hebrew only: the English version asks for each one
+  const pageKey = (path) => (path === '/' || path === '/my' || path === '/plan' ? path : /^\/trip\/[\w-]{3,40}$/.test(path) ? '/shell/trip' : '');
+  function warmPage(path) {
+    const key = isHebrew() && pageKey(path);
+    if (key) tellWorker({ tm: 'warm', pages: [key] });
+  }
+  async function forgetPages() {
+    if (!window.caches) return;
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((k) => k.startsWith('tripmaker-pages-')).map((k) => caches.delete(k)));
+  }
+  // the trips kept on this device (trip.js keepTrip) go with the sign-in they belong to
+  const forgetTrips = () => (window.caches ? caches.delete('tripmaker-trips') : Promise.resolve());
+
+  // The page right before this one in the tab's history, when it is ours. Browsers with the
+  // Navigation API say so themselves; elsewhere the page this one was opened from is it,
+  // as long as this one was opened by a link (a reload keeps both).
+  function pageBefore() {
+    try {
+      if (window.navigation && navigation.entries && navigation.currentEntry) {
+        const i = navigation.currentEntry.index;
+        const e = i > 0 ? navigation.entries()[i - 1] : null;
+        return e && e.url ? new URL(e.url) : null;
+      }
+      const r = document.referrer ? new URL(document.referrer) : null;
+      return r && r.origin === location.origin && history.length > 1 && !(history.state && (history.state.tripmakerPage || history.state.tripmakerSheet)) ? r : null;
+    } catch { return null; }
+  }
+
+  if (typeof document !== 'undefined' && typeof window !== 'undefined' && window.addEventListener) {
+    const linkOf = (e) => {
+      const a = e.target && e.target.closest && e.target.closest('a[href]');
+      return a && a.origin === location.origin && !a.target && !a.hasAttribute('download') ? a : null;
+    };
+    document.addEventListener('pointerdown', (e) => { const a = linkOf(e); if (a && a.pathname !== location.pathname) warmPage(a.pathname); }, { capture: true, passive: true });
+
+    let held = null;
+    const letGo = () => { if (held) { clearTimeout(held.t); held.el.classList.remove('tm-going'); held = null; } };
+    // bubble phase, last: a page's own handler that takes the tap for itself has done so
+    window.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = linkOf(e);
+      if (!a || a.pathname === location.pathname) return;
+      const shell = window.TMShell;
+      shell?.went(a.pathname);
+      // what the trip page can draw before the trip is here (page-shell.js trip)
+      const m = /^\/trip\/([\w-]+)$/.exec(a.pathname);
+      if (m) {
+        const img = a.querySelector('img');
+        const name = (a.querySelector('.sr-title, .mn-title, .mt-title, .pop-name, .tc-title, h3, b') || {}).textContent;
+        try { if (name) sessionStorage.setItem('tm_open', JSON.stringify({ share_code: m[1], title: name.trim(), cover_image: img ? img.currentSrc || img.src : '' })); } catch { /* no storage */ }
+      }
+      // stays pressed, if the next page takes long enough to notice
+      letGo();
+      const el = a.closest('.mt-row, .my-next, .next-trip, .ht-tile, .btn, .pop-tile, .search-result') || a;
+      held = { el, t: setTimeout(() => el.classList.add('tm-going'), 90) };
+      setTimeout(letGo, 8000);
+      // up to a page we came from is a step back: it returns as it was left, where it was
+      // scrolled to, and the way there stays one step long
+      const up = shell && shell.depth(a.pathname) < shell.depth(location.pathname) && !a.search && !a.hash;
+      const prev = up ? pageBefore() : null;
+      if (prev && prev.pathname === a.pathname && !prev.search) { e.preventDefault(); history.back(); }
+    });
+    window.addEventListener('pageshow', letGo);
+    window.addEventListener('pagehide', () => { if (held) clearTimeout(held.t); });
+
+    // while nobody is waiting for anything: the pages one tap from here, if the worker's
+    // copies have aged. Three small files that never touch the database.
+    window.addEventListener('load', () => {
+      if (!isHebrew()) { forgetPages().catch(() => {}); return; }
+      if (lightNet()) return;
+      const go = () => {
+        const mine = !!(window.TRIPMAKER || (typeof TRIPMAKER !== 'undefined' ? TRIPMAKER : null))?.hasTrips?.();
+        tellWorker({ tm: 'warm', files: true, pages: ['/', '/plan', ...(mine ? ['/my', '/shell/trip'] : [])].filter((p) => p !== location.pathname) });
+      };
+      const soon = () => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 4000 }) : setTimeout(go, 1800));
+      if (navigator.serviceWorker?.controller) soon();
+      else navigator.serviceWorker?.addEventListener('controllerchange', soon, { once: true });
+    }, { once: true });
+  }
+
   return {
-    EASE, DUR, reduced, run, settle, done, origin,
+    EASE, DUR, reduced, run, settle, done, origin, warmPage, forgetPages, forgetTrips, pageBefore,
     glidePill, slideIn, slideOut, snapshot, play,
     expandFrom, collapse, sheetDrag, dropSheet, undoToast, countTo,
   };

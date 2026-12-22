@@ -137,11 +137,89 @@
   --ease-in: cubic-bezier(.4, 0, 1, 1);
   --ease-move: cubic-bezier(.2, .8, .2, 1);
   --dur-press: 90ms; --dur-fast: 180ms; --dur-base: 260ms; --dur-slow: 360ms;
+  /* a whole page on the move: the long soft landing of an iPhone's own navigation */
+  --ease-page: cubic-bezier(.32, .72, 0, 1); --dur-page: 420ms;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 html { scroll-behavior: smooth; }
+
+/* ---------- from page to page (js/page-shell.js decides the direction) ----------
+   The browser keeps the last picture of the page being left and lays the next one over it
+   (cross-document view transitions: Safari 18.2, Chrome 126; elsewhere the page just
+   changes). On a phone a page further in comes in from the left — forward, in Hebrew —
+   over the one before it, which gives way a third of the way and dims; going back is the
+   same film run backwards. The header belongs to neither page and stands still. A trip
+   tapped on its card opens out of that card, and closes back into it. */
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+:root { --pg: -1; }           /* the side "forward" comes from: the left in RTL… */
+:root[dir="ltr"] { --pg: 1; } /* …the right on the English page */
+.site-header { view-transition-name: tm-header; }
+html[data-nav] .trip-hero-inner { view-transition-name: tm-hero-text; }
+html[data-nav="fwd"] .trip-hero-inner, html[data-nav="back"] .trip-hero-inner { view-transition-name: none; }
+::view-transition { background: rgb(var(--ink-0-rgb)); }
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) {
+  animation-duration: var(--dur-page); animation-timing-function: var(--ease-page);
+}
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+/* the header: one bar for both pages, never a cross-fade of two */
+::view-transition-old(tm-header) { display: none; }
+::view-transition-new(tm-header) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(tm-header):only-child { display: block; }
+
+html[data-nav="same"]::view-transition-old(root) { animation: none; }
+html[data-nav="same"]::view-transition-new(root) { animation: pg-show .22s linear both; }
+
+@media (max-width: 900px) {
+  html[data-nav="fwd"]::view-transition-old(root) { animation-name: pg-under-out; }
+  html[data-nav="fwd"]::view-transition-new(root) { animation-name: pg-over-in; box-shadow: 0 0 40px rgba(0, 0, 0, .5); }
+  html[data-nav="back"]::view-transition-old(root) { animation-name: pg-over-out; z-index: 1; box-shadow: 0 0 40px rgba(0, 0, 0, .5); }
+  html[data-nav="back"]::view-transition-new(root) { animation-name: pg-under-in; }
+  /* a card with nowhere to land (its page scrolled away, or not drawn yet) leaves with its page */
+  html[data-nav="back"]::view-transition-old(tm-cover), html[data-nav="back"]::view-transition-old(tm-hero-text) {
+    animation: pg-over-out var(--dur-page) var(--ease-page) both;
+  }
+  html[data-nav="fwd"]::view-transition-old(tm-cover) { animation: pg-under-out var(--dur-page) var(--ease-page) both; }
+
+  /* the card and the hero are one picture that changes size; the rest of the page it opens
+     onto comes up around it */
+  ::view-transition-group(tm-cover) { animation-duration: .46s; animation-timing-function: var(--ease-page); overflow: hidden; }
+  html[data-nav="in"]::view-transition-group(tm-cover) { border-radius: 0; }
+  ::view-transition-old(tm-cover), ::view-transition-new(tm-cover) { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; }
+  ::view-transition-old(tm-cover) { animation: none; }
+  html[data-nav="in"]::view-transition-new(tm-cover) { animation: pg-show .3s ease-out both; }
+  html[data-nav="out"]::view-transition-new(tm-cover) { animation: pg-show .24s ease-in .1s both; }
+  html[data-nav="in"]::view-transition-old(root) { animation: pg-sink .32s ease-out both; }
+  html[data-nav="in"]::view-transition-new(root) { animation: pg-show .3s ease-out .08s both; }
+  html[data-nav="in"]::view-transition-new(tm-hero-text) { animation: pg-rise .42s var(--ease-page) .1s both; }
+  html[data-nav="out"]::view-transition-old(root) { animation: pg-hide .22s ease-in both; z-index: 1; }
+  html[data-nav="out"]::view-transition-new(root) { animation: pg-float .42s var(--ease-page) both; }
+  html[data-nav="out"]::view-transition-old(tm-hero-text) { animation: pg-hide .12s linear both; }
+}
+@media (min-width: 901px) {
+  html[data-nav]::view-transition-old(root) { animation: none; }
+  html[data-nav]::view-transition-new(root) { animation: pg-show .2s linear both; }
+}
+html.aaa-motion::view-transition-group(*), html.aaa-motion::view-transition-old(*), html.aaa-motion::view-transition-new(*) { animation: none !important; }
+@keyframes pg-over-in { from { transform: translateX(calc(var(--pg) * 100%)) /* ltr-keep */; } }
+@keyframes pg-over-out { to { transform: translateX(calc(var(--pg) * 100%)) /* ltr-keep */; } }
+@keyframes pg-under-out { to { transform: translateX(calc(var(--pg) * -30%)) /* ltr-keep */; opacity: .45; } }
+@keyframes pg-under-in { from { transform: translateX(calc(var(--pg) * -30%)) /* ltr-keep */; opacity: .45; } }
+@keyframes pg-show { from { opacity: 0; } }
+@keyframes pg-hide { to { opacity: 0; } }
+@keyframes pg-sink { to { opacity: 0; transform: scale(.96); } }
+@keyframes pg-float { from { opacity: .3; transform: scale(.96); } }
+@keyframes pg-rise { from { opacity: 0; transform: translateY(14px); } }
+
+/* reached from another page of ours: the page is simply there. Its entrance (a headline
+   rising, the compass drawing itself) is for whoever opens the site, not for every step */
+html.tm-moved .header-compass *, html.tm-moved .my-next, html.tm-moved .my-next-wrap, html.tm-moved .mt-sec { animation: none; }
+/* a snapshot is a picture until the page's own script takes over */
+[data-snap] * { animation: none !important; }
+/* what was tapped stays pressed until the next page is here */
+.tm-going { scale: .985; filter: brightness(.86); transition: scale .12s ease-out, filter .12s ease-out; }
 
 html { overflow-x: clip; touch-action: pan-x pan-y; }
 
@@ -501,7 +579,9 @@ body::after {
 /* Accessibility toolbar "stop animations": show entrance content at its end state. */
 html.aaa-motion .hero h1,
 html.aaa-motion .popular,
-html.aaa-motion .trip-card {
+html.aaa-motion .trip-card,
+html.tm-moved .hero h1,
+html.tm-moved .popular {
   opacity: 1;
   transform: none;
   animation: none;

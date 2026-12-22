@@ -2541,6 +2541,10 @@ body.cal-full-open { overflow: hidden; }
    one flat colour, the page's own, so that frame is plain; then its compass and its
    glows fade in. */
 html:not(.tl-on) .trip-loader { background: var(--ink); }
+/* a trip whose hero came with the page (js/page-shell.js trip): nothing to hide. The dock
+   waits for its final tabs and comes up once (trip.js showReady) */
+html.tm-known .trip-loader { display: none; }
+html.tm-known:not(.tm-ready) .action-bar { visibility: hidden; }
 html:not(.tl-on) .trip-loader > * { opacity: 0; }
 /* the compass draws from its first frame once it shows — ring and needle together, the
    needle never alone on a dark screen */
@@ -5438,7 +5442,22 @@ body.tt-on .tt-rail > .draft-card .draft-card-sub { grid-column: 1; margin: 0; f
 body.tt-on .tt-rail > .draft-card #draft-finish-btn {
   grid-column: 2; grid-row: 1 / span 2; width: auto !important; padding: 10px 14px; font-size: .88rem; white-space: nowrap;
 }
-body.tt-on .tt-rail > .draft-card .draft-share { grid-column: 1 / -1; margin-top: 8px; font-size: .92rem; }
+/* the way to send a draft, and the questions that tune it, under the days */
+body.tt-on main > .draft-share { display: flex; width: 100%; justify-content: center; margin: 16px 0 0; font-size: .92rem; }
+body.tt-on #days-container ~ .tune-card { margin: 16px 0 0; }
+body.tt-on #participants-chip.is-solo { display: none; }
+/* the trip first (R4): on a phone everything above day 1 is a line each — the globe's band
+   lower, the chips on one row that slides, the save card and the tabs without a second line */
+@media (max-width: 640px) {
+  body .trip-hero.has-route { --g-h: min(40vw, 165px); }
+  body .trip-meta { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+  .trip-meta::-webkit-scrollbar { display: none; }
+  .trip-meta > * { flex: none; }
+  body.tt-on .tt-rail > .draft-card { padding: 9px 14px; }
+  body.tt-on .tt-rail > .draft-card .side-card-title { font-size: .92rem; }
+  body.tt-on .tt-tabset > .tt-panel > .tt-head { min-height: 42px; }
+  body.tt-on .tt-tabset > .tt-panel > .tt-head .tt-sum { display: none; }
+}
 /* a wide screen has the room: the day's bar and its tools share one line */
 @media (min-width: 641px) {
   body.tt-on .day-title::after { display: none; }
