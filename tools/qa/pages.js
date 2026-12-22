@@ -249,7 +249,7 @@ function probe() {
       await hop(n('tab-tzafi'), tap('#recs-btn'), (e) => e.page === 'page-recs' || e.page === 'page-plan'); await sleep(1500);
       await hop(n('tab-itinerary'), tap('#itinerary-btn'), (e) => e.page === ''); await sleep(900);
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await sleep(300);
-      await hop(n('trip-crumb-to-my'), tap('.trip-hero .crumb'), at('/my')); await settle(800);
+      await hop(n('trip-up-to-my'), tap('.site-header .nav-trips'), at('/my')); await settle(800);
       await hop(n('my-to-home'), tap('.site-header .logo'), at('/')); await settle(800);
       await hop(n('home-to-plan'), tap('.site-header .nav-new'), at('/plan')); await settle(2500);
       await hop(n('plan-back-home'), back, at('/')); await settle(800);
