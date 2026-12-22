@@ -1,0 +1,7 @@
+Empty on purpose. This is the deploy's static output (vercel.json `outputDirectory`), and the
+site has none: every path, files in `public/` included, is answered by `api/index.js` so that
+pages and assets leave stamped and in the right order (see the comment at the top of that
+file). Without an output directory Vercel would publish `public/` itself, in front of the app.
+
+`vercel.json` used the older `builds` list until 2026-12-22; a function that a queue rings
+(`api/reminder-queue.js`) can only be declared under `functions`, and the two don't mix.

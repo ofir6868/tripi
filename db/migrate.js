@@ -560,6 +560,11 @@ async function migrate(pool, log = console.log) {
       PRIMARY KEY (bucket, key, window_start)
     )`);
 
+  log('Migration 39: a reminder knows how many devices it reached...');
+  // null until it is sent; 0 means its hour came and no device could be reached, which the
+  // list says instead of a bell that claims it was (public/js/trip-moments.js)
+  await pool.query(`ALTER TABLE trip_moments ADD COLUMN IF NOT EXISTS reached INT`);
+
   log('Done.');
 }
 

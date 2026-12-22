@@ -18,7 +18,7 @@
 | Google | Places API (`GOOGLE_PLACES_API_KEY`), התחברות עם Google, Search Console | פרויקט Google Cloud של הבעלים |
 | אנליטיקס | PostHog project 247096 — **משותף עם דף הנחיתה של Practik**, לסנן לפי host; וגם Vercel Web Analytics | |
 | פוש | VAPID (`VAPID_*` ב-Vercel) | |
-| שעון הרגעים | GitHub Actions `moments-clock.yml` כל 5 דקות, מזדהה ב-OIDC (בלי סוד) | |
+| שעון הרגעים | Vercel Queues, הודעה מושהית לכל תזכורת (`lib/clock.js` → `api/reminder-queue.js`), חינם עד מיליון פעולות בחודש. רשת ביטחון: ה-cron היומי ו-`moments-clock.yml` | |
 
 ## לדעת לפני שנוגעים
 

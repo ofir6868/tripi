@@ -233,6 +233,7 @@ CREATE TABLE IF NOT EXISTS trip_moments (
   item_id INT REFERENCES trip_items(id) ON DELETE SET NULL,
   created_by INT REFERENCES users(id) ON DELETE SET NULL,
   notified_at TIMESTAMPTZ,
+  reached INT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

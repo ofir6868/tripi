@@ -50,7 +50,7 @@ check('clean: a bus with its ticket, filed on the right trip day', () => {
 });
 check('clean: no zone anywhere is a refusal, never the server clock', () => {
   const m = moments.cleanMoment({ kind: 'flight', title: 'x', local_time: '2026-07-10T08:30' }, { ...trip, destinations: [] });
-  assert(m.error && /אזור זמן/.test(m.error));
+  assert(m.error && /לפי איזה שעון/.test(m.error));
 });
 check('clean: the trip zone fills in when the moment names none', () => {
   const m = moments.cleanMoment({ kind: 'flight', title: 'x', local_time: '2026-07-10T08:30' }, trip, { tz: 'Asia/Tokyo' });
@@ -87,8 +87,8 @@ check('copy: time left is said as the traveller would', () => {
 });
 check('copy: the push names the thing, the hour and the document', () => {
   const c = moments.pushCopy({ kind: 'transport', title: 'אוטובוס לקיוטו', local_time: '2026-07-10T08:30', details: { code: 'AB12', platform: '4' }, docs: [{ name: 't.jpg' }] }, 45);
-  assert.strictEqual(c.title, '🚌 עוד 45 דקות אוטובוס לקיוטו');
-  assert(/08:30/.test(c.body) && /AB12/.test(c.body) && /רציף 4/.test(c.body) && /בלי קליטה/.test(c.body));
+  assert.strictEqual(c.title, '🚌 עוד 45 דקות: אוטובוס לקיוטו');
+  assert(/08:30/.test(c.body) && /AB12/.test(c.body) && /רציף 4/.test(c.body) && /המסמך נפתח/.test(c.body));
   const f = moments.pushCopy({ kind: 'flight', title: 'x', local_time: '2026-07-10T08:30', details: { from: 'TLV', to: 'NRT', number: 'LY91' }, docs: [] }, 170);
   assert(/TLV ← NRT/.test(f.title) && /LY91/.test(f.body));
   const h = moments.pushCopy({ kind: 'hotel_checkin', title: 'Granbell', local_time: '2026-07-08T15:00', details: { code: 'R1', address: 'Shibuya 1-1' }, docs: [] }, 90);
@@ -127,6 +127,54 @@ check('action: the schema is strict — every property required, no extras, mome
   assert(actions.KINDS.includes('moment_add'));
   assert.deepStrictEqual(actions.ACTION_SCHEMA.properties.moment.type, ['object', 'null']);
 });
+// ---- whose clock ----
+const tokyo = { base: 'Asia/Tokyo', days: { 1: 'Asia/Tokyo', 2: 'Asia/Tokyo', 7: 'Asia/Tokyo' } };
+check('clock: the flight out is on the home clock, the flight home on the destination\'s', () => {
+  assert.strictEqual(moments.zoneAt(tokyo, trip, '2026-07-08T07:10', 'flight'), 'Asia/Jerusalem');
+  assert.strictEqual(moments.zoneAt(tokyo, trip, '2026-07-14T11:40', 'flight'), 'Asia/Tokyo');
+  assert.strictEqual(moments.zoneAt(tokyo, trip, '2026-07-01T10:00', 'other'), 'Asia/Jerusalem');
+});
+check('clock: a leg between two zones leaves on the clock of the place it leaves from', () => {
+  const z = { base: 'Asia/Bangkok', days: { 1: 'Asia/Bangkok', 2: 'Asia/Bangkok', 3: 'Asia/Makassar' } };
+  assert.strictEqual(moments.zoneAt(z, trip, '2026-07-10T09:00', 'flight'), 'Asia/Bangkok');
+  assert.strictEqual(moments.zoneAt(z, trip, '2026-07-10T15:00', 'hotel_checkin'), 'Asia/Makassar');
+});
+
+// ---- from the itinerary ----
+check('plan: legs and booked hotels are offered; a metro, a landing, an idea and the past are not', () => {
+  const day = 86400000;
+  const start = new Date(Date.now() + 10 * day).toISOString().slice(0, 10);
+  const t = { ...trip, start_date: start };
+  const items = [
+    { id: 1, day_number: 1, time_label: '07:10', title: 'טיסה מתל אביב לטוקיו', category: 'נסיעה' },
+    { id: 2, day_number: 1, time_label: '21:30', title: 'נחיתה בטוקיו', category: 'נסיעה' },
+    { id: 3, day_number: 2, time_label: '10:00', title: 'מטרו לשיבויה', category: 'נסיעה' },
+    { id: 4, day_number: 4, time_label: '09:12', title: 'שינקנסן לקיוטו', category: 'נסיעה' },
+  ];
+  const hotels = [{ id: 7, name: 'A', status: 'booked', night_start: 1 }, { id: 8, name: 'B', status: 'idea', night_start: 4 }];
+  const got = moments.suggestions(t, { items, hotels, rows: [], zones: tokyo });
+  assert.deepStrictEqual(got.map((x) => x.source.item || `h${x.source.hotel}`), [1, 'h7', 4]);
+  assert.strictEqual(got[0].tz, 'Asia/Jerusalem');
+  assert.strictEqual(moments.suggestions(t, { items, hotels, rows: [{ item_id: 4 }], zones: tokyo }).length, 2);
+  assert.strictEqual(moments.suggestions({ ...t, start_date: '2020-01-01' }, { items, hotels, rows: [], zones: tokyo }).length, 0);
+  assert.strictEqual(moments.suggestions({ ...t, start_date: null }, { items, hotels, rows: [], zones: tokyo }).length, 0);
+});
+
+// ---- the phone's own calendar ----
+check('calendar: one alarm per reminder, folded to 75 bytes, text escaped', () => {
+  const starts_at = new Date('2026-07-10T00:12:00Z');
+  const ics = moments.icsFor({ share_code: '123456' }, [{ id: 5, kind: 'transport', title: 'רכבת, מטוקיו; לקיוטו ועוד שם ארוך מאוד שלא נכנס בשורה אחת של קובץ יומן', starts_at, lead_minutes: 45, details: { code: 'AB12' } }], 'https://x.y');
+  assert(/DTSTART:20260710T001200Z\r\n/.test(ics) && /TRIGGER:-PT45M\r\n/.test(ics) && /UID:moment-5@/.test(ics));
+  assert(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75));
+  assert(ics.replace(/\r\n /g, '').includes('רכבת\\, מטוקיו\\; לקיוטו'));
+});
+
+check('words: half an hour is not rounded away, and a title names its own kind', () => {
+  assert.notStrictEqual(kinds.leadText(90), kinds.leadText(120));
+  assert.strictEqual(kinds.guessKind('טיסה לרומא'), 'flight');
+  assert.strictEqual(kinds.guessKind('רכבת לפירנצה'), 'transport');
+});
+
 check('kinds: one table serves the server and the browser', () => {
   assert.strictEqual(moments.KINDS, kinds.KINDS);
   assert.deepStrictEqual(moments.KIND_KEYS, kinds.KIND_KEYS);

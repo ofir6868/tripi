@@ -4,7 +4,9 @@
 //   POST   /api/trips/code/:code/moments            write one or several (approved proposals included)
 //   PATCH  /api/trips/code/:code/moments/:id        edit by hand; status 'active' is how a proposal is approved
 //   DELETE /api/trips/code/:code/moments/:id
-//   POST   /api/trips/code/:code/moments/:id/preview  the push, now, to the asker alone — "show me what arrives"
+//   POST   /api/trips/code/:code/moments/test      a push, now, to the asker alone — "does it reach this phone?"
+//   POST   /api/trips/code/:code/moments/calendar  a signed, short-lived address of the .ics below
+//   GET    /api/moments/calendar/:token.ics         the reminders as calendar events with alarms, for the phone's own calendar
 //   POST   /api/trips/code/:code/moments/extract    a document's text (read on the device) → proposed moments
 //   POST   /api/trips/code/:code/moments/scan       the traveller's Gmail → proposed moments, with attachments listed
 //   GET    /api/connectors/gmail/attachment          one attachment's bytes, streamed to the device that asked
@@ -17,7 +19,8 @@
 // carries booking codes, and a share-code visitor has no business with those.
 const express = require('express');
 const { pool } = require('../lib/db');
-const { authRequired } = require('../lib/auth');
+const jwt = require('jsonwebtoken');
+const { authRequired, JWT_SECRET } = require('../lib/auth');
 const { tripWithEditAuth } = require('../lib/trips');
 const moments = require('../lib/moments');
 const connectors = require('../lib/connectors');
@@ -54,12 +57,27 @@ async function withTx(res, fn) {
 
 // ---------- the list ----------
 
+// The list, and what the page needs to tell the truth around it: the clock of each trip day
+// (so a flight home from Osaka is not written on Tel Aviv's), what the itinerary holds that
+// is worth a reminder, and on how many devices this person can really be reached.
+async function zonesOf(trip, items = null) {
+  const list = items || (await pool.query('SELECT day_number, category, lat, lon FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id', [trip.id])).rows;
+  return moments.zonesForTrip(trip, list);
+}
+
 router.get('/api/trips/code/:code/moments', authRequired, async (req, res) => {
   try {
-    const trip = await tripWithEditAuth(req, res);
-    if (!trip) return;
-    const [rows, tz] = await Promise.all([moments.listForTrip(pool, trip.id), moments.tzForTrip(trip)]);
-    res.json({ moments: rows, tz, kinds: moments.KINDS });
+    const trip = tripOf(await tripWithEditAuth(req, res) || {});
+    if (!trip.id) return;
+    await moments.follow(trip.id);
+    const [rows, items, hotels, devices] = await Promise.all([
+      moments.listForTrip(pool, trip.id),
+      pool.query('SELECT * FROM trip_items WHERE trip_id = $1 ORDER BY day_number, time_label NULLS LAST, sort_order, id', [trip.id]).then((r) => r.rows),
+      pool.query('SELECT id, name, status, night_start, night_end FROM trip_hotels WHERE trip_id = $1 ORDER BY night_start, id', [trip.id]).then((r) => r.rows),
+      push.devicesOf([req.user.id]),
+    ]);
+    const zones = await zonesOf(trip, items);
+    res.json({ moments: rows, tz: zones.base, zones: zones.days, suggestions: moments.suggestions(trip, { items, hotels, rows, zones }), devices });
   } catch (err) {
     console.error('moments list failed', err.message);
     res.status(500).json({ error: 'שגיאת שרת' });
@@ -75,8 +93,8 @@ router.post('/api/trips/code/:code/moments', authRequired, async (req, res) => {
     const b = req.body || {};
     const raws = (Array.isArray(b.moments) ? b.moments : [b]).slice(0, MAX_PER_POST);
     if (!raws.length) return res.status(400).json({ error: 'אין תזכורות לשמור' });
-    const tz = await moments.tzForTrip(trip);
-    const cleaned = raws.map((r) => moments.cleanMoment(r, trip, { tz }));
+    const zones = await zonesOf(trip);
+    const cleaned = raws.map((r) => moments.cleanMoment(r, trip, { tz: moments.zoneAt(zones, trip, r && r.local_time, r && r.kind) }));
     const bad = cleaned.find((c) => c.error);
     if (bad && cleaned.length === 1) return res.status(400).json({ error: bad.error });
     const good = cleaned.filter((c) => !c.error);
@@ -86,8 +104,10 @@ router.post('/api/trips/code/:code/moments', authRequired, async (req, res) => {
       for (const m of good) out.push((await moments.createMoment(client, trip, m, req.user.id)).row);
       return out;
     });
+    rows.forEach((m) => moments.armAsync(m));
     analytics.capture('moments_added', 'user_' + req.user.id, { code: trip.share_code, count: rows.length, kinds: rows.map((r) => r.kind), sources: rows.map((r) => (r.source || {}).type || 'manual') });
-    res.json({ moments: rows, skipped: cleaned.filter((c) => c.error).map((c) => c.error) });
+    // `plan`: the itinerary changed beside it (a leg added, or its hour corrected)
+    res.json({ moments: rows, skipped: cleaned.filter((c) => c.error).map((c) => c.error), plan: good.some((m) => m.movedItem || m.hotel) || rows.some((r) => r.item_id && (r.source || {}).type !== 'item') });
   } catch (err) {
     console.error('moments create failed', err);
     res.status(500).json({ error: 'שגיאת שרת' });
@@ -103,7 +123,8 @@ router.patch('/api/trips/code/:code/moments/:id', authRequired, async (req, res)
     const r = await withTx(res, (client) => moments.updateMoment(client, trip, id, req.body || {}));
     if (!r) return res.status(404).json({ error: 'התזכורת לא נמצאה' });
     if (r.error) return res.status(400).json({ error: r.error });
-    res.json(r.row);
+    moments.armAsync(r.row);
+    res.json({ ...r.row, plan: !!r.movedItem });
   } catch (err) {
     console.error('moments update failed', err.message);
     res.status(500).json({ error: 'שגיאת שרת' });
@@ -122,29 +143,65 @@ router.delete('/api/trips/code/:code/moments/:id', authRequired, async (req, res
   }
 });
 
-// the push as it will arrive, sent right now to the person asking (their devices only).
-// The one way to see that the tap really opens the ticket, before the morning it matters.
-router.post('/api/trips/code/:code/moments/:id/preview', authRequired, async (req, res) => {
+// "Does it really reach this phone?" — the next reminder's own push (or a plain hello when
+// there is none yet), now, to the person asking and to their devices only.
+router.post('/api/trips/code/:code/moments/test', authRequired, async (req, res) => {
   try {
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
-    if (!push.enabled) return res.status(503).json({ error: 'התראות לא מופעלות בשרת הזה' });
-    const { rows } = await pool.query('SELECT * FROM trip_moments WHERE id = $1 AND trip_id = $2', [req.params.id, trip.id]);
-    const m = rows[0];
-    if (!m) return res.status(404).json({ error: 'התזכורת לא נמצאה' });
-    const minutesLeft = (new Date(m.starts_at).getTime() - Date.now()) / 60000;
-    const copy = moments.pushCopy(m, Math.max(minutesLeft, 0));
-    const sent = await push.sendToUsers([req.user.id], {
+    if (!push.enabled) return res.status(503).json({ error: 'ההתראות לא זמינות כרגע' });
+    const m = (await moments.listForTrip(pool, trip.id)).find((x) => x.status === 'active' && new Date(x.starts_at).getTime() > Date.now());
+    const copy = m ? moments.pushCopy(m, (new Date(m.starts_at).getTime() - Date.now()) / 60000)
+      : { title: 'ככה תגיע תזכורת', body: `מהטיול ל${trip.country || trip.destination}` };
+    const r = await push.fanOut([req.user.id], {
       kind: 'moment', ...copy,
-      url: `/trip/${trip.share_code}#moment-${m.id}`,
-      tag: `moment-${m.id}`,
+      url: `/trip/${trip.share_code}${m ? `#moment-${m.id}` : '#moments'}`,
+      tag: 'moment-test',
       countries: push.tripCountries(trip),
-      docs: (m.docs || []).length,
-    });
-    res.json({ sent });
+      docs: m ? (m.docs || []).length : 0,
+    }, { urgent: true, ttl: 120 });
+    res.json({ sent: r.sent, devices: r.devices });
   } catch (err) {
-    console.error('moments preview failed', err.message);
+    console.error('moments test failed', err.message);
     res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+// The calendar road (lib/moments.js icsFor). A phone opens a calendar file only from an
+// address it can navigate to, and a navigation carries no Authorization header, so the
+// address itself is the permission: signed, for these reminders of this trip, for an hour.
+const CAL_MINUTES = 60;
+const CAL_SECRET = `${JWT_SECRET}:moments-ics`; // its own key: this address must never pass for a sign-in
+router.post('/api/trips/code/:code/moments/calendar', authRequired, async (req, res) => {
+  try {
+    const trip = await tripWithEditAuth(req, res);
+    if (!trip) return;
+    const ids = (Array.isArray((req.body || {}).ids) ? req.body.ids : []).map((x) => parseInt(x, 10)).filter((x) => x > 0).slice(0, 50);
+    const token = jwt.sign({ t: trip.id, ids }, CAL_SECRET, { expiresIn: `${CAL_MINUTES}m` });
+    res.json({ url: `/api/moments/calendar/${token}.ics` });
+  } catch (err) {
+    console.error('moments calendar link failed', err.message);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+router.get('/api/moments/calendar/:token', async (req, res) => {
+  let p;
+  try { p = jwt.verify(String(req.params.token).replace(/\.ics$/, ''), CAL_SECRET); } catch { p = null; }
+  if (!p) return res.status(403).send('הקישור כבר לא בתוקף. פתחו אותו שוב מהתזכורות בטיול.');
+  try {
+    const { rows: [trip] } = await pool.query('SELECT id, share_code, title FROM trips WHERE id = $1', [p.t]);
+    if (!trip) return res.status(404).send('הטיול לא נמצא');
+    const rows = (await moments.listForTrip(pool, trip.id))
+      .filter((m) => m.status === 'active' && new Date(m.starts_at).getTime() > Date.now() && (!p.ids.length || p.ids.includes(m.id)));
+    if (!rows.length) return res.status(404).send('אין תזכורות קרובות להוסיף ליומן');
+    res.set('Content-Type', 'text/calendar; charset=utf-8');
+    res.set('Cache-Control', 'private, no-store');
+    res.set('Content-Disposition', 'inline; filename="tripmaker.ics"'); // inline: the phone's calendar opens it, not the downloads
+    res.send(moments.icsFor(trip, rows, `${req.protocol}://${req.get('host')}`));
+  } catch (err) {
+    console.error('moments calendar failed', err.message);
+    res.status(500).send('שגיאת שרת');
   }
 });
 

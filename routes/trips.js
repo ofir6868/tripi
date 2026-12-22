@@ -1,6 +1,7 @@
 const express = require('express');
 const { MAX_TRIP_DAYS, clampDays, setLength } = require('../lib/trip-length');
 const arrivalFit = require('../lib/arrival-fit');
+const { keepAlive } = require('../lib/background');
 const { pool } = require('../lib/db');
 const { authRequired, authOptional, isAdmin } = require('../lib/auth');
 const {
@@ -137,10 +138,10 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
         : Promise.resolve([]),
     ]);
     // a participant opening the trip is a clock too: a moment whose window is open and
-    // whose push nobody sent yet (the pinger is late, the host was asleep) goes out now —
+    // whose push nobody sent yet (the clock could not be reached) goes out now —
     // to everyone on the trip, in the background, never delaying this answer
     if (momentRows.rows.some((m) => m.status === 'active' && !m.notified_at && new Date(m.starts_at).getTime() - m.lead_minutes * 60000 <= Date.now())) {
-      require('../lib/reminders').momentsTick().catch((err) => console.error('moments tick (page load) failed:', err.message));
+      keepAlive(require('../lib/reminders').momentsTick().catch((err) => console.error('moments tick (page load) failed:', err.message)));
     }
     // a destination saved without a point gets one from the country or from its own
     // pinned stops (lib/dest-points.js) — free, no geocoder, stored once, and never

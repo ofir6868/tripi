@@ -1,18 +1,18 @@
-# The clock the moment pushes need (lib/reminders.js momentsTick, routes/cron.js).
+# The net under the reminders' clock (lib/clock.js, routes/cron.js).
 #
-# Vercel's free scheduler rings once a day, and a bus at 08:30 cannot wait for 06:00 UTC.
-# This repository is public, so a scheduled workflow here costs nothing: every five minutes
-# it rings /api/cron/moments with the same CRON_SECRET Vercel's own cron uses. The route is
-# safe at any frequency — a moment is claimed before it is sent — so an overlapping or late
-# run never double-pings. GitHub may delay a schedule by a few minutes under load, which is
-# why every lead time is measured in tens of minutes, not in ones.
+# This file used to BE the clock: every five minutes on paper, once in about five hours in
+# practice (thirty runs measured on 2026-12-22 — GitHub runs a free repository's schedules
+# when it has room). Reminders now leave through Vercel Queues, each at its own second, and
+# this ring only picks up what that clock could not take: it sends anything due and unsent,
+# and hands the coming day and a half to the clock again. Once an hour is plenty for that,
+# and each ring wakes the free database, so more would cost and add nothing.
 #
 # No secret to copy: the run asks GitHub for an OIDC token (a JWT GitHub signs, naming this
 # repository) and the server verifies it against GitHub's published keys (lib/github-oidc.js).
 name: moments-clock
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    - cron: '23 * * * *'
   workflow_dispatch:
 permissions:
   id-token: write

@@ -1,14 +1,17 @@
 {
   "version": 2,
-  "builds": [
-    {
-      "src": "api/index.js",
-      "use": "@vercel/node",
-      "config": { "includeFiles": "public/**" }
+  "framework": null,
+  "buildCommand": "",
+  "outputDirectory": "deploy",
+  "functions": {
+    "api/index.js": { "includeFiles": "public/**" },
+    "api/reminder-queue.js": {
+      "maxDuration": 60,
+      "experimentalTriggers": [{ "type": "queue/v2beta", "topic": "reminders" }]
     }
-  ],
+  },
   "routes": [
-    { "src": "/(.*)", "dest": "/api/index.js" }
+    { "src": "/(.*)", "dest": "/api/index" }
   ],
   "crons": [
     { "path": "/api/cron/tick", "schedule": "0 6 * * *" }

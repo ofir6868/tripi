@@ -1319,6 +1319,7 @@ const TripCalendar = (() => {
     // a seat and a ticket (web/src/trip/transit.jsx) — "עריכה כתחנה" there comes back here
     if (!asStop && typeof TripTransit !== 'undefined' && TripTransit.isLeg(it)) {
       TripTransit.open({ ...ctx, openAsStop: (leg) => openStop(ctx, leg.id, true) }, it);
+      if (ctx.canEdit && typeof TripMoments !== 'undefined') TripMoments.onLeg(TripTransit.legFor(ctx.state.items, it), document.querySelector('.modal-transit'), TripTransit.close);
       return;
     }
     // the card that was tapped, if one was: the sheet grows out of it
@@ -1441,6 +1442,7 @@ const TripCalendar = (() => {
       ${it.note ? `<div class="item-note"${tap('note')}>${esc(it.note)}</div>` : ''}
       ${it.place_query ? `<div class="item-more-place"${tap('place')}><span class="imp-pin">📍</span><span class="imp-text">${esc(it.place_query)}</span></div>` : ''}
       ${hoursLineHtml(it)}
+      ${ctx.canEdit && typeof TripMoments !== 'undefined' ? TripMoments.stopRow(it) : ''}
       ${weatherWatchHtml(ctx, it)}
       ${miniMap ? '<div class="item-mini-map" id="stop-mini-map" role="img" aria-label="מפת התחנה"></div>'
         : hasMap ? `<iframe class="item-mini-map" loading="lazy" title="מפת התחנה" src="${TRIPMAKER.mapsEmbedUrlExact(it)}"></iframe>` : ''}
@@ -1469,6 +1471,7 @@ const TripCalendar = (() => {
       };
     }
     wireWeatherWatch(ctx, it, body);
+    if (typeof TripMoments !== 'undefined') TripMoments.wireStop(it, body, (then) => { closeStop(true); setTimeout(then, 260); });
 
     const gal = body.querySelector('.stop-gallery');
     if (gal) {

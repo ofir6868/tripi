@@ -7,16 +7,35 @@
 // the moment carries only their names). Nothing on this screen waits for the network
 // except the things that are about the network: the Gmail scan and the AI reading.
 //
-// Three ways a moment arrives, all of them past a person: the chats write one when a
-// ticket is handed to them (the same card as a hotel, with undo); the מסמכים sheet offers
-// one for a document it read ("תזכורת מהמסמך"); and here — a form, or "ייבוא מהמייל",
-// which reads the traveller's Gmail (with their switch on, lib/connectors.js) and PROPOSES
-// what it found. A proposal is ticked or dismissed; it is never active on its own.
+// Where a moment comes from, always past a person: the trip's own itinerary, whose flights,
+// trains and check-ins are offered at the top of an empty page and on every stop's sheet;
+// the chats, when a ticket is handed to them; a document the מסמכים sheet read; the
+// traveller's Gmail, which PROPOSES what it found; and the form.
+//
+// What the page never does is promise a ring it cannot deliver (Ofir, Dec 22 2026:
+// "התזכורות לא עובדות טוב"). An iPhone in Safari receives no push at all, and the page used
+// to say "נזכיר לכם בזמן ✓" there like anywhere else. So saving a reminder on a phone that
+// is not reachable ends in one question — a notification, or the phone's own calendar,
+// which rings by itself and with no signal — and the page keeps saying where things stand.
 const TripMoments = (() => {
   const esc = (s) => TRIPMAKER.esc(s);
-  const { KINDS, KIND_KEYS, DETAIL_KEYS, DETAIL_LABELS, LEAD_OPTIONS, leadText } = MOMENT_KINDS;
+  const { KINDS, KIND_KEYS, DETAIL_KEYS, DETAIL_LABELS, leadText, guessKind } = MOMENT_KINDS;
   const HASH = /^#moment-(\d+)$/;
 
+  const HOME_TZ = 'Asia/Jerusalem';
+  const svg = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  // a kind as a line icon, in the page's own stroke — the emoji stay in the push, where the
+  // system draws them
+  const KIND_ICON = {
+    flight: svg('<path d="M17.8 19.2 16 11l3.5-3.5c1.5-1.5 2-3.5 1.5-4.5-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>'),
+    transport: svg('<path d="M8 3h8a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"/><path d="M5 10h14"/><path d="m8 21 2-4M16 21l-2-4"/>'),
+    hotel_checkin: svg('<path d="M3 5v14M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/>'),
+    hotel_checkout: svg('<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M9 11v5M15 11v5"/>'),
+    entry: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M9 17h6"/>'),
+    activity: svg('<path d="M3 9a3 3 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a3 3 0 0 0 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1z"/><path d="M14 5v2M14 11v2M14 17v2"/>'),
+    car: svg('<path d="M5 17H3v-5l2-5h14l2 5v5h-2M9 17h6"/><path d="M3 12h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>'),
+    other: svg('<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>'),
+  };
   const ICON = {
     plus: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
     mail: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
@@ -47,6 +66,11 @@ const TripMoments = (() => {
 
   let ctx = null;      // { trip, state, canEdit } from trip.js; state.moments is the list
   let tz = null;       // the trip's own clock, from the server
+  let zones = {};      // and each trip day's, for a trip that crosses clocks
+  let offers = [];     // what the itinerary holds that is worth a reminder
+  let devices = null;  // on how many of this person's devices a push arrives; null = not known yet
+  let push = null;     // this browser: on | off | blocked | install | none; null = not known yet
+  let loading = null;  // the one request behind all of the above
   let slots = null;    // the page's slots while it is open
   const urls = [];     // object URLs handed to sheets — revoked when the page closes
 
@@ -79,6 +103,16 @@ const TripMoments = (() => {
     if (left < 0) return 'עכשיו';
     return leadText(left);
   }
+  // when the phone rings, on the same clock the hour is written on
+  function ringLabel(local, lead) {
+    const at = new Date(new Date(`${local.slice(0, 16)}:00Z`).getTime() - lead * 60000);
+    const iso = at.toISOString();
+    const time = iso.slice(11, 16);
+    if (iso.slice(0, 10) === local.slice(0, 10)) return `ב־${time}`;
+    return `${at.toLocaleDateString('he-IL', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' })} ב־${time}`;
+  }
+  const ringAt = (m) => new Date(m.starts_at).getTime() - m.lead_minutes * 60000;
+  const isLive = (m) => m.status === 'active' && minutesLeft(m) > 0;
   // the clock's city in Hebrew; a zone we have no name for keeps its English city
   const TZ_HE = {
     'Asia/Jerusalem': 'ישראל', 'Europe/London': 'לונדון', 'Europe/Lisbon': 'ליסבון', 'Europe/Dublin': 'דבלין', 'Europe/Paris': 'פריז',
@@ -95,7 +129,7 @@ const TripMoments = (() => {
   };
   const tzLabel = (z) => (!z ? '' : `שעון ${TZ_HE[z] || z.split('/').pop().replace(/_/g, ' ')}`);
   const kindOf = (m) => KINDS[m.kind] || KINDS.other;
-  const whenLine = (m) => [dayLabel(m), clock(m) && `בשעה ${clock(m)}`, m.tz && m.tz !== 'Asia/Jerusalem' ? tzLabel(m.tz) : ''].filter(Boolean).join(' · ');
+  const whenLine = (m) => [dayLabel(m), clock(m), m.tz && tz && m.tz !== tz ? tzLabel(m.tz) : ''].filter(Boolean).join(' · ');
 
   // ---- the documents: matched on the device, never fetched for the sheet ----
 
@@ -119,19 +153,132 @@ const TripMoments = (() => {
     return file;
   }
 
+  // ---- can this phone be reached? ----
+
+  async function readPush() {
+    const P = typeof TRIPMAKER_PUSH !== 'undefined' ? TRIPMAKER_PUSH : null;
+    if (!P) return 'none';
+    if (P.needsInstall) return 'install';
+    const st = await P.state().catch(() => 'unavailable');
+    return st === 'unavailable' ? 'none' : st;
+  }
+  // some device of theirs gets the push: this one, or another (an iPhone that installed the
+  // app answers "install" from Safari and still rings from the home screen)
+  const reached = () => push === 'on' || devices > 0;
+
+  // The reminders handed to the phone's own calendar, and the hour each was handed with —
+  // kept on this phone, because that is where the calendar is. A reminder edited since is no
+  // longer the one in the calendar, and the page says so.
+  const calKey = () => `tm_mo_cal_${ctx.trip.share_code}`;
+  const calMap = () => { try { return JSON.parse(localStorage.getItem(calKey()) || '{}') || {}; } catch { return {}; } };
+  const inCalendar = (m) => calMap()[m.id] === ringAt(m);
+  async function toCalendar(rows) {
+    const { url } = await api('/calendar', { method: 'POST', body: JSON.stringify({ ids: rows.map((m) => m.id) }) });
+    const map = calMap();
+    rows.forEach((m) => { map[m.id] = ringAt(m); });
+    try { localStorage.setItem(calKey(), JSON.stringify(map)); } catch { /* private mode */ }
+    TRIPMAKER.track?.('moments_calendar', { code: ctx.trip.share_code, count: rows.length });
+    // from the home-screen app the file opens beside it, so the app stays where it was
+    const alone = window.navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    if (alone) window.open(url, '_blank'); else location.href = url;
+    paint();
+  }
+  async function turnOn() {
+    await TRIPMAKER_PUSH.enable();
+    push = 'on';
+    devices = Math.max(devices || 0, 1);
+    try { localStorage.setItem('tm_push_asked', '1'); } catch { /* private mode */ }
+    TRIPMAKER.track?.('push_enabled', { from: 'moments' });
+    paint();
+  }
+  const busy = async (btn, fn) => {
+    btn.disabled = true;
+    try { await fn(); } catch (err) { TripPages.toast(err.message || 'לא הצלחנו, נסו שוב'); }
+    btn.disabled = false;
+  };
+
+  // One line on where the reminders arrive, only once there is something to be reminded of
+  // and only once we know. When a push gets through it is quiet; otherwise it holds the one
+  // thing that would make them ring.
+  function reachHtml(live) {
+    if (!live.length || push === null || devices === null) return '';
+    const line = (icon, text, acts, cls = '') => `<div class="mo-reach ${cls}"><span class="mo-reach-ic">${icon}</span><span class="mo-reach-t">${text}</span><span class="mo-reach-a">${acts}</span></div>`;
+    if (reached()) {
+      return line(ICON.bell, push === 'on' ? 'ההתראות מגיעות לטלפון הזה' : 'ההתראות מגיעות למכשיר אחר שלכם', '<button type="button" class="mo-link" data-act="test">בדיקה</button>', 'is-quiet');
+    }
+    const missing = live.filter((m) => !inCalendar(m));
+    if (!missing.length) return line(ICON.cal, 'התזכורות ביומן של הטלפון', push === 'off' ? '<button type="button" class="mo-link" data-act="on">גם בהתראה</button>' : '', 'is-quiet');
+    const cal = `<button type="button" class="btn ${push === 'off' ? 'btn-ghost' : 'btn-amber'}" data-act="cal">${ICON.cal}<span>ליומן</span></button>`;
+    if (push === 'off') return line(ICON.bell, '<b>ההתראות כבויות בטלפון הזה</b>', `<button type="button" class="btn btn-amber" data-act="on">${ICON.bell}<span>הפעלה</span></button>${cal}`, 'is-warn');
+    const some = missing.length < live.length;
+    const why = some ? `<b>${missing.length === 1 ? 'תזכורת אחת עוד לא ביומן' : `${missing.length} תזכורות עוד לא ביומן`}</b>`
+      : push === 'install' ? '<b>בספארי אין התראות</b><small>היומן של האייפון יצלצל במקומן, גם בלי קליטה</small>'
+        : push === 'blocked' ? '<b>ההתראות חסומות בדפדפן</b><small>היומן של הטלפון יצלצל במקומן</small>'
+          : '<b>הדפדפן הזה לא מקבל התראות</b><small>היומן של הטלפון יצלצל במקומן</small>';
+    return line(ICON.bell, why, cal + (push === 'install' && !some ? '<button type="button" class="mo-link" data-act="install">התקנה למסך הבית</button>' : ''), 'is-warn');
+  }
+  function wireReach(root, live) {
+    root.querySelectorAll('.mo-reach [data-act]').forEach((b) => {
+      b.onclick = () => ({
+        on: () => busy(b, turnOn),
+        cal: () => busy(b, () => toCalendar(live.filter((m) => !inCalendar(m)))),
+        install: installSheet,
+        test: () => busy(b, async () => {
+          const r = await api('/test', { method: 'POST' });
+          TripPages.toast(r.sent ? 'נשלחה. היא אמורה להופיע עכשיו' : 'ההתראה לא הגיעה לאף מכשיר', r.sent ? 'ok' : undefined);
+          if (!r.sent) { devices = 0; push = await readPush(); if (push === 'on' && await TRIPMAKER_PUSH.sync({ force: true })) devices = 1; paint(); }
+        }),
+      })[b.dataset.act]();
+    });
+  }
+
+  // the way to a push on an iPhone, step by step, with the button each step is about
+  function installSheet() {
+    const share = svg('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>');
+    const add = svg('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>');
+    TripPages.sheet('moment-install', {
+      title: 'התראות באייפון', cls: 'moment-card',
+      html: `<ol class="mo-steps">
+          <li><span>${share}</span><b>שיתוף, בסרגל של ספארי</b></li>
+          <li><span>${add}</span><b>הוספה למסך הבית</b></li>
+          <li><span>${ICON.bell}</span><b>פותחים את TRIP MAKER משם, ומפעילים התראות בתזכורות</b></li>
+        </ol>
+        <div class="ds-actions"><button type="button" class="btn btn-ghost mo-ok">הבנתי</button></div>`,
+      onOpen: (body) => { body.querySelector('.mo-ok').onclick = () => TripPages.closeSheet(); },
+    });
+  }
+
   // ---- the page ----
+
+  // what only the server knows: the clocks, the offers, and whether a push would arrive
+  function load() {
+    if (loading) return loading;
+    loading = Promise.all([api(''), readPush()]).then(([r, p]) => {
+      tz = r.tz || null;
+      zones = r.zones || {};
+      offers = r.suggestions || [];
+      devices = r.devices || 0;
+      push = p;
+      if (Array.isArray(r.moments)) ctx.state.moments = r.moments;
+      // on here, unknown there: hand the subscription over again before promising anything
+      if (push === 'on' && !devices) return TRIPMAKER_PUSH.sync({ force: true }).then((ok) => { if (ok) devices = 1; else push = 'off'; });
+      return null;
+    }).then(() => paint()).catch(() => { loading = null; /* offline: what the trip brought along stands */ });
+    return loading;
+  }
 
   function render(s) {
     slots = s;
     s.page.classList.add('page-moments');
     const { tools } = s;
     tools.innerHTML = `
-      <button type="button" class="btn btn-ghost mo-scan" id="mo-scan" title="לקרוא מהמייל אישורי טיסה, מלון וכרטיסים">${ICON.mail}<span>מהמייל</span></button>
-      <button type="button" class="btn btn-amber" id="mo-add">${ICON.plus}<span>הוספה</span></button>`;
+      <button type="button" class="btn btn-ghost mo-scan" id="mo-scan" aria-label="חיפוש הזמנות במייל" title="חיפוש הזמנות במייל">${ICON.mail}<span>מהמייל</span></button>
+      <button type="button" class="btn btn-amber" id="mo-add" aria-label="תזכורת חדשה">${ICON.plus}<span>הוספה</span></button>`;
     tools.querySelector('#mo-add').onclick = () => openForm(null);
     tools.querySelector('#mo-scan').onclick = scan;
+    loading = null; // the itinerary may have changed since the page was last open
     paint();
-    if (!tz) api('').then((r) => { tz = r.tz || null; if (Array.isArray(r.moments)) { ctx.state.moments = r.moments; paint(); } }).catch(() => { /* offline: what the trip brought along stands */ });
+    load();
   }
 
   function onClose() {
@@ -140,28 +287,44 @@ const TripMoments = (() => {
     slots = null;
   }
 
+  // under the title: when it happens, and when the phone rings — or what became of the ring
+  function ringLine(m) {
+    if (m.status === 'proposed' || !m.local_time) return '';
+    if (m.notified_at) {
+      if (m.reached > 0) return `<small class="mo-ring">${ICON.check} נשלחה</small>`;
+      if (m.reached === 0 && !inCalendar(m)) return '<small class="mo-ring is-miss">לא נשלחה, לא היה טלפון שמקבל התראות</small>';
+      return '';
+    }
+    if (minutesLeft(m) <= 0) return '';
+    return `<small class="mo-ring">${ICON.bell} ${esc(ringLabel(m.local_time, m.lead_minutes))}</small>`;
+  }
+
   function rowHtml(m) {
-    const k = kindOf(m);
-    const d = m.details || {};
     const docs = (m.docs || []).length;
-    const sub = [d.code && `הזמנה ${d.code}`, d.number, d.platform && `רציף ${d.platform}`, d.gate && `שער ${d.gate}`, d.address].filter(Boolean).join(' · ');
     const left = minutesLeft(m);
     const soon = left >= 0 && left <= m.lead_minutes;
     return `
       <button type="button" class="mo-row${isPast(m) ? ' is-past' : ''}${soon ? ' is-soon' : ''}${m.status === 'proposed' ? ' is-proposed' : ''}" data-id="${m.id}">
-        <span class="mo-em" aria-hidden="true">${k.emoji}</span>
+        <span class="mo-em">${KIND_ICON[m.kind] || KIND_ICON.other}</span>
         <span class="mo-text">
           <b>${esc(m.title)}</b>
-          <small>${esc(whenLine(m))}${tripDay(m) ? ` · יום ${tripDay(m)}` : ''}</small>
-          ${sub ? `<small class="mo-sub">${esc(sub)}</small>` : ''}
+          <small>${esc(whenLine(m))}</small>
+          ${ringLine(m)}
         </span>
         <span class="mo-side">
           <em>${esc(relative(m))}</em>
-          ${docs ? `<i title="${docs === 1 ? 'מסמך אחד מצורף' : `${docs} מסמכים מצורפים`}">📎 ${docs}</i>` : ''}
-          ${m.notified_at && !isPast(m) ? '<i title="ההתראה נשלחה">🔔</i>' : ''}
+          ${docs ? `<i aria-label="${docs === 1 ? 'מסמך אחד מצורף' : `${docs} מסמכים מצורפים`}">${ICON.file}${docs > 1 ? docs : ''}</i>` : ''}
         </span>
       </button>`;
   }
+
+  const offerWhen = (o) => [new Date(`${o.date}T12:00:00Z`).toLocaleDateString('he-IL', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }), o.time, tz && o.tz !== tz && o.time ? tzLabel(o.tz) : ''].filter(Boolean).join(' · ');
+  const offerHtml = (o, i) => `
+      <button type="button" class="mo-row mo-offer" data-i="${i}">
+        <span class="mo-em">${KIND_ICON[o.kind] || KIND_ICON.other}</span>
+        <span class="mo-text"><b>${esc(o.kind === 'hotel_checkin' ? `צ׳ק-אין · ${o.title}` : o.title)}</b><small>${esc(offerWhen(o))}</small></span>
+        <span class="mo-plus">${ICON.plus}</span>
+      </button>`;
 
   function paint() {
     if (!slots) return;
@@ -170,52 +333,51 @@ const TripMoments = (() => {
     const active = all.filter((m) => m.status !== 'proposed');
     const upcoming = active.filter((m) => !isPast(m));
     const past = active.filter(isPast);
+    const live = upcoming.filter(isLive);
     badge();
-    if (!all.length) {
-      slots.body.innerHTML = `
+    if (!all.length && !offers.length) {
+      // nothing known yet is not "nothing": the page waits blank for the answer, a moment
+      const known = devices !== null || !navigator.onLine;
+      slots.body.innerHTML = known ? `
         <div class="tp-inner">
-          <div class="docs-empty glass">
-            <div class="de-icons" aria-hidden="true">🚌 ✈️ 🏨 🛂</div>
-            <h3>שלא תפספסו את האוטובוס</h3>
-            <p>כל כרטיס, טיסה או צ׳ק-אין נהיה תזכורת: הטלפון מצלצל בזמן הנכון, והמסמך — הכרטיס, האישור, ה-QR — נפתח בלחיצה אחת, גם בלי קליטה. צרפו כרטיס לצ׳אט, בקשו מה-AI לקרוא את המייל, או הוסיפו ידנית.</p>
-            <div class="mo-empty-actions">
-              <button type="button" class="btn btn-amber" id="mo-first">${ICON.plus} תזכורת ראשונה</button>
-              <button type="button" class="btn btn-ghost" id="mo-first-scan">${ICON.mail} לקרוא מהמייל</button>
-            </div>
-            <p class="de-privacy">${ICON.lock} המסמכים נשארים במכשיר הזה; לשרת עולים רק השם, השעה ופרטי ההזמנה.</p>
+          <div class="mo-empty">
+            <span class="mo-empty-ic">${ICON.bell}</span>
+            <h3>אין עדיין תזכורות</h3>
+            <p>${ctx.trip.start_date ? 'טיסה, רכבת, צ׳ק-אין או כרטיס עם שעה' : 'כשייקבעו תאריכים, הטיסות והנסיעות מהמסלול יופיעו כאן'}</p>
+            <button type="button" class="btn btn-ghost" id="mo-first">${ICON.plus}<span>תזכורת חדשה</span></button>
           </div>
-        </div>`;
-      slots.body.querySelector('#mo-first').onclick = () => openForm(null);
-      slots.body.querySelector('#mo-first-scan').onclick = scan;
+        </div>` : '';
+      const first = slots.body.querySelector('#mo-first');
+      if (first) first.onclick = () => openForm(null);
       return;
     }
     slots.body.innerHTML = `
       <div class="tp-inner">
+        ${reachHtml(live)}
         ${proposed.length ? `
           <section class="mo-section mo-proposed glass">
-            <div class="mo-head"><b>✉️ נמצאו במייל — לאישור</b><small>${proposed.length === 1 ? 'הזמנה אחת' : `${proposed.length} הזמנות`} שה-AI קרא מהמייל שלכם. אישור מפעיל את התזכורת ומוריד את המסמכים למכשיר.</small></div>
+            <div class="mo-head"><b>${proposed.length === 1 ? 'הזמנה אחת מהמייל' : `${proposed.length} הזמנות מהמייל`}</b></div>
             <div class="mo-list">${proposed.map(rowHtml).join('')}</div>
             <div class="mo-foot">
-              <button type="button" class="btn btn-amber" id="mo-approve-all">${ICON.check} אישור הכול</button>
+              <button type="button" class="btn btn-amber" id="mo-approve-all">${ICON.check} ${proposed.length === 1 ? 'להזכיר לי' : 'להזכיר על כולן'}</button>
               <button type="button" class="btn btn-ghost" id="mo-dismiss-all">לא רלוונטי</button>
             </div>
           </section>` : ''}
-        <section class="mo-section">
-          <div class="mo-head"><b>⏰ הקרובים</b><small>${upcoming.length ? 'ההתראה נשלחת לכל המשתתפים שהפעילו התראות, בזמן שכתוב ליד כל אחד' : 'אין תזכורות קרובות — הוסיפו אחת, או בקשו מה-AI לקרוא כרטיס'}</small></div>
-          <div class="mo-list">${upcoming.map(rowHtml).join('')}</div>
-        </section>
+        ${upcoming.length ? `<section class="mo-section"><div class="mo-list">${upcoming.map(rowHtml).join('')}</div></section>` : ''}
+        ${offers.length ? `
+          <section class="mo-section">
+            <div class="mo-head"><b>${upcoming.length ? 'עוד מהמסלול' : 'על מה להזכיר לכם?'}</b></div>
+            <div class="mo-list">${offers.map(offerHtml).join('')}</div>
+          </section>` : ''}
         ${past.length ? `<details class="mo-section mo-past"><summary>עברו · ${past.length}</summary><div class="mo-list">${past.map(rowHtml).join('')}</div></details>` : ''}
-        <p class="mo-privacy">${ICON.lock} המסמכים עצמם נשארים במכשיר הזה בלבד; מי שמצטרף מטלפון אחר רואה את התזכורת ואת הפרטים, ואת המסמך רק אם הגיע מהמייל שלו.</p>
       </div>`;
-    slots.body.querySelectorAll('.mo-row').forEach((r) => { r.onclick = () => { const m = byId(r.dataset.id); if (m) openSheet(m); }; });
+    wireReach(slots.body, live);
+    slots.body.querySelectorAll('.mo-row[data-id]').forEach((r) => { r.onclick = () => { const m = byId(r.dataset.id); if (m) openSheet(m); }; });
+    slots.body.querySelectorAll('.mo-offer').forEach((r) => { r.onclick = () => openForm(null, presetOf(offers[+r.dataset.i])); });
     slots.body.querySelector('#mo-approve-all')?.addEventListener('click', () => approveMany(proposed));
-    slots.body.querySelector('#mo-dismiss-all')?.addEventListener('click', async () => {
-      if (!confirm(`להסיר ${proposed.length} הצעות? אפשר תמיד לסרוק את המייל שוב.`)) return;
-      for (const m of proposed) await remove(m, { quiet: true });
-      paint();
-      TripPages.toast('ההצעות הוסרו');
-    });
+    slots.body.querySelector('#mo-dismiss-all')?.addEventListener('click', () => removeWithUndo(proposed, proposed.length === 1 ? 'ההצעה הוסרה' : 'ההצעות הוסרו'));
   }
+  const presetOf = (o) => ({ kind: o.kind, title: o.title, date: o.date, time: o.time, tz: o.tz, details: o.details || {}, source: o.source });
 
   // the dock badge and the "עוד" line: what is pending, or what is next
   function badge() {
@@ -226,15 +388,14 @@ const TripMoments = (() => {
     const all = list();
     const proposed = all.filter((m) => m.status === 'proposed').length;
     if (proposed) return `${proposed === 1 ? 'הזמנה אחת' : `${proposed} הזמנות`} מהמייל מחכות לאישור`;
-    const next = all.filter((m) => m.status !== 'proposed' && minutesLeft(m) > -180).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))[0];
-    if (next) return `הבא: ${kindOf(next).emoji} ${next.title} · ${relative(next)}`;
-    return 'התראה לפני כל טיסה, כרטיס וצ׳ק-אין';
+    const next = all.filter(isLive).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))[0];
+    if (next) return `${next.title} · ${relative(next)}`;
+    return 'לפני טיסה, רכבת וצ׳ק-אין';
   }
 
   // ---- the sheet: one moment, its details, its documents ----
 
   async function openSheet(m) {
-    const k = kindOf(m);
     const d = m.details || {};
     const details = DETAIL_KEYS.filter((key) => d[key]).map((key) => {
       const v = d[key];
@@ -246,50 +407,38 @@ const TripMoments = (() => {
     }).join('');
     const src = m.source || {};
     const srcLine = src.type === 'gmail' ? `נקרא מהמייל${src.subject ? `: "${esc(src.subject)}"` : ''}` : src.type === 'chat' ? 'נוצר בצ׳אט מתוך קובץ שצורף' : src.type === 'doc' ? `נקרא מתוך ${esc(src.name || 'מסמך')}` : src.type === 'scan' ? 'נמצא בסריקת המייל' : '';
-    const lead = `ההתראה ${leadText(m.lead_minutes, { prefix: '' })} לפני${m.notified_at ? ' · נשלחה' : ''}`;
+    const live = isLive(m);
+    const status = m.status === 'proposed' ? '' : !m.notified_at && live ? `התזכורת ${ringLabel(m.local_time, m.lead_minutes)}, ${leadText(m.lead_minutes, { prefix: '' })} לפני`
+      : m.reached > 0 ? 'התזכורת נשלחה' : m.notified_at && m.reached === 0 && !inCalendar(m) ? 'התזכורת לא נשלחה, לא היה טלפון שמקבל התראות' : '';
     TripPages.sheet('moment-sheet', {
-      title: `${k.emoji} ${esc(m.title)}`,
-      sub: `${esc(whenLine(m))}${tripDay(m) ? ` · יום ${tripDay(m)} בטיול` : ''}`,
+      title: esc(m.title),
+      sub: esc(whenLine(m)),
       cls: 'moment-card',
       html: `
         <div class="mo-when${minutesLeft(m) >= 0 && minutesLeft(m) <= m.lead_minutes ? ' is-soon' : ''}">
           <b>${esc(relative(m))}</b>
-          <small>${esc(lead)}</small>
+          <small>${esc(status)}</small>
         </div>
-        <div class="mo-docs" id="mo-docs"><div class="mo-docs-loading">מחפשים את המסמכים במכשיר…</div></div>
+        <div class="mo-docs" id="mo-docs"></div>
         ${details ? `<div class="mo-details">${details}</div>` : ''}
         ${srcLine ? `<p class="mo-src">${srcLine}${src.link ? ` · <a href="${esc(src.link)}" target="_blank" rel="noopener">לפתיחה ב-Gmail</a>` : ''}</p>` : ''}
         <div class="ds-actions">
           ${m.status === 'proposed'
-            ? `<button type="button" class="btn btn-amber mo-approve">${ICON.check} אישור והפעלה</button><button type="button" class="btn btn-ghost mo-del">לא רלוונטי</button>`
+            ? `<button type="button" class="btn btn-amber mo-approve">${ICON.check} להזכיר לי</button><button type="button" class="btn btn-ghost mo-del">לא רלוונטי</button>`
             : `<button type="button" class="btn btn-ghost mo-edit">${ICON.edit} עריכה</button>
-               <button type="button" class="btn btn-ghost mo-test" title="לשלוח את ההתראה לטלפון שלכם עכשיו, לראות איך היא נראית ומה היא פותחת">${ICON.bell} לנסות עכשיו</button>
+               ${live && !reached() ? `<button type="button" class="btn btn-ghost mo-cal">${ICON.cal} ליומן</button>` : ''}
                <button type="button" class="btn btn-ghost mo-del">${ICON.trash} מחיקה</button>`}
         </div>`,
       onOpen: (body) => {
         paintDocs(body.querySelector('#mo-docs'), m);
         body.querySelector('.mo-edit')?.addEventListener('click', () => TripPages.closeSheet(() => openForm(m)));
+        body.querySelector('.mo-cal')?.addEventListener('click', (e) => busy(e.currentTarget, () => toCalendar([m])));
         body.querySelector('.mo-approve')?.addEventListener('click', async (e) => {
           e.currentTarget.disabled = true;
-          await approveMany([m]);
-          TripPages.closeSheet();
+          TripPages.closeSheet(() => approveMany([m]));
         });
-        body.querySelector('.mo-test')?.addEventListener('click', async (e) => {
-          const btn = e.currentTarget;
-          btn.disabled = true;
-          try {
-            const state = typeof TRIPMAKER_PUSH !== 'undefined' ? await TRIPMAKER_PUSH.state() : 'unavailable';
-            if (state === 'off') { await TRIPMAKER_PUSH.enable(); }
-            else if (state !== 'on') throw new Error(state === 'blocked' ? 'ההתראות חסומות בדפדפן — אפשר להפעיל אותן בהגדרות האתר' : 'ההתראות לא זמינות במכשיר הזה (באייפון: להוסיף למסך הבית קודם)');
-            const r = await api(`/${m.id}/preview`, { method: 'POST' });
-            TripPages.toast(r.sent ? 'נשלח! בדקו את ההתראה בטלפון' : 'לא נמצא מכשיר רשום להתראות', r.sent ? 'ok' : undefined);
-          } catch (err) { TripPages.toast(err.message || 'לא הצלחנו לשלוח'); }
-          btn.disabled = false;
-        });
-        body.querySelector('.mo-del')?.addEventListener('click', async () => {
-          if (m.status !== 'proposed' && !confirm(`למחוק את התזכורת "${m.title}"?`)) return;
-          await remove(m);
-          TripPages.closeSheet();
+        body.querySelector('.mo-del')?.addEventListener('click', () => {
+          TripPages.closeSheet(() => removeWithUndo([m], m.status === 'proposed' ? 'ההצעה הוסרה' : 'התזכורת נמחקה'));
         });
       },
     });
@@ -301,13 +450,13 @@ const TripMoments = (() => {
   async function paintDocs(el, m) {
     if (!el) return;
     const refs = m.docs || [];
-    if (!refs.length) { el.innerHTML = '<p class="mo-nodocs">אין מסמך מצורף לתזכורת — אפשר להוסיף בעריכה, או לצרף כרטיס בצ׳אט.</p>'; return; }
+    if (!refs.length) { el.remove(); return; }
     const matched = await docsFor(m);
     const html = matched.map(({ ref, doc }, i) => {
       if (!doc) {
         return `<div class="mo-doc mo-doc-missing" data-i="${i}">
-          <span class="mo-doc-ic" aria-hidden="true">📄</span>
-          <span class="mo-doc-text"><b>${esc(ref.name)}</b><small>לא נמצא במכשיר הזה${ref.message ? '' : ' — נשמר במכשיר שממנו נוסף'}</small></span>
+          <span class="mo-doc-ic" aria-hidden="true">${ICON.file}</span>
+          <span class="mo-doc-text"><b>${esc(ref.name)}</b><small>${ref.message ? 'עוד לא במכשיר הזה' : 'שמור במכשיר שממנו נוסף'}</small></span>
           ${ref.message ? '<button type="button" class="btn btn-ghost mo-doc-fetch">להוריד מהמייל</button>' : ''}
         </div>`;
       }
@@ -315,8 +464,8 @@ const TripMoments = (() => {
       urls.push(url);
       const image = /^image\//.test(doc.type || '');
       return `<div class="mo-doc${image ? ' is-image' : ''}" data-i="${i}">
-        ${image ? `<img class="mo-doc-img" src="${url}" alt="${esc(doc.name)}" title="לחיצה להגדלה">` : `<span class="mo-doc-ic" aria-hidden="true">${/pdf/i.test(doc.type || doc.name) ? '📕' : '📄'}</span>`}
-        <span class="mo-doc-text"><b>${esc(doc.name)}</b><small>שמור במכשיר — נפתח גם בלי קליטה</small></span>
+        ${image ? `<img class="mo-doc-img" src="${url}" alt="${esc(doc.name)}" title="לחיצה להגדלה">` : `<span class="mo-doc-ic" aria-hidden="true">${ICON.file}</span>`}
+        <span class="mo-doc-text"><b>${esc(doc.name)}</b><small>שמור במכשיר, נפתח גם בלי קליטה</small></span>
         <a class="btn btn-amber" href="${url}" target="_blank" rel="noopener">${ICON.open} פתיחה</a>
       </div>`;
     }).join('');
@@ -348,13 +497,24 @@ const TripMoments = (() => {
     paint();
   }
 
-  async function remove(m, { quiet = false } = {}) {
-    try {
-      await api(`/${m.id}`, { method: 'DELETE' });
-      ctx.state.moments = list().filter((x) => x.id !== m.id);
-      paint();
-      if (!quiet) TripPages.toast(m.status === 'proposed' ? 'ההצעה הוסרה' : 'התזכורת נמחקה', 'ok');
-    } catch (err) { TripPages.toast(err.message || 'המחיקה נכשלה'); }
+  // gone at once, and back with one tap: the same words, the same hour, a row of its own
+  async function removeWithUndo(rows, said) {
+    const ids = rows.map((m) => m.id);
+    ctx.state.moments = list().filter((x) => !ids.includes(x.id));
+    paint();
+    const done = Promise.all(rows.map((m) => api(`/${m.id}`, { method: 'DELETE' })));
+    done.then(() => { loading = null; if (slots) load(); }).catch((err) => { replaceRows(rows); TripPages.toast(err.message || 'המחיקה נכשלה'); });
+    if (typeof TMMotion === 'undefined' || !TMMotion.undoToast) { TripPages.toast(said, 'ok'); return; }
+    TMMotion.undoToast(said, {
+      onUndo: async () => {
+        try {
+          await done;
+          const back = rows.map((m) => ({ kind: m.kind, title: m.title, local_time: m.local_time, tz: m.tz, starts_at: m.starts_at, lead_minutes: m.lead_minutes, details: m.details, docs: m.docs, source: m.source, status: m.status, stop: false }));
+          const r = await api('', { method: 'POST', body: JSON.stringify({ moments: back }) });
+          replaceRows(r.moments || []);
+        } catch (err) { TripPages.toast(err.message || 'השחזור נכשל'); }
+      },
+    });
   }
 
   // a proposal becomes a live moment: its documents come down from Gmail to this phone
@@ -372,99 +532,198 @@ const TripMoments = (() => {
         replaceRows([updated]);
       } catch (err) { TripPages.toast(err.message || 'האישור נכשל'); return; }
     }
-    TripPages.toast(`${rows.length === 1 ? 'התזכורת הופעלה' : `${rows.length} תזכורות הופעלו`}${fetched ? ` · ${fetched} מסמכים נשמרו במכשיר` : ''} ✓`, 'ok');
+    settled(rows.map((m) => byId(m.id)).filter(Boolean));
     TRIPMAKER.track?.('moments_approved', { code: ctx.trip.share_code, count: rows.length, fetched });
+  }
+
+  // ---- saved: will it ring? ----
+
+  // After anything that sets a reminder. Where a push arrives, one line says when. Where it
+  // would not, this is the moment to ask — the traveller has just said what matters to them —
+  // and the ask is one tap, never a promise.
+  function settled(rows) {
+    const live = rows.filter((m) => m && isLive(m) && ringAt(m) > Date.now());
+    const one = live[0];
+    if (!live.length || reached() || push === null) {
+      TripPages.toast(!one ? 'נשמר ✓' : live.length > 1 ? `${live.length} תזכורות נשמרו ✓` : `נזכיר ${ringLabel(one.local_time, one.lead_minutes)} ✓`, 'ok');
+      return;
+    }
+    const wasThere = live.some((m) => calMap()[m.id]);
+    const bell = push === 'off' ? `<button type="button" class="btn btn-amber mo-go-push">${ICON.bell}<span>התראה בטלפון</span></button>` : '';
+    const cal = `<button type="button" class="btn ${bell ? 'btn-ghost' : 'btn-amber'} mo-go-cal">${ICON.cal}<span>${wasThere ? 'לעדכן ביומן של הטלפון' : 'ביומן של הטלפון'}</span></button>`;
+    TripPages.sheet('moment-reach', {
+      title: 'נשמר. איפה להזכיר לכם?',
+      sub: live.length === 1 ? esc(`${one.title} · ${ringLabel(one.local_time, one.lead_minutes)}`) : `${live.length} תזכורות`,
+      cls: 'moment-card',
+      html: `<div class="mo-choices">${bell}${cal}${push === 'install' ? `<button type="button" class="btn btn-ghost mo-go-install">${ICON.bell}<span>התראה, דרך מסך הבית</span></button>` : ''}
+          <button type="button" class="mo-link mo-go-no">לא עכשיו</button></div>`,
+      onOpen: (body) => {
+        const on = (sel, fn) => { const b = body.querySelector(sel); if (b) b.onclick = () => fn(b); };
+        on('.mo-go-push', (b) => busy(b, async () => {
+          try { await turnOn(); } catch (err) { push = await readPush(); paint(); if (push === 'blocked') b.remove(); throw err; }
+          TripPages.closeSheet(() => TripPages.toast(live.length === 1 ? `נזכיר ${ringLabel(one.local_time, one.lead_minutes)} ✓` : 'ההתראות פועלות ✓', 'ok'));
+        }));
+        on('.mo-go-cal', (b) => busy(b, async () => { await toCalendar(live); TripPages.closeSheet(); }));
+        on('.mo-go-install', () => TripPages.closeSheet(installSheet));
+        on('.mo-go-no', () => TripPages.closeSheet());
+      },
+    });
   }
 
   // ---- the form ----
 
-  const TZ_CHOICES = () => [...new Set([tz, 'Asia/Jerusalem', 'Europe/London', 'Europe/Paris', 'Europe/Athens', 'Asia/Dubai', 'Asia/Bangkok', 'Asia/Tokyo', 'America/New_York'].filter(Boolean))];
+  // Whose clock an hour is written on, before anyone has to think about it: at home before
+  // the trip and after it, at home for the flight out, and otherwise where that day is.
+  function zoneFor(date, kind) {
+    const start = ctx.trip.start_date ? TRIPMAKER.isoDate(new Date(ctx.trip.start_date)) : null;
+    if (!start || !date) return tz || HOME_TZ;
+    const day = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000) + 1;
+    if (day < 1 || day > (ctx.trip.days || 1) || (day === 1 && kind === 'flight')) return HOME_TZ;
+    if (day > 1 && (kind === 'flight' || kind === 'transport')) return zones[day - 1] || tz || HOME_TZ;
+    return zones[day] || tz || HOME_TZ;
+  }
+  // the instant a wall clock in `zone` shows `local` (the server's zonedToUtc, for the live line)
+  function instantOf(local, zone) {
+    const want = Date.parse(`${local}:00Z`);
+    const wall = (t) => {
+      const p = {};
+      for (const { type, value } of new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(t))) p[type] = value;
+      return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
+    };
+    let t = want;
+    try { for (let i = 0; i < 2; i++) t = want - (wall(t) - t); } catch { return NaN; }
+    return t;
+  }
+  const zoneChoices = (extra) => [...new Set([extra, tz, ...Object.values(zones), HOME_TZ, 'Europe/London', 'Europe/Paris', 'Europe/Athens', 'Asia/Dubai', 'Asia/Bangkok', 'Asia/Tokyo', 'America/New_York', 'America/Los_Angeles'].filter(Boolean))];
 
+  // `preset`: { kind, title, date, time, tz, details, docs, source } — from the itinerary, a
+  // stop's sheet, a document
   async function openForm(existing, preset = null) {
     const m = existing || preset || {};
-    const kind = KIND_KEYS.includes(m.kind) ? m.kind : 'other';
+    // the clocks come from the server: a form opened before them wrote a Tokyo train on
+    // Israel's clock, seven hours off. A short wait, and never longer than that.
+    if (!tz && navigator.onLine) await Promise.race([load(), new Promise((r) => setTimeout(r, 2500))]);
+    let kind = KIND_KEYS.includes(m.kind) ? m.kind : 'other';
+    let kindPicked = !!m.kind;
+    let lead = Number.isInteger(m.lead_minutes) ? m.lead_minutes : KINDS[kind].lead;
+    let leadPicked = Number.isInteger(m.lead_minutes);
     const local = m.local_time || '';
-    const date = local.slice(0, 10) || (ctx.trip.start_date ? TRIPMAKER.isoDate(new Date(ctx.trip.start_date)) : '');
-    const time = local.slice(11, 16) || '';
-    const zone = m.tz || tz || 'Asia/Jerusalem';
-    const zones = TZ_CHOICES();
-    if (!zones.includes(zone)) zones.unshift(zone);
+    const today = TRIPMAKER.isoDate(new Date());
+    const start = ctx.trip.start_date ? TRIPMAKER.isoDate(new Date(ctx.trip.start_date)) : '';
+    const last = start ? new Date(Date.parse(`${start}T00:00:00Z`) + ((ctx.trip.days || 1) - 1) * 86400000).toISOString().slice(0, 10) : '';
+    const date = local.slice(0, 10) || m.date || (start && today >= start && today <= last ? today : start >= today ? start : '');
+    const time = local.slice(11, 16) || m.time || (date && KINDS[kind].at) || '';
+    let zone = m.tz || zoneFor(date, kind);
+    let zonePicked = !!m.tz;
     const d = m.details || {};
-    const lead = Number.isInteger(m.lead_minutes) ? m.lead_minutes : KINDS[kind].lead;
-    const leadOpts = LEAD_OPTIONS.some(([v]) => v === lead) ? LEAD_OPTIONS : [[lead, `${leadText(lead, { prefix: '' })} לפני`], ...LEAD_OPTIONS];
     const deviceDocs = typeof TripDocs !== 'undefined' ? await TripDocs.all(ctx).catch(() => []) : [];
     const chosen = new Set((m.docs || []).map((x) => x.name));
+    const extras = chosen.size + Object.keys(d).filter((k) => ['code', 'number', 'address', 'seat', 'gate', 'platform', 'note'].includes(k)).length;
     TripPages.sheet('moment-form', {
-      title: existing ? `${ICON.edit} עריכת תזכורת` : `${ICON.bell} תזכורת חדשה`,
-      sub: 'הטלפון מצלצל לפני, והמסמכים שתבחרו נפתחים בלחיצה — גם בלי קליטה',
+      title: existing ? 'עריכת תזכורת' : 'תזכורת חדשה',
       cls: 'moment-card',
       html: `
         <form class="mo-form" id="mo-form" novalidate>
-          <label class="mo-field"><span>סוג</span>
-            <select name="kind">${KIND_KEYS.map((k) => `<option value="${k}"${k === kind ? ' selected' : ''}>${KINDS[k].emoji} ${KINDS[k].label}</option>`).join('')}</select></label>
-          <label class="mo-field"><span>מה</span><input name="title" type="text" maxlength="120" required placeholder="אוטובוס מקיוטו לטוקיו" value="${esc(m.title || '')}"></label>
+          <label class="mo-field"><span>על מה?</span><input name="title" type="text" maxlength="120" required enterkeyhint="done" placeholder="טיסה לרומא" value="${esc(m.title || '')}"></label>
+          <div class="mo-chips mo-kinds" role="radiogroup" aria-label="סוג">${KIND_KEYS.map((k) => `<button type="button" class="mo-chip" role="radio" data-kind="${k}">${KIND_ICON[k]}<span>${KINDS[k].short}</span></button>`).join('')}</div>
           <div class="mo-grid">
             <label class="mo-field"><span>תאריך</span>${pickTile('date', 'date', date, ICON.cal, 'בחרו תאריך')}</label>
-            <label class="mo-field"><span>שעה <small id="mo-hint">${esc(KINDS[kind].hint)}</small></span>${pickTile('time', 'time', time, ICON.clock, 'בחרו שעה')}</label>
+            <label class="mo-field"><span id="mo-hint"></span>${pickTile('time', 'time', time, ICON.clock, 'בחרו שעה')}</label>
           </div>
-          <div class="mo-grid">
-            <label class="mo-field"><span>אזור זמן</span>
-              <select name="tz">${zones.map((z) => `<option value="${esc(z)}"${z === zone ? ' selected' : ''}>${esc(tzLabel(z))}${z === tz ? ' (היעד)' : ''}</option>`).join('')}<option value="__other">אחר…</option></select></label>
-            <label class="mo-field"><span>התראה</span>
-              <select name="lead">${leadOpts.map(([v, l]) => `<option value="${v}"${v === lead ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-          </div>
-          <input name="tz_other" type="text" class="mo-tz-other" placeholder="למשל Asia/Seoul" hidden>
-          <details class="mo-more"${Object.keys(d).length ? ' open' : ''}><summary>פרטים שיופיעו בהתראה</summary>
+          <div class="mo-field"><span>כמה זמן לפני?</span><div class="mo-chips mo-leads" role="radiogroup" aria-label="כמה זמן לפני"></div></div>
+          <div class="mo-result" aria-live="polite"><span class="mo-result-t"></span>
+            <label class="mo-zone"><span></span><select name="tz" aria-label="לפי איזה שעון"></select></label></div>
+          <details class="mo-more"${extras ? ' open' : ''}><summary>כרטיס ופרטי הזמנה</summary>
+            <div class="mo-doclist" id="mo-doclist">
+              ${deviceDocs.map((x) => `<label class="mo-docpick"><input type="checkbox" name="doc" value="${esc(x.name)}"${chosen.has(x.name) ? ' checked' : ''}><span>${esc(x.name)}</span></label>`).join('')}
+              ${[...chosen].filter((n) => !deviceDocs.some((x) => x.name === n)).map((n) => `<label class="mo-docpick is-missing"><input type="checkbox" name="doc" value="${esc(n)}" checked><span>${esc(n)} <small>לא במכשיר הזה</small></span></label>`).join('')}
+              <div class="mo-docadds"><label class="mo-docadd"><input type="file" id="mo-docfile" accept="image/*,application/pdf,.pdf" hidden><span>${ICON.file} קובץ</span></label>${TripPages.canSnap ? `<button type="button" class="mo-docadd mo-docsnap"><span>${ICON.camera} צילום</span></button>` : ''}</div>
+            </div>
             <div class="mo-grid">
               <label class="mo-field"><span>מספר הזמנה</span><input name="code" type="text" maxlength="120" value="${esc(d.code || '')}"></label>
-              <label class="mo-field"><span>מספר טיסה / קו</span><input name="number" type="text" maxlength="120" value="${esc(d.number || '')}"></label>
+              <label class="mo-field"><span>מספר טיסה או קו</span><input name="number" type="text" maxlength="120" value="${esc(d.number || '')}"></label>
+              <label class="mo-field"><span>מושב</span><input name="seat" type="text" maxlength="120" value="${esc(d.seat || '')}"></label>
+              <label class="mo-field"><span>שער או רציף</span><input name="gate" type="text" maxlength="120" value="${esc(d.gate || d.platform || '')}"></label>
             </div>
             <label class="mo-field"><span>כתובת</span><input name="address" type="text" maxlength="300" value="${esc(d.address || '')}"></label>
-            <div class="mo-grid">
-              <label class="mo-field"><span>מושב</span><input name="seat" type="text" maxlength="120" value="${esc(d.seat || '')}"></label>
-              <label class="mo-field"><span>שער / רציף</span><input name="gate" type="text" maxlength="120" value="${esc(d.gate || d.platform || '')}"></label>
-            </div>
             <label class="mo-field"><span>הערה</span><input name="note" type="text" maxlength="300" value="${esc(d.note || '')}"></label>
           </details>
-          <div class="mo-field"><span>מסמכים לפתיחה בהתראה <small>מתוך המסמכים ששמורים במכשיר הזה</small></span>
-            <div class="mo-doclist" id="mo-doclist">
-              ${deviceDocs.map((x) => `<label class="mo-docpick"><input type="checkbox" name="doc" value="${esc(x.name)}"${chosen.has(x.name) ? ' checked' : ''}><span>${/^image\//.test(x.type || '') ? '🖼️' : /pdf/i.test(x.type || x.name) ? '📕' : '📄'} ${esc(x.name)}</span></label>`).join('')}
-              ${[...chosen].filter((n) => !deviceDocs.some((x) => x.name === n)).map((n) => `<label class="mo-docpick is-missing"><input type="checkbox" name="doc" value="${esc(n)}" checked><span>📄 ${esc(n)} <small>לא במכשיר הזה</small></span></label>`).join('')}
-              <div class="mo-docadds"><label class="mo-docadd"><input type="file" id="mo-docfile" accept="image/*,application/pdf,.pdf" hidden><span>${ICON.file} קובץ מהמכשיר</span></label>${TripPages.canSnap ? `<button type="button" class="mo-docadd mo-docsnap"><span>${ICON.camera} צילום מסמך</span></button>` : ''}</div>
-            </div>
-          </div>
-          <div class="ds-actions"><button type="submit" class="btn btn-amber">${existing ? 'שמירה' : 'יצירת התזכורת'}</button><button type="button" class="btn btn-ghost mo-cancel">ביטול</button></div>
+          <button type="submit" class="btn btn-amber mo-save">שמירה</button>
         </form>`,
       onOpen: (body) => {
         const form = body.querySelector('#mo-form');
-        const kindSel = form.elements.kind;
-        kindSel.onchange = () => {
-          body.querySelector('#mo-hint').textContent = KINDS[kindSel.value].hint;
-          if (!existing) form.elements.lead.value = String(KINDS[kindSel.value].lead);
+        const f = form.elements;
+        const saveBtn = form.querySelector('.mo-save');
+        const localNow = () => (f.date.value && f.time.value ? `${f.date.value}T${f.time.value}` : null);
+
+        // everything the hour decides, repainted together: which leads are still ahead, the
+        // sentence that says when the phone rings, and whether there is anything to save
+        const sync = () => {
+          form.querySelectorAll('.mo-kinds .mo-chip').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+          form.querySelector('#mo-hint').textContent = KINDS[kind].when;
+          if (!zonePicked) zone = zoneFor(f.date.value, kind);
+          const loc = localNow();
+          const at = loc ? instantOf(loc, zone) : NaN;
+          const left = (at - Date.now()) / 60000;
+          const choices = [...new Set([...KINDS[kind].leads, lead])].sort((a, b) => a - b);
+          const open = (v) => !Number.isFinite(left) || v < left;
+          if (!leadPicked && Number.isFinite(left) && left > 0 && !open(lead)) lead = choices.filter(open).pop() ?? 0;
+          form.querySelector('.mo-leads').innerHTML = choices.map((v) => `<button type="button" class="mo-chip${v === lead ? ' on' : ''}" role="radio" aria-checked="${v === lead}" data-lead="${v}"${open(v) ? '' : ' disabled'}><span>${v ? leadText(v, { prefix: '' }) : 'בזמן עצמו'}</span></button>`).join('');
+          form.querySelectorAll('.mo-leads .mo-chip').forEach((b) => { b.onclick = () => { lead = +b.dataset.lead; leadPicked = true; sync(); }; });
+          const res = form.querySelector('.mo-result');
+          const txt = res.querySelector('.mo-result-t');
+          const gone = Number.isFinite(left) && left <= 0;
+          res.classList.toggle('is-bad', gone);
+          res.hidden = !loc;
+          if (loc) txt.innerHTML = gone ? 'השעה הזו כבר עברה' : left <= lead ? `${ICON.bell}<b>התזכורת תישלח מיד</b>` : `${ICON.bell}<b>נזכיר ${esc(ringLabel(loc, lead))}</b>`;
+          res.querySelector('.mo-zone span').textContent = tzLabel(zone);
+          const sel = f.tz;
+          if (sel.dataset.zone !== zone) {
+            sel.innerHTML = zoneChoices(zone).map((z) => `<option value="${esc(z)}"${z === zone ? ' selected' : ''}>${esc(tzLabel(z))}</option>`).join('');
+            sel.dataset.zone = zone;
+          }
+          // a trip in one's own country has one clock, and nothing to ask about it
+          res.querySelector('.mo-zone').hidden = zone === HOME_TZ && (!tz || tz === HOME_TZ);
         };
-        form.elements.tz.onchange = () => { form.elements.tz_other.hidden = form.elements.tz.value !== '__other'; };
+        // a hotel's usual hour comes with its kind, and leaves with it unless it was touched
+        const setKind = (k) => {
+          const old = KINDS[kind].at || '';
+          kind = k;
+          if (!leadPicked) lead = KINDS[kind].lead;
+          if (f.time.value === old || !f.time.value) { f.time.value = KINDS[kind].at || ''; f.time.dispatchEvent(new Event('input')); } else sync();
+        };
+        f.title.addEventListener('input', () => {
+          const g = !kindPicked && guessKind(f.title.value);
+          if (g && g !== kind) { setKind(g); revealKind(); }
+        });
+        const revealKind = () => form.querySelector('.mo-kinds .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+        f.tz.onchange = () => { zone = f.tz.value; zonePicked = true; sync(); };
         body.querySelectorAll('.mo-pick').forEach((tile) => {
           const inp = tile.querySelector('input');
           const val = tile.querySelector('.mo-pick-val');
-          const paint = () => {
+          const paintTile = () => {
             val.textContent = pickLabel(inp.type, inp.value) || val.dataset.empty;
             tile.classList.toggle('has-value', !!inp.value);
             if (inp.value) tile.classList.remove('is-error');
+            if (!leadPicked) lead = KINDS[kind].lead;
+            sync();
           };
-          inp.addEventListener('input', paint);
-          inp.addEventListener('change', paint);
+          inp.addEventListener('input', paintTile);
+          inp.addEventListener('change', paintTile);
           // desktop browsers open the picker only from its own little icon; open it from the whole tile
           tile.addEventListener('click', (e) => { if (e.target === inp && inp.showPicker) { try { inp.showPicker(); } catch (_) {} } });
         });
-        body.querySelector('.mo-cancel').onclick = () => TripPages.closeSheet();
+        form.querySelectorAll('.mo-kinds .mo-chip').forEach((b) => { b.onclick = () => { kindPicked = true; setKind(b.dataset.kind); }; });
+        sync();
+        revealKind();
         // the label already opens its own file input; open it by hand only where that did not happen
         body.querySelector('.mo-docadd').onclick = (e) => { if (e.target.id !== 'mo-docfile') { e.preventDefault(); body.querySelector('#mo-docfile').click(); } };
-        const addDoc = async (f) => {
-          if (!f) return;
-          const ok = await TripDocs.stash(ctx, f);
+        const addDoc = async (file) => {
+          if (!file) return;
+          const ok = await TripDocs.stash(ctx, file);
           const lab = document.createElement('label');
           lab.className = 'mo-docpick';
-          lab.innerHTML = `<input type="checkbox" name="doc" value="${esc(f.name)}" checked><span>📎 ${esc(f.name)}</span>`;
+          lab.innerHTML = `<input type="checkbox" name="doc" value="${esc(file.name)}" checked><span>${esc(file.name)}</span>`;
           body.querySelector('.mo-docadds').before(lab);
           TripPages.toast(ok ? 'הקובץ נשמר במכשיר ✓' : 'הקובץ כבר במסמכים', 'ok');
         };
@@ -473,40 +732,44 @@ const TripMoments = (() => {
         if (snapBtn) snapBtn.onclick = () => TripPages.snap(addDoc);
         form.onsubmit = async (e) => {
           e.preventDefault();
-          const f = form.elements;
           // our own check: the native bubble would point at an invisible picker
-          if (!f.title.value.trim()) { f.title.focus(); TripPages.toast('מה התזכורת? למשל: טיסה לרומא'); return; }
+          if (!f.title.value.trim()) { f.title.focus(); TripPages.toast('על מה להזכיר? למשל: טיסה לרומא'); return; }
           const empty = ['date', 'time'].filter((n) => !f[n].value);
           if (empty.length) {
             empty.forEach((n) => f[n].closest('.mo-pick').classList.add('is-error'));
             TripPages.toast(empty.length === 2 ? 'חסרים תאריך ושעה' : empty[0] === 'date' ? 'חסר תאריך' : 'חסרה שעה');
             return;
           }
-          const zoneVal = f.tz.value === '__other' ? f.tz_other.value.trim() : f.tz.value;
+          if (instantOf(localNow(), zone) <= Date.now()) { TripPages.toast('השעה הזו כבר עברה'); return; }
           const docs = [...form.querySelectorAll('input[name=doc]:checked')].map((cb) => {
             const prev = (m.docs || []).find((x) => x.name === cb.value);
             const dev = deviceDocs.find((x) => x.name === cb.value);
             return { ...(prev || {}), name: cb.value, size: dev ? dev.size : (prev && prev.size) };
           });
           const payload = {
-            kind: f.kind.value, title: f.title.value.trim(), local_time: `${f.date.value}T${f.time.value}`, tz: zoneVal,
-            lead_minutes: parseInt(f.lead.value, 10),
-            details: { code: f.code.value, number: f.number.value, address: f.address.value, seat: f.seat.value, gate: f.gate.value, note: f.note.value },
+            kind, title: f.title.value.trim(), local_time: localNow(), tz: zone, lead_minutes: lead,
+            // what the form has no field for (terminal, carrier, the two ends) stays as it was
+            details: { ...d, platform: undefined, gate: undefined, [kind === 'transport' ? 'platform' : 'gate']: f.gate.value, code: f.code.value, number: f.number.value, address: f.address.value, seat: f.seat.value, note: f.note.value },
             docs,
           };
-          const btn = form.querySelector('[type=submit]');
-          btn.disabled = true;
+          saveBtn.disabled = true;
           try {
+            let row;
+            let plan;
             if (existing) {
-              const row = await api(`/${existing.id}`, { method: 'PATCH', body: JSON.stringify(payload) });
-              replaceRows([row]);
+              ({ plan, ...row } = await api(`/${existing.id}`, { method: 'PATCH', body: JSON.stringify(payload) }));
             } else {
               const r = await api('', { method: 'POST', body: JSON.stringify({ ...payload, source: preset && preset.source ? preset.source : { type: 'manual' } }) });
-              replaceRows(r.moments || []);
+              [row] = r.moments || [];
+              plan = r.plan;
             }
-            TripPages.closeSheet(() => TripPages.toast(existing ? 'נשמר ✓' : 'התזכורת נוצרה — נזכיר לכם בזמן ✓', 'ok'));
-            TRIPMAKER.track?.('moment_saved', { code: ctx.trip.share_code, kind: payload.kind, edit: !!existing, docs: docs.length });
-          } catch (err) { btn.disabled = false; TripPages.toast(err.message || 'השמירה נכשלה'); }
+            const src = (preset && preset.source) || {};
+            offers = offers.filter((o) => !(src.type === 'item' && o.source.item === src.item && o.source.hotel === src.hotel));
+            replaceRows(row ? [row] : []);
+            if (plan) ctx.reload?.(); // the itinerary took the hour from here
+            TripPages.closeSheet(() => settled([row]));
+            TRIPMAKER.track?.('moment_saved', { code: ctx.trip.share_code, kind, edit: !!existing, docs: docs.length, from: src.type || 'manual', reach: push });
+          } catch (err) { saveBtn.disabled = false; TripPages.toast(err.message || 'השמירה נכשלה'); }
         };
       },
     });
@@ -521,28 +784,28 @@ const TripMoments = (() => {
       title, sub, cls: 'moment-card',
       html: ok.length ? `
         <div class="mo-props">${proposals.map((p, i) => p.error
-          ? `<div class="mo-prop is-error"><span>⚠️</span><span class="mo-prop-text"><b>${esc(p.title || 'רגע שלא הובן')}</b><small>${esc(p.error)}</small></span></div>`
+          ? `<div class="mo-prop is-error"><span class="mo-prop-text"><b>${esc(p.title || 'הזמנה שלא הצלחנו לקרוא')}</b><small>${esc(p.error)}</small></span></div>`
           : `<label class="mo-prop"><input type="checkbox" data-i="${i}" checked>
-              <span class="mo-prop-text"><b>${kindOf(p).emoji} ${esc(p.title)}</b>
+              <span class="mo-prop-text"><b>${esc(p.title)}</b>
                 <small>${esc(whenLine(p))}${p.day ? ` · יום ${p.day}` : ''}</small>
                 ${[p.details && p.details.code && `הזמנה ${p.details.code}`, p.details && p.details.number, p.hotel && 'המלון יתווסף לרשימת המלונות', p.day && (p.kind === 'flight' || p.kind === 'transport') && 'תחנת נסיעה תתווסף למסלול'].filter(Boolean).map((t) => `<small>${esc(t)}</small>`).join('')}
-                ${(p.attachments || []).length ? `<small>📎 ${p.attachments.map((a) => esc(a.name)).join(', ')} — יישמרו במכשיר</small>` : ''}
+                ${(p.attachments || []).length ? `<small>${p.attachments.map((a) => esc(a.name)).join(', ')} · יישמרו במכשיר</small>` : ''}
               </span></label>`).join('')}</div>
-        <div class="ds-actions"><button type="button" class="btn btn-amber mo-import">${ICON.check} <span>הפעלת ${ok.length === 1 ? 'התזכורת' : `${ok.length} התזכורות`}</span></button><button type="button" class="btn btn-ghost mo-cancel">לא עכשיו</button></div>`
+        <div class="ds-actions"><button type="button" class="btn btn-amber mo-import">${ICON.check} <span>להזכיר לי</span></button><button type="button" class="btn btn-ghost mo-cancel">לא עכשיו</button></div>`
         : `<p class="mo-nodocs">${proposals.length ? proposals.map((p) => esc(p.error)).join('<br>') : 'לא נמצאו כאן שעות של טיסה, נסיעה, כרטיס או צ׳ק-אין. אפשר להוסיף תזכורת ידנית.'}</p>
            <div class="ds-actions"><button type="button" class="btn btn-ghost mo-cancel">סגירה</button></div>`,
       onOpen: (body) => {
         body.querySelector('.mo-cancel').onclick = () => TripPages.closeSheet();
         const boxes = [...body.querySelectorAll('input[type=checkbox]')];
         const btn = body.querySelector('.mo-import');
-        const sync = () => { const n = boxes.filter((b) => b.checked).length; btn.disabled = !n; btn.querySelector('span').textContent = `הפעלת ${n === 1 ? 'התזכורת' : `${n} התזכורות`}`; };
+        const sync = () => { const n = boxes.filter((b) => b.checked).length; btn.disabled = !n; btn.querySelector('span').textContent = n > 1 ? `להזכיר לי על ${n}` : 'להזכיר לי'; };
         boxes.forEach((b) => { b.onchange = sync; });
         if (btn) btn.onclick = async () => {
           btn.disabled = true;
           btn.querySelector('span').textContent = 'שומרים…';
           try {
-            await onImport(boxes.filter((b) => b.checked).map((b) => proposals[+b.dataset.i]));
-            TripPages.closeSheet();
+            const done = await onImport(boxes.filter((b) => b.checked).map((b) => proposals[+b.dataset.i]));
+            TripPages.closeSheet(() => settled(done || []));
           } catch (err) { btn.disabled = false; sync(); TripPages.toast(err.message || 'הייבוא נכשל'); }
         };
       },
@@ -552,7 +815,7 @@ const TripMoments = (() => {
   // the ticked proposals → moments: attachments down to the phone first (so the moment
   // knows which of them actually landed), then one POST, status active
   async function importProposals(selected, { fetchAttachments = true } = {}) {
-    if (!selected.length) return;
+    if (!selected.length) return [];
     const payload = [];
     let fetched = 0;
     for (const p of selected) {
@@ -571,9 +834,9 @@ const TripMoments = (() => {
     replaceRows(r.moments || []);
     const n = (r.moments || []).length;
     // a hotel or a travel stop may have landed on the trip too — the page re-reads it
-    if (payload.some((p) => p.hotel || p.kind === 'flight' || p.kind === 'transport')) ctx.reload?.();
-    TripPages.toast(`${n === 1 ? 'התזכורת הופעלה' : `${n} תזכורות הופעלו`}${fetched ? ` · ${fetched} מסמכים נשמרו במכשיר` : ''} ✓`, 'ok');
+    if (r.plan) ctx.reload?.();
     TRIPMAKER.track?.('moments_imported', { code: ctx.trip.share_code, count: n, fetched, from: (payload[0] && payload[0].source && payload[0].source.type) || 'scan' });
+    return r.moments || [];
   }
 
   // "מהמייל": the scan, and what to do when Gmail is not on yet
@@ -603,7 +866,7 @@ const TripMoments = (() => {
       sub: reason || 'Gmail לא מחובר',
       cls: 'moment-card',
       html: `
-        <p class="mo-nodocs">ה-AI יחפש במייל אישורי טיסה, מלון, אוטובוס וכרטיסים, ויציע תזכורת לכל אחד — עם הקובץ המצורף שמור במכשיר. קריאה בלבד, באישורכם ב-Google, וניתוק בכל רגע מהחיבורים של הצ׳אט.</p>
+        <p class="mo-nodocs">צפי יחפש אישורים של טיסות, מלונות וכרטיסים ויציע תזכורת לכל אחד. קריאה בלבד, ואפשר לנתק בכל רגע.</p>
         <div class="ds-actions"><button type="button" class="btn btn-amber mo-connect">חיבור Gmail</button><button type="button" class="btn btn-ghost mo-cancel">לא עכשיו</button></div>`,
       onOpen: (body) => {
         body.querySelector('.mo-cancel').onclick = () => TripPages.closeSheet();
@@ -623,14 +886,13 @@ const TripMoments = (() => {
     TripPages.toast('קוראים את המסמך…');
     let text = '';
     try { text = (await DocText.extract(doc.blob)).text; } catch { /* nothing read */ }
-    if (!text || text.replace(/\s+/g, '').length < 20) { TripPages.toast('לא הצלחנו לקרוא טקסט מהמסמך במכשיר הזה — אפשר להוסיף תזכורת ידנית ולצרף אותו'); return openForm(null, { docs: [{ name: doc.name, size: doc.size }] }); }
+    if (!text || text.replace(/\s+/g, '').length < 20) { TripPages.toast('לא הצלחנו לקרוא את המסמך, אפשר למלא לבד'); return openForm(null, { docs: [{ name: doc.name, size: doc.size }] }); }
     try {
       const r = await api('/extract', { method: 'POST', body: JSON.stringify({ text, name: doc.name }) });
       const props = (r.proposals || []).map((p) => (p.error ? p : { ...p, docs: [{ name: doc.name, size: doc.size }] }));
       if (!TripPages.current() || TripPages.current() !== 'moments') { /* stays on the docs page; the sheet opens over it */ }
       proposalsSheet(props, {
-        title: `${ICON.bell} תזכורות מתוך ${esc(doc.name)}`,
-        sub: 'מה שה-AI קרא מהמסמך. אישור יוצר תזכורת שפותחת את המסמך הזה בזמן.',
+        title: `תזכורות מתוך ${esc(doc.name)}`,
         onImport: (sel) => importProposals(sel, { fetchAttachments: false }),
       });
     } catch (err) {
@@ -645,11 +907,10 @@ const TripMoments = (() => {
   // the trip arrived with, and stays the one list every surface reads.
   function init(pageCtx) {
     ctx = pageCtx;
-    tz = null;
+    tz = null; zones = {}; offers = []; devices = null; push = null; loading = null;
     if (!Array.isArray(ctx.state.moments)) ctx.state.moments = [];
     TripPages.register('moments', {
-      title: '⏰ תזכורות',
-      sub: 'כרטיסים, טיסות וצ׳ק-אין — הטלפון מצלצל לפני, והמסמך נפתח בלחיצה, גם בלי קליטה',
+      title: 'תזכורות',
       render,
       onClose,
     });
@@ -671,6 +932,47 @@ const TripMoments = (() => {
     else TripPages.toast('התזכורת הזו כבר לא בטיול');
   }
 
+  // ---- on a stop's own sheet (trip-calendar.js) ----
+
+  // the reminder this stop already has, or the way to set one — the shortest road there is:
+  // the name, the day and the hour are the stop's own
+  function stopRow(it) {
+    if (!ctx || !it.id || !ctx.trip.start_date) return '';
+    const day = new Date(Date.parse(`${TRIPMAKER.isoDate(new Date(ctx.trip.start_date))}T00:00:00Z`) + (it.day_number - 1) * 86400000).toISOString().slice(0, 10);
+    if (day < TRIPMAKER.isoDate(new Date())) return '';
+    const m = list().find((x) => x.item_id === it.id && x.status === 'active');
+    return `<button type="button" class="pm-setting stop-remind">
+      <span class="pm-setting-ic">${ICON.bell}</span>
+      <span class="pm-setting-text"><span class="pm-setting-title">${m ? `תזכורת ${esc(ringLabel(m.local_time, m.lead_minutes))}` : 'להזכיר לי לפני'}</span></span>
+      <span class="stop-remind-go">${m ? ICON.edit : ICON.plus}</span>
+    </button>`;
+  }
+  function wireStop(it, body, close) {
+    const b = body.querySelector('.stop-remind');
+    if (!b) return;
+    b.onclick = () => {
+      const m = list().find((x) => x.item_id === it.id && x.status === 'active');
+      const day = new Date(Date.parse(`${TRIPMAKER.isoDate(new Date(ctx.trip.start_date))}T00:00:00Z`) + (it.day_number - 1) * 86400000).toISOString().slice(0, 10);
+      const t = /^([01]?\d|2[0-3]):([0-5]\d)/.exec(String((it.transit && it.transit.dep) || it.time_label || '').trim());
+      const kind = guessKind(it.title) || (it.category === 'אטרקציה' ? 'activity' : it.category === 'נסיעה' ? 'transport' : 'other');
+      close(() => openForm(m || null, m ? null : { kind, title: it.title, date: day, time: t ? `${t[1].padStart(2, '0')}:${t[2]}` : '', source: { type: 'item', item: it.id } }));
+    };
+  }
+
+  // the same row on a leg's own sheet (web/src/trip/transit.jsx), as a neighbour of what
+  // Preact draws there and not inside it
+  function onLeg(it, modal, close) {
+    if (!modal) return;
+    modal.querySelector('.tr-remind')?.remove();
+    const html = it && stopRow(it);
+    if (!html) return;
+    const row = document.createElement('div');
+    row.className = 'tr-remind';
+    row.innerHTML = html;
+    modal.querySelector('.tr-body').after(row);
+    wireStop(it, row, (then) => { close(); setTimeout(then, 260); });
+  }
+
   // the chats changed the moments (lib/plan-actions.js sideState) or the trip reloaded
   function refresh(rows) {
     if (!ctx) return;
@@ -679,5 +981,5 @@ const TripMoments = (() => {
     paint();
   }
 
-  return { init, refresh, moreDesc, fromDoc, openForm, scan, openSheet };
+  return { init, refresh, moreDesc, fromDoc, openForm, scan, openSheet, stopRow, wireStop, onLeg };
 })();

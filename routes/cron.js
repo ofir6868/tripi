@@ -13,15 +13,15 @@
 // that would otherwise let a stranger spend the push and GitHub quotas for us.
 //
 // Two doorbells. /api/cron/tick is the daily one: everything, once a day, which is all the
-// free plan's scheduler offers. /api/cron/moments runs ONLY the moment pushes (the bus at
-// 08:30 cannot wait for a 06:00 UTC cron) and is rung every five minutes by the repository's
-// own GitHub Actions schedule (.github/workflows/moments-clock.yml — free, the repo is
-// public), which proves itself with a GitHub-signed OIDC token instead of a copied secret
-// (lib/github-oidc.js); any other pinger sends `Authorization: Bearer <CRON_SECRET>`.
-// It is safe at any frequency: a moment is claimed before it is sent, and the query behind
-// it is one indexed read. Without such a pinger moments still go out, late, with the daily
-// tick — and with any participant opening the trip page, which runs the same scan
-// (routes/trips.js) so the person at the bus stop is rarely the only clock around.
+// free plan's scheduler offers — including handing the coming day and a half of reminders to
+// the exact clock (lib/clock.js), which is what sends the 08:30 bus's push at 07:45.
+// /api/cron/moments is the net under that clock, not the clock: it sends whatever is due
+// and unsent, and queues what is coming. The repository's GitHub Actions schedule rings it
+// (.github/workflows/moments-clock.yml), a few times a day in practice, proving itself with
+// a GitHub-signed OIDC token instead of a copied secret (lib/github-oidc.js); any other
+// pinger sends `Authorization: Bearer <CRON_SECRET>`. It is safe at any frequency: a moment
+// is claimed before it is sent. Any participant opening the trip page runs the same scan
+// (routes/trips.js).
 const express = require('express');
 const crypto = require('crypto');
 

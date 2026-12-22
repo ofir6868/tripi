@@ -2566,8 +2566,8 @@
       lateRun(() => TripMoments.init(pageCtx));
     } else if (privileged) {
       TripPages.register('moments', {
-        title: '⏰ תזכורות', sub: 'כרטיסים, טיסות וצ׳ק-אין — הטלפון מצלצל לפני, והמסמך נפתח בלחיצה',
-        render: (slots) => { slots.body.innerHTML = '<div class="tp-inner"><div class="docs-empty glass"><div class="de-icons">⏰</div><h3>התזכורות של הטיול</h3><p>כדי לראות ולהוסיף תזכורות צריך להצטרף לטיול.</p></div></div>'; requireSignup(); },
+        title: 'תזכורות',
+        render: (slots) => { slots.body.innerHTML = '<div class="tp-inner"><div class="docs-empty glass"><h3>התזכורות של הטיול</h3><p>כדי לראות ולהוסיף תזכורות צריך להצטרף לטיול.</p></div></div>'; requireSignup(); },
       });
     }
     // the in-trip screen (trip-nearby.js): "what's good around here right now" and the

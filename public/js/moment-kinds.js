@@ -12,15 +12,19 @@
   // long before (the airport is far and slow), a bus close (the ticket is the whole
   // errand), a check-in an hour and a half out (the confirmation and the address are what
   // the desk asks for).
+  // `short` is the chip in the form, `when` names the hour the form asks for, and `leads`
+  // are the few answers worth offering for that kind: nobody wants to be told about a
+  // flight fifteen minutes ahead, or about a bus the day before. `at` is the hour nearly every
+  // hotel keeps, filled in when nobody said another.
   const KINDS = {
-    flight: { emoji: '✈️', label: 'טיסה', lead: 180, hint: 'שעת ההמראה, בשעון שדה היציאה' },
-    transport: { emoji: '🚌', label: 'אוטובוס / רכבת / מעבורת', lead: 45, hint: 'שעת היציאה' },
-    hotel_checkin: { emoji: '🏨', label: 'צ׳ק-אין במלון', lead: 90, hint: 'מאיזו שעה אפשר להיכנס' },
-    hotel_checkout: { emoji: '🧳', label: 'צ׳ק-אאוט', lead: 60, hint: 'עד איזו שעה עוזבים' },
-    entry: { emoji: '🛂', label: 'כניסה למדינה', lead: 120, hint: 'שעת הנחיתה — ה-QR לביקורת הגבולות' },
-    activity: { emoji: '🎟️', label: 'כרטיס / סיור', lead: 60, hint: 'שעת הכניסה שעל הכרטיס' },
-    car: { emoji: '🚗', label: 'איסוף / החזרת רכב', lead: 60, hint: 'שעת האיסוף או ההחזרה' },
-    other: { emoji: '⏰', label: 'תזכורת', lead: 60, hint: 'מתי זה קורה' },
+    flight: { emoji: '✈️', label: 'טיסה', short: 'טיסה', lead: 180, when: 'שעת ההמראה', leads: [120, 180, 240, 1440] },
+    transport: { emoji: '🚌', label: 'אוטובוס / רכבת / מעבורת', short: 'נסיעה', lead: 45, when: 'שעת היציאה', leads: [30, 45, 60, 120] },
+    hotel_checkin: { emoji: '🏨', label: 'צ׳ק-אין במלון', short: 'צ׳ק-אין', lead: 90, at: '15:00', when: 'צ׳ק-אין החל מ', leads: [30, 90, 180, 1440] },
+    hotel_checkout: { emoji: '🧳', label: 'צ׳ק-אאוט', short: 'צ׳ק-אאוט', lead: 60, at: '11:00', when: 'צ׳ק-אאוט עד', leads: [30, 60, 120, 720] },
+    entry: { emoji: '🛂', label: 'כניסה למדינה', short: 'כניסה למדינה', lead: 120, when: 'שעת הנחיתה', leads: [60, 120, 240, 1440] },
+    activity: { emoji: '🎟️', label: 'כרטיס / סיור', short: 'כרטיס', lead: 60, when: 'שעת הכניסה', leads: [30, 60, 120, 1440] },
+    car: { emoji: '🚗', label: 'איסוף / החזרת רכב', short: 'רכב', lead: 60, when: 'שעת האיסוף או ההחזרה', leads: [30, 60, 120, 1440] },
+    other: { emoji: '⏰', label: 'תזכורת', short: 'אחר', lead: 60, when: 'שעה', leads: [15, 60, 180, 1440] },
   };
   const KIND_KEYS = Object.keys(KINDS);
 
@@ -43,11 +47,28 @@
     const m = Math.max(0, Math.round(minutes));
     if (m < 2) return prefix ? 'עכשיו' : 'דקה';
     if (m < 60) return `${prefix}${m} דקות`;
+    // an hour and a half is said as one: rounding it told a 90-minute reminder as "two hours"
+    if (m < 330 && m % 60 >= 20 && m % 60 <= 40) {
+      const whole = Math.floor(m / 60);
+      return `${prefix}${whole === 1 ? 'שעה וחצי' : whole === 2 ? 'שעתיים וחצי' : `${whole} שעות וחצי`}`;
+    }
     const h = Math.round(m / 60);
     if (h < 24) return `${prefix}${h === 1 ? 'שעה' : h === 2 ? 'שעתיים' : `${h} שעות`}`;
     const d = Math.round(h / 24);
     return `${prefix}${d === 1 ? 'יום' : d === 2 ? 'יומיים' : `${d} ימים`}`;
   }
 
-  return { KINDS, KIND_KEYS, DETAIL_KEYS, DETAIL_LABELS, LEAD_OPTIONS, leadText };
+  // what a title says it is: "טיסה לרומא" is a flight before anyone picks a chip. null when
+  // the words don't say.
+  const GUESS = [
+    ['flight', /טיס[הת]|המרא|\bflight\b|\bfly\b/i],
+    ['hotel_checkout', /צ.?ק.?אאוט|check.?out/i],
+    ['hotel_checkin', /צ.?ק.?אין|check.?in|מלון|הוסטל/i],
+    ['car', /רכב שכור|השכרת רכב|איסוף (?:ה)?רכב|החזרת (?:ה)?רכב|rental/i],
+    ['transport', /רכבת|אוטובוס|מעבורת|הסעה|שאטל|שינקנסן|\b(?:train|bus|ferry|shuttle)\b/i],
+    ['activity', /כרטיס|סיור|מוזיאון|הופעה|הצגה|משחק|מופע|\b(?:tour|ticket|museum|show)\b/i],
+  ];
+  const guessKind = (title) => (GUESS.find(([, re]) => re.test(String(title || ''))) || [null])[0];
+
+  return { KINDS, KIND_KEYS, DETAIL_KEYS, DETAIL_LABELS, LEAD_OPTIONS, leadText, guessKind };
 });

@@ -18,6 +18,7 @@ const TRIPMAKER_PUSH = (() => {
     return Uint8Array.from([...raw].map((c) => c.charCodeAt(0)));
   };
 
+  const SYNC_KEY = 'tm_push_synced'; // whose, and when, this browser last handed its subscription over
   let keyPromise = null;
   const serverKey = () => {
     if (!keyPromise) keyPromise = TRIPMAKER.api('/api/push/key').catch(() => ({ enabled: false }));
@@ -34,15 +35,27 @@ const TRIPMAKER_PUSH = (() => {
     return sub ? 'on' : 'off';
   };
 
+  // the browser's subscription, made with the server's present key, in the server's hands
+  async function register(reg, key) {
+    const want = b64ToU8(key);
+    let sub = await reg.pushManager.getSubscription();
+    const have = sub && sub.options && sub.options.applicationServerKey;
+    if (have && (have.byteLength !== want.length || new Uint8Array(have).some((b, i) => b !== want[i]))) {
+      await sub.unsubscribe();
+      sub = null;
+    }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+    await TRIPMAKER.api('/api/push/subscribe', { method: 'POST', body: JSON.stringify(sub.toJSON()) });
+    try { localStorage.setItem(SYNC_KEY, `${TRIPMAKER.user.id}:${Date.now()}`); } catch { /* private mode */ }
+  }
+
   async function enable() {
     const { enabled, key } = await serverKey();
     if (!enabled || !key) throw new Error('התראות אינן זמינות כרגע');
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') throw new Error('ההתראות חסומות בדפדפן — אפשר להפעיל אותן בהגדרות האתר');
     const reg = await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription()
-      || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(key) });
-    await TRIPMAKER.api('/api/push/subscribe', { method: 'POST', body: JSON.stringify(sub.toJSON()) });
+    await register(reg, key);
     return true;
   }
 
@@ -59,7 +72,22 @@ const TRIPMAKER_PUSH = (() => {
     return true;
   }
 
-  return { supported, needsInstall, state, enable, disable };
+  // This browser says "on", and the server may not know it: its row was pruned after the
+  // push service had a bad day, the database was replaced, the keys were changed. Then the
+  // switch reads on and nothing ever arrives. So a subscription that exists is handed to the
+  // server again, once a day at most, and one made with another key is made anew.
+  async function sync({ force = false } = {}) {
+    try {
+      if (await state() !== 'on') return false;
+      const [who, when] = String(localStorage.getItem(SYNC_KEY) || '').split(':');
+      if (!force && who === String(TRIPMAKER.user.id) && Date.now() - (+when || 0) < 20 * 3600 * 1000) return true;
+      await register(await navigator.serviceWorker.getRegistration(), (await serverKey()).key);
+      return true;
+    } catch { return false; }
+  }
+  window.addEventListener('load', () => setTimeout(() => sync(), 4000));
+
+  return { supported, needsInstall, iOS, state, enable, disable, sync };
 })();
 
 /* ---------------- the ask ---------------- */
