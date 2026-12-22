@@ -127,6 +127,16 @@ function probe() {
   // what the page asked our server for, and when it was answered (ms since the page began)
   try { new PerformanceObserver((l) => l.getEntries().forEach((en) => { if (/\/api\//.test(en.name) && en.name.startsWith(location.origin)) send({ kind: 'api', what: en.name.slice(location.origin.length, location.origin.length + 70), from: Math.round(en.startTime), sent: Math.round(en.requestStart), first: Math.round(en.responseStart), end: Math.round(en.responseEnd), worker: Math.round(en.workerStart) }); })).observe({ type: 'resource', buffered: true }); } catch { /* */ }
   try { new PerformanceObserver((l) => l.getEntries().forEach((en) => { if (en.name.startsWith('tm:')) send({ kind: 'mark', what: en.name, ms: Math.round(en.startTime) }); })).observe({ type: 'mark', buffered: true }); } catch { /* */ }
+  // where a page's start goes: its scripts' way here, their run, and the frames that never came
+  addEventListener('load', () => setTimeout(() => {
+    const n = performance.getEntriesByType('navigation')[0] || {};
+    const js = performance.getEntriesByType('resource').filter((r) => /\.js(\?|$)/.test(r.name) && r.startTime < n.domContentLoadedEventStart);
+    send({ kind: 'boot', html: Math.round(n.responseEnd), parsed: Math.round(n.domInteractive), ran: Math.round(n.domContentLoadedEventStart), dcl: Math.round(n.domContentLoadedEventEnd), scripts: js.length,
+      jsFrom: Math.round(Math.min(...js.map((r) => r.startTime))), jsTo: Math.round(Math.max(...js.map((r) => r.responseEnd))), slow: js.map((r) => [r.name.split('/').pop().split('?')[0], Math.round(r.startTime), Math.round(r.responseEnd)]).sort((x, y) => y[2] - x[2]).slice(0, 6), worker: js.filter((r) => r.workerStart).length });
+  }, 0));
+  let beat = performance.now();
+  const beatOn = () => { const t = performance.now(); if (t - beat > 90 && t < 9000) send({ kind: 'gap', from: Math.round(beat), ms: Math.round(t - beat) }); beat = t; requestAnimationFrame(beatOn); };
+  requestAnimationFrame(beatOn);
   addEventListener('pointerup', () => send({ kind: 'tap' }), true);
   addEventListener('pageshow', (e) => send({ kind: 'pageshow', persisted: e.persisted, y: Math.round(scrollY) }));
   addEventListener('popstate', (e) => send({ kind: 'popstate', ua: !!e.hasUAVisualTransition }));
@@ -160,6 +170,9 @@ function probe() {
     if (FILM) await ctx.route(/maplibre|World_Imagery|elevation-tiles/, (r) => r.abort());
     await ctx.exposeBinding('__qa', (_, o) => { log.push(o); });
     await ctx.addInitScript(probe);
+    // --no-globe: the same pages on a phone with no WebGL, to tell the globe's cost from ours
+    if (args.includes('--no-globe')) await ctx.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...r) { return /webgl/.test(t) ? null : g.call(this, t, ...r); }; });
+    if (args.includes('--no-worker')) await ctx.addInitScript(() => { try { Object.defineProperty(navigator, 'serviceWorker', { value: undefined }); } catch { /* */ } });
     const page = await ctx.newPage();
     const v0 = Date.now();
     const errors = [];

@@ -74,7 +74,7 @@ jobs:
           for i in $(seq 1 60); do curl -sf -o /dev/null localhost:3000/my && break; sleep 1; done
           curl -s -o /dev/null -w "server %{http_code} %{time_total}\n" localhost:3000/api/health?db=1; tail -5 server.log
       - name: walk between pages
-        run: NODE_PATH=~/pw/node_modules node tools/qa/pages.js --out qa-out --engine ${{ matrix.engine }} ${{ inputs.local == '1' && '--base http://localhost:3000' || '' }} ${{ contains(inputs.label, 'quick') && '--quick' || '' }} ${{ contains(inputs.label, 'film') && '--film' || '' }}
+        run: NODE_PATH=~/pw/node_modules node tools/qa/pages.js --out qa-out --engine ${{ matrix.engine }} ${{ inputs.local == '1' && '--base http://localhost:3000' || '' }} ${{ contains(inputs.label, 'quick') && '--quick' || '' }} ${{ contains(inputs.label, 'film') && '--film' || '' }} ${{ contains(inputs.label, 'noglobe') && '--no-globe' || '' }} ${{ contains(inputs.label, 'noworker') && '--no-worker' || '' }}
       - if: always()
         run: rm -rf qa-out/video; tail -30 server.log 2>/dev/null || true; cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
