@@ -359,8 +359,8 @@ module.exports = [
       await sleep(1200);
       const his = await phone(friend);
       await open(his, trip, '#budget');
+      must(await seen(his.locator('.tp-body').getByText('ארוחת ערב')), 'ההוצאה לא מופיעה אצל החבר');
       const text = (await his.locator('.tp-body').first().innerText()).replace(/\s+/g, ' ');
-      must(text.includes('ארוחת ערב'), 'ההוצאה לא מופיעה אצל החבר');
       must(/150/.test(text), `החוב של החבר הוא 150 ולא כתוב כך: ${text.slice(0, 200)}`);
     },
   },
