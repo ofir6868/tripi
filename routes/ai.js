@@ -1329,6 +1329,13 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
         // placeless stop and it applies; a replacement that failed the recheck does
         // not — its title names the very place that was just rejected.
         if (fixByIndex.has(i) && fixByIndex.get(i) === null && titleByIndex.has(i)) e.newTitle = titleByIndex.get(i);
+        // a restaurant nobody found keeps neither its name nor its tip: the card is the meal
+        // itself, and opens the real ones around it (trip-calendar.js foodNear)
+        else if (e.category === 'אוכל' && !e.drop) {
+          const h = parseInt(e.time_label, 10);
+          e.newTitle = Number.isFinite(h) ? `ארוחת ${h < 11 ? 'בוקר' : h < 17 ? 'צהריים' : 'ערב'}` : 'עצירה לאכול';
+          e.note = null;
+        }
         strike(e);
       }
     });
