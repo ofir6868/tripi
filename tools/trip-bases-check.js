@@ -35,6 +35,11 @@ const TAO = ['Teatro Antico di Taormina, Taormina, Sicily, Italy', 37.85, 15.29]
   assert.strictEqual(bs[2].country, 'Italy');
   assert.ok(B.km(bs[2], { lat: 37.06, lon: 15.29 }) < 3, 'the hotels are looked up in Syracuse');
 }
+// a quarter and its city always together: the city is the name ("Ortigia, Syracuse")
+{
+  const ORT = ['Cathedral of Syracuse, Ortigia, Syracuse, Italy', 37.06, 15.29];
+  assert.deepStrictEqual(show(trip('סיציליה', [[CAT], [TAO], [ORT], [ORT, NOTO], [AGR], [PAL]])), ['1-1 Catania', '2-2 Taormina', '3-4 Syracuse', '5-5 Agrigento']);
+}
 // a day trip that comes home at night (Cefalù, 58 km) keeps the bed; one that goes on doesn't
 assert.deepStrictEqual(show(trip('סיציליה', [[PAL], [CEF], [PAL2], [AGR]])), ['1-3 Palermo']);
 assert.deepStrictEqual(show(trip('סיציליה', [[PAL], [CEF], [CEF, SYR], [SYR2]])), ['1-1 Palermo', '2-2 Cefalù', '3-3 Syracuse']);

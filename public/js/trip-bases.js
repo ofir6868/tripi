@@ -144,16 +144,23 @@ const TripBases = (() => {
       const bd = Math.min(...ds);
       if (bd <= TOWN_KM) pinned.forEach((b, i) => { if (ds[i] <= bd + 2) mine.get(b).push(it); });
     }
-    // a part shared by bases that are far apart is the region (Sicily), never the town
-    const where = new Map();
-    for (const [b, its] of mine) for (const it of its) for (const s of partsOf(it.place_query).rest) {
-      if (!where.has(s)) where.set(s, new Set());
-      where.get(s).add(b);
+    // a part shared by stops that are far apart is the region (Sicily), never the town —
+    // by the share of far pairs, so one misplaced pin doesn't make Athens a region
+    const seen = new Map();
+    const region = new Set();
+    for (const it of items) {
+      const p = at(it);
+      if (!p || !it.place_query || it.category === TRAVEL) continue;
+      for (const s of partsOf(it.place_query).rest) {
+        if (!seen.has(s)) seen.set(s, []);
+        if (seen.get(s).length < 40) seen.get(s).push(p);
+      }
     }
-    const isRegion = (s) => {
-      const bs = [...(where.get(s) || [])];
-      return bs.some((a) => bs.some((c) => a !== c && km(a, c) > STAY_KM));
-    };
+    for (const [s, ps] of seen) {
+      let far = 0, all = 0;
+      for (let i = 0; i < ps.length; i++) for (let j = 0; j < i; j++) { all++; if (km(ps[i], ps[j]) > STAY_KM) far++; }
+      if (far && (far / all > 0.34 || ps.length === 2)) region.add(s);
+    }
     for (const b of bases) {
       const its = mine.get(b) || [];
       const votes = new Map();
@@ -162,12 +169,14 @@ const TripBases = (() => {
       for (const it of its) {
         const { own, rest, country } = partsOf(it.place_query);
         const w = it === b.stop ? 2 : 1;
-        const towns = rest.filter((s) => !isRegion(s));
+        const towns = rest.filter((s) => !region.has(s));
         if (towns.length) towns.forEach((s, i) => vote(s, w, i));
         else if (own) vote(own, w * 0.5, 0);
         if (country) lands.set(country, (lands.get(country) || 0) + 1);
       }
-      const top = [...votes].sort((x, y) => y[1].n - x[1].n || x[1].i / x[1].c - y[1].i / y[1].c)[0];
+      // two parts that always come together are a quarter and its city ("Ortigia, Syracuse"):
+      // the later one is the city
+      const top = [...votes].sort((x, y) => y[1].n - x[1].n || y[1].i / y[1].c - x[1].i / x[1].c)[0];
       b.town = top && /[A-Za-z\u00c0-\u024f\u05d0-\u05ea]/.test(top[0]) ? top[0].slice(0, 60) : null;
       const land = [...lands].sort((x, y) => y[1] - x[1])[0];
       b.country = land ? land[0].slice(0, 60) : null;
