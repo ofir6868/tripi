@@ -373,6 +373,7 @@ const PLACES_EN = {
   "טאבה": "Taba",
   "טאויואן": "Taoyuan",
   "טאורמינה": "Taormina",
+  "צ'פאלו": "Cefalù",
   "טאיוואן": "Taiwan",
   "טאיפיי": "Taipei",
   "טאלין": "Tallinn",

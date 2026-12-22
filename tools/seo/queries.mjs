@@ -10,6 +10,7 @@
 //   seo_query  day, query, page, clicks, impressions, position
 //   seo_page   day, page, clicks, impressions, position  (Google leaves rare queries out
 //              of the first list for privacy, so only this one adds up to the real totals)
+// The id is one per page: a burst under a single id goes to PostHog's slow lane.
 // Every run re-sends the last days: the uuid is made from the row's own key, so read with
 // one row per uuid (argMax(…, timestamp) or LIMIT 1 BY uuid). Average position over days
 // is weighted: sum(position * impressions) / sum(impressions).
@@ -58,7 +59,7 @@ const event = (name, r, props) => ({
   uuid: uuid([name, ...r.keys].join('|')),
   timestamp: `${r.keys[0]}T12:00:00Z`,
   properties: {
-    distinct_id: 'seo-bot', $process_person_profile: false, $geoip_disable: true,
+    distinct_id: `seo-bot:${props.page}`, $process_person_profile: false, $geoip_disable: true,
     day: r.keys[0], clicks: r.clicks, impressions: r.impressions, position: Math.round(r.position * 10) / 10, ...props,
   },
 });
