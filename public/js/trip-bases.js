@@ -132,6 +132,19 @@ const TripBases = (() => {
     return merged;
   }
 
+  // The regions map names write after the town. A trip across Italy with one town in Sicily
+  // has nothing to compare "Palermo, Sicily" with, and "the later of two is the city"
+  // ("Ortigia, Syracuse") made the region the town: hotels in "Sicily". Only names that are
+  // no town's name are here; a stop that names nothing nearer keeps the region.
+  const REGIONS = new Set(('Sicily|Sicilia|Sardinia|Sardegna|Tuscany|Toscana|Lombardy|Lombardia|Lazio|Veneto|Campania|Liguria|Puglia|Apulia|Piedmont|Umbria|Calabria|Basilicata|Abruzzo|Emilia-Romagna|South Tyrol|Trentino-Alto Adige|Trentino|'
+    + 'Andalusia|Andalucía|Catalonia|Basque Country|Galicia|Asturias|Cantabria|Castile and León|Castile-La Mancha|Balearic Islands|Canary Islands|Tenerife|Gran Canaria|Lanzarote|Fuerteventura|Mallorca|Majorca|Menorca|'
+    + 'Algarve|Alentejo|Madeira|Azores|Provence|Normandy|Brittany|Alsace|Burgundy|Corsica|Occitanie|Nouvelle-Aquitaine|Île-de-France|Grand Est|Provence-Alpes-Côte d\'Azur|Auvergne-Rhône-Alpes|'
+    + 'Bavaria|Saxony|Hesse|Baden-Württemberg|North Rhine-Westphalia|Tyrol|Styria|Carinthia|Crete|Peloponnese|Attica|Thessaly|Epirus|Cyclades|Dalmatia|Istria|Transylvania|Cappadocia|'
+    + 'England|Scotland|Wales|Northern Ireland|Cornwall|Hokkaido|Honshu|Kyushu|Shikoku|Bali|Lombok|Java|'
+    + 'California|Florida|Texas|Nevada|Arizona|Utah|Colorado|Oregon|Hawaii|Massachusetts|Illinois|Louisiana|Tennessee|Pennsylvania|Wyoming|Montana|British Columbia|Alberta|Ontario|Quebec|'
+    + 'New South Wales|Queensland|Tasmania|Rajasthan|Kerala|Goa|Himachal Pradesh|Uttar Pradesh').split('|'));
+  const isRegion = (s) => REGIONS.has(s) || /^[A-Z]{2}$/.test(s) || /\b(Province|Region|County|Prefecture|Governorate|Oblast)$/i.test(s);
+
   // each base's town and country, off its stops' map names
   function name(bases, items, dests) {
     const pinned = bases.filter((b) => b.lat != null);
@@ -153,7 +166,9 @@ const TripBases = (() => {
       for (const it of its) {
         const { own, rest, country } = partsOf(it.place_query);
         const w = it === b.stop ? 2 : 1;
-        const towns = rest.filter((s) => !region.has(s));
+        const near = rest.filter((s) => !region.has(s));
+        const inner = near.filter((s) => !isRegion(s));
+        const towns = inner.length ? inner : near;
         if (towns.length) towns.forEach((s, i) => vote(s, w, i));
         else if (own) vote(own, w * 0.5, 0);
         if (country) lands.set(country, (lands.get(country) || 0) + 1);

@@ -151,6 +151,9 @@ function scenes(own) {
     // a wet day with a park on it (the forecast is the walker's own, rain on day 2):
     // "צפוי גשם · להחליף עם יום N", the swap, and its undo (public/js/trip-rain.js)
     S('trip-owner-rain', T, { owner: true, steps: [rainDay] }),
+    // each day wears the forecast of the town it is spent in: the real forecast, on trips of the
+    // walk's own from tomorrow (Palermo → Rome → Milan, as one destination and as three)
+    S('weather-towns', '/my', { owner: true, steps: [weatherTowns] }),
     S('trip-owner-add-stop', T, { owner: true, steps: [openAddStop] }),
     // how the day moves under a finger (public/js/motion.js): a stop opening out of its card,
     // the sheet pulled down, a delete and its undo, a later day tapped, a day swiped
@@ -1042,6 +1045,69 @@ async function rainDay(page, shot) {
     await api(`/api/trips/code/${code}/dates`, { method: 'PUT', token: OWN.token, body: { start_date: oldStart } }).catch(() => {});
     await page.unroute('https://api.open-meteo.com/v1/forecast**').catch(() => {});
   }
+}
+
+async function weatherTowns(page, shot) {
+  const iso = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10);
+  const towns = [
+    { he: 'פלרמו', q: 'Palermo, Sicily, Italy', lat: 38.1142, lon: 13.3561, stops: [['קתדרלת פלרמו', 'Palermo Cathedral', 38.1143, 13.3561], ['שוק בלארו', 'Ballaro Market', 38.1118, 13.3608]] },
+    { he: 'רומא', q: 'Rome, Italy', lat: 41.9028, lon: 12.4964, stops: [['קולוסיאום', 'Colosseum', 41.8902, 12.4922], ['הפנתיאון', 'Pantheon', 41.8986, 12.4769]] },
+    { he: 'מילאנו', q: 'Milan, Italy', lat: 45.4642, lon: 9.19, stops: [['דואומו מילאנו', 'Duomo di Milano', 45.4641, 9.1919], ['מצודת ספורצסקו', 'Sforzesco Castle', 45.4705, 9.1794]] },
+  ];
+  const townOf = (day) => towns[Math.floor((day - 1) / 2)];
+  const DAYS = 6;
+  // what the forecast says of each town, asked here and not read off the page
+  for (const t of towns) {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${t.lat}&longitude=${t.lon}&daily=temperature_2m_max&timezone=auto&forecast_days=16`);
+    if (!r.ok) throw new Error(`open-meteo ${r.status}`);
+    const d = (await r.json()).daily;
+    t.max = Object.fromEntries(d.time.map((x, i) => [x, d.temperature_2m_max[i]]));
+  }
+  const dest = (t) => ({ name: t.he, country: 'איטליה', query: t.q, lat: t.lat, lon: t.lon });
+  const shapes = [
+    { tag: 'one-destination', destinations: [{ name: 'איטליה', country: 'איטליה', query: 'Italy', lat: 42.8, lon: 12.8 }], area: () => 'איטליה' },
+    { tag: 'three-destinations', destinations: towns.map(dest), area: (t) => t.he },
+  ];
+  const wrong = [];
+  for (const sh of shapes) {
+    const items = [];
+    for (let day = 1; day <= DAYS; day++) {
+      const t = townOf(day);
+      t.stops.forEach(([title, en, lat, lon], i) => items.push({ day_number: day, time_label: i ? '15:00' : '10:00', title, category: 'היסטוריה', area: sh.area(t), lat, lon, place_query: `${en}, ${t.q}` }));
+    }
+    const trip = await api('/api/trips', { method: 'POST', token: OWN.token, body: { title: 'בדיקת מזג אוויר', destination: sh.destinations.map((x) => x.name).join(' · '), country: 'איטליה', destinations: sh.destinations, days: DAYS, draft: true, start_date: iso(1), end_date: iso(DAYS), items } });
+    extraTrips.push(trip.id);
+    const asked = new Set();
+    const onReq = (q) => { const m = q.url().match(/api\.open-meteo\.com\/v1\/forecast\?latitude=([\d.-]+)&longitude=([\d.-]+)/); if (m) asked.add(`${(+m[1]).toFixed(1)},${(+m[2]).toFixed(1)}`); };
+    page.on('request', onReq);
+    await page.goto(`${BASE}/trip/${trip.share_code}`, { waitUntil: 'domcontentloaded' });
+    await page.locator('.day-weather').first().waitFor({ timeout: 25_000 });
+    await sleep(3500); // the towns settle, and the forecast is asked again if they moved
+    for (let day = 1; day <= DAYS; day++) {
+      const btn = page.locator(`.cds-btn[data-day="${day}"]`).first();
+      if (await btn.count()) { await btn.click(); await sleep(900); }
+      const text = await page.evaluate((n) => {
+        const badge = [...document.querySelectorAll('.day-badge')].find((b) => b.getClientRects().length && b.textContent.trim() === `יום ${n}`);
+        const chip = badge && badge.parentElement.querySelector('.day-weather');
+        return chip ? chip.textContent.trim() : '';
+      }, day);
+      const m = text.match(/(-?\d+)\s*°/);
+      const shown = m ? +m[1] : null;
+      const off = (t) => Math.abs(shown - t.max[iso(day)]);
+      const own = townOf(day);
+      const near = towns.slice().sort((x, y) => off(x) - off(y))[0];
+      const ok = shown != null && off(own) <= 2;
+      const line = `${sh.tag} day ${day} ${iso(day)} ${own.he}: shown ${shown == null ? 'nothing' : `${shown}°`}, forecast ${towns.map((t) => `${t.he} ${t.max[iso(day)]}`).join(' / ')}`;
+      console.log(`  ${ok ? 'ok   ' : 'WRONG'} ${line}`);
+      if (!ok) wrong.push(`${line}${shown == null ? '' : `, nearest ${near.he}`}`);
+      if (day % 2 === 0) await shot(`${sh.tag}-day${day}`);
+    }
+    page.off('request', onReq);
+    console.log(`  ${sh.tag}: the page asked for ${[...asked].join(' | ')}`);
+    const strip = await page.evaluate(() => [...document.querySelectorAll('#weather-row .weather-day')].map((d) => d.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
+    console.log(`  ${sh.tag}: strip ${strip}`);
+  }
+  if (wrong.length) throw new Error(wrong.join(' ; '));
 }
 
 async function openLeg(page, shot) {
