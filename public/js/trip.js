@@ -283,6 +283,8 @@
   // after the last write the trip is read again and kept (the database is awake anyway).
   let touched = 0;
   let edited = false; // …by the traveller, not by the page filling in a pin or a day's name
+  let hands = false;  // a finger or a key has been on this page: before that, nothing it writes is an edit
+  for (const k of ['pointerdown', 'keydown']) window.addEventListener(k, () => { hands = true; }, { once: true, capture: true, passive: true });
   let recheck = 0;
   const plainFetch = window.fetch;
   window.fetch = function tripFetch(input, init) {
@@ -293,8 +295,7 @@
       if (method !== 'GET' && url.origin === location.origin && url.pathname.startsWith('/api/') && !/^\/api\/(analytics|push|me|auth|announcements)\b|\/day-recs\//.test(url.pathname)) {
         const mine = code;
         touched = Date.now();
-        if (!/\/(locate|day-names)$/.test(url.pathname)) edited = true;
-        dropKept(mine);
+        if (hands && !/\/(locate|day-names)$/.test(url.pathname)) { edited = true; dropKept(mine); }
         clearTimeout(recheck);
         const again = () => {
           touched = Date.now();
@@ -303,7 +304,7 @@
             const t = touched;
             const d = await TRIPMAKER.api('/api/trips/code/' + encodeURIComponent(mine)).catch(() => null);
             if (d && t === touched) keepTrip(d);
-          }, 4000);
+          }, 2000);
         };
         out.then(again, again);
       }

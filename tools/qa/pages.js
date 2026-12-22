@@ -156,6 +156,7 @@ function probe() {
     const page = await ctx.newPage();
     const v0 = Date.now();
     const errors = [];
+    page.on('request', (r) => { if (r.method() !== 'GET' && r.url().startsWith(BASE)) log.push({ at: Date.now(), kind: 'write', what: `${r.method()} ${r.url().slice(BASE.length, BASE.length + 80)}` }); });
     page.on('pageerror', (e) => errors.push(String(e.message || e).slice(0, 300)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
     if (ENGINE === 'chromium' && CPU > 1) { const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU }); }
