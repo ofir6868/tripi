@@ -38,6 +38,25 @@
 </head>
 <body>
 
+  <!-- first in the page, before any script: what the first frame needs is then already
+       parsed when the styles arrive (lib/page-shell.js) -->
+  <section class="trip-hero">
+    <div class="hero-clip">
+      <div class="hero-bg" id="trip-cover"></div>
+      <div class="hero-veil"></div>
+    </div>
+    <div class="trip-hero-inner">
+      <a class="crumb" href="/my">‹ חזרה לכל הטיולים</a>
+      <h1 id="trip-title"><span class="skl skl-title"></span></h1>
+      <div class="trip-meta" id="trip-meta">
+        <span class="chip skl-chip"><span class="skl"></span></span>
+        <span class="chip skl-chip short"><span class="skl"></span></span>
+        <span class="chip skl-chip long"><span class="skl"></span></span>
+      </div>
+    </div>
+  </section><!-- /trip-hero -->
+  <i id="tm-fold" hidden></i>
+
   <!-- full-screen trip loader: the TRIP MAKER compass draws + needle settles,
        wordmark crossfades EN↔HE — trip.js fades it out when the trip data lands
        (or on not-found) -->
@@ -156,22 +175,6 @@
     }, 2600);
   </script>
 
-  <section class="trip-hero">
-    <div class="hero-clip">
-      <div class="hero-bg" id="trip-cover"></div>
-      <div class="hero-veil"></div>
-    </div>
-    <div class="trip-hero-inner">
-      <a class="crumb" href="/my">‹ חזרה לכל הטיולים</a>
-      <h1 id="trip-title"><span class="skl skl-title"></span></h1>
-      <div class="trip-meta" id="trip-meta">
-        <span class="chip skl-chip"><span class="skl"></span></span>
-        <span class="chip skl-chip short"><span class="skl"></span></span>
-        <span class="chip skl-chip long"><span class="skl"></span></span>
-      </div>
-    </div>
-  </section><!-- /trip-hero -->
-  <i id="tm-fold" hidden></i>
 
   <!-- the trip's toolbar. On desktop it's the sticky row under the header; on a phone
        it's the floating dock at the bottom — a tab bar: מסלול / המלצות / מסמכים / תקציב / עוד,
