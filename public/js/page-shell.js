@@ -110,11 +110,15 @@
     depth: depth,
     went: function (p) { goingTo = p; },
     // when the page has as good as landed: heavy drawing waits for it, so it never stutters the move.
-    // Never longer than a move takes; at once when there is none.
+    // Never longer than a move takes, counted from when the page began and not from when it was
+    // asked: a browser that draws few frames never says the move is over, and a page already
+    // a second old waited 650ms more for nothing (Safari, Dec 22). At once when there is none.
     landed: function () {
       return new Promise(function (ok) {
         if (!from) { ok(); return; }
-        setTimeout(ok, 650);
+        var left = Math.min(650, 900 - performance.now());
+        if (left <= 0) { ok(); return; }
+        setTimeout(ok, left);
         requestAnimationFrame(function () { if (film) film.then(ok); else ok(); });
       });
     },

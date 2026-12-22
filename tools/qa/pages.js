@@ -212,6 +212,8 @@ function probe() {
       h.scrollFrom = y0; h.scroll = await page.evaluate(() => Math.round(scrollY)).catch(() => null);
       h.url = page.url().replace(BASE, '');
       report.hops.push(h);
+      const boot = ev.find((e) => e.kind === 'boot');
+      if (/trip$|to-my$/.test(name)) console.log(`   html ${boot && boot.html} parsed ${boot && boot.parsed} ran ${boot && boot.ran} · ${ev.filter((e) => e.kind === 'mark').map((e) => `${e.what.slice(3)} ${e.ms}`).join(' ')} · data ${ev.filter((e) => e.kind === 'api' && /code\/\d+$/.test(e.what)).map((e) => e.end).join(',')} · no frame ${ev.filter((e) => e.kind === 'gap').slice(0, 8).map((e) => `${e.from}+${e.ms}`).join(' ')}`);
       console.log(`${h.content == null ? '✗' : '✓'} ${name.padEnd(24)} reply ${h.reply} header ${h.header} title ${h.title} content ${h.content} waiting ${h.waiting} shift ${h.shift} long ${h.longest}${h.bfcache != null ? ` bfcache ${h.bfcache}` : ''}${h.vt != null ? ` vt ${h.vt}` : ''} scroll ${h.scroll} ${h.url}`);
       return h;
     }
