@@ -496,7 +496,7 @@ const TripPlan = (() => {
     // "✓ אישרנו" bubble under it is the app telling the traveller what they just did
     if (m.role === 'user') return m.payload && m.payload.receipt
       ? ''
-      : `<div class="chat-msg user"><div class="chat-bubble">${esc(m.text)}</div>${sentFilesHtml(m.payload && m.payload.files)}</div>`;
+      : `<div class="chat-msg user"><div class="chat-bubble">${ChatUI.userText(m.text)}</div>${sentFilesHtml(m.payload && m.payload.files)}</div>`;
     if (m.quota) return quotaMsgHtml(m, referralInfo);
     const cards = m.cards || [];
     const p = m.payload || {};
@@ -1045,7 +1045,7 @@ const TripPlan = (() => {
     // screen, so that part stays put and only the rest fades in after it
     let grown = !hello;
     const pendingHtml = () => `
-      <div class="chat-msg user chat-in chat-pending"><div class="chat-bubble">${esc(nextQ)}</div>
+      <div class="chat-msg user chat-in chat-pending"><div class="chat-bubble">${ChatUI.userText(nextQ)}</div>
         <small class="chat-pending-note">יישלח ברגע שאסיים לענות</small></div>`;
     function growOpening() {
       if (grown || !loaded) return;
