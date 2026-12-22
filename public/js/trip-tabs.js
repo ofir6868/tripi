@@ -63,7 +63,6 @@ const TripTabs = (() => {
 
   // ---------- panel memory ----------
   function panelMem() { try { return JSON.parse(localStorage.getItem(PANELS_KEY) || '{}') || {}; } catch { return {}; } }
-  function isOpen(id, dflt) { const m = panelMem(); return id in m ? !!m[id] : dflt; }
   function remember(id, on) {
     const m = panelMem(); m[id] = !!on;
     try { localStorage.setItem(PANELS_KEY, JSON.stringify(m)); } catch { /* this visit only */ }
@@ -145,7 +144,9 @@ const TripTabs = (() => {
   function wrapExisting(el, def, before) {
     if (!el || el.closest('.tt-panel')) return null;
     const holder = document.createElement('div');
-    holder.innerHTML = panelHtml({ ...def, open: isOpen(def.id, def.open !== false) });
+    // always folded on arrival: one tap on the map used to be remembered for every trip on
+    // this phone, and the route then started a screen lower for good (2026-12-22)
+    holder.innerHTML = panelHtml({ ...def, open: false });
     const panel = holder.firstElementChild;
     panel.classList.add('tt-wrap');
     before.parentNode.insertBefore(panel, before);
@@ -292,10 +293,10 @@ const TripTabs = (() => {
     // the draft's save card first — on a draft it is the one thing to do here
     const draft = document.getElementById('draft-card');
     if (draft && !draft.closest('.tt-rail')) rail.appendChild(draft);
-    // the to-do list leads only when the trip is close; on a fresh or far-off trip the
-    // first screen belongs to the route itself, and the list waits folded above it
-    const start = ctx.state.trip.start_date ? new Date(String(ctx.state.trip.start_date).slice(0, 10) + 'T12:00:00') : null;
-    const soon = !!start && (start - Date.now()) < 60 * 864e5;
+    // ...and sending it is asked where the route has been read, under the days: the first
+    // screen used to hold three invites (the card, the hero chip, the sheet) before day 1
+    const send = document.getElementById('draft-share-btn');
+    if (send && send.closest('.draft-card')) days.after(send);
     // the three of them are one row of tabs (Dec 14, Ofir): a tab opens its content in the
     // box joined under it, the next tab swaps it in, a second tap folds the box away
     let tabset = rail.querySelector(':scope > .tt-tabset');
@@ -314,13 +315,13 @@ const TripTabs = (() => {
     }
     const slot = () => tabset.appendChild(document.createElement('i'));
     const cl = document.getElementById('checklist-widget');
-    if (cl) wrapExisting(cl, { id: 'checklist', ic: IC.check, title: 'לפני הטיול', sum: typeof TripChecklist !== 'undefined' ? esc(TripChecklist.moreDesc()) : '', open: soon }, slot());
+    if (cl) wrapExisting(cl, { id: 'checklist', ic: IC.check, title: 'לפני הטיול', sum: typeof TripChecklist !== 'undefined' ? esc(TripChecklist.moreDesc()) : '' }, slot());
     const wx = document.getElementById('weather-card');
     // a visitor can't set the dates, so an undated trip's "set dates for a forecast" is a dead end for them
     if (wx && !ctx.privileged && !ctx.state.trip.start_date) wx.style.display = 'none';
-    else if (wx) wrapExisting(wx, { id: 'weather', ic: IC.sun, title: 'מזג אוויר', sum: '', open: false }, slot());
+    else if (wx) wrapExisting(wx, { id: 'weather', ic: IC.sun, title: 'מזג אוויר', sum: '' }, slot());
     const map = document.querySelector('.map-card');
-    if (map) wrapExisting(map, { id: 'map', ic: IC.map, title: 'מפה', sum: 'כל התחנות', open: false }, slot());
+    if (map) wrapExisting(map, { id: 'map', ic: IC.map, title: 'מפה', sum: 'כל התחנות' }, slot());
     rail.querySelectorAll('.tt-rail > i, .tt-tabset > i').forEach((i) => i.remove());
     // a tab is a small icon beside its name, the count under it
     tabset.querySelectorAll(':scope > .tt-panel > .tt-head').forEach((h) => {

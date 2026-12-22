@@ -7,6 +7,7 @@ const { authRequired, authOptional, isAdmin } = require('../lib/auth');
 const { rateLimiter } = require('../lib/rate-limit');
 const { tripWithEditAuth, cleanDestinations, isParticipant, tripPrefsBlock } = require('../lib/trips');
 const { verifyPlaces, findNear, statsSnapshot: geoStats } = require('../lib/places');
+const { guideFacts } = require('../lib/guide-route');
 const placeNear = require('../lib/place-near');
 const { stopPhoto } = require('../lib/stop-photos');
 const { fitItinerary } = require('../lib/hours-fit');
@@ -690,6 +691,9 @@ function cleanPresetPlan(raw, { from, to, areaNames, broadSingle }) {
 // travellers came for and on what the region actually holds, so no days-per-region
 // ratio is imposed here. The one pacing rule the prompt states is the one that keeps
 // a short trip from becoming a move a day.
+// our guide's leading places, as a fact beside the others in the brief (lib/guide-route.js)
+const guideLine = (name) => { const g = guideFacts(name); return g ? `\n${g}.` : ''; };
+
 async function aiCountryRegions({ dest, from, to, interestList, freeText, answers, ph }) {
   const days = to - from + 1;
   const call = () => aiJson({
@@ -698,7 +702,7 @@ async function aiCountryRegions({ dest, from, to, interestList, freeText, answer
       'אתה מחזיר אך ורק JSON תקין לפי הסכמה.',
     user:
       `טיול של ${days} ימים ב${destDescFull([dest])}.` +
-      tripPrefsText({ interestList, freeText, answers }) +
+      tripPrefsText({ interestList, freeText, answers }) + guideLine(dest.name) +
       `\nלאילו אזורים גיאוגרפיים לחלק את הטיול, לפי סדר ביקור הגיוני? ` +
       `קבע את מספרם לפי כמה ימים כל אזור מצדיק עבור המטיילים האלה — אזור שיש בו הרבה ממה שמעניין אותם מחזיק יותר ימים. ` +
       `שקלל את מחיר המעבר: כל מעבר בין אזורים אוכל חצי יום עד יום מ-${days} הימים (אריזה, נסיעה, צ'ק-אין), ` +
@@ -1458,7 +1462,7 @@ async function aiWriteBlock(args) {
 // detail, and that part splits cleanly once the plan is fixed
 async function aiBlockOutline({ dests, area, from, to, tripDays = null, interestList, freeText, answers, transferFrom, existing = [], avoid = [], ph, evalOpts = null }) {
   const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
-  const userMsg = blockUserMsg({ dests, area, from, to, tripDays, interestList, freeText, answers, transferFrom, anchors, avoid }) +
+  const userMsg = blockUserMsg({ dests, area, from, to, tripDays, interestList, freeText, answers, transferFrom, anchors, avoid }) + guideLine(area) +
     `\nבשלב הזה רק מתכננים את השלד: לכל יום מ-${from} עד ${to} החזר focus (האזור או השכונה והנושא של היום, עד 8 מילים בעברית) ` +
     `ו-places: המקומות האמיתיים של היום לפי סדר הביקור — כמה, לפי הקצב שמתאים ליום הזה (ראו "קצב" למעלה; שם באנגלית כפי שמחפשים בגוגל מפות). ` +
     `כל מקום מופיע פעם אחת בלבד בכל הימים, גם לא בשם אחר (שוק או מתחם שיש לו שני שמות הוא מקום אחד), בכל יום יש לפחות מקום אוכל אחד (צהריים או ערב) אם המטיילים לא ביקשו אחרת, וימים רצופים זזים בסדר גאוגרפי הגיוני בלי קפיצות הלוך ושוב` +
@@ -1589,6 +1593,7 @@ async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interes
   const anchors = existing.filter((it) => it.day_number >= from && it.day_number <= to);
   // a leg of landmarks has no day to pace: the stops-a-day guidance stays out of its brief
   let userMsg = blockUserMsg({ dests, area, from, to, tripDays, interestList, freeText, answers, transferFrom, anchors, avoid, pace: !landmarks });
+  if (!dayPlan) userMsg += guideLine(area);
   if (dayPlan) {
     userMsg += `\nהתוכנית ליום הזה כבר נקבעה יחד עם שאר ימי הטיול (היצמד אליה — אלה המקומות, ואתה כותב להם שעה, כותרת, טיפ ומחיר; מותר להחליף מקום רק אם הוא לא קיים או סגור): ${dayPlan}`;
   }

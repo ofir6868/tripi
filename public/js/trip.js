@@ -1259,7 +1259,8 @@
     function noteEdit() {
       if (quietEdits || !canEdit || !tripItems.length || ++manualEdits !== 2) return;
       const KEY = 'tm_share_asked_edit_' + trip.share_code;
-      try { if (localStorage.getItem(KEY) || localStorage.getItem(SHARED_KEY)) return; } catch { return; }
+      // (nor after the sheet that greeted a fresh build: one ask per trip)
+      try { if (localStorage.getItem(KEY) || localStorage.getItem('tm_share_asked_' + trip.share_code) || localStorage.getItem(SHARED_KEY)) return; } catch { return; }
       let tries = 0;
       const tryShow = () => {
         if (shareSheet('edit_nudge', 'המסלול מקבל צורה', 'רוצים לשמוע מה החבורה חושבת? שלחו להם, הם רואים הכל בלי להירשם.')) {
@@ -1691,6 +1692,8 @@
       document.getElementById('participants-label').textContent =
         many ? `${participants.length} משתתפים` : 'משתתפים';
       const chip = document.getElementById('participants-chip');
+      // alone, the chip was one more invite before the first day; the חברים tab is the way in
+      chip?.classList.toggle('is-solo', !many);
       if (chip) chip.innerHTML = `${PARTICIPANTS_ICON} ${many ? `${participants.length} משתתפים` : 'הוספת משתתפים'}`;
     }
     renderParticipantsLabels();
@@ -2751,7 +2754,7 @@
 
     // ---- the questions the chat on /plan left for later (plan-chat.js, 2026-12-14) ----
     // A trip built from its destination alone was never asked when, who or how much: the
-    // route came first. The questions wait here, right above the days, as changes to a
+    // route came first. The questions wait here, right under the days, as changes to a
     // route that already exists — dates through the calendar the hero chip opens, who
     // and budget as a message to Tzafi, who adjusts the days. Each one leaves once it is
     // answered; the ✕ puts the card away for this trip.
@@ -2840,7 +2843,8 @@
           openAgent(`${said} — תתאים את המסלול בהתאם`, 'tune-' + k);
         };
       });
-      (document.getElementById('tt-foldbar') || document.getElementById('view-toggle')).before(el); // the tabbed page moves the toggle into its fold row
+      // under the days, like the way to send it: the route first, then what would tune it
+      document.getElementById('days-container').after(el);
       // the dates chip leaves once the calendar saved them (applyDates)
       tuneCard.datesSet = () => { el.querySelector('.tune-chip[data-k="when"]')?.remove(); gone(); };
     }
@@ -2853,8 +2857,7 @@
     try { landRoute = sessionStorage.getItem('tm_land_route') === trip.share_code; sessionStorage.removeItem('tm_land_route'); } catch { /* no mark */ }
     if (landRoute && !location.hash) {
       requestAnimationFrame(() => {
-        // the questions the build left for later stand right above the days, and land in view with them
-        const top = (document.getElementById('tune-card') || document.getElementById('route-build-bar') || document.getElementById('days-container')).getBoundingClientRect().top + window.scrollY - 96;
+        const top = (document.getElementById('route-build-bar') || document.getElementById('tt-foldbar') || document.getElementById('days-container')).getBoundingClientRect().top + window.scrollY - 96;
         window.scrollTo({ top: Math.max(0, top) });
       });
     }
@@ -3103,9 +3106,9 @@
       const canSend = !!trip.is_draft && canEdit && tripItems.length > 0;
       document.getElementById('draft-share-btn').style.display = canSend ? '' : 'none';
       document.getElementById('draft-card-sub').textContent = canSend && TRIPMAKER.isGuest()
-        ? 'כרגע המסלול שמור רק בדפדפן הזה. בשמירה הוא נשמר אצלכם ומקבל קישורי הזמנה לחברים'
+        ? 'המסלול שמור רק בדפדפן הזה'
         : canSend
-          ? 'המסלול מוכן לשליחה. בשמירה הוא מקבל גם קישורי הזמנה לתכנון משותף'
+          ? 'בשמירה נפתח גם תכנון משותף עם חברים'
           : 'עורכים בחופשיות — בשמירה הטיול מקבל קוד שיתוף וקישורי הזמנה לחברים';
     }
     function applyDraftState() {

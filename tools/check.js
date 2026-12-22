@@ -55,6 +55,7 @@ const CHECKS = [
   'tools/dest-photos-check.js',
   'tools/trip-bases-check.js',
   'tools/town-names-check.js',
+  'tools/guide-route-check.js',
   'tools/docs-classify-check.js',
   'tools/ai-tools-check.js',
   'tools/ai-thinking-check.js',
