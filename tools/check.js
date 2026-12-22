@@ -52,6 +52,8 @@ const CHECKS = [
   'tools/travel-fit-check.js',
   'tools/day-recs-plan-check.js',
   'tools/dest-photos-check.js',
+  'tools/trip-bases-check.js',
+  'tools/town-names-check.js',
   'tools/docs-classify-check.js',
   'tools/ai-tools-check.js',
   'tools/ai-thinking-check.js',

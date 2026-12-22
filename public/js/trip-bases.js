@@ -1,0 +1,247 @@
+// Where each night of the trip is slept: the towns the route itself moves between.
+//
+// Why (2026-12-22): a week in Sicily is one area, "סיציליה", and every screen that asked
+// "which city is this night in?" asked for the area — so all six nights were offered in
+// Palermo while the route was already in Agrigento, Syracuse and Catania. The stops know:
+// a night belongs to the town its day ends in. This file reads the nights off the stops,
+// and it is the one answer for the hotels page, the night cards, the readiness card, the
+// moves between towns and the weather of each day (browser and server load the same file).
+//
+// Rules, in the order they are asked for night N (between day N and N+1):
+//   · the night's point is the day's last stop with a pin; a ride written after it
+//     ("נסיעה לסירקוזה" at the end of the day) means the night is where the next morning is
+//   · up to STAY_KM from where last night was: same bed. Sintra is a day out of Lisbon,
+//     Potsdam a day out of Berlin; nobody changes hotels for them
+//   · further, but the next morning is back near the bed: a day trip, same bed
+//   · otherwise the trip has moved, and a new base opens at that point
+//   · the traveller's own split counts too: a new area (Kyoto → Osaka, Mestre → Venice)
+//     opens a base even when it is near
+//
+// The town's name is read off the stops' map names ("Valley of the Temples, Agrigento,
+// Sicily, Italy"): the part most of the base's stops share, a part that other bases share
+// too (Sicily, Tenerife) being the region and not a town. It is English; the Hebrew one
+// comes from the server (lib/town-names.js) and stays in the browser. Until it is in, and
+// for a trip that never leaves one town, the area's own name is shown, as it always was.
+const TripBases = (() => {
+  const STAY_KM = 40;     // a day out this near ends in the same bed
+  const NEAR_KM = 15;     // the same town and its edges
+  const BACK_KM = 130;    // the longest there-and-back in one day
+  const APART_KM = 5;     // two areas closer than this are one place under two names
+  const TOWN_KM = 20;     // whose stops name a base
+
+  const TRAVEL = 'נסיעה';
+  const at = (x) => (x && x.lat != null && x.lon != null && Number.isFinite(+x.lat) && Number.isFinite(+x.lon)
+    && !(+x.lat === 0 && +x.lon === 0) ? { lat: +x.lat, lon: +x.lon } : null);
+  const km = (a, b) => {
+    const r = Math.PI / 180;
+    const h = Math.sin((b.lat - a.lat) * r / 2) ** 2
+      + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lon - a.lon) * r / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(h));
+  };
+
+  // the parts of a map name after the place itself and before the country
+  function partsOf(query) {
+    const p = String(query || '').split(',').map((x) => x.replace(/\b\d{4,}\b/g, '').trim()).filter(Boolean);
+    const country = p.length >= 2 ? p.pop() : null;
+    return { own: p[0] || null, rest: p.slice(1), country };
+  }
+
+  // { trip: {days, destinations}, items } → the bases in order:
+  // [{ from, to, lat, lon, area, town, country, one }] over nights 1..days-1.
+  // `one`: the area holds this base alone, so the area's own name says where it is.
+  function compute(trip, items) {
+    const days = Math.max(parseInt(trip && trip.days, 10) || 1, 1);
+    const byDay = new Map();
+    for (const it of items || []) {
+      if (!byDay.has(it.day_number)) byDay.set(it.day_number, []);
+      byDay.get(it.day_number).push(it);
+    }
+    // the day as it is read: by the hour, and stops with none after the ones that have it
+    const hour = (it) => { const m = /(\d{1,2}):(\d{2})/.exec(String(it.time_label || '')); return m ? +m[1] * 60 + +m[2] : Infinity; };
+    for (const list of byDay.values()) {
+      const at0 = new Map(list.map((it, i) => [it, i]));
+      list.sort((a, b) => (hour(a) === hour(b) ? at0.get(a) - at0.get(b) : hour(a) - hour(b)));
+    }
+    const dests = Array.isArray(trip && trip.destinations) ? trip.destinations.filter((d) => d && d.name) : [];
+    const day = [];
+    let area = null;
+    for (let d = 1; d <= days; d++) {
+      const list = byDay.get(d) || [];
+      const pins = list.filter((it) => it.category !== TRAVEL && at(it));
+      const lastPin = pins[pins.length - 1] || null;
+      const named = list.filter((it) => it.area);
+      const own = named.length ? named[named.length - 1].area : null;
+      if (own) area = own;
+      const tail = lastPin ? list.slice(list.indexOf(lastPin) + 1) : list;
+      // a ride with no hour on a day that has hours may be the morning's: it says nothing
+      const end = tail[tail.length - 1] || null;
+      const ride = end && end.category === TRAVEL && (end.time_label || !list.some((it) => it.time_label)) ? end : null;
+      day[d] = { pins, last: lastPin, first: pins[0] || null, area: own || area, ride };
+    }
+    // days before the first named area belong to it
+    let ahead = null;
+    for (let d = days; d >= 1; d--) { if (day[d].area) ahead = day[d].area; else day[d].area = ahead; }
+
+    const out = [];
+    for (let n = 1; n < days; n++) {
+      const here = day[n];
+      const base = out[out.length - 1] || null;
+      const prev = out[out.length - 2] || null;
+      let next = null; // the next morning that has a pin, and it is the very next day
+      if (day[n + 1] && day[n + 1].first) next = at(day[n + 1].first);
+      let p = at(here.last);
+      let stop = here.last;
+      if (p && here.ride) {
+        if (/חזרה|חוזרים|\bback\b|return/i.test(here.ride.title || '') && prev && prev.lat != null) { p = { lat: prev.lat, lon: prev.lon }; stop = null; }
+        else if (next && km(p, next) > STAY_KM) { p = next; stop = null; }
+      }
+      const open = (pt) => out.push({ from: n, to: n, lat: pt ? pt.lat : null, lon: pt ? pt.lon : null, area: here.area || null, stop });
+      if (!base) { open(p); continue; }
+      const moved = !!here.area && !!base.area && here.area !== base.area;
+      const pinned = base.lat != null;
+      if (!p) { if (moved) open(null); else base.to = n; continue; }
+      if (!pinned) { if (moved) open(p); else { base.lat = p.lat; base.lon = p.lon; base.stop = stop; base.to = n; } continue; }
+      const d = km(p, base);
+      if (moved && d > APART_KM) { open(p); continue; }
+      if (d <= NEAR_KM) { base.to = n; continue; }
+      if (next) {
+        const nb = km(next, base);
+        if (d <= BACK_KM && nb <= STAY_KM && nb < km(next, p)) { base.to = n; continue; }
+        // two days out in a row (Segovia, then Toledo, then Madrid again): still Madrid's bed
+        const later = day[n + 2] && day[n + 2].pins.some((x) => km(at(x), base) <= NEAR_KM);
+        if (d <= BACK_KM / 1.7 && later && km(next, p) > NEAR_KM) { base.to = n; continue; }
+      }
+      if (d <= STAY_KM && !(next && km(next, p) <= 8 && km(next, base) > NEAR_KM)) { base.to = n; continue; }
+      open(p);
+    }
+
+    name(out, items || [], dests);
+    // the same town twice in a row is one stay (two of its corners, 16 km apart)
+    const merged = [];
+    for (const b of out) {
+      const last = merged[merged.length - 1];
+      if (last && last.town && last.town === b.town && last.area === b.area) { last.to = b.to; continue; }
+      merged.push(b);
+    }
+    for (const b of merged) {
+      // the area's name is enough when the area is one place: one base, no stop far from it
+      b.one = merged.filter((x) => x.area === b.area).every((x) => x === b || (x.town && x.town === b.town))
+        && !(b.lat != null && (items || []).some((it) => it.area === b.area && it.category !== TRAVEL && at(it) && km(at(it), b) > STAY_KM));
+      delete b.stop;
+    }
+    return merged;
+  }
+
+  // each base's town and country, off its stops' map names
+  function name(bases, items, dests) {
+    const pinned = bases.filter((b) => b.lat != null);
+    const mine = new Map(pinned.map((b) => [b, []]));
+    for (const it of items) {
+      const p = at(it);
+      if (!p || !it.place_query || it.category === TRAVEL) continue;
+      // its nearest base, and any other at the same spot (back in Madrid for a second stay)
+      const ds = pinned.map((b) => km(p, b));
+      const bd = Math.min(...ds);
+      if (bd <= TOWN_KM) pinned.forEach((b, i) => { if (ds[i] <= bd + 2) mine.get(b).push(it); });
+    }
+    // a part shared by bases that are far apart is the region (Sicily), never the town
+    const where = new Map();
+    for (const [b, its] of mine) for (const it of its) for (const s of partsOf(it.place_query).rest) {
+      if (!where.has(s)) where.set(s, new Set());
+      where.get(s).add(b);
+    }
+    const isRegion = (s) => {
+      const bs = [...(where.get(s) || [])];
+      return bs.some((a) => bs.some((c) => a !== c && km(a, c) > STAY_KM));
+    };
+    for (const b of bases) {
+      const its = mine.get(b) || [];
+      const votes = new Map();
+      const vote = (s, w, i) => { const v = votes.get(s) || { n: 0, i: 0, c: 0 }; v.n += w; v.i += i; v.c++; votes.set(s, v); };
+      const lands = new Map();
+      for (const it of its) {
+        const { own, rest, country } = partsOf(it.place_query);
+        const w = it === b.stop ? 2 : 1;
+        const towns = rest.filter((s) => !isRegion(s));
+        if (towns.length) towns.forEach((s, i) => vote(s, w, i));
+        else if (own) vote(own, w * 0.5, 0);
+        if (country) lands.set(country, (lands.get(country) || 0) + 1);
+      }
+      const top = [...votes].sort((x, y) => y[1].n - x[1].n || x[1].i / x[1].c - y[1].i / y[1].c)[0];
+      b.town = top && /[A-Za-z\u00c0-\u024f\u05d0-\u05ea]/.test(top[0]) ? top[0].slice(0, 60) : null;
+      const land = [...lands].sort((x, y) => y[1] - x[1])[0];
+      b.country = land ? land[0].slice(0, 60) : null;
+      if (b.lat == null) { const d = dests.find((x) => x.name === b.area && at(x)); if (d) { b.lat = +d.lat; b.lon = +d.lon; } }
+    }
+  }
+
+  // ---- the Hebrew names, kept in the browser ----
+  const STORE = 'tm_towns';
+  let names = null; // "Agrigento|37.3,13.6" → "אגריג׳נטו", or null when there is none
+  const keyOf = (b) => `${b.town}|${(+b.lat).toFixed(1)},${(+b.lon).toFixed(1)}`;
+  function known() {
+    if (names) return names;
+    names = {};
+    try { names = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch { /* private mode: asked again next visit */ }
+    return names;
+  }
+  const english = () => typeof document !== 'undefined' && document.documentElement.lang === 'en';
+  const needs = (b) => !!b.town && b.lat != null && !b.one && !/[\u05d0-\u05ea]/.test(b.town) && known()[keyOf(b)] === undefined;
+
+  // what the traveller reads for a base
+  function label(b, fallback = '') {
+    if (!b) return fallback;
+    if (b.one || !b.town) return b.area || fallback;
+    if (english() || /[\u05d0-\u05ea]/.test(b.town)) return b.town;
+    // a Hebrew page shows no English name (docs/ux-rules.md R8): a town with none keeps the area's
+    return known()[keyOf(b)] || b.area || fallback;
+  }
+  // what a map or a booking site finds without guessing between two Syracuses
+  const query = (b, fallback = '') => (b && !b.one && b.town ? [b.town, b.country].filter(Boolean).join(', ') : (b && b.area) || fallback);
+
+  // the bases of the trip on the page, computed once per state of its stops
+  const memo = new WeakMap();
+  function of(state) {
+    const t = state.trip;
+    const sig = `${t.days}|${(state.items || []).map((it) => `${it.id}:${it.day_number}:${it.lat ?? ''}:${it.time_label || ''}:${it.area || ''}:${it.category || ''}`).join(',')}`;
+    const hit = memo.get(state);
+    if (hit && hit.sig === sig) return hit.bases;
+    const bases = compute(t, state.items || []);
+    memo.set(state, { sig, bases });
+    return bases;
+  }
+  const ofNight = (state, n) => of(state).find((b) => n >= b.from && n <= b.to) || null;
+  // the base a day is spent from: the bed it ends in, and on the last day the one it woke in
+  const ofDay = (state, d) => ofNight(state, d) || of(state).slice(-1)[0] || null;
+
+  // ask for the Hebrew names this trip still misses, once; `done` runs only if some came
+  let asking = null;
+  const askedFor = new Set();
+  function load(state, done) {
+    if (english()) return Promise.resolve(false);
+    const want = of(state).filter((b) => needs(b) && !askedFor.has(keyOf(b)));
+    if (!want.length) return asking || Promise.resolve(false);
+    want.forEach((b) => askedFor.add(keyOf(b)));
+    const q = [...new Map(want.map((b) => [keyOf(b), b])).entries()].slice(0, 20);
+    asking = fetch(`/api/towns?q=${encodeURIComponent(q.map(([, b]) => `${b.town.replace(/[|;]/g, ' ')}|${(+b.lat).toFixed(1)}|${(+b.lon).toFixed(1)}`).join(';'))}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data || !Array.isArray(data.names)) return false;
+        let got = false;
+        q.forEach(([k], i) => { if (data.names[i] !== undefined && data.names[i] !== false) { known()[k] = data.names[i]; got = true; } });
+        try {
+          const all = Object.entries(known());
+          localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(all.slice(-300))));
+        } catch { /* full or private: they hold for this visit */ }
+        if (got && done) done();
+        return got;
+      })
+      .catch(() => false)
+      .finally(() => { asking = null; });
+    return asking;
+  }
+
+  return { compute, of, ofNight, ofDay, label, query, load, km, partsOf };
+})();
+
+if (typeof module !== 'undefined') module.exports = TripBases;

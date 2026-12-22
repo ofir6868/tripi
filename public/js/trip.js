@@ -398,6 +398,9 @@
     // itinerary grouped by day (weatherByDate is filled by loadWeather when dates align)
     let tripItems = items.slice();
     let weatherByDate = {};
+    let weatherFor = null; // where the days were when the weather was last asked for
+    let weatherTimer = null;
+    const weatherSpots = () => TripBases.of(state).map((b) => `${b.from}-${b.to}:${b.lat == null ? '' : `${b.lat.toFixed(1)},${b.lon.toFixed(1)}`}`).join('|') || 'none';
     let locateArmed = false; // the map's geocoding pass is set up (scheduleLocate)
 
     // ---- stop votes (experimental group mode): one thumbs-up/down per participant
@@ -438,6 +441,13 @@
       }
       return tripDests[0]?.name;
     }
+
+    // the town a day is spent in, in words: the bed it ends in when the route moves between
+    // towns (trip-bases.js), else the day's area as before
+    const townOfDay = (day) => {
+      const b = TripBases.of(state).length > 1 ? TripBases.ofDay(state, day) : null;
+      return b ? TripBases.label(b, defaultAreaForDay(day)) : null;
+    };
 
     const dayDate = (day) => {
       if (!trip.start_date) return null;
@@ -1006,6 +1016,13 @@
       // (debounced, and a no-op when the itinerary is the same one as last time).
       TripDayRecs.sync();
       paintNextWeek();
+      // the towns' Hebrew names, once; and the weather again when the route has come to
+      // sleep somewhere else (a build that finished on this page, a day dragged)
+      TripBases.load(state, () => { renderItinerary(); if (typeof TripTabs !== 'undefined') TripTabs.refresh(); });
+      if (weatherFor && weatherFor !== weatherSpots()) {
+        clearTimeout(weatherTimer);
+        weatherTimer = setTimeout(() => { if (weatherFor !== weatherSpots()) loadWeather(currentDest); }, 2500);
+      }
     }
 
     // A guest's trip lives in one browser. In the first week of the route opening before
@@ -2035,7 +2052,7 @@
     function dayAddChips(day) {
       const stops = tripItems.filter((it) => it.day_number === day && it.category !== 'נסיעה' && it.category !== 'לינה');
       const last = stops[stops.length - 1];
-      const city = last?.area || (pageCtx.defaultArea ? pageCtx.defaultArea(day) : null) || '';
+      const city = townOfDay(day) || last?.area || (pageCtx.defaultArea ? pageCtx.defaultArea(day) : null) || '';
       const inCity = city ? ` ב${city}` : '';
       const short = (s) => { const t = String(s || '').split(/[—–(]/)[0].trim(); return t.length > 18 ? `${t.slice(0, 17)}…` : t; };
       const date = dayDate(day);
@@ -2056,7 +2073,7 @@
       const prefix = change ? `ביום ${day} ` : `תוסיף ליום ${day} `;
       const date = dayDate(day);
       const stops = tripItems.filter((it) => it.day_number === day && it.category !== 'נסיעה');
-      const city = stops[stops.length - 1]?.area || (pageCtx.defaultArea ? pageCtx.defaultArea(day) : null) || '';
+      const city = townOfDay(day) || stops[stops.length - 1]?.area || (pageCtx.defaultArea ? pageCtx.defaultArea(day) : null) || '';
       dayAddWatch = { day, ids: new Set(tripItems.map((it) => it.id)), until: Date.now() + 15 * 60 * 1000 };
       TRIPMAKER.track?.('ai_agent_open', { code: trip.share_code, page: 'day-add', from: 'day-add' });
       const dateText = date ? date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
@@ -3352,6 +3369,41 @@
             <div class="wd-temp">${w.max}°<span>${w.min}°</span></div>
           </div>`;
 
+    // Each day's weather is the weather where that day is spent: a route that moves from
+    // Bangkok to Hanoi, or from Palermo to Syracuse, used to wear its first stop's on every
+    // day header (2026-12-22). One ask per place, eight places at most; a day whose place
+    // isn't known, or didn't answer, takes the destination's.
+    async function weatherWhereSlept(d, ask) {
+      const spot = (p) => `${(+p.lat).toFixed(1)},${(+p.lon).toFixed(1)}`;
+      const home = { lat: +d.lat, lon: +d.lon };
+      const asks = new Map([[spot(home), home]]);
+      const where = [];
+      for (let n = 1; n <= trip.days; n++) {
+        const b = TripBases.ofDay(state, n);
+        const p = b && b.lat != null ? { lat: b.lat, lon: b.lon } : home;
+        if (!asks.has(spot(p)) && asks.size < 8) asks.set(spot(p), p);
+        where[n] = asks.has(spot(p)) ? spot(p) : spot(home);
+      }
+      const used = [...new Set([...where.filter(Boolean), spot(home)])];
+      const got = new Map(await Promise.all(used.map(async (k) => {
+        const rows = await ask(asks.get(k).lat, asks.get(k).lon).catch(() => []);
+        return [k, new Map((rows || []).map((w) => [w.date, w]))];
+      })));
+      const out = [];
+      for (let n = 1; n <= trip.days; n++) {
+        const iso = dayDate(n) && TRIPMAKER.isoDate(dayDate(n));
+        const w = iso && (got.get(where[n]).get(iso) || got.get(spot(home)).get(iso));
+        if (w) out.push(w);
+      }
+      return out;
+    }
+    // with a stop chosen in the card's switcher, the strip shows that stop's own days
+    // (`list`: one entry per trip day, holes included)
+    function ofDest(d, list) {
+      const own = dests.length > 1 ? list.filter((w, i) => w && (TripBases.ofDay(state, i + 1) || {}).area === d.name) : [];
+      return own.length ? own : list.filter(Boolean);
+    }
+
     async function loadWeather(d) {
       const card = document.getElementById('weather-card');
       const sub = document.getElementById('weather-sub');
@@ -3360,6 +3412,7 @@
       // nothing to do with this trip. applyDates() calls back once they're picked.
       if (!trip.start_date || d.lat == null) { card.style.display = 'none'; return; }
       card.style.display = '';
+      weatherFor = weatherSpots();
       document.getElementById('weather-row').innerHTML = `
         <div class="weather-day">
           <span class="skl skl-wd-name"></span><span class="skl skl-wd-icon"></span><span class="skl skl-wd-temp"></span>
@@ -3373,10 +3426,11 @@
           ? Math.round((startD - new Date(new Date().setHours(0, 0, 0, 0))) / 86400000) : null;
         if (daysUntil != null && daysUntil > 15) {
           const tripDates = Array.from({ length: trip.days }, (_, i) => TRIPMAKER.isoDate(dayDate(i + 1)));
-          const est = await GEO.typicalWeather(d.lat, d.lon, tripDates).catch(() => []);
-          if (est.length) {
+          const all = await weatherWhereSlept(d, (lat, lon) => GEO.typicalWeather(lat, lon, tripDates));
+          if (all.length) {
             weatherByDate = {};
-            for (const w of est) weatherByDate[w.date] = w;
+            for (const w of all) weatherByDate[w.date] = w;
+            const est = ofDest(d, tripDates.map((x) => weatherByDate[x]));
             renderItinerary(); // day headers pick up the typical-weather numbers
             sub.textContent = 'טיפוסי לתאריכים האלה — ממוצע השנתיים האחרונות · תחזית אמיתית תופיע כשמתקרבים';
             sub.hidden = false;
@@ -3387,16 +3441,15 @@
         }
         // past the guard above the trip always has dates, so the window is always the
         // 16 days it takes to align the forecast per itinerary day
-        const days = await GEO.forecast(d.lat, d.lon, 16);
+        const days = await weatherWhereSlept(d, (lat, lon) => GEO.forecast(lat, lon, 16));
         weatherByDate = {};
         for (const w of days) weatherByDate[w.date] = w;
         // the forecast runs from today, so it reaches this trip only while the trip is
         // near enough or under way. When none of its days are in it — the trip is over,
         // or it's far off and the archive above didn't answer — there is nothing to say
         // about its days, and the coming week at the destination isn't it.
-        const tripDays = Array.from({ length: trip.days }, (_, i) => dayDate(i + 1))
-          .map((d2) => d2 && weatherByDate[TRIPMAKER.isoDate(d2)])
-          .filter(Boolean);
+        const tripDays = ofDest(d, Array.from({ length: trip.days }, (_, i) => dayDate(i + 1))
+          .map((d2) => d2 && weatherByDate[TRIPMAKER.isoDate(d2)]));
         if (!tripDays.length) { weatherByDate = {}; card.style.display = 'none'; return; }
         renderItinerary(); // stamp each day header with its own forecast
         document.getElementById('weather-row').innerHTML = tripDays.slice(0, 7).map(weatherDayHtml).join('');

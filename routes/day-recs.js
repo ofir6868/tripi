@@ -53,6 +53,8 @@ const { stopPhoto } = require('../lib/stop-photos');
 const clock = require('../lib/trip-clock');
 const { keepAlive } = require('../lib/background');
 
+const tripBases = require('../public/js/trip-bases.js');
+
 const router = express.Router();
 
 // only the explicit "other picks" button is metered: the automatic passes ride on the
@@ -441,6 +443,11 @@ function blockUserPrompt(trip, items, block, days, { seenByDay, contexts }) {
       parts.push(`כבר יש בו: ${own.map(stopLabel).slice(0, 6).join(' · ')}`);
       const towns = townsOf(own);
       if (towns.length) parts.push(`היום הזה נמצא ב: ${towns.join(', ')} — רק מקומות שם או עד כחצי שעת נסיעה משם`);
+    } else {
+      // a free day is spent where the trip sleeps that night, not anywhere in the area
+      const beds = tripBases.compute(trip, items);
+      const bed = beds.length > 1 && (beds.find((b) => day >= b.from && day <= b.to) || beds[beds.length - 1]);
+      if (bed && !bed.one && bed.town) parts.push(`ישנים ב: ${bed.town} — מקומות שם או עד כשעת נסיעה משם`);
     }
     const seen = seenByDay.get(day) || [];
     if (seen.length) parts.push(`לא להציע שוב: ${seen.join(', ')}`);

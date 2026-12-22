@@ -87,8 +87,24 @@ function cities(state) {
 }
 
 // every move from one city to the next: the day it happens and whether a ride is there
-export function moves(state) {
+// Read off where the trip sleeps when the route moves between towns (trip-bases.js): a week
+// in Sicily is one area, and Palermo → Syracuse is still a ride somebody has to plan.
+function legs(state) {
   const cs = cities(state);
+  const beds = TripBases.of(state);
+  if (beds.length < 2) return cs;
+  const list = beds.map((b) => ({ name: TripBases.label(b), from: b.from, to: b.to, area: b.area, q: TripBases.query(b), at: b.lat != null ? { lat: b.lat, lon: b.lon } : null }));
+  // the last day has no night: a trip that ends in another city still moves there
+  const end = cs[cs.length - 1];
+  if (end && end.from === state.trip.days && end.name !== list[list.length - 1].area) list.push(end);
+  return list;
+}
+// a rented car is the ride between all of them
+const RENTAL = /השכרת (ה)?רכב|רכב (ה)?שכור|(איסוף|לקיחת) (ה)?רכב|car rental|rental car/i;
+
+export function moves(state) {
+  const cs = legs(state);
+  const car = state.items.find((it) => it.category === 'נסיעה' && RENTAL.test(`${it.title || ''} ${it.note || ''}`)) || null;
   const out = [];
   for (let i = 1; i < cs.length; i++) {
     const a = cs[i - 1]; const b = cs[i];
@@ -98,8 +114,9 @@ export function moves(state) {
     // a ride on the move's day (or the evening before), not the flight from or to home
     const ride = state.items.find((it) => it.category === 'נסיעה' && it.day_number >= lo && it.day_number <= day
       && !TripTransit.isArrival(it) && !/תל אביב|נתב"ג|TLV/.test(`${it.title || ''} ${it.note || ''}`)) || null;
-    const dist = km(whereIs(state, a.name), whereIs(state, b.name));
-    out.push({ from: a.name, to: b.name, day, ride, far: dist != null && dist >= FAR_KM });
+    const dist = km(a.at || whereIs(state, a.name), b.at || whereIs(state, b.name));
+    const far = dist != null && dist >= FAR_KM;
+    out.push({ from: a.name, to: b.name, fromQ: a.q, toQ: b.q, day, ride: ride || (car && !far && car.day_number <= day ? car : null), far });
   }
   return out;
 }
