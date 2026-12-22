@@ -5445,8 +5445,8 @@ body.tt-on #participants-chip.is-solo { display: none; }
 /* the trip first (R4): on a phone everything above day 1 is a line each — the globe's band
    lower, the chips on one row that slides, the save card and the tabs without a second line */
 @media (max-width: 640px) {
-  .trip-hero.has-route { --g-h: min(40vw, 165px); }
-  .trip-meta { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
+  body .trip-hero.has-route { --g-h: min(40vw, 165px); }
+  body .trip-meta { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
   .trip-meta::-webkit-scrollbar { display: none; }
   .trip-meta > * { flex: none; }
   body.tt-on .tt-rail > .draft-card { padding: 9px 14px; }
