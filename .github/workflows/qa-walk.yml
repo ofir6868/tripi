@@ -32,7 +32,7 @@ on:
         default: ''
 
 concurrency:
-  group: qa-walk
+  group: qa-walk${{ inputs.only == 'pages' && '-pages' || '' }}
   cancel-in-progress: false
 
 permissions:
