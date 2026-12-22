@@ -28,9 +28,7 @@ jobs:
         env:
           MSG: ${{ github.event.head_commit.message }}
         run: |
-          IDS=$(printf '%s' "$MSG" | grep -o '\[chat-eval:[^]]*\]' | head -1 | sed 's/\[chat-eval:\(.*\)\]/\1/')
-          echo "ids: ${IDS:-all}"
-          node tools/ai-eval/chat-live.js --out out $IDS
+          node tools/ai-eval/quota-live.js
       - name: results
         if: always()
         run: |
