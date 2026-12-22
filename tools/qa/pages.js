@@ -31,13 +31,16 @@ const SOURCE_TRIP = opt('source', '731502');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 for (const d of ['strips', 'clips', 'video', 'shots']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 
+// for a film to look at: no globes (a runner has no graphics card, and drawing them stops the
+// picture for seconds) and one pixel a pixel, so the recorder keeps up with the movement
+const FILM = args.includes('--film');
 const PHONE = {
-  viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: ENGINE === 'chromium', hasTouch: true,
+  viewport: { width: 390, height: 844 }, deviceScaleFactor: FILM ? 1 : 2, isMobile: ENGINE === 'chromium', hasTouch: true,
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
   locale: 'he-IL', timezoneId: 'Asia/Jerusalem', colorScheme: 'dark',
 };
 const LAUNCH = ENGINE === 'chromium'
-  ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'], ignoreDefaultArgs: ['--disable-back-forward-cache'] }
+  ? { args: FILM ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'], ignoreDefaultArgs: ['--disable-back-forward-cache'] }
   : {};
 
 async function api(base, pathname, { method = 'GET', token, body } = {}) {
@@ -146,7 +149,7 @@ function probe() {
   const report = { base: BASE, engine: ENGINE, version: browser.version(), cpu: ENGINE === 'chromium' ? CPU : 1, at: new Date().toISOString(), hops: [], facts: [] };
   let ctx;
   try {
-    ctx = await browser.newContext({ ...PHONE, recordVideo: { dir: path.join(OUT, 'video'), size: { width: 390, height: 844 } } });
+    ctx = await browser.newContext({ ...PHONE, ...(FILM ? { serviceWorkers: 'allow' } : {}), recordVideo: { dir: path.join(OUT, 'video'), size: { width: 390, height: 844 } } });
     await ctx.addInitScript((auth) => {
       try {
         localStorage.setItem('tm_analytics_optout', '1');
@@ -154,6 +157,7 @@ function probe() {
       } catch { /* */ }
     }, { token: guest.token, user: guest.user });
     const log = [];
+    if (FILM) await ctx.route(/maplibre|World_Imagery|elevation-tiles/, (r) => r.abort());
     await ctx.exposeBinding('__qa', (_, o) => { log.push(o); });
     await ctx.addInitScript(probe);
     const page = await ctx.newPage();
