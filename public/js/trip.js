@@ -439,9 +439,10 @@
     const mark = (n) => { try { performance.mark('tm:' + n); } catch { /* old browser */ } }; // read by tools/qa/pages.js
     mark(fromKept ? 'kept' : 'data');
     if (TripLate.eager || (data.canEdit && !data.trip.is_draft && tripDayNow(data.trip))) await TripLate.start();
-    // the stops' photos, asked for beside the trip (trip.html): a short wait for them, so
-    // the first itinerary already has its photo cards at their final size
-    if (typeof TripPhotos !== 'undefined' && TripPhotos.ready) await TripPhotos.ready(code, fromKept ? 120 : 900).catch(() => {}); // a const global, not on window
+    // the stops' photos, asked for beside the trip (trip.html): those that are here by now
+    // are in the first itinerary. No longer wait than that — it was 900ms, from before a
+    // card held its photo's room (trip-photos.js hold): late ones now fill it, nothing moves
+    if (typeof TripPhotos !== 'undefined' && TripPhotos.ready) await TripPhotos.ready(code, 120).catch(() => {}); // a const global, not on window
     mark('photos');
     // the itinerary is the heavy part: it is drawn once the page has finished coming in
     if (window.TMShell && TMShell.landed) await TMShell.landed();
