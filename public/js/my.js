@@ -48,8 +48,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const place = (t) => esc(t.destination || t.country || '');
   const daysTxt = (n) => (n === 1 ? 'יום אחד' : n === 2 ? 'יומיים' : `${n} ימים`);
   const href = (t) => `/trip/${encodeURIComponent(t.share_code)}${t.is_draft && t.is_mine ? '#plan' : ''}`;
+  // the first screenful is drawn with its pictures in the same frame, never a beat after it
+  let pictures = 0;
   const img = (t, cls) => (t.cover_image
-    ? `<img class="${cls}" src="${esc(t.cover_image)}" alt="" loading="${cls === 'mn-img' ? 'eager' : 'lazy'}" decoding="async" onerror="this.remove()">`
+    ? `<img class="${cls}" src="${esc(t.cover_image)}" alt="" ${pictures++ < 9 ? 'decoding="sync"' : 'loading="lazy" decoding="async"'} onerror="this.remove()">`
     : '');
   const dots = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
 
@@ -201,6 +203,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   function render() {
+    pictures = 0;
     const all = [...byId.values()];
     const now = all.filter((t) => t.when.phase === 'now').sort((a, b) => a.when.start - b.when.start);
     const next = all.filter((t) => t.when.phase === 'next').sort((a, b) => a.when.start - b.when.start);

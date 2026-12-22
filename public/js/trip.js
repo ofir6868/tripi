@@ -393,6 +393,7 @@
     // an invite link + a logged-in user = redeem first, so the page arrives unlocked
     if (TRIPMAKER.account() && inviteToken) await redeemInvite();
     let data = nextData;
+    let fromKept = false; // drawn from this phone's own copy: nothing to wait for
     nextData = null;
     try {
       // the request trip.html made before the scripts (see there), when it is for this
@@ -415,6 +416,7 @@
           kept.then((k) => (k ? { d: k.data, kept: true } : new Promise(() => {}))),
         ]);
         data = first.d;
+        fromKept = !!first.kept;
         if (first.kept) correct(gist(data), net);
         else if (data) keepTrip(data);
       }
@@ -436,7 +438,7 @@
     if (TripLate.eager || (data.canEdit && !data.trip.is_draft && tripDayNow(data.trip))) await TripLate.start();
     // the stops' photos, asked for beside the trip (trip.html): a short wait for them, so
     // the first itinerary already has its photo cards at their final size
-    if (typeof TripPhotos !== 'undefined' && TripPhotos.ready) await TripPhotos.ready(code, 900).catch(() => {}); // a const global, not on window
+    if (typeof TripPhotos !== 'undefined' && TripPhotos.ready) await TripPhotos.ready(code, fromKept ? 120 : 900).catch(() => {}); // a const global, not on window
     hideTripLoader();
     // what needs the late code: in place when it is already here (the landings above,
     // and every load after the first), else as soon as it arrives — in the same order

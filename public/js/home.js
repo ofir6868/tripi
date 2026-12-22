@@ -289,7 +289,7 @@
   }
 
   const tripHref = (t) => '/trip/' + encodeURIComponent(t.share_code) + (t.is_draft && t.is_mine ? '#plan' : '');
-  const thumb = (t, cls) => `<span class="${cls}">${t.cover_image ? `<img src="${esc(t.cover_image)}" alt="" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${esc(t.emoji || '🧭')}</span></span>`;
+  const thumb = (t, cls) => `<span class="${cls}">${t.cover_image ? `<img src="${esc(t.cover_image)}" alt="" decoding="sync" onerror="this.remove()">` : ''}<span aria-hidden="true">${esc(t.emoji || '🧭')}</span></span>`;
 
   function nextCard(t) {
     const w = t.when;

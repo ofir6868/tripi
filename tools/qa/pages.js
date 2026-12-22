@@ -125,6 +125,13 @@ function probe() {
   addEventListener('pageshow', (e) => send({ kind: 'pageshow', persisted: e.persisted, y: Math.round(scrollY) }));
   addEventListener('popstate', (e) => send({ kind: 'popstate', ua: !!e.hasUAVisualTransition }));
   addEventListener('pagereveal', (e) => send({ kind: 'reveal', nav: document.documentElement.dataset.nav || '', fold: !!document.getElementById('tm-fold'), kids: document.body ? document.body.children.length : -1, cls: document.documentElement.className, y: Math.round(scrollY), vt: !!e.viewTransition, types: e.viewTransition && e.viewTransition.types ? [...e.viewTransition.types] : [] }));
+  // the film itself: how long it ran and how many frames it was drawn in (the video drops most of them)
+  addEventListener('pagereveal', (e) => {
+    if (!e.viewTransition) return;
+    const t0 = performance.now(); let frames = 0, on = true, gap = 0, at = t0;
+    const count = () => { if (!on) return; const n = performance.now(); gap = Math.max(gap, n - at); at = n; frames++; requestAnimationFrame(count); };
+    e.viewTransition.ready.then(() => { const names = document.getAnimations().map((a) => a.animationName).filter((n) => n && n.startsWith('pg-')); requestAnimationFrame(count); return names; }, (x) => ['skipped: ' + x]).then((names) => e.viewTransition.finished.finally(() => { on = false; send({ kind: 'film', ms: Math.round(performance.now() - t0), frames, gap: Math.round(gap), names }); }));
+  });
   try { new PerformanceObserver((l) => l.getEntries().forEach((en) => { if (en.value > 0.002) send({ kind: 'shift', value: +en.value.toFixed(4), had: en.hadRecentInput, what: (en.sources || []).slice(0, 4).map((x) => `${x.node ? (x.node.id ? '#' + x.node.id : (x.node.className || x.node.nodeName)) : '?'} ${Math.round(x.previousRect.x)},${Math.round(x.previousRect.y)},${Math.round(x.previousRect.width)}x${Math.round(x.previousRect.height)}>${Math.round(x.currentRect.x)},${Math.round(x.currentRect.y)},${Math.round(x.currentRect.width)}x${Math.round(x.currentRect.height)}`) }); })).observe({ type: 'layout-shift', buffered: true }); } catch { /* */ }
   try { new PerformanceObserver((l) => l.getEntries().forEach((en) => send({ kind: 'long', ms: Math.round(en.duration) }))).observe({ type: 'longtask' }); } catch { /* */ }
 }
@@ -215,7 +222,7 @@ function probe() {
       await page.evaluate(() => document.querySelector('#page-transport .tt-panel[data-panel="moments"]')?.scrollIntoView({ block: 'center', behavior: 'instant' })).catch(() => {}); await sleep(300);
       await hop(n('transport-to-reminders'), tap('#page-transport .tt-panel[data-panel="moments"] .tt-actions button'), tab('moments')); await sleep(900);
       await hop(n('reminders-back'), back, (e) => e.page !== 'page-moments'); await sleep(900);
-      if (round === '2') {
+      if (round === '2' || args.includes('--quick')) {
         // where back lands, and what a tab tapped from a page laid over another leaves behind
         const where = () => page.evaluate(() => { const p = [...document.querySelectorAll('.trip-page')].find((x) => !x.hidden && !x.classList.contains('tp-leaving')); return { page: p ? p.id : '', y: p ? Math.round(p.querySelector('.tp-body').scrollTop) : 0, hash: location.hash, over: (history.state && history.state.tripmakerOver) || [], len: history.length }; });
         const fact = async (what) => { await sleep(700); report.facts.push({ what, ...await where() }); };
@@ -224,6 +231,8 @@ function probe() {
           await fact('back from reminders: transport, where it was');
           await toReminders(); await fact('reminders over transport');
           await tap('#hotels-btn')(); await fact('hotels tapped from reminders');
+          await page.evaluate(() => { document.querySelector('#page-hotels .tp-body').scrollTop = 160; }); await fact('hotels scrolled');
+          await tap('#recs-btn')(); await sleep(700); await tap('#hotels-btn')(); await fact('hotels again: where it was');
           await tap('#tt-transport-btn')(); await fact('transport again: where it was');
           await toReminders(); await tap('#itinerary-btn')(); await fact('itinerary tapped from reminders');
           await tap('#tt-transport-btn')(); await fact('transport from the itinerary');
@@ -256,7 +265,7 @@ function probe() {
       const ss = Math.max(0, (h.tapAt - late) / 1000 - 0.16).toFixed(2);
       try {
         execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', ss, '-i', file, '-t', '1.92', '-vf', 'fps=12.5,scale=150:-1,tile=8x3:padding=4:color=0x666666', '-frames:v', '1', '-q:v', '4', path.join(OUT, 'strips', `${h.name}.jpg`)]);
-        execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', ss, '-i', file, '-t', '2.4', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', path.join(OUT, 'clips', `${h.name}.mp4`)]);
+        execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', ss, '-i', file, '-t', ENGINE === 'chromium' ? '6' : '3', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', path.join(OUT, 'clips', `${h.name}.mp4`)]);
       } catch (e) { h.film = String(e.message).split('\n')[0]; }
     }
   } finally {
