@@ -49,7 +49,7 @@ async function runChecks(page, where) {
         if ((x * y) / small < 0.12) continue;
         // a fixed bar over scrolled content is normal; two things both visible is not
         const bar = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return true; return false; };
-        if (window.scrollY > 10 && bar(a.el) !== bar(b.el)) continue;
+        if (bar(a.el) !== bar(b.el) && (window.scrollY > 10 || a.el.closest('.action-bar') || b.el.closest('.action-bar'))) continue; // the dock always has the page behind it
         const fixedA = getComputedStyle(a.el).position === 'fixed' || a.el.closest('[style*="fixed"]');
         if (!onTop(a.el, a.r) || !onTop(b.el, b.r)) continue;
         out.push({ rule: 'R2', kind: 'overlap', detail: `${desc(a.el)} ⟷ ${desc(b.el)}${fixedA ? ' (fixed)' : ''}`, box: [Math.round(a.r.left), Math.round(a.r.top)] });
