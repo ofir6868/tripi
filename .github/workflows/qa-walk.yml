@@ -39,7 +39,66 @@ permissions:
   contents: write
 
 jobs:
+  # only = pages: the film and the timings of moving between pages (tools/qa/pages.js), on
+  # both engines. local = 1 runs this branch's own server against an empty Postgres on the
+  # runner, behind a proxy that gives pages and /api a phone's round trip.
+  pages:
+    if: inputs.only == 'pages'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: browser
+        run: |
+          mkdir -p ~/pw && cd ~/pw && npm init -y > /dev/null && npm i --no-audit --no-fund playwright@1.63.0
+          npx playwright install --with-deps ${{ matrix.engine }}
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: this branch's server
+        if: inputs.local == '1'
+        run: |
+          npm ci --no-audit --no-fund
+          sudo systemctl start postgresql
+          sudo -u postgres psql -c "CREATE USER tm WITH SUPERUSER PASSWORD 'tm'" -c "CREATE DATABASE tm OWNER tm"
+          export DATABASE_URL=postgres://tm:tm@localhost:5432/tm JWT_SECRET=qa-only PORT=3001 NODE_ENV=production VERCEL_GIT_COMMIT_SHA=${{ github.sha }}
+          node server.js > server.log 2>&1 &
+          node tools/qa/slow-proxy.js 3000 3001 > proxy.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null localhost:3000/my && break; sleep 1; done
+          curl -s -o /dev/null -w "server %{http_code} %{time_total}\n" localhost:3000/api/health?db=1; tail -5 server.log
+      - name: walk between pages
+        run: NODE_PATH=~/pw/node_modules node tools/qa/pages.js --out qa-out --engine ${{ matrix.engine }} ${{ inputs.local == '1' && '--base http://localhost:3000' || '' }}
+      - if: always()
+        run: rm -rf qa-out/video; tail -30 server.log 2>/dev/null || true; cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "qa-pages-${{ matrix.engine }}", path: qa-out, retention-days: 7 }
+
+  # beside the walk's own folders on qa-reports, under pages/<label>-<engine>/
+  pages-publish:
+    needs: pages
+    if: always() && inputs.only == 'pages'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: qa-pages-*, path: got }
+      - run: |
+          label="${{ inputs.label }}"; label="${label:-$(date -u +%Y-%m-%dT%H%M)}"
+          git clone -q --depth 1 -b qa-reports "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pub 2>/dev/null || { mkdir -p pub && git -C pub init -q -b qa-reports; }
+          mkdir -p pub/pages
+          ls -1dt pub/pages/*/ 2>/dev/null | tail -n +13 | xargs -r rm -rf
+          for d in got/qa-pages-*; do e=${d##*qa-pages-}; rm -rf "pub/pages/$label-$e"; cp -r "$d" "pub/pages/$label-$e"; echo "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" > "pub/pages/$label-$e/RUN.txt"; done
+          cd pub && rm -rf .git && git init -q -b qa-reports
+          git config user.name "qa-walk"; git config user.email "qa-walk@users.noreply.github.com"
+          git add -A && git commit -qm "qa pages $label"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-reports
+
   walk:
+    if: inputs.only != 'pages'
     runs-on: ubuntu-24.04 # WebKit's system libraries for this Playwright exist up to 24.04
     # the full chromium walk takes ~28-30 min (Dec 18: 27, Dec 19: 24, Dec 20: cut at 30)
     timeout-minutes: 50
@@ -79,7 +138,7 @@ jobs:
   # one job publishes both engines, so two runs never race to rewrite the branch
   publish:
     needs: walk
-    if: always()
+    if: always() && inputs.only != 'pages'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4

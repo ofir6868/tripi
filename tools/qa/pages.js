@@ -1,0 +1,250 @@
+#!/usr/bin/env node
+// What moving between pages feels like, in numbers and in film.
+//
+// walk.js looks at screens; this looks at what is between them. It walks the site the way
+// a traveller does — home, my trips, a trip, its tabs, a sub-screen, back, back — in one
+// browser context (so the service worker and the caches behave as on a phone), and for
+// every hop it records, on the page's own clock:
+//   reply    tap → the new page is on screen in any form (the old one is gone)
+//   header   tap → the site header is there again (0 = it never left)
+//   content  tap → the thing the page is for (a trip's title, the trips list, …)
+//   loader   how long a full-screen loader or a skeleton stood in between
+//   shift    layout shift after the content landed (Chromium)
+//   blank    frames of the film with nothing on them but the background
+// The film of each hop is cut from the video: a strip (one frame every 80 ms) and an mp4.
+//
+// Run:  node tools/qa/pages.js --out qa-pages [--engine chromium|webkit] [--base URL] [--cpu 4]
+// The trips it makes are deleted at the end, only those (walk.js's rule).
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const pw = require('playwright');
+
+const args = process.argv.slice(2);
+const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : dflt; };
+const BASE = opt('base', 'https://tripmaker.co.il').replace(/\/$/, '');
+const LIVE = 'https://tripmaker.co.il'; // the public trip the walk copies is read from here
+const OUT = path.resolve(opt('out', 'qa-pages'));
+const ENGINE = opt('engine', 'chromium');
+const CPU = Number(opt('cpu', '4'));
+const SOURCE_TRIP = opt('source', '731502');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+for (const d of ['strips', 'clips', 'video', 'shots']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
+
+const PHONE = {
+  viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: ENGINE === 'chromium', hasTouch: true,
+  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+  locale: 'he-IL', timezoneId: 'Asia/Jerusalem', colorScheme: 'dark',
+};
+const LAUNCH = ENGINE === 'chromium'
+  ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'], ignoreDefaultArgs: ['--disable-back-forward-cache'] }
+  : {};
+
+async function api(base, pathname, { method = 'GET', token, body } = {}) {
+  const r = await fetch(base + pathname, {
+    method,
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), 'user-agent': 'tripmaker-qa-walk', 'x-tripmaker-test': '1' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await r.text();
+  let json = null; try { json = JSON.parse(text); } catch { /* */ }
+  if (!r.ok) throw new Error(`${method} ${pathname} → ${r.status} ${text.slice(0, 200)}`);
+  return json;
+}
+
+const MADE = [];
+async function makeTrips() {
+  const guest = await api(BASE, '/api/auth/guest', { method: 'POST' });
+  const src = await api(LIVE, `/api/trips/code/${SOURCE_TRIP}`);
+  const t = src.trip;
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const COVERS = [t.cover_image,
+    'https://images.unsplash.com/photo-1540959733332-eab4deabeeaf?auto=format&fit=crop&w=1200&q=70',
+    'https://images.unsplash.com/photo-1613395877344-13d4a8e0d49e?auto=format&fit=crop&w=1200&q=70',
+    'https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&w=1200&q=70'];
+  // seven trips: enough for /my to scroll, the first one with a whole route
+  for (let i = 0; i < 7; i++) {
+    const start = new Date(Date.now() + (30 + i * 40) * 86400e3);
+    const end = new Date(start.getTime() + (Math.max(t.days || 1, 1) - 1) * 86400e3);
+    const full = i === 0 || i === 4;
+    const trip = await api(BASE, '/api/trips', {
+      method: 'POST', token: guest.token,
+      body: {
+        title: i ? `${t.title} ${i + 1}` : t.title, destination: t.destination, country: t.country, description: t.description,
+        cover_image: COVERS[i % 4], emoji: t.emoji, destinations: t.destinations, days: t.days,
+        start_date: iso(start), end_date: iso(end), draft: false,
+        items: !full ? [] : [
+          { day_number: 1, time_label: '06:10', title: `טיסה מתל אביב ל${t.destination || 'יעד'}`, category: 'נסיעה' },
+          { day_number: 1, time_label: '09:20', title: `נחיתה ב${t.destination || 'יעד'}`, category: 'נסיעה' },
+          ...(src.items || []).map((it) => ({
+            day_number: it.day_number, time_label: it.time_label, title: it.title, note: it.note,
+            place_query: it.place_query, category: it.category, area: it.area, lat: it.lat, lon: it.lon,
+            google_place_id: it.google_place_id, osm_type: it.osm_type, osm_id: it.osm_id,
+          })),
+        ],
+      },
+    });
+    MADE.push({ id: trip.id, token: guest.token, code: trip.share_code });
+  }
+  return guest;
+}
+async function removeTrips() {
+  for (const m of MADE) await api(BASE, `/api/trips/${m.id}`, { method: 'DELETE', token: m.token }).catch((e) => console.error('delete failed:', e.message));
+  console.log(`${MADE.length} test trips deleted`);
+}
+
+// ---- the page's own clock ----------------------------------------------------------------
+// Runs in every document, before its scripts: each frame it asks what is on screen and
+// reports every change with the wall clock, so a hop across two documents is one timeline.
+function probe() {
+  const send = (o) => { try { window.__qa && window.__qa({ at: Date.now(), path: location.pathname + location.hash, ...o }); } catch { /* */ } };
+  const vis = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight) return false; const c = getComputedStyle(el); return c.visibility !== 'hidden' && +c.opacity > 0.05 && c.display !== 'none'; };
+  const any = (sel) => [...document.querySelectorAll(sel)].some(vis);
+  const look = () => {
+    const p = location.pathname;
+    const s = {
+      header: any('.site-header'),
+      loader: !!document.querySelector('.trip-loader:not(.done)') && vis(document.getElementById('trip-loader')),
+      skeleton: p === '/my' ? any('.my-next-skl, .mt-row-skl') : p === '/' ? any('.ht-skl-next, .ht-skl-tile') : p.startsWith('/trip/') ? any('#days-container .skl, #trip-title .skl') : false,
+      page: (document.querySelector('.trip-page:not([hidden]):not(.tp-leaving)') || {}).id || '',
+    };
+    s.title = p === '/my' ? any('.my-next:not(.my-next-skl), .mt-row:not(.mt-row-skl), .my-empty')
+      : p === '/' ? any('.ht-next a, .hx-title')
+        : p === '/plan' ? any('.pc-b')
+          : p.startsWith('/trip/') ? (!s.loader && any('#trip-title [data-no-i18n], #trip-title .th-name')) : any('h1, h2');
+    s.body = p.startsWith('/trip/') ? (!s.loader && any('.cal-devt, .stop-card:not(.skl-stop), .tt-ready, .cal-cell:not(.skl-cell)')) : s.title;
+    return s;
+  };
+  let last = '';
+  const tick = () => {
+    if (document.body) { const s = look(); const k = JSON.stringify(s); if (k !== last) { last = k; send({ kind: 'state', ...s, y: Math.round(scrollY) }); } }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  addEventListener('pointerup', () => send({ kind: 'tap' }), true);
+  addEventListener('pageshow', (e) => send({ kind: 'pageshow', persisted: e.persisted, y: Math.round(scrollY) }));
+  addEventListener('popstate', (e) => send({ kind: 'popstate', ua: !!e.hasUAVisualTransition }));
+  addEventListener('pagereveal', (e) => send({ kind: 'reveal', vt: !!e.viewTransition, types: e.viewTransition && e.viewTransition.types ? [...e.viewTransition.types] : [] }));
+  try { new PerformanceObserver((l) => l.getEntries().forEach((en) => { if (en.value > 0.002) send({ kind: 'shift', value: +en.value.toFixed(4), had: en.hadRecentInput }); })).observe({ type: 'layout-shift', buffered: true }); } catch { /* */ }
+  try { new PerformanceObserver((l) => l.getEntries().forEach((en) => send({ kind: 'long', ms: Math.round(en.duration) }))).observe({ type: 'longtask' }); } catch { /* */ }
+}
+
+(async () => {
+  const guest = await makeTrips();
+  const main = MADE[0];
+  const browser = await pw[ENGINE].launch(LAUNCH);
+  const report = { base: BASE, engine: ENGINE, version: browser.version(), cpu: ENGINE === 'chromium' ? CPU : 1, at: new Date().toISOString(), hops: [] };
+  let ctx;
+  try {
+    ctx = await browser.newContext({ ...PHONE, recordVideo: { dir: path.join(OUT, 'video'), size: { width: 390, height: 844 } } });
+    await ctx.addInitScript((auth) => {
+      try {
+        localStorage.setItem('tm_analytics_optout', '1');
+        if (!localStorage.getItem('tripmaker_token')) { localStorage.setItem('tripmaker_token', auth.token); localStorage.setItem('tripmaker_user', JSON.stringify(auth.user)); }
+      } catch { /* */ }
+    }, { token: guest.token, user: guest.user });
+    const log = [];
+    await ctx.exposeBinding('__qa', (_, o) => { log.push(o); });
+    await ctx.addInitScript(probe);
+    const page = await ctx.newPage();
+    const v0 = Date.now();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e.message || e).slice(0, 300)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
+    if (ENGINE === 'chromium' && CPU > 1) { const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU }); }
+
+    const settle = async (ms = 1800) => { await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {}); await sleep(ms); };
+    async function hop(name, act, want) {
+      const i0 = log.length; const t0 = Date.now();
+      const y0 = await page.evaluate(() => Math.round(scrollY)).catch(() => null);
+      const h = { name, videoAt: t0 - v0 };
+      try { await act(); } catch (e) { h.error = String(e.message).split('\n')[0]; report.hops.push(h); console.log(`✗ ${name}: ${h.error}`); return h; }
+      const end = Date.now() + 9000;
+      let done = null;
+      while (Date.now() < end) { done = log.slice(i0).find((e) => e.kind === 'state' && want(e)); if (done) break; await sleep(25); }
+      await sleep(1500);
+      const ev = log.slice(i0);
+      const tap = (ev.find((e) => e.kind === 'tap') || {}).at || t0;
+      const st = ev.filter((e) => e.kind === 'state' && e.at >= tap - 5);
+      const next = st.find((e) => want({ ...e, title: true, body: true, loader: false, skeleton: false }));
+      const first = (f) => { const e = st.find((x) => next && x.at >= next.at && f(x)); return e ? e.at - tap : null; };
+      h.tapAt = tap - v0;
+      h.reply = next ? next.at - tap : null;
+      h.header = first((e) => e.header);
+      h.title = first((e) => e.title);
+      h.content = done ? done.at - tap : null;
+      // time on a loader or a skeleton between the tap and the content
+      let wait = 0; for (let k = 0; k < st.length; k++) { if (st[k].loader || st[k].skeleton) wait += ((st[k + 1] || { at: st[k].at }).at - st[k].at); }
+      h.waiting = wait;
+      h.loaderSeen = st.some((e) => e.loader); h.skeletonSeen = st.some((e) => e.skeleton);
+      h.shift = +ev.filter((e) => e.kind === 'shift').reduce((a, e) => a + e.value, 0).toFixed(4);
+      h.longest = Math.max(0, ...ev.filter((e) => e.kind === 'long').map((e) => e.ms));
+      const show = ev.find((e) => e.kind === 'pageshow'); if (show) h.bfcache = show.persisted;
+      const rev = ev.find((e) => e.kind === 'reveal'); if (rev) h.vt = rev.vt ? (rev.types.join('+') || 'yes') : false;
+      h.scrollFrom = y0; h.scroll = await page.evaluate(() => Math.round(scrollY)).catch(() => null);
+      h.url = page.url().replace(BASE, '');
+      report.hops.push(h);
+      console.log(`${h.content == null ? '✗' : '✓'} ${name.padEnd(24)} reply ${h.reply} header ${h.header} title ${h.title} content ${h.content} waiting ${h.waiting} shift ${h.shift} long ${h.longest}${h.bfcache != null ? ` bfcache ${h.bfcache}` : ''}${h.vt != null ? ` vt ${h.vt}` : ''} scroll ${h.scroll} ${h.url}`);
+      return h;
+    }
+    const tap = (sel) => async () => { const l = page.locator(sel).filter({ visible: true }).first(); await l.waitFor({ timeout: 6000 }); await l.tap({ timeout: 6000 }); };
+    const back = async () => { await page.goBack({ waitUntil: 'commit', timeout: 8000 }).catch(() => {}); };
+    const at = (p, f = (e) => e.body) => (e) => (p instanceof RegExp ? p.test(e.path) : e.path === p) && f(e);
+    const TRIP = new RegExp(`^/trip/\\d+$`);
+    const tab = (n) => (e) => e.page === `page-${n}`;
+
+    await page.goto(BASE + '/', { waitUntil: 'load' }); await settle(5000);
+    report.features = await page.evaluate(() => ({ crossDocVT: typeof PageRevealEvent !== 'undefined', vt: 'startViewTransition' in document, nav: 'navigation' in window, sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller), ua: navigator.userAgent }));
+    for (const round of ['1', '2']) {
+      const n = (s) => `${round}-${s}`;
+      await hop(n('home-to-my'), tap('.site-header .nav-trips'), at('/my')); await settle();
+      await page.evaluate(() => window.scrollTo({ top: 420, behavior: 'instant' })); await sleep(500);
+      await page.screenshot({ path: path.join(OUT, 'shots', `${n('my-scrolled')}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {});
+      await hop(n('my-to-trip'), tap(`.mt-row a[href*="${MADE[4].code}"]`), at(TRIP)); await settle();
+      await hop(n('trip-back-to-my'), back, at('/my')); await settle(800);
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await sleep(500);
+      await hop(n('my-card-to-trip'), tap('.my-next'), at(TRIP)); await settle(3500);
+      await page.screenshot({ path: path.join(OUT, 'shots', `${n('trip')}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {});
+      await hop(n('tab-friends'), tap('#tt-friends-btn'), tab('friends')); await sleep(900);
+      await hop(n('tab-hotels'), tap('#hotels-btn'), tab('hotels')); await sleep(900);
+      await hop(n('tab-transport'), tap('#tt-transport-btn'), tab('transport')); await sleep(900);
+      await page.screenshot({ path: path.join(OUT, 'shots', `${n('transport')}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {});
+      // the reminders sit in a folded panel of the transport tab, behind "כל התזכורות"
+      if (!(await page.locator('#page-transport .tt-panel[data-panel="moments"].is-open').count())) await page.locator('#page-transport .tt-panel[data-panel="moments"] > .tt-head').tap({ timeout: 4000 }).catch(() => {});
+      await sleep(700);
+      await page.evaluate(() => document.querySelector('#page-transport .tt-panel[data-panel="moments"]')?.scrollIntoView({ block: 'center', behavior: 'instant' })).catch(() => {}); await sleep(300);
+      await hop(n('transport-to-reminders'), tap('#page-transport .tt-panel[data-panel="moments"] .tt-actions button'), tab('moments')); await sleep(900);
+      await hop(n('reminders-back'), back, (e) => e.page !== 'page-moments'); await sleep(900);
+      await hop(n('tab-tzafi'), tap('#recs-btn'), (e) => e.page === 'page-recs' || e.page === 'page-plan'); await sleep(1500);
+      await hop(n('tab-itinerary'), tap('#itinerary-btn'), (e) => e.page === ''); await sleep(900);
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await sleep(300);
+      await hop(n('trip-crumb-to-my'), tap('.trip-hero .crumb'), at('/my')); await settle(800);
+      await hop(n('my-to-home'), tap('.site-header .logo'), at('/')); await settle(800);
+      await hop(n('home-to-plan'), tap('.site-header .nav-new'), at('/plan')); await settle(2500);
+      await hop(n('plan-back-home'), back, at('/')); await settle(800);
+      await hop(n('home-to-trip'), tap('.ht-next a'), at(TRIP)); await settle();
+      await hop(n('trip-back-home'), back, at('/')); await settle(800);
+    }
+    report.errors = [...new Set(errors)].slice(0, 30);
+    fs.writeFileSync(path.join(OUT, 'log.json'), JSON.stringify(log.map((e) => ({ ...e, at: e.at - v0 }))));
+    const video = page.video();
+    await ctx.close(); ctx = null;
+    const file = await video.path();
+    // the film: a strip and a clip per hop, cut from the tap
+    for (const h of report.hops) {
+      if (h.tapAt == null) continue;
+      const ss = Math.max(0, h.tapAt / 1000 - 0.1).toFixed(2);
+      try {
+        execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', ss, '-i', file, '-t', '1.92', '-vf', 'fps=12.5,scale=150:-1,tile=8x3:padding=4:color=0x666666', '-frames:v', '1', '-q:v', '4', path.join(OUT, 'strips', `${h.name}.jpg`)]);
+        execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', ss, '-i', file, '-t', '2.4', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', path.join(OUT, 'clips', `${h.name}.mp4`)]);
+      } catch (e) { h.film = String(e.message).split('\n')[0]; }
+    }
+  } finally {
+    if (ctx) await ctx.close().catch(() => {});
+    await browser.close().catch(() => {});
+    await removeTrips();
+    fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2));
+    const cols = ['name', 'reply', 'header', 'title', 'content', 'waiting', 'shift', 'longest', 'bfcache', 'vt', 'scroll'];
+    fs.writeFileSync(path.join(OUT, 'report.md'), `# pages · ${report.engine} ${report.version} · ${report.base} · cpu ×${report.cpu}\n\n\`${JSON.stringify(report.features || {})}\`\n\n| ${cols.join(' | ')} |\n|${cols.map(() => '---').join('|')}|\n${report.hops.map((h) => `| ${cols.map((c) => h[c] ?? (h.error && c === 'content' ? h.error.slice(0, 60) : '')).join(' | ')} |`).join('\n')}\n\nerrors:\n${(report.errors || []).map((e) => `- ${e}`).join('\n')}\n`);
+  }
+})().catch((e) => { console.error(e); process.exit(1); });
