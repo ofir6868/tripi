@@ -1,7 +1,7 @@
 {
   "version": 2,
   "framework": null,
-  "buildCommand": "",
+  "buildCommand": "node db/release.js",
   "outputDirectory": "deploy",
   "functions": {
     "api/index.js": { "includeFiles": "public/**" },

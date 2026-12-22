@@ -170,9 +170,12 @@ const { ensureDatabase } = require('./lib/db');
 let booting = null;
 function boot() {
   if (!booting) {
-    booting = ensureDatabase()
+    const { alreadyStamped, ensureSchema } = require('./lib/db-bootstrap');
+    // the usual cold start ends at the first line: one read that says the database is
+    // there and already has this schema
+    booting = alreadyStamped().then((ok) => ok || ensureDatabase()
       .catch((err) => console.error(`db: could not resolve an instance at boot (${err.message}) — bootstrap will keep retrying`))
-      .then(() => require('./lib/db-bootstrap').ensureSchema())
+      .then(() => ensureSchema()))
       .catch((err) => console.error(`db-bootstrap: could not bring the schema up (${err.message})`));
   }
   return booting;

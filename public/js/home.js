@@ -389,6 +389,7 @@
         return;
       }
       TRIPMAKER.noteTrips(trips);
+      TRIPMAKER.readAhead(trips);
       drawTrips(TRIPMAKER.cachedTrips() || []);
       const lead = nextSlot.querySelector('.next-trip');
       if (lead) TRIPMAKER.track?.('home_next_trip_shown', { phase: lead.dataset.phase });

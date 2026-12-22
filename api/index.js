@@ -26,7 +26,7 @@ const PUBLIC = path.join(__dirname, '..', 'public');
 const { AUDIENCES, AI_PAGE } = require('../lib/seo');
 const NO_DB = new Set([
   '/', '/plan', '/my', '/shell/trip', '/admin', '/admin/google', '/admin/connectors',
-  '/terms', '/privacy', '/accessibility', '/credits', '/destinations', '/sitemap.xml',
+  '/about', '/en/about', '/llms.txt', '/holidays', '/terms', '/privacy', '/accessibility', '/credits', '/destinations', '/sitemap.xml',
   '/where-to-fly', ...require('../lib/seo-months').ORDER.map((k) => `/where-to-fly/${k}`),
   ...[...Object.values(AUDIENCES), AI_PAGE].map((a) => `/${a.slug}`),
   '/api/analytics/config',
@@ -52,6 +52,11 @@ const needsDb = (req) => {
   if (p === '/api/health') return /(^|&)db=1(&|$)/.test(q);
   // the English home page and the mirrored stylesheets are built from files alone too
   if (p === '/en' || p === '/en/' || p.startsWith('/ltr/css/')) return false;
+  // the host's own scripts (/_vercel/insights/…) reach us only when that feature is off, and
+  // a file that is not in public/ is not anywhere: both are a plain 404. They used to wait
+  // for — and wake — the database first, on every page view and for every bot trying /x.php
+  if (p.startsWith('/_vercel/') || (!p.startsWith('/api/') && /\.[a-z][a-z0-9]{1,5}$/i.test(p))) return false;
+  if (/^\/holidays\/[\w-]+$/.test(p)) return false;
   // so are the English guides: static text, no published trips under them
   if (p === '/en/destinations' || /^\/en\/destinations\/[\w-]+$/.test(p)) return false;
   return !NO_DB.has(p);

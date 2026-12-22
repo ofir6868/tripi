@@ -2,7 +2,7 @@ const express = require('express');
 const { MAX_TRIP_DAYS, clampDays, setLength } = require('../lib/trip-length');
 const arrivalFit = require('../lib/arrival-fit');
 const { keepAlive } = require('../lib/background');
-const { pool } = require('../lib/db');
+const { pool, readTogether, lit } = require('../lib/db');
 const { authRequired, authOptional, isAdmin } = require('../lib/auth');
 const {
   uniqueShareCode, tripFields, newInviteToken, isParticipant, tripWithEditAuth,
@@ -81,18 +81,51 @@ router.get('/api/trips/search', async (req, res) => {
 router.get('/api/trips/code/:code', authOptional, async (req, res) => {
   try {
     if (codeMissLimit.blocked(req.ip)) return res.status(429).json({ error: CODE_MISS_ERROR });
-    const { rows } = await pool.query(
-      `SELECT ${tripFields}, invite_token, plan_state FROM trips WHERE share_code = $1`, [req.params.code]
-    );
-    if (!rows[0]) {
+    // Everything the page needs, in one round trip (lib/db.js readTogether): asked one
+    // after another — the guess count, the trip, admin?, participant?, then eight lists —
+    // a cold instance spent over a second on the distance alone. What a viewer may not see
+    // is read beside the rest and dropped below, before anything leaves the server.
+    const code = lit(req.params.code);
+    const T = `(SELECT id FROM trips WHERE share_code = ${code})`;
+    const uid = req.user && Number.isSafeInteger(Number(req.user.id)) ? Number(req.user.id) : null;
+    const guesses = codeMissLimit.primeWith(req.ip);
+    const got = await readTogether({
+      ...(guesses ? { guesses: guesses.sql } : {}),
+      trip: `SELECT ${tripFields}, invite_token, plan_state FROM trips WHERE share_code = ${code}`,
+      items: `SELECT * FROM trip_items WHERE trip_id = ${T} ORDER BY day_number, time_label NULLS LAST, sort_order, id`,
+      hotels: `SELECT * FROM trip_hotels WHERE trip_id = ${T} ORDER BY night_start, id`,
+      ...(uid == null ? {} : {
+        me: `SELECT is_admin, EXISTS (SELECT 1 FROM trip_participants WHERE trip_id = ${T} AND user_id = ${uid}) AS joined FROM users WHERE id = ${uid}`,
+        budget: `SELECT total, currency, travelers FROM trip_budgets WHERE trip_id = ${T}`,
+        expenses: `SELECT ${EXPENSE_COLS} FROM trip_expenses WHERE trip_id = ${T} ORDER BY created_at DESC, id DESC`,
+        participants: `SELECT u.id, u.name, (u.id = COALESCE(t.owner_id, -1)) AS is_owner
+          FROM trips t JOIN users u ON u.id = t.owner_id OR u.id IN (SELECT user_id FROM trip_participants WHERE trip_id = t.id)
+          WHERE t.share_code = ${code}
+          ORDER BY (u.id = COALESCE(t.owner_id, -1)) DESC, u.name`,
+        settlements: `SELECT id, expense_id, debtor_key, debtor_name, created_at FROM trip_expense_settlements WHERE trip_id = ${T}`,
+        // the moments (lib/moments.js) ride along for participants, so the sheet a push
+        // opens has them even when the page came back from the service worker's cache
+        moments: `SELECT * FROM trip_moments WHERE trip_id = ${T} ORDER BY starts_at, id`,
+        // the stops this traveller asked to be warned about (lib/weather-watch.js) — theirs
+        // alone, so it is per person, not per trip
+        watched: `SELECT w.item_id FROM weather_watches w JOIN trip_items i ON i.id = w.item_id
+          WHERE w.user_id = ${uid} AND i.trip_id = ${T}`,
+      }),
+    });
+    if (guesses) {
+      guesses.take(got.guesses);
+      if (codeMissLimit.blocked(req.ip)) return res.status(429).json({ error: CODE_MISS_ERROR });
+    }
+    const trip = got.trip[0];
+    if (!trip) {
       codeMiss(req);
       return res.status(404).json({ error: 'לא נמצא טיול עם הקוד הזה' });
     }
-    const trip = rows[0];
+    const me = (got.me && got.me[0]) || {};
     const isOwner = !!(req.user && req.user.id === trip.owner_id);
-    const admin = await isAdmin(req);
+    const admin = req.adminChecked = !!me.is_admin;
     // edit rights: owner, admin, or a trip participant — unlocks prices/notes/expenses
-    const canEdit = isOwner || admin || (!!req.user && await isParticipant(trip.id, req.user.id));
+    const canEdit = isOwner || admin || !!me.joined;
     if (canEdit && !trip.invite_token) {
       // trips that predate invite links get one the first time a participant loads them
       trip.invite_token = newInviteToken();
@@ -102,41 +135,11 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
       delete trip.invite_token; // the invite link is only revealed to participants
       delete trip.plan_state; // and so is the planning chat's memory — it holds what they told the AI
     }
-    const [items, hotels, budget, expenses, participants, settlements, momentRows, weatherWatch] = await Promise.all([
-      pool.query('SELECT * FROM trip_items WHERE trip_id = $1 ORDER BY day_number, time_label NULLS LAST, sort_order, id', [trip.id]),
-      pool.query('SELECT * FROM trip_hotels WHERE trip_id = $1 ORDER BY night_start, id', [trip.id]),
-      canEdit
-        ? pool.query('SELECT total, currency, travelers FROM trip_budgets WHERE trip_id = $1', [trip.id])
-        : Promise.resolve({ rows: [] }),
-      canEdit
-        ? pool.query(`SELECT ${EXPENSE_COLS} FROM trip_expenses WHERE trip_id = $1 ORDER BY created_at DESC, id DESC`, [trip.id])
-        : Promise.resolve({ rows: [] }),
-      canEdit ? pool.query(
-        `SELECT u.id, u.name, (u.id = COALESCE($2, -1)) AS is_owner
-         FROM users u
-         WHERE u.id = COALESCE($2, -1) OR u.id IN (SELECT user_id FROM trip_participants WHERE trip_id = $1)
-         ORDER BY (u.id = COALESCE($2, -1)) DESC, u.name`,
-        [trip.id, trip.owner_id]
-      ) : Promise.resolve({ rows: [] }),
-      canEdit
-        ? pool.query(
-          `SELECT id, expense_id, debtor_key, debtor_name, created_at
-           FROM trip_expense_settlements WHERE trip_id = $1`,
-          [trip.id]
-        )
-        : Promise.resolve({ rows: [] }),
-      // the moments (lib/moments.js) ride along for participants, so the sheet a push
-      // opens has them even when the page came back from the service worker's cache
-      canEdit
-        ? pool.query('SELECT * FROM trip_moments WHERE trip_id = $1 ORDER BY starts_at, id', [trip.id])
-        : Promise.resolve({ rows: [] }),
-      // the stops this traveller asked to be warned about (lib/weather-watch.js) — theirs
-      // alone, so it is per person, not per trip; an older database without the table
-      // answers an empty list rather than failing the page
-      canEdit && req.user
-        ? require('../lib/weather-watch').watchedItems(req.user.id, trip.id).catch(() => [])
-        : Promise.resolve([]),
-    ]);
+    const forEditors = (name) => ({ rows: canEdit ? got[name] || [] : [] });
+    const items = { rows: got.items }, hotels = { rows: got.hotels };
+    const budget = forEditors('budget'), expenses = forEditors('expenses'), participants = forEditors('participants');
+    const settlements = forEditors('settlements'), momentRows = forEditors('moments');
+    const weatherWatch = forEditors('watched').rows.map((r) => r.item_id);
     // a participant opening the trip is a clock too: a moment whose window is open and
     // whose push nobody sent yet (the clock could not be reached) goes out now —
     // to everyone on the trip, in the background, never delaying this answer

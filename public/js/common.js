@@ -147,6 +147,35 @@ const TRIPMAKER = {
     const before = had === null ? true : had.length > 0;
     if (before !== slim.length > 0) document.dispatchEvent(new Event('tm:trips'));
   },
+  // The trips somebody is most likely to open next, read before they are asked for: right
+  // after the list itself arrived (the database is awake then, and this is one small read
+  // each) and only those this phone has no copy of. They go where the trip page keeps its
+  // own last copy (trip.js keepTrip), so even a first opening is drawn at once and only
+  // corrected by the server. A draft is never kept: its page may still be building it.
+  readAhead(list) {
+    if (!Array.isArray(list) || !window.caches || !this.token) return;
+    const net = navigator.connection;
+    if (net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ''))) return;
+    const today = new Date().toLocaleDateString('en-CA');
+    const last = (t) => String(t.end_date || t.start_date || '').slice(0, 10);
+    const rank = (t) => (!last(t) ? 1 : last(t) >= today ? 0 : 2); // ahead or under way, undated, behind
+    const next = list.filter((t) => t && !t.is_draft && t.share_code)
+      .sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? -1 : 1) * String(a.start_date || '').localeCompare(String(b.start_date || ''))).slice(0, 3);
+    const token = this.token;
+    setTimeout(async () => {
+      try {
+        const cache = await caches.open('tripmaker-trips');
+        for (const t of next) {
+          const key = '/kept/' + t.share_code;
+          const k = await cache.match(key).then((r) => (r ? r.json() : null)).catch(() => null);
+          if (k && k.who === token.slice(-12) && Date.now() - k.at < 13 * 864e5) continue;
+          if (document.visibilityState !== 'visible' || this.token !== token) return;
+          const d = await this.api('/api/trips/code/' + encodeURIComponent(t.share_code));
+          if (d && d.trip && !d.trip.is_draft && this.token === token) await cache.put(key, new Response(JSON.stringify({ at: Date.now(), who: token.slice(-12), data: d }), { headers: { 'Content-Type': 'application/json' } }));
+        }
+      } catch { /* the trip opens from the network, as before */ }
+    }, 900);
+  },
   hasTrips() { const c = this.cachedTrips(); return !!this.user && (c === null || c.length > 0); },
   // someone to own the trip about to be created: the signed-in user, the guest this
   // browser already is, or a guest minted right now. Rejects only when even that

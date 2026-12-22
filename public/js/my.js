@@ -184,6 +184,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   done();
   // the header's "הטיולים שלי" and the home page's trips block draw from this copy
   TRIPMAKER.noteTrips(trips);
+  TRIPMAKER.readAhead(trips);
 
   if (!trips.length) { Shell.drop('my'); drawn = null; empty(); return; }
   take(trips);

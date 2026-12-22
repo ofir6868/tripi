@@ -1,6 +1,6 @@
 const express = require('express');
 const { pool } = require('../lib/db');
-const { isReady } = require('../lib/db-bootstrap');
+const { isReady, VERSION } = require('../lib/db-bootstrap');
 
 const router = express.Router();
 
@@ -8,10 +8,12 @@ const router = express.Router();
 // an uptime monitor ringing it every minute must not keep the database awake, because
 // the free Neon plan bills compute for every five minutes after any query, and a
 // minute-by-minute SELECT 1 was enough to keep it running around the clock.
+// It also names the schema this code expects, so the next release's build can tell
+// whether there is anything to bring up to date without asking the database (db/release.js).
 // /api/health?db=1 is the honest database check — it boots the schema (api/index.js
 // waits for that on this query) and runs a query — for a person asking, not a pinger.
 router.get('/api/health', async (req, res) => {
-  if (req.query.db !== '1') return res.json({ ok: true });
+  if (req.query.db !== '1') return res.json({ ok: true, schema_version: VERSION });
   try {
     await pool.query('SELECT 1');
     res.json({ ok: true, db: true, schema: isReady() });
