@@ -228,7 +228,7 @@ const TripMoments = (() => {
     if (proposed) return `${proposed === 1 ? 'הזמנה אחת' : `${proposed} הזמנות`} מהמייל מחכות לאישור`;
     const next = all.filter((m) => m.status !== 'proposed' && minutesLeft(m) > -180).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))[0];
     if (next) return `הבא: ${kindOf(next).emoji} ${next.title} · ${relative(next)}`;
-    return 'כרטיסים, טיסות וצ׳ק-אין — התראה לפני, עם המסמך פתוח';
+    return 'התראה לפני כל טיסה, כרטיס וצ׳ק-אין';
   }
 
   // ---- the sheet: one moment, its details, its documents ----

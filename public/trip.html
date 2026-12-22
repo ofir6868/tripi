@@ -76,6 +76,9 @@
         else requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
+      // a browser that holds back frames while the page loads (Safari did, Dec 22: the
+      // compass came 2s late) still gets the loader at 650ms
+      setTimeout(() => de.classList.add('tl-on'), 650);
     })();
     // The trip itself, asked for now — beside the page's scripts, not after them. The
     // page's code runs only once every deferred script has arrived and run, and it used

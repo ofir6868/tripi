@@ -2,7 +2,7 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v207'; // trip-cost.js: the budget question shows each style's shekels for the trip
+const VERSION = 'v208'; // QA 22.12: צפי instead of "ה-AI" on the trip page, 1 נסיעה, hotel card actions 36px, loader at 650ms in Safari
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first

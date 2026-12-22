@@ -146,7 +146,7 @@ function Transport({ state, dayLabel, flightsOn, openFlights, openRoute, addItem
   for (const it of legs) { if (!byDay.has(it.day_number)) byDay.set(it.day_number, []); byDay.get(it.day_number).push(it); }
   const flights = legs.filter(isFlight).length;
   const sum = legs.length
-    ? [flights ? plural(flights, 'טיסה', 'טיסות') : '', legs.length - flights ? `${legs.length - flights} נסיעות` : ''].filter(Boolean).join(' · ')
+    ? [flights ? plural(flights, 'טיסה', 'טיסות') : '', legs.length - flights ? plural(legs.length - flights, 'נסיעה', 'נסיעות') : ''].filter(Boolean).join(' · ')
     : 'עוד ריק';
   const docsN = +(document.querySelector('#docs-btn .ab-badge')?.textContent || 0) || 0;
   const momentsSum = typeof TripMoments !== 'undefined' ? TripMoments.moreDesc() : '';

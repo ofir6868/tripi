@@ -1185,7 +1185,7 @@
       }
       const left = trip.days - first + 1;
       bar.innerHTML = `
-        <p><b>ימים 1–${first - 1} בנויים.</b> ${restNote ? TRIPMAKER.esc(restNote) : `נשארו עוד ${left} ימים: ה-AI בונה אותם ברקע, בזמן שאתם קוראים.`}</p>
+        <p><b>ימים 1–${first - 1} בנויים.</b> ${restNote ? TRIPMAKER.esc(restNote) : `נשארו עוד ${left} ימים: צפי בונה אותם ברקע, בזמן שאתם קוראים.`}</p>
         <button type="button" class="btn btn-amber" id="next-week-btn">✨ ${restNote ? 'לנסות שוב' : 'לבנות גם את שאר הימים'}</button>`;
       bar.querySelector('#next-week-btn').onclick = buildRest;
     }

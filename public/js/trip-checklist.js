@@ -157,7 +157,7 @@ const TripChecklist = (() => {
     return { done: p.done, total: p.total, next: n ? { id: n.id, title: n.title, urgent: isUrgent(n) } : null };
   }
   function moreDesc() {
-    if (!data) return 'מה חייבים לסדר לפני היציאה — eSIM, ביטוח, ומה שה-AI אומר שחשוב';
+    if (!data) return 'מה חייבים לסדר לפני היציאה — eSIM, ביטוח, ומה שצפי אומר שחשוב';
     const p = progress(liveItems());
     const urgent = liveItems().filter(isUrgent).length;
     return `${p.done}/${p.total} בוצעו${urgent ? ` · ${urgent} דחופים` : ''}`;
@@ -377,7 +377,7 @@ const TripChecklist = (() => {
     const thirdTile = noTop ? '' : topReady
       ? (shownInWidget(top) ? tileHtml(top, 'top') : '')
       : st === 'failed'
-        ? `<div class="clw-tile kind-top is-failed"><span class="clw-ai">${ICON.spark}</span><div class="clw-text"><b>לא הצלחנו לבחור הפעם</b><small>ה-AI לא ענה — אפשר לנסות שוב</small></div><button type="button" class="clw-retry btn btn-ghost">${ICON.refresh} שוב</button></div>`
+        ? `<div class="clw-tile kind-top is-failed"><span class="clw-ai">${ICON.spark}</span><div class="clw-text"><b>לא הצלחנו לבחור הפעם</b><small>צפי לא ענה — אפשר לנסות שוב</small></div><button type="button" class="clw-retry btn btn-ghost">${ICON.refresh} שוב</button></div>`
         : `<div class="clw-tile kind-top is-skl"><span class="clw-ai pulse">${ICON.spark}</span><div class="clw-text"><b>ה-AI בוחר את הדבר השלישי…</b><small>מה שהכי חשוב דווקא ליעד הזה</small></div></div>`;
     const tiles = [
       shownInWidget(esim) ? tileHtml(esim, 'esim') : '',
@@ -569,7 +569,7 @@ const TripChecklist = (() => {
       const hints = ['בודקים אישורי כניסה ליעד…', 'מסמנים תחנות במסלול שצריך להזמין מראש…', 'מתאימים את האריזה לעונה…', 'מחלקים בין משותף לאישי…'];
       return `
         <div class="cl-gen glass" role="status">
-          <div class="cl-gen-head"><span class="clw-ai pulse">${ICON.spark}</span><div><b>ה-AI בונה את הצ'קליסט לטיול הזה</b><small class="cl-gen-hint" data-hints='${esc(JSON.stringify(hints))}'>${hints[0]}</small></div></div>
+          <div class="cl-gen-head"><span class="clw-ai pulse">${ICON.spark}</span><div><b>צפי בונה את הצ'קליסט לטיול הזה</b><small class="cl-gen-hint" data-hints='${esc(JSON.stringify(hints))}'>${hints[0]}</small></div></div>
           ${[0, 1, 2].map(() => `<div class="cl-skl-sec"><span class="skl" style="width:35%"></span>${[0, 1, 2].map(() => `<div class="cl-skl-row"><span class="skl cl-skl-box"></span><span class="skl" style="width:${55 + Math.round(Math.random() * 30)}%"></span></div>`).join('')}</div>`).join('')}
         </div>`;
     }

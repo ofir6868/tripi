@@ -288,8 +288,8 @@ const TripDayRecs = (() => {
     const r = byDay[day];
     const area = ctx.defaultArea(day);
     const waiting = !loaded ? 'טוענים המלצות…'
-      : loadingDays.has(day) ? (r && r.status === 'ready' && r.cards.length ? 'מחליפים להמלצות אחרות…' : `ה-AI מכין המלצות ליום ${day}…`)
-        : (!r || r.status === 'pending') ? `ה-AI מכין המלצות ליום ${day}…${progressText()}` : null;
+      : loadingDays.has(day) ? (r && r.status === 'ready' && r.cards.length ? 'מחליפים להמלצות אחרות…' : `צפי מכין המלצות ליום ${day}…`)
+        : (!r || r.status === 'pending') ? `צפי מכין המלצות ליום ${day}…${progressText()}` : null;
     const busy = !!waiting;
     let body;
     if (waiting) {

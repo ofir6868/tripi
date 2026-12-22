@@ -482,7 +482,7 @@ const TripPages = (() => {
     { id: 'checklist-btn', group: 'trip', title: 'צ\'קליסט לטיול',
       desc: () => (typeof TripChecklist !== 'undefined' ? TripChecklist.moreDesc() : 'eSIM, ביטוח, אישורים, הזמנות מראש ואריזה') },
     { id: 'moments-btn', group: 'trip', title: 'תזכורות',
-      desc: () => (typeof TripMoments !== 'undefined' ? TripMoments.moreDesc() : 'כרטיסים, טיסות וצ׳ק-אין — התראה לפני, עם המסמך פתוח') },
+      desc: () => (typeof TripMoments !== 'undefined' ? TripMoments.moreDesc() : 'התראה לפני כל טיסה, כרטיס וצ׳ק-אין') },
     { id: 'map-open-btn', group: 'trip', title: 'מפת הטיול', desc: 'כל התחנות על מפה במסך מלא — יום אחרי יום, או כל הטיול יחד' },
     { id: 'wa-share', group: 'share', title: 'שיתוף בוואטסאפ', desc: 'שולחים את המסלול לחברים' },
     { id: 'copy-link', group: 'share', title: 'העתקת קישור', desc: 'קישור למסלול, להדבקה בכל מקום' },
