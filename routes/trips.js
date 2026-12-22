@@ -150,6 +150,9 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
       trip.destinations = await require('../lib/dest-points').storeDestPoints(pool, trip, items.rows)
         .catch((err) => { console.warn('dest-points: not stored —', err.message); return trip.destinations; });
     }
+    // the Hebrew names of the towns the route sleeps in, those already known
+    // (lib/town-names.js): the hotels page then opens on them
+    const towns = await require('../lib/town-names').tripTowns(trip, items.rows).catch(() => ({}));
     // privacy split: viewers (gallery + share-code) see the itinerary and hotel
     // names, never money, notes, expenses or the budget — those are for
     // participants (and the owner / admin). Documents and photos never leave
@@ -165,6 +168,7 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
       participants: participants.rows,
       moments: canEdit ? momentRows.rows : [],
       weatherWatch,
+      towns,
     });
   } catch (err) {
     console.error(err);

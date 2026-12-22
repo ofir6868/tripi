@@ -38,6 +38,7 @@ const ENTITIES = {
   Q4: { labels: { en: { value: 'Omicho Market' } }, sitelinks: { enwiki: { title: 'Ōmi-chō Market' } }, claims: {} },
 };
 let searchHits = [];
+let commonsHits = [];
 const calls = [];
 global.fetch = async (url) => {
   const u = new URL(url);
@@ -54,6 +55,10 @@ global.fetch = async (url) => {
   }
   if (u.hostname === 'en.wikipedia.org') {
     return json({ query: { pages: [{ title: u.searchParams.get('titles'), pageimage: 'Omicho.jpg' }] } });
+  }
+  if (u.hostname === 'commons.wikimedia.org' && u.searchParams.get('generator') === 'search') {
+    assert.ok(/nearcoord:1km,/.test(u.searchParams.get('gsrsearch')), 'the photo is taken at the stop');
+    return json({ query: { pages: commonsHits.map((t, i) => ({ index: i + 1, title: `File:${t}`, imageinfo: [{ mime: 'image/jpeg', width: 4000, height: 3000 }] })) } });
   }
   if (u.hostname === 'commons.wikimedia.org') {
     const file = u.searchParams.get('titles').replace(/^File:/, '');
@@ -188,6 +193,30 @@ global.fetch = async (url) => {
     assert.ok(heInside('הפוגה בגני הטווילרי', ['גני הטווילרי']));
     assert.ok(!heInside('ארוחת צהריים בטרסטוורה', ['טרסטוורה']));
     assert.ok(!heInside('שיטוט בגן העיר', ['גן העיר']));
+  });
+
+  console.log('a photo taken there, named after it');
+  await check('the file that carries the whole name wins; a map, a plaque and a neighbour do not', async () => {
+    const { commonsNear } = _test;
+    commonsHits = ['Noto, Palazzo Ducezio.jpg', 'Map of Palazzo Nicolaci.jpg', 'Noto - Palazzo Nicolaci di Villadorata.jpg'];
+    const p = await commonsNear('Palazzo Nicolaci, Noto, Sicily, Italy', 'ארמון ניקולאצי', 36.891, 15.069);
+    assert.ok(p && /Nicolaci/.test(decodeURIComponent(p.url)) && !/Map/.test(p.url), JSON.stringify(p));
+    commonsHits = ['Noto, Palazzo Ducezio.jpg'];
+    assert.strictEqual(await commonsNear('Palazzo Nicolaci, Noto, Sicily, Italy', '', 36.891, 15.069), null);
+    assert.strictEqual(await commonsNear('Old Market, Catania, Italy', '', 37.5, 15.09), null, 'a type word names nothing');
+  });
+  await check('a stop with no photo borrows its own town, never another town of the trip', () => {
+    const { placeOf } = require('../routes/photos')._test;
+    const it = (id, day, q, lat, lon, category) => ({ id, day_number: day, place_query: q, lat, lon, category: category || 'תרבות', title: q || 'שיטוט', area: 'סיציליה' });
+    const items = [it(1, 1, 'Palermo Cathedral, Palermo, Sicily, Italy', 38.11, 13.36), it(2, 1, 'Monreale Cathedral, Monreale, Sicily, Italy', 38.08, 13.29),
+      it(3, 2, 'Valley of the Temples, Agrigento, Sicily, Italy', 37.29, 13.59), it(4, 3, 'Ortigia Market, Syracuse, Sicily, Italy', 37.06, 15.29),
+      it(5, 3, null, null, null), it(6, 4, 'Noto Cathedral, Noto, Sicily, Italy', 36.89, 15.07), it(7, 5, 'Piazza del Duomo, Catania, Sicily, Italy', 37.5, 15.09)];
+    const at = placeOf({ days: 5, destinations: [{ name: 'סיציליה', lat: 37.6, lon: 14.0 }] }, items);
+    assert.deepStrictEqual([2, 3, 5, 6].map((id) => [at({ id }).home, at({ id }).town]),
+      [[false, 'Monreale'], [false, 'Agrigento'], [false, 'Syracuse'], [false, 'Noto']]);
+    const rome = [it(1, 1, 'Colosseum, Rome, Italy', 41.89, 12.49), it(2, 2, null, null, null)];
+    const inRome = placeOf({ days: 2, destinations: [{ name: 'רומא', lat: 41.9, lon: 12.5 }] }, rome);
+    assert.ok(inRome({ id: 1 }).home && inRome({ id: 2 }).home, 'a city trip keeps its own photos');
   });
 
   console.log('one photo per trip');

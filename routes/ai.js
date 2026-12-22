@@ -1991,6 +1991,8 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
   console.log(`build timing: ${items.length} stops — model ${timing.ai}s, places ${timing.places}s, road ${timing.road}s, hours ${timing.hours}s; ` +
     `photon ${geo.photon} calls ${geo.photonMs}ms (${geo.photonTimeout} failed, ${geo.photonHttp} refused, queued ${geo.queueMs}ms), google ${geo.google} calls ${geo.googleMs}ms (${geo.googleMiss} not vouched, ${geo.googleReused} reused), nominatim ${geo.nominatim} calls (${geo.nominatimOk} answered, ${geo.nominatimSkipped} not waited for)`);
 
+  // the towns this route sleeps in, asked for now so the page opens with their names
+  require('../lib/town-names').tripTowns({ days: to, destinations: dests }, [...(existing || []), ...items]).catch(() => {});
   const meta = await descPromise;
   return {
     items,
