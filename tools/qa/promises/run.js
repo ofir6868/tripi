@@ -110,6 +110,13 @@ async function phone(who, S) {
       localStorage.setItem('tm_analytics_optout', '1');
       if (a && !localStorage.getItem('tripmaker_token')) { localStorage.setItem('tripmaker_token', a.token); localStorage.setItem('tripmaker_user', JSON.stringify(a.user)); }
     } catch { /* about:blank */ }
+    // each phone has a clipboard of its own: the scenes run side by side in one browser, and
+    // the system's is one for all — a scene used to read back the link another had copied
+    try {
+      const c = navigator.clipboard; const write = c.writeText.bind(c); let mine = null;
+      c.writeText = async (t) => { await write(t); mine = String(t); };
+      c.readText = async () => mine || '';
+    } catch { /* no clipboard here */ }
   }, who);
   await ctx.route((u) => u.hostname !== 'localhost', (r) => r.abort());
   const page = await ctx.newPage();
