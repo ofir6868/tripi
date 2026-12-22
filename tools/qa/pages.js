@@ -31,13 +31,16 @@ const SOURCE_TRIP = opt('source', '731502');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 for (const d of ['strips', 'clips', 'video', 'shots']) fs.mkdirSync(path.join(OUT, d), { recursive: true });
 
+// for a film to look at: no globes (a runner has no graphics card, and drawing them stops the
+// picture for seconds) and one pixel a pixel, so the recorder keeps up with the movement
+const FILM = args.includes('--film');
 const PHONE = {
-  viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: ENGINE === 'chromium', hasTouch: true,
+  viewport: { width: 390, height: 844 }, deviceScaleFactor: FILM ? 1 : 2, isMobile: ENGINE === 'chromium', hasTouch: true,
   userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
   locale: 'he-IL', timezoneId: 'Asia/Jerusalem', colorScheme: 'dark',
 };
 const LAUNCH = ENGINE === 'chromium'
-  ? { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'], ignoreDefaultArgs: ['--disable-back-forward-cache'] }
+  ? { args: FILM ? [] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'], ignoreDefaultArgs: ['--disable-back-forward-cache'] }
   : {};
 
 async function api(base, pathname, { method = 'GET', token, body } = {}) {
@@ -121,6 +124,9 @@ function probe() {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+  // what the page asked our server for, and when it was answered (ms since the page began)
+  try { new PerformanceObserver((l) => l.getEntries().forEach((en) => { if (/\/api\//.test(en.name) && en.name.startsWith(location.origin)) send({ kind: 'api', what: en.name.slice(location.origin.length, location.origin.length + 70), from: Math.round(en.startTime), sent: Math.round(en.requestStart), first: Math.round(en.responseStart), end: Math.round(en.responseEnd), worker: Math.round(en.workerStart) }); })).observe({ type: 'resource', buffered: true }); } catch { /* */ }
+  try { new PerformanceObserver((l) => l.getEntries().forEach((en) => { if (en.name.startsWith('tm:')) send({ kind: 'mark', what: en.name, ms: Math.round(en.startTime) }); })).observe({ type: 'mark', buffered: true }); } catch { /* */ }
   addEventListener('pointerup', () => send({ kind: 'tap' }), true);
   addEventListener('pageshow', (e) => send({ kind: 'pageshow', persisted: e.persisted, y: Math.round(scrollY) }));
   addEventListener('popstate', (e) => send({ kind: 'popstate', ua: !!e.hasUAVisualTransition }));
@@ -143,7 +149,7 @@ function probe() {
   const report = { base: BASE, engine: ENGINE, version: browser.version(), cpu: ENGINE === 'chromium' ? CPU : 1, at: new Date().toISOString(), hops: [], facts: [] };
   let ctx;
   try {
-    ctx = await browser.newContext({ ...PHONE, recordVideo: { dir: path.join(OUT, 'video'), size: { width: 390, height: 844 } } });
+    ctx = await browser.newContext({ ...PHONE, ...(FILM ? { serviceWorkers: 'allow' } : {}), recordVideo: { dir: path.join(OUT, 'video'), size: { width: 390, height: 844 } } });
     await ctx.addInitScript((auth) => {
       try {
         localStorage.setItem('tm_analytics_optout', '1');
@@ -151,11 +157,13 @@ function probe() {
       } catch { /* */ }
     }, { token: guest.token, user: guest.user });
     const log = [];
+    if (FILM) await ctx.route(/maplibre|World_Imagery|elevation-tiles/, (r) => r.abort());
     await ctx.exposeBinding('__qa', (_, o) => { log.push(o); });
     await ctx.addInitScript(probe);
     const page = await ctx.newPage();
     const v0 = Date.now();
     const errors = [];
+    page.on('request', (r) => { if (r.method() !== 'GET' && r.url().startsWith(BASE)) log.push({ at: Date.now(), kind: 'write', what: `${r.method()} ${r.url().slice(BASE.length, BASE.length + 80)}` }); });
     page.on('pageerror', (e) => errors.push(String(e.message || e).slice(0, 300)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
     if (ENGINE === 'chromium' && CPU > 1) { const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU }); }
@@ -241,7 +249,7 @@ function probe() {
       await hop(n('tab-tzafi'), tap('#recs-btn'), (e) => e.page === 'page-recs' || e.page === 'page-plan'); await sleep(1500);
       await hop(n('tab-itinerary'), tap('#itinerary-btn'), (e) => e.page === ''); await sleep(900);
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' })); await sleep(300);
-      await hop(n('trip-crumb-to-my'), tap('.trip-hero .crumb'), at('/my')); await settle(800);
+      await hop(n('trip-up-to-my'), tap('.site-header .nav-trips'), at('/my')); await settle(800);
       await hop(n('my-to-home'), tap('.site-header .logo'), at('/')); await settle(800);
       await hop(n('home-to-plan'), tap('.site-header .nav-new'), at('/plan')); await settle(2500);
       await hop(n('plan-back-home'), back, at('/')); await settle(800);

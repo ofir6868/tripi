@@ -2876,6 +2876,12 @@ body.page-open { overflow: hidden; }
   font-size: .72rem; font-weight: 700;
 }
 .rec-credit { position: absolute; bottom: 4px; inset-inline-end: 4px; }
+/* a stand-in photo says so, as a stop's does; a repeated stand-in is left out for the emoji */
+.rec-illus {
+  position: absolute; bottom: 8px; inset-inline-start: 8px; padding: 2px 8px; border-radius: 999px;
+  background: rgb(var(--ink-rgb) / .7); font-size: .68rem; color: var(--paper-dim);
+}
+.rec-media.is-bare::before { opacity: .55; }
 .chat-login {
   display: inline-block; margin-top: 8px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
   border: 0; background: linear-gradient(180deg, var(--amber), var(--amber-deep)); color: var(--on-accent);

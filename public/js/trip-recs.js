@@ -143,12 +143,27 @@ const TripRecs = (() => {
   //  RENDER
   // =================================================================
 
-  function cardHtml(c, i, j) {
+  // A card that has no photo of its own wears the destination's, marked "להמחשה" like a
+  // stop does (lib/generic-photos.js) — and in one strip a stand-in is shown once: two
+  // places side by side in the same Shibuya crossing read as that being them (Dec 22).
+  // A later card with the same stand-in keeps its emoji tile instead.
+  function stripHtml(cards, i) {
+    const used = new Set();
+    return `<div class="rec-strip">${cards.map((c, j) => {
+      const own = !!c.credit;
+      const photo = c.photos && c.photos[0];
+      const dup = !own && photo && used.has(photo);
+      if (!own && photo) used.add(photo);
+      return cardHtml(c, i, j, { bare: dup, illus: !own && !dup && !!photo });
+    }).join('')}</div>`;
+  }
+  function cardHtml(c, i, j, { bare = false, illus = false } = {}) {
     const em = CAT_EMOJI[c.cat] || '📍';
     return `
       <article class="rec-card" data-i="${i}" data-j="${j}">
-        <div class="rec-media" data-emoji="${em}" title="${c.photos.length > 1 ? 'לחיצה לתמונה הבאה' : ''}">
-          <img src="${esc(c.photos[0])}" alt="" loading="lazy" onerror="this.style.opacity=0">
+        <div class="rec-media${bare ? ' is-bare' : ''}" data-emoji="${em}" title="${!bare && c.photos.length > 1 ? 'לחיצה לתמונה הבאה' : ''}">
+          ${bare ? '' : `<img src="${esc(c.photos[0])}" alt="" loading="lazy" onerror="this.style.opacity=0">`}
+          ${illus ? '<span class="rec-illus">להמחשה</span>' : ''}
           ${c.photos.length > 1 ? `<span class="rec-dots">${c.photos.map((_, k) => `<i${k === 0 ? ' class="on"' : ''}></i>`).join('')}</span>` : ''}
           <span class="rec-cat">${em} ${esc(c.cat)}</span>
           ${c.credit ? `<span class="credit-i rec-credit" role="button" tabindex="0" aria-label="קרדיט לתמונה" data-credit="${esc(c.credit)}">i</span>` : ''}
@@ -213,7 +228,7 @@ const TripRecs = (() => {
         <div class="chat-col">
           ${ChatUI.workHtml(p.tools)}
           ${m.html ? `<div class="chat-bubble">${m.html}</div>` : m.text ? `<div class="chat-bubble chat-md">${ChatUI.md(m.text)}</div>` : ''}
-          ${cards.length ? `<div class="rec-strip">${cards.map((c, j) => cardHtml(c, i, j)).join('')}</div>` : ''}
+          ${cards.length ? stripHtml(cards, i) : ''}
           ${cards.filter((c) => !c.added).length >= 2
             ? `<button type="button" class="rec-add-all" data-i="${i}">${ICON.plus} הוספת כולם ליום אחד</button>` : ''}
           ${p.changes ? TripPlan.changeCardHtml(m, latestApplied) : ''}
@@ -583,6 +598,7 @@ const TripRecs = (() => {
     const cur = dots.findIndex((d) => d.classList.contains('on'));
     const next = (cur + 1) % c.photos.length;
     const img = media.querySelector('img');
+    if (!img) return;
     img.style.opacity = '';
     img.src = c.photos[next];
     dots.forEach((d, k) => d.classList.toggle('on', k === next));
@@ -719,7 +735,7 @@ const TripRecs = (() => {
                 <span class="chat-avatar tz" aria-hidden="true"></span>
                 <div class="chat-col">
                   ${m.html ? `<div class="chat-bubble">${m.html}</div>` : m.text ? `<div class="chat-bubble chat-md">${ChatUI.md(m.text)}</div>` : ''}
-                  ${cards.length ? `<div class="rec-strip">${cards.map((c, j) => cardHtml(c, i, j)).join('')}</div>` : ''}
+                  ${cards.length ? stripHtml(cards, i) : ''}
                   ${p.changes ? TripPlan.changeCardHtml(m, null) : ''}
                 </div>
               </div>`;
@@ -922,5 +938,5 @@ const TripRecs = (() => {
   }
 
   // the planning chat (trip-plan.js) shows the same cards and adds them the same way
-  return { render, ask, cardHtml, fromServerCard, cyclePhotoOf, addRecs, say, dayAdd, ICON };
+  return { render, ask, cardHtml, stripHtml, fromServerCard, cyclePhotoOf, addRecs, say, dayAdd, ICON };
 })();

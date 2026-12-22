@@ -2,7 +2,7 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v222'; // a town in Sicily on a trip across Italy is Palermo, not "Sicily"
+const VERSION = 'v223'; // a tapped trip is asked for by the tap itself
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first
@@ -133,25 +133,48 @@ function freshPage(key) {
 }
 // the page's own scripts and sheets, into the browser's cache (their stamped addresses are
 // immutable there): without them the page would be here and its look still on the way
+let lastMove = 0; // when somebody last went to a page: the line is theirs, warming can wait
 async function warmFiles(html) {
   const urls = [...new Set([...String(html).matchAll(/(?:href|src)="(\/(?:css|js)\/[^"]+\?v=[^"]+)"/g)].map((m) => m[1]))];
-  for (let i = 0; i < urls.length; i += 6) {
-    await Promise.all(urls.slice(i, i + 6).map((u) => fetch(u, { cache: 'force-cache', priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {})));
+  const began = Date.now();
+  for (let i = 0; i < urls.length; i += 4) {
+    if (lastMove > began) return; // the page they went to asks for what it needs itself
+    await Promise.all(urls.slice(i, i + 4).map((u) => fetch(u, { cache: 'force-cache', priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {})));
   }
+}
+// a trip whose link was just tapped (js/motion.js): its data is asked for right then, and
+// the page takes that same answer a moment later instead of starting to ask
+const ahead = new Map(); // code → { auth, at, res }
+function askAhead(code, auth) {
+  const res = fetch('/api/trips/code/' + code, { headers: { Authorization: auth } }).catch(() => null);
+  ahead.clear(); // one tap, one trip
+  ahead.set(code, { auth, at: Date.now(), res });
+  return res;
+}
+function takeAhead(request, url) {
+  const m = !url.search && /^\/api\/trips\/code\/([\w-]+)$/.exec(url.pathname);
+  const hit = m && ahead.get(m[1]);
+  if (!hit) return null;
+  ahead.delete(m[1]);
+  return hit.auth === request.headers.get('authorization') && Date.now() - hit.at < 8000 ? hit.res : null;
 }
 self.addEventListener('message', (e) => {
   const m = e.data;
+  if (m && m.tm === 'trip' && /^[\w-]{3,40}$/.test(m.code || '') && m.auth) { e.waitUntil(askAhead(m.code, String(m.auth))); return; }
   if (!m || m.tm !== 'warm' || !Array.isArray(m.pages)) return;
+  const asked = Date.now();
   e.waitUntil((async () => {
     for (const key of m.pages.filter((k) => ['/', '/my', '/plan', '/shell/trip'].includes(k))) {
       const hit = await (await caches.open(PAGES)).match(key);
       if (hit && ageOf(hit) < (m.files ? 5 * 60e3 : PAGE_FRESH)) continue;
+      if (m.files && lastMove > asked) return;
       const html = await freshPage(key);
       if (html && m.files) await warmFiles(html);
     }
   })());
 });
 async function openPage(e, key) {
+  lastMove = Date.now();
   const cache = await caches.open(PAGES);
   let hit = await cache.match(key);
   // asked for on touch-down a moment ago and still on its way: that is the same request
@@ -216,8 +239,9 @@ self.addEventListener('fetch', (e) => {
   // It stays an exact match everywhere else: /api/trips/search?q=רומא must never be
   // answered from the cached response for a different query.
   const asset = /^\/(css|js|vendor)\//.test(url.pathname);
+  const early = takeAhead(e.request, url);
   e.respondWith(
-    fetch(e.request).then((res) => {
+    (early ? early.then((res) => (res && res.ok ? res : fetch(e.request))) : fetch(e.request)).then((res) => {
       e.waitUntil(putRuntime(e.request, res.clone()));
       return res;
     }).catch(() => caches.match(e.request, { ignoreSearch: asset }))

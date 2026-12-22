@@ -1123,7 +1123,7 @@ const I18N_EN = {
   "ייבוא עם AI לא זמין כרגע": "AI import isn't available right now",
   "ייבוא תוכנית": "Import a plan",
   "מקומות מסרטון": "Places from a video",
-  "לינק מטיקטוק, יוטיוב או אינסטגרם": "A TikTok, YouTube or Instagram link",
+  "לינק לסרטון ביוטיוב": "A YouTube video link",
   "הדביקו כאן את הלינק לסרטון": "Paste the video link here",
   "ייבוא תוכנית מ-AI אחר": "Import a plan from another AI",
   "ייצוא ליומן": "Export to calendar",
