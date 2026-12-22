@@ -121,6 +121,9 @@ function probe() {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
+  // what the page asked our server for, and when it was answered (ms since the page began)
+  try { new PerformanceObserver((l) => l.getEntries().forEach((en) => { if (/\/api\//.test(en.name) && en.name.startsWith(location.origin)) send({ kind: 'api', what: en.name.slice(location.origin.length, location.origin.length + 70), from: Math.round(en.startTime), sent: Math.round(en.requestStart), first: Math.round(en.responseStart), end: Math.round(en.responseEnd), worker: Math.round(en.workerStart) }); })).observe({ type: 'resource', buffered: true }); } catch { /* */ }
+  try { new PerformanceObserver((l) => l.getEntries().forEach((en) => { if (en.name.startsWith('tm:')) send({ kind: 'mark', what: en.name, ms: Math.round(en.startTime) }); })).observe({ type: 'mark', buffered: true }); } catch { /* */ }
   addEventListener('pointerup', () => send({ kind: 'tap' }), true);
   addEventListener('pageshow', (e) => send({ kind: 'pageshow', persisted: e.persisted, y: Math.round(scrollY) }));
   addEventListener('popstate', (e) => send({ kind: 'popstate', ua: !!e.hasUAVisualTransition }));
@@ -156,6 +159,7 @@ function probe() {
     const page = await ctx.newPage();
     const v0 = Date.now();
     const errors = [];
+    page.on('request', (r) => { if (r.method() !== 'GET' && r.url().startsWith(BASE)) log.push({ at: Date.now(), kind: 'write', what: `${r.method()} ${r.url().slice(BASE.length, BASE.length + 80)}` }); });
     page.on('pageerror', (e) => errors.push(String(e.message || e).slice(0, 300)));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
     if (ENGINE === 'chromium' && CPU > 1) { const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU }); }

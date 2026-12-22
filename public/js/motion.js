@@ -552,6 +552,9 @@ const TMMotion = (() => {
       // what the trip page can draw before the trip is here (page-shell.js trip)
       const m = /^\/trip\/([\w-]+)$/.exec(a.pathname);
       if (m) {
+        // the trip itself, asked for by the tap and not by the page the tap opens
+        let token = ''; try { token = localStorage.getItem('tripmaker_token') || ''; } catch { /* no storage */ }
+        if (token && !a.search) tellWorker({ tm: 'trip', code: m[1], auth: 'Bearer ' + token });
         const img = a.querySelector('img');
         const name = (a.querySelector('.sr-title, .mn-title, .mt-title, .pop-name, .tc-title, h3, b') || {}).textContent;
         try { if (name) sessionStorage.setItem('tm_open', JSON.stringify({ share_code: m[1], title: name.trim(), cover_image: img ? img.currentSrc || img.src : '' })); } catch { /* no storage */ }

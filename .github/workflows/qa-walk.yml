@@ -32,7 +32,7 @@ on:
         default: ''
 
 concurrency:
-  group: qa-walk
+  group: qa-walk${{ inputs.only == 'pages' && format('-pages-{0}', inputs.label) || '' }}
   cancel-in-progress: false
 
 permissions:
@@ -62,6 +62,9 @@ jobs:
       - name: this branch's server
         if: inputs.local == '1'
         run: |
+          # "was-<commit>…" as the label films an older version of the site under today's walk
+          old=$(echo "${{ inputs.label }}" | sed -n 's/^was-\([0-9a-f]\{40\}\).*/\1/p')
+          if [ -n "$old" ]; then git fetch -q --depth 1 origin "$old" && git checkout -q FETCH_HEAD -- . ':!tools' ':!.github'; fi
           npm ci --no-audit --no-fund
           sudo systemctl start postgresql
           sudo -u postgres psql -c "CREATE USER tm WITH SUPERUSER PASSWORD 'tm'" -c "CREATE DATABASE tm OWNER tm"
