@@ -139,7 +139,8 @@
     // globe read as a flat satellite map, and the band's lower mask then smeared that map
     // into the blurred photo (Ofir, Dec 15: "רגרסיה למפה שטוחה", "הפייד לא מחמיא"). The
     // sphere fits inside the band's unmasked middle, so nothing of it is ever faded.
-    const whole = Math.log2((0.88 * win.h * Math.PI * Math.cos(c.lat * R)) / 512);
+    // (1.12: the camera sees the sphere at ~3/4 of its flat width, so it lands at ~85% of the band)
+    const whole = Math.log2((1.12 * win.h * Math.PI * Math.cos(c.lat * R)) / 512);
     // fit: the camera that fills the band with the route itself — where a double tap goes
     const fit = Math.max(0, Math.min(zoom, 6));
     // (below zero is right on a phone: at zoom 0 the sphere is wider than the phone's low
@@ -245,8 +246,7 @@
     // soft fade that suits the sphere's glow and smears a map
     if (map) {
       const close = () => {
-        const d = (512 * Math.pow(2, map.getZoom())) / Math.PI; // the globe's diameter, px
-        el.classList.toggle('is-close', d > el.clientHeight * 0.98);
+        el.classList.toggle('is-close', zoomedIn());
       };
       map.on('zoom', close); close();
     }
