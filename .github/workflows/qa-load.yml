@@ -21,14 +21,24 @@ on:
         default: ''
 
 concurrency:
-  group: qa-walk
+  group: qa-walk${{ startsWith(inputs.label, 'ping') && '-ping' || '' }}
   cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
+  # a label starting with "ping": only the server's own times, no browser (tools/qa/ping.js)
+  ping:
+    if: startsWith(inputs.label, 'ping')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tools/qa/ping.js
+
   load:
+    if: ${{ !startsWith(inputs.label, 'ping') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -55,7 +65,7 @@ jobs:
 
   publish:
     needs: load
-    if: always()
+    if: ${{ always() && !startsWith(inputs.label, 'ping') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
