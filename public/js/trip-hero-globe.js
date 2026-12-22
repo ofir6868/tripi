@@ -142,8 +142,10 @@
     const whole = Math.log2((0.88 * win.h * Math.PI * Math.cos(c.lat * R)) / 512);
     // fit: the camera that fills the band with the route itself — where a double tap goes
     const fit = Math.max(0, Math.min(zoom, 6));
+    // (below zero is right on a phone: at zoom 0 the sphere is wider than the phone's low
+    // band, and stopping there cut its top and bottom off, Dec 22)
     zoom = Math.min(zoom, whole);
-    return { center: [c.lon, c.lat], zoom: Math.max(0, Math.min(zoom, 5.2)), fit };
+    return { center: [c.lon, c.lat], zoom: Math.max(-1.5, Math.min(zoom, 5.2)), fit };
   }
 
   function style() {
@@ -531,7 +533,7 @@
       map = new maplibregl.Map({
         container: el, style: style(), interactive: false, attributionControl: false, fadeDuration: 0,
         center: REDUCED ? cam.center : [cam.center[0] + 28, cam.center[1] - 6],
-        zoom: REDUCED ? cam.zoom : Math.max(0, cam.zoom - 0.35),
+        zoom: REDUCED ? cam.zoom : Math.max(-1.9, cam.zoom - 0.35),
         pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       });
     } catch (e) { trace('map failed ' + e.message); el.remove(); flat(hero, clip, stops); return; }
