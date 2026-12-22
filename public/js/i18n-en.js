@@ -1202,6 +1202,8 @@ const I18N_EN = {
   "כמה זמן? בשלב הבא": "How long? In the next step",
   "כמה זמן? 📅": "How long? 📅",
   "כמה ימים?": "How many days?",
+  "כמה ימים יש לכם? תאריכים, מי נוסע ותקציב נסדר אחר כך, על המסלול עצמו.": "How many days do you have? Dates, who's coming and budget can wait, we'll set them on the itinerary itself.",
+  "אפשר לבנות. תאריכים, מי נוסע ותקציב נסדר אחר כך, על המסלול עצמו.": "Ready to build. Dates, who's coming and budget can wait, we'll set them on the itinerary itself.",
   "כמה מהמשתתפים סימנו": "How many travellers checked it",
   "כמה שאלות קצרות — וה-AI בונה לכם מסלול שלם. תמיד אפשר לערוך אחר כך.": "A few quick questions — and the AI builds you a full itinerary. You can always edit it later.",
   "כן, עדכנו אותי": "Yes, keep me posted",

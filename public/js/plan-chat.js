@@ -402,7 +402,10 @@ const PlanChat = (() => {
     },
     launch: {
       // nothing starts by itself: Tzafi says what the button does, and waits for it
-      text: () => 'כמה ימים יש לכם? תאריכים, מי נוסע ותקציב נסדר אחר כך, על המסלול עצמו.',
+      // "a week in Sicily" already said how long: the length is not asked back, only shown to change
+      text: () => (daysChosen
+        ? 'אפשר לבנות. תאריכים, מי נוסע ותקציב נסדר אחר כך, על המסלול עצמו.'
+        : 'כמה ימים יש לכם? תאריכים, מי נוסע ותקציב נסדר אחר כך, על המסלול עצמו.'),
       build(w) {
         const scale = dayScale(PlanWizard.snapshot());
         if (!daysChosen && PlanWizard.snapshot().days !== scale.def) PlanWizard.setDays(scale.def);

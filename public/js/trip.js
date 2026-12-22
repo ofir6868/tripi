@@ -1101,6 +1101,8 @@
       }, 1500);
     }
 
+    let mapWaiting = null; // set while the page shows the embed instead of the trip's map
+
     // every existing call site funnels through here, so both views stay fresh
     function renderItinerary() {
       const monthBtn = viewToggle.querySelector('button[data-v="month"]');
@@ -1110,7 +1112,9 @@
       // the sidebar map lives outside #days-container, so this is its one repaint
       // hook — add/edit/delete/drag all pass through here (no-op before init)
       // a map hiccup must never keep the days from drawing
-      try { TripMap.refresh(); scheduleLocate(); } catch (e) { console.warn('map refresh', e); }
+      // the stops of a build that finished on this page are what the map was waiting for:
+      // until they landed it was a plain embed of the destination, and it stayed one
+      try { if (mapWaiting) mapWaiting(); TripMap.refresh(); scheduleLocate(); } catch (e) { console.warn('map refresh', e); }
       TripCalendar.setMode(viewMode);
       TripCalendar.render(container, calCtx);
       askDayNames();
@@ -3284,6 +3288,7 @@
       const anythingLocated = d.lat != null || tripItems.some((it) => it.lat != null);
       if (TripMap.available() && (tripMapReady || anythingLocated)) {
         if (!tripMapReady) {
+          mapWaiting = null;
           document.getElementById('trip-map').innerHTML = ''; // may hold the iframe fallback
           tripMapReady = TripMap.init({
             trip,
@@ -3303,6 +3308,7 @@
       } else {
         // Leaflet didn't load (stale cache, blocked vendor file) or there are no
         // coordinates anywhere — the old destination embed beats a dead box
+        mapWaiting = () => { if (TripMap.available() && tripItems.some((it) => it.lat != null)) paintMap(currentDest); };
         document.getElementById('trip-map').innerHTML =
           `<iframe title="מפת היעד" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
              src="${TRIPMAKER.esc(TRIPMAKER.mapsEmbedUrl(mapQuery))}"></iframe>`;

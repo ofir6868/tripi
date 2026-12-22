@@ -59,6 +59,10 @@ const router = express.Router();
 // build / planning / recs quota the change that triggered them already spent
 const refreshMeter = dailyQuota('dayrecs', 40); // AI_QUOTA_DAYRECS overrides
 const CARDS_PER_DAY = 3;
+// A day that already has stops is filtered harder (near them, not one of them), and three
+// asked for could leave none: day 5 of a Sicily trip answered "found nothing" with one pick
+// unverified, one too far and one already in the day. So it asks for spares and shows three.
+const CANDIDATES_WITH_STOPS = 6;
 const DAYS_PER_CALL = 6; // free days one call covers, inside one area and never across areas
 const CALLS_AT_ONCE = 2; // in flight at once; they start in day order, so the trip fills from its first day
 const STALE_MS = 3 * 60 * 1000; // a 'pending' this old, with no pass running here, died with the process
@@ -98,7 +102,7 @@ const DAY_RECS_SCHEMA = {
 };
 
 const loadItems = (tripId) => pool.query(
-  'SELECT id, day_number, time_label, title, category, area, place_query FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id',
+  'SELECT id, day_number, time_label, title, category, area, place_query, lat, lon FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id',
   [tripId]
 ).then((r) => r.rows);
 
@@ -369,7 +373,7 @@ ${tripPrefsBlock(trip.plan_state)}
 
 כרטיסים (cards):
 - כרטיס הוא מקום אמיתי אחד שאפשר להגיע אליו: אתר, מסעדה, שוק, פארק, שכונה, מוזיאון, חוף. לא רעיון כללי ולא "סיור" בלי מקום.
-- אין להציע מקום שכבר נמצא במסלול, ולא מקום מרשימת "לא להציע שוב" של אותו יום.
+- אין להציע מקום שכבר נמצא במסלול, גם לא בשם אחר, ולא מקום מרשימת "לא להציע שוב" של אותו יום.
 - title: שם המקום בעברית, כפי שמטייל ישראלי מכיר אותו (עד 50 תווים).
 - place_query: השם הרשמי באנגלית (או בשפה המקומית באותיות לטיניות), ואחריו העיר והמדינה מופרדים בפסיקים, כך שמנוע מפות ימצא אותו. למשל: "Mercato di Testaccio, Rome, Italy".
 - blurb: משפט-שניים קונקרטיים (עד 160 תווים): מה עושים שם, מתי הכי טוב להגיע, טיפ אחד.
@@ -379,6 +383,38 @@ ${tripPrefsBlock(trip.plan_state)}
 כל מקום בכרטיס חייב להיות מקום שקיים באמת ושאתם בטוחים בשמו; מקום שאינכם בטוחים בו לא נכנס לכרטיס.`;
 }
 
+// The towns a day's stops stand in, read off the maps name each one carries ("Valley of the
+// Temples, Agrigento, Sicily, Italy" → Agrigento). An area can be a whole island: day 5 in
+// Agrigento was offered a morning, a beach and an evening around Trapani, three hours away.
+function townsOf(stops) {
+  const out = [];
+  for (const it of stops) {
+    const p = String(it.place_query || '').split(',').map((x) => x.trim()).filter(Boolean);
+    if (p.length >= 3 && !out.includes(p[1])) out.push(p[1]);
+  }
+  return out.slice(0, 3);
+}
+// ...and the same rule on the verified pins, because a model told "nearby" still strays
+const DAY_REACH_KM = 45;
+function withinReach(cards, stops) {
+  const at = (x) => (x.lat != null && x.lon != null && Number.isFinite(+x.lat) && Number.isFinite(+x.lon) ? { lat: +x.lat, lon: +x.lon } : null);
+  const pins = stops.map(at).filter(Boolean);
+  if (!pins.length) return cards;
+  const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos(a.lat * Math.PI / 180));
+  return cards.filter((c) => { const p = at(c); return !p || pins.some((q) => km(p, q) <= DAY_REACH_KM); });
+}
+
+// The same place under another name: day 5's "פסיפסים מרהיבים בווילה הרומית" was offered back
+// as "וילה רומנה דל קזאלה". The Hebrew titles share nothing; the maps name is one and the same.
+const mapsName = (x) => String((x && x.place_query) || '').split(',')[0].trim();
+const mapsKey = (x) => mapsName(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function notInTrip(cards, items) {
+  const taken = new Set(items.map(mapsKey).filter(Boolean));
+  return cards.filter((c) => !taken.has(mapsKey(c)));
+}
+// a stop as the model should know it: its title, and the place behind it
+const stopLabel = (it) => (mapsName(it) && normTitle(mapsName(it)) !== normTitle(it.title) ? `${it.title} (${mapsName(it)})` : it.title);
+
 // one call's worth: the area, what is already fixed in its days (context — never
 // offered again), and the days that actually need picks
 function blockUserPrompt(trip, items, block, days, { seenByDay, contexts }) {
@@ -387,7 +423,7 @@ function blockUserPrompt(trip, items, block, days, { seenByDay, contexts }) {
     const stops = items.filter((it) => it.day_number === d);
     // not "- יום N" like the list below it: the days that need picks are the ones
     // written that way, and a background day must not read as one of them
-    if (stops.length && !days.includes(d)) fixed.push(`יום ${d} (קבוע): ${stops.map((it) => it.title).slice(0, 6).join(' · ')}`);
+    if (stops.length && !days.includes(d)) fixed.push(`יום ${d} (קבוע): ${stops.map(stopLabel).slice(0, 6).join(' · ')}`);
   }
   const lines = days.map((day) => {
     const ctx = contexts.get(day) || {};
@@ -400,7 +436,12 @@ function blockUserPrompt(trip, items, block, days, { seenByDay, contexts }) {
     if (ctx.before) parts.push(`יום ${day - 1} נגמר ב"${ctx.before}"`);
     if (ctx.after) parts.push(`יום ${day + 1} מתחיל ב"${ctx.after}"`);
     const own = items.filter((it) => it.day_number === day);
-    if (own.length) parts.push(`כבר יש בו: ${own.map((it) => it.title).slice(0, 6).join(' · ')}`);
+    if (own.length) {
+      parts.push(`ליום הזה ${CANDIDATES_WITH_STOPS} כרטיסים במקום ${CARDS_PER_DAY}, הטובים ביותר קודם, כולם מקומות אחרים ממה שכבר יש בו (גם לא אותו מקום בשם אחר)`);
+      parts.push(`כבר יש בו: ${own.map(stopLabel).slice(0, 6).join(' · ')}`);
+      const towns = townsOf(own);
+      if (towns.length) parts.push(`היום הזה נמצא ב: ${towns.join(', ')} — רק מקומות שם או עד כחצי שעת נסיעה משם`);
+    }
     const seen = seenByDay.get(day) || [];
     if (seen.length) parts.push(`לא להציע שוב: ${seen.join(', ')}`);
     return '- ' + parts.join(' · ');
@@ -424,7 +465,7 @@ async function generateBlock(trip, items, { block, days }, { seenByDay, contexts
     user: blockUserPrompt(trip, items, block, days, { seenByDay, contexts }),
     schemaName: 'trip_day_recs',
     schema: DAY_RECS_SCHEMA,
-    maxTokens: 500 + 650 * days.length,
+    maxTokens: 500 + days.reduce((n, d) => n + (items.some((it) => it.day_number === d) ? 1300 : 650), 0),
     model: ai.AI_MODEL_STRONG,
     timeoutMs: 45000,
     ph,
@@ -440,11 +481,20 @@ async function generateBlock(trip, items, { block, days }, { seenByDay, contexts
     if (!cards) { results.set(d, null); return; }
     const area = (contexts.get(d) || {}).area;
     // a card the model filed under an area name it made up belongs to the day's area
-    const filed = cards.slice(0, CARDS_PER_DAY).map((c) => ({ ...c, area: areaNames.includes(c.area) ? c.area : area }));
+    const own = items.filter((it) => it.day_number === d);
+    const filed = cards.slice(0, own.length ? CANDIDATES_WITH_STOPS : CARDS_PER_DAY).map((c) => ({ ...c, area: areaNames.includes(c.area) ? c.area : area }));
     try {
-      const { cards: verified, dropped } = await ai.verifyRecCards(filed, { dests, areaNames });
+      const narrow = (cards) => {
+        const near = withinReach(cards, own);
+        const fresh = notInTrip(near, items);
+        if (fresh.length < cards.length) console.warn(`day-recs: trip ${trip.id} day ${d}: ${cards.length - near.length} picks too far from the day's own stops, ${near.length - fresh.length} already in the trip under another name`);
+        return fresh.slice(0, CARDS_PER_DAY + 1); // one spare for a place shut that day
+      };
+      const { cards: verified, dropped } = await ai.verifyRecCards(filed, { dests, areaNames, max: CANDIDATES_WITH_STOPS, narrow });
       if (dropped) console.warn(`day-recs: trip ${trip.id} day ${d}: ${dropped} of ${filed.length} picks dropped in verification`);
-      results.set(d, await keepOnlyOpen(trip, d, verified));
+      const open = await keepOnlyOpen(trip, d, verified);
+      // the best three, put back in the order of the day
+      results.set(d, (open || []).slice(0, CARDS_PER_DAY).sort((a, b) => String(a.time || '').localeCompare(String(b.time || ''))));
     } catch (err) {
       console.error(`day-recs: trip ${trip.id} day ${d} verification failed`, err.message);
       results.set(d, null);
@@ -829,4 +879,7 @@ module.exports.areaPlan = areaPlan;
 module.exports.repairBlocks = repairBlocks;
 module.exports.batchesOf = batchesOf;
 module.exports.dayContext = dayContext;
+module.exports.townsOf = townsOf;
+module.exports.withinReach = withinReach;
+module.exports.notInTrip = notInTrip;
 module.exports.DAYS_PER_CALL = DAYS_PER_CALL;

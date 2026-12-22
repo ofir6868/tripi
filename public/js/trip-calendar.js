@@ -1118,6 +1118,7 @@ const TripCalendar = (() => {
       ${TripModals.nightCardHtml(ctx.state, d, { suggest: items.length > 0 })}`;
 
     body.querySelector('.cal-back')?.addEventListener('click', () => backToList(false));
+    if (typeof TripMap !== 'undefined' && TripMap.follow) TripMap.follow(d);
     // night d is the night after day d — the day view ends where the day ends
     TripModals.mountNightCards(ctx, body);
     TripPhotos.apply(body, ctx.trip.share_code); // photos over the tiles, never blocking the render
