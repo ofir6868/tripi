@@ -140,6 +140,11 @@ const TripModals = (() => {
       destBlocks(state).find((b) => night <= b.to) || null;
   }
 
+  // where night N is slept: the town its day ends in, not the area it is filed under — a
+  // week in Sicily is one area and four beds (trip-bases.js, 2026-12-22)
+  const nightBase = (state, n) => TripBases.ofNight(state, n);
+  const nightTown = (state, n) => TripBases.label(nightBase(state, n), (blockOfNight(state, n) || {}).name || state.trip.destination || '');
+
   function destCoords(state, areaName) {
     const dests = Array.isArray(state.trip.destinations) ? state.trip.destinations : [];
     return dests.find((d) => d && d.name === areaName && d.lat != null) || dests.find((d) => d && d.lat != null) || null;
@@ -180,11 +185,11 @@ const TripModals = (() => {
 
   function bookingUrl(state, h) {
     if (h.link) return tpWrap(state, h, h.link);
-    const block = destBlocks(state).find((b) => h.night_start >= b.from && h.night_start <= b.to);
-    // trimmed: a night card searches the area with no hotel name, and an
+    const where = TripBases.query(nightBase(state, h.night_start), state.trip.destination);
+    // trimmed: a night card searches the town with no hotel name, and an
     // untrimmed join leaves a leading space in the query
     let url = 'https://www.booking.com/searchresults.he.html?ss=' +
-      encodeURIComponent(`${h.name} ${block ? block.name : state.trip.destination}`.trim());
+      encodeURIComponent(`${h.name} ${where}`.trim());
     const dates = nightDates(state, h);
     if (dates) url += `&checkin=${dates.checkin}&checkout=${dates.checkout}`;
     url += `&group_adults=${(state.budget && state.budget.travelers) || 2}&no_rooms=1&group_children=0`;
@@ -223,16 +228,41 @@ const TripModals = (() => {
   // the range is isolated left-to-right: in a Hebrew line, "1–4" would otherwise read as "4–1"
   const rangeWord = (a, b) => (a === b ? `לילה ${a}` : `לילות \u2066${a}–${b}\u2069`);
 
-  // the stay's picture: its own when it came from a suggestion, else its city's
-  function stayPhoto(state, h, areaName) {
+  // the stay's picture: its own when it came from a suggestion, else its city's; a town
+  // with no picture of its own in the table is shown by a stop of the route in it (the
+  // temples for Agrigento), never by another town of the same island
+  function stayPhoto(state, h, areaName, night) {
     if (h.photo) return h.photo;
     if (typeof DEST_PHOTOS === 'undefined') return null;
     const dests = Array.isArray(state.trip.destinations) ? state.trip.destinations : [];
+    const base = night ? nightBase(state, night) : null;
+    if (base && !base.one) {
+      const own = DEST_PHOTOS.find({ name: areaName, country: state.trip.country });
+      if (own && own.exact) return DEST_PHOTOS.img(own.id, 900);
+      const p = basePhoto(state, base);
+      if (p) return p;
+    }
     const d = dests.find((x) => x && x.name === areaName) || dests[0] || { name: state.trip.destination, country: state.trip.country };
     // find() never lends a country's headline city to another place in it (Dec 19: Kyoto's
     // and Osaka's open nights both showed Akihabara) — then the generic one is honest
     const f = DEST_PHOTOS.find(d) || DEST_PHOTOS.find({ name: state.trip.destination, country: state.trip.country });
     return DEST_PHOTOS.img(f ? f.id : DEST_PHOTOS.generic[(state.trip.id || 0) % DEST_PHOTOS.generic.length], 900);
+  }
+
+  // a real photo of one of the route's sights in that town, wide enough for a cover
+  function basePhoto(state, base) {
+    if (typeof TripPhotos === 'undefined' || base.lat == null) return null;
+    let best = null;
+    for (const it of state.items || []) {
+      if (it.lat == null || ['נסיעה', 'אוכל', 'לינה'].includes(it.category)) continue;
+      if (TripBases.km({ lat: +it.lat, lon: +it.lon }, base) > 15) continue;
+      const p = TripPhotos.get(it.id);
+      if (!p || !p.url || p.generic || (p.w && p.w < 600)) continue;
+      const slept = it.day_number >= base.from && it.day_number <= base.to + 1;
+      if (!best || (slept && !best.slept)) best = { url: p.large || p.url, slept };
+      if (best.slept) break;
+    }
+    return best ? best.url : null;
   }
 
   // The trip cut into stretches, in order: a booked stay covering consecutive nights,
@@ -248,7 +278,8 @@ const TripModals = (() => {
       // and by the city: open nights in Kyoto and then in Osaka are two places to find a
       // bed, each with its own search — not "Kyoto, 4 nights" with Osaka's two inside it
       // (Dec 19: the readiness card said "לינה בקיוטו · 2 לילות", this page said 4)
-      const city = h ? null : (blockOfNight(state, n) || {}).name || null;
+      const base = h ? null : nightBase(state, n);
+      const city = h ? null : base ? base.from : (blockOfNight(state, n) || {}).name || null;
       const last = segs[segs.length - 1];
       if (last && last.hotel === h && last.idea === idea && last.to === n - 1 && last.city === city) { last.to = n; continue; }
       segs.push({ hotel: h, idea, city, from: n, to: n, ideas: [] });
@@ -420,7 +451,7 @@ const TripModals = (() => {
     }
 
     function nightsHtml(segs) {
-      const blocks = destBlocks(state);
+      const bases = TripBases.of(state);
       const total = nightCount(state);
       const chip = (n) => {
         const seg = segs.find((s) => n >= s.from && n <= s.to);
@@ -436,17 +467,8 @@ const TripModals = (() => {
             <span class="hn-bar" aria-hidden="true"></span>
           </button>`;
       };
-      // grouped under each destination, so a two-city trip reads as two stretches
-      const groups = [];
-      if (blocks.length > 1) {
-        for (const b of blocks) {
-          const from = Math.max(b.from, groups.length ? groups[groups.length - 1].to + 1 : 1);
-          const to = Math.min(Math.max(b.to, from), total);
-          if (from > total || from > to) continue;
-          groups.push({ name: b.name, from, to });
-        }
-        if (groups.length && groups[groups.length - 1].to < total) groups[groups.length - 1].to = total;
-      }
+      // grouped under the town each night is slept in, so a two-city trip reads as two stretches
+      const groups = bases.length > 1 ? bases.map((b) => ({ name: TripBases.label(b), from: b.from, to: b.to })) : [];
       if (!groups.length) groups.push({ name: null, from: 1, to: total });
       return `
         <div class="hp-nights" role="group" aria-label="הלילות בטיול">
@@ -483,9 +505,8 @@ const TripModals = (() => {
     function stayHtml(seg) {
       const h = seg.hotel;
       const color = hotelColor(state, h);
-      const block = blockOfNight(state, h.night_start);
-      const area = block ? block.name : state.trip.destination;
-      const photo = stayPhoto(state, h, area);
+      const area = nightTown(state, h.night_start);
+      const photo = stayPhoto(state, h, area, h.night_start);
       const nights = h.night_end - h.night_start + 1;
       const over = overlapsOf(h);
       const price = +h.price_total > 0 && state.canEdit
@@ -527,7 +548,7 @@ const TripModals = (() => {
       const anchor = nightAnchor(state, seg.from);
       const area = (anchor && anchor.area) || state.trip.destination || '';
       const when = d ? `${d.wd} ${d.dm}` : '';
-      const cover = stayPhoto(state, {}, area);
+      const cover = stayPhoto(state, {}, area, seg.from);
       const nights = seg.to - seg.from + 1;
       return `
         <article class="hp-gap" id="hp-seg-${seg.from}" data-night="${seg.from}" style="--d:${dayTint(seg.from)}">
@@ -670,6 +691,7 @@ const TripModals = (() => {
     }
 
     render();
+    TripBases.load(state, () => hotelsRender?.());
     TRIPMAKER.track('hotels_page_open', {
       trip_id: state.trip.id, nights: nightCount(state),
       covered: Object.keys(nightCoverage(state)).length, ideas: state.hotels.filter((h) => h.status === 'idea').length,
@@ -719,7 +741,7 @@ const TripModals = (() => {
         <div class="he-nights">${chips()}</div>
         <p class="he-range">${rangeText()}</p>
         <div class="he-l">סטטוס</div>
-        <div class="seg hf-status">
+        <div class="seg seg-quiet hf-status">
           <button type="button" data-v="booked" class="${!h || h.status === 'booked' ? 'active' : ''}">✅ הוזמן</button>
           <button type="button" data-v="idea" class="${h && h.status === 'idea' ? 'active' : ''}">💡 רק רעיון</button>
         </div>
@@ -756,8 +778,8 @@ const TripModals = (() => {
           paint();
         });
         attachHotelSuggest(nameInput, () => {
-          const block = blockOfNight(state, sel.from);
-          return destCoords(state, block && block.name);
+          const base = nightBase(state, sel.from);
+          return base && base.lat != null ? base : destCoords(state, (blockOfNight(state, sel.from) || {}).name);
         }, (hp) => {
           picked = {
             stars: hp.stars ? +hp.stars : null, lat: hp.lat, lon: hp.lon,
@@ -920,16 +942,22 @@ const TripModals = (() => {
   const dm = (iso) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}` : '');
 
   // Where the night is really anchored: the last stop of that day carrying
-  // coordinates. Only if the day has none do we fall back to the destination's
-  // own centre, which is what a booking site would have guessed anyway.
+  // coordinates, when it is in the town the night is slept in. A day out that ends in
+  // Sintra is slept in Lisbon, and there the town's own point is the anchor. Only if
+  // the day has none do we fall back to the destination's own centre, which is what a
+  // booking site would have guessed anyway.
+  const IN_TOWN_KM = 12;
   function nightAnchor(state, night) {
-    const block = blockOfNight(state, night);
-    const area = (block && block.name) || state.trip.destination || '';
+    const base = nightBase(state, night);
+    const area = nightTown(state, night);
     const stops = (state.items || [])
-      .filter((it) => it.day_number === night && it.lat != null && it.lon != null);
+      .filter((it) => it.day_number === night && it.category !== 'נסיעה' && it.lat != null && it.lon != null);
     const last = stops[stops.length - 1];
+    if (base && base.lat != null && !(last && TripBases.km({ lat: +last.lat, lon: +last.lon }, base) <= IN_TOWN_KM)) {
+      return { lat: base.lat, lon: base.lon, after: null, area };
+    }
     if (last) return { lat: +last.lat, lon: +last.lon, after: last.title, area };
-    const d = destCoords(state, area);
+    const d = destCoords(state, (base && base.area) || area);
     return d ? { lat: +d.lat, lon: +d.lon, after: null, area: d.name || area } : null;
   }
 
@@ -2167,6 +2195,8 @@ const TripModals = (() => {
     initHotels, openHotels, openBudget, closeBudget, travelIcon, computeMoney, plannedTotals, plannedByDay,
     budgetButtonState, heroChip, dayHotelLines, uncoveredRuns, fmt, curOf,
     nightCardHtml, mountNightCards, itemCostInfo, setItemPersonalCost, clearItemPersonalCost,
-    nightHotel, saveStayIdea, nightCount, destBlocks, blockOfNight, nightCoverage,
+    nightHotel, saveStayIdea, nightCount, destBlocks, nightCoverage, nightTown,
+    // the readiness card's "לינה ב…" (web/src/trip/ready.jsx) asks by night too
+    blockOfNight: (state, n) => { const b = nightBase(state, n); return b ? { name: nightTown(state, n), from: b.from, to: b.to } : blockOfNight(state, n); },
   };
 })();

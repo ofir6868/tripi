@@ -799,7 +799,7 @@ const PlanMagic = (() => {
           <span class="mg-flags"></span>
         </div>
         <div class="mg-head">
-          <h2 class="mg-title"><span class="mg-ghost">לאן הפעם?</span></h2>
+          <h2 class="mg-title"><span class="mg-ghost">הטיול הבא שלכם</span></h2>
           <div class="mg-meta"><span class="mg-meta-hint">בחרו יעד, והטיול יתחיל להיבנות כאן</span></div>
         </div>
         <div class="mg-body">
@@ -850,7 +850,7 @@ const PlanMagic = (() => {
       ...POPULAR.singles.map((d) => ({ kind: 'single', name: d.name, sub: d.country || 'כל המדינה', ccs: [d.cc], img: d.img, d })),
     ];
     box.innerHTML = `
-      <div class="mg-inspo-head"><span>או שתנו לתמונה לבחור</span><small>לחיצה מוסיפה לטיול</small></div>
+      <div class="mg-inspo-head"><span>או שתנו לתמונה לבחור</span></div>
       <div class="mg-inspo-rail" role="list">
         ${cards.map((c, i) => `
           <button type="button" class="mg-postcard" role="listitem" data-i="${i}" style="--i:${i}">
@@ -970,7 +970,7 @@ const PlanMagic = (() => {
   function setTitle(text) {
     if (text === titleShown) return;
     titleShown = text;
-    if (!text) { P.title.innerHTML = '<span class="mg-ghost">לאן הפעם?</span>'; return; }
+    if (!text) { P.title.innerHTML = '<span class="mg-ghost">הטיול הבא שלכם</span>'; return; }
     // the English version translates whole strings; split into letters, each one alone
     // would be read as a word (ט → "T"), so the title is translated before it is split
     if (window.TM_LANG === 'en' && typeof TM_I18N !== 'undefined') text = TM_I18N.tr(text);

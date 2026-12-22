@@ -42,7 +42,7 @@
     // once something is picked, the input invites the next stop instead of the first
     destInput.placeholder = destinations.length
       ? 'מוסיפים עוד יעד? עיר או מדינה נוספת…'
-      : 'הקלידו יעד… למשל: טוקיו, יוון, רומא';
+      : 'למשל: רומא, יוון, טוקיו';
     renderTitleFlags();
     renderDestContext();
   }

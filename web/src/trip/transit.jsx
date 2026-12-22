@@ -18,10 +18,10 @@ export const MODES = [
 ];
 const ICON_MODE = { '✈️': 'flight', '🚆': 'train', '🚌': 'bus', '⛴️': 'ferry' };
 const WORDS = {
-  flight: { carrier: 'חברת תעופה', number: 'מספר טיסה', where: 'טרמינל', seat: 'מושב', dep: 'המראה', arr: 'נחיתה', ph: 'LY 81' },
-  train: { carrier: 'מפעיל', number: 'מספר רכבת', where: 'רציף', seat: 'קרון ומושב', dep: 'יציאה', arr: 'הגעה', ph: 'ICE 123' },
-  bus: { carrier: 'חברה', number: 'קו', where: 'רציף', seat: 'מושב', dep: 'יציאה', arr: 'הגעה', ph: '405' },
-  ferry: { carrier: 'חברה', number: 'הפלגה', where: 'מזח', seat: 'תא / מושב', dep: 'הפלגה', arr: 'הגעה', ph: '' },
+  flight: { carrier: 'חברת תעופה', number: 'מספר טיסה', where: 'טרמינל', seat: 'מושב', dep: 'המראה', arr: 'נחיתה' },
+  train: { carrier: 'מפעיל', number: 'מספר רכבת', where: 'רציף', seat: 'קרון ומושב', dep: 'יציאה', arr: 'הגעה' },
+  bus: { carrier: 'חברה', number: 'קו', where: 'רציף', seat: 'מושב', dep: 'יציאה', arr: 'הגעה' },
+  ferry: { carrier: 'חברה', number: 'הפלגה', where: 'מזח', seat: 'תא / מושב', dep: 'הפלגה', arr: 'הגעה' },
 };
 
 const travelIcon = (it) => (typeof TripModals !== 'undefined' ? TripModals.travelIcon(it) : '');
@@ -336,7 +336,8 @@ function Tickets({ list, canEdit, ctx, onAdd, onRemove }) {
 }
 
 // the details a leg may have beyond its ends and its clock — each shows only once it is
-// filled or asked for ("+ מושב"), so an empty leg is one card and one button
+// filled or asked for ("+ מושב"), so an empty leg is one card and one button;
+// what is still empty waits behind one line (seven chips at once read as homework)
 const EXTRAS = (mode) => [
   { k: 'seat', label: WORDS[mode].seat, dir: 'ltr', max: 20 },
   { k: 'booking', label: 'קוד הזמנה', dir: 'ltr', max: 20 },
@@ -354,6 +355,7 @@ function TransitSheet({ ctx, item, close }) {
   const [d, setD] = useState(() => draftFrom(items, item));
   const [shown, setShown] = useState(() => new Set());
   const [modes, setModes] = useState(false);
+  const [more, setMore] = useState(false);
   const [state, setState] = useState(''); // '', 'saving', 'saved', or an error
   const touched = useRef(false);
   const timer = useRef(null);
@@ -435,7 +437,7 @@ function TransitSheet({ ctx, item, close }) {
             <Clock value={d.arr} disabled={!canEdit} onChange={set('arr')} /></label>
           <label class="tr-tf tr-num"><span>{airline || w.number}</span>
             <input type="text" class="tr-t" dir="ltr" value={d.number} maxLength={20} disabled={!canEdit} autocomplete="off"
-              placeholder={w.ph || '—'} onInput={(e) => set('number')(e.currentTarget.value.toUpperCase())} /></label>
+              placeholder="—" onInput={(e) => set('number')(e.currentTarget.value.toUpperCase())} /></label>
         </div>
       </div>
 
@@ -457,7 +459,9 @@ function TransitSheet({ ctx, item, close }) {
       ) : null}
       {canEdit && closed.length ? (
         <div class="tr-chips">
-          {closed.map((e) => (
+          {!more ? (
+            <button type="button" class="tr-chip" onClick={() => setMore(true)}>+ מושב, קוד הזמנה ועוד</button>
+          ) : closed.map((e) => (
             <button type="button" class="tr-chip" key={e.k} onClick={() => setShown((v) => new Set(v).add(e.k))}>+ {e.label}</button>
           ))}
         </div>

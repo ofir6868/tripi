@@ -31,6 +31,13 @@ async function runChecks(page, where) {
     // R2 nothing overlaps: controls and headings whose boxes cross, both drawn
     const pieces = [...document.querySelectorAll('button, a, h1, h2, h3, [role=tab], input, select, textarea, .chip, .pill, [class*="badge"]')]
       .map((el) => ({ el, r: vis(el) })).filter((p) => p.r);
+    // a heading is as wide as its words, not as its row: a ✕ at the row's far end is not on it
+    for (const p of pieces) {
+      if (!/^H[1-3]$/.test(p.el.tagName)) continue;
+      const words = document.createRange(); words.selectNodeContents(p.el);
+      const r = words.getBoundingClientRect();
+      if (r.width > 2) p.r = r;
+    }
     for (let i = 0; i < pieces.length; i++) {
       for (let j = i + 1; j < pieces.length; j++) {
         const a = pieces[i]; const b = pieces[j];
@@ -41,6 +48,8 @@ async function runChecks(page, where) {
         const small = Math.min(a.r.width * a.r.height, b.r.width * b.r.height);
         if ((x * y) / small < 0.12) continue;
         // a fixed bar over scrolled content is normal; two things both visible is not
+        const bar = (el) => { for (let e = el; e && e !== document.body; e = e.parentElement) if (/fixed|sticky/.test(getComputedStyle(e).position)) return true; return false; };
+        if (window.scrollY > 10 && bar(a.el) !== bar(b.el)) continue;
         const fixedA = getComputedStyle(a.el).position === 'fixed' || a.el.closest('[style*="fixed"]');
         if (!onTop(a.el, a.r) || !onTop(b.el, b.r)) continue;
         out.push({ rule: 'R2', kind: 'overlap', detail: `${desc(a.el)} ⟷ ${desc(b.el)}${fixedA ? ' (fixed)' : ''}`, box: [Math.round(a.r.left), Math.round(a.r.top)] });
@@ -52,7 +61,8 @@ async function runChecks(page, where) {
     const parents = new Set(pieces.filter((p) => p.el.matches('button, a, .chip, .pill')).map((p) => p.el.parentElement));
     for (const par of parents) {
       if (!par) continue;
-      const kids = [...par.children].filter((c) => c.matches('button, a, .chip, .pill') && vis(c));
+      // a tick, a drag grip and a way back are not buttons of the row they stand in
+      const kids = [...par.children].filter((c) => c.matches('button, a, .chip, .pill') && !c.matches('.cl-check, .dv-grip, .crumb, .rd-sum, .mt-link, .dp-day') && vis(c) && onTop(c, c.getBoundingClientRect()));
       if (kids.length < 2) continue;
       const rows = {};
       for (const k of kids) { const r = k.getBoundingClientRect(); const key = Math.round((r.top + r.height / 2) / 6); (rows[key] = rows[key] || []).push({ k, r }); }
@@ -90,8 +100,8 @@ async function runChecks(page, where) {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
       const s = n.nodeValue.trim();
       if (s.length < 4 || seen.has(s)) continue;
-      const el = n.parentElement; if (!el || el.closest('script,style,code,[lang="en"],[dir="ltr"] .brand,.copyable,.maplibregl-ctrl-attrib')) continue;
-      if (!vis(el)) continue;
+      const el = n.parentElement; if (!el || el.closest('script,style,code,[lang="en"],[dir="ltr"] .brand,.copyable,.nc-name,.imp-text,.maplibregl-ctrl-attrib')) continue;
+      if (!vis(el) || !onTop(el, el.getBoundingClientRect())) continue;
       const words = s.match(/[A-Za-z][A-Za-z'’-]{2,}/g) || [];
       const bad = words.filter((w) => !okLatin.test(w));
       const he = (s.match(/[֐-׿]/g) || []).length;
@@ -143,6 +153,47 @@ async function runChecks(page, where) {
     }
     const share = painted / Math.floor((H - 40) / 40);
     if (window.scrollY < 10 && share < 0.45) out.push({ rule: 'R4', kind: 'empty-fold', detail: `only ${Math.round(share * 100)}% of the first screen has content` });
+
+    // ---- the owner's own complaints of December, measured (docs/ux-rules.md, the taste test) ----
+    // what is in front of the person: an open sheet or window, else the open page, else the trip
+    const front = [...document.querySelectorAll('.modal-backdrop.open .modal, .tp-sheet.open .tp-sheet-card, .trip-page:not([hidden]), #budget-page:not([hidden])')].filter(vis).pop() || document.body;
+    const inFront = (el) => front.contains(el) && !el.closest('.site-header, .action-bar, .site-footer');
+    const taps = pieces.filter((p) => p.el.matches('button, a, input, select, textarea') && inFront(p.el) && onTop(p.el, p.r));
+
+    // R12 a sentence cut with "…" was written too long for its place ("שיכנס בלי שלוש נקודות",
+    // Dec 21): our own words are shortened, a name someone else gave may be cut
+    for (const el of front.querySelectorAll('*')) {
+      if (!el.childNodes.length || ![...el.childNodes].some((n) => n.nodeType === 3 && n.nodeValue.trim())) continue;
+      const cs = getComputedStyle(el);
+      const one = cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1;
+      const many = cs.webkitLineClamp && cs.webkitLineClamp !== 'none' && el.scrollHeight > el.clientHeight + 2;
+      if ((one || many) && vis(el) && onTop(el, el.getBoundingClientRect())) out.push({ rule: 'R12', kind: 'cut-text', detail: desc(el) });
+      if (out.length > 90) break;
+    }
+    // R2 one accent: two filled orange buttons ask for two things at once
+    const amber = taps.filter((p) => p.el.matches('.btn-amber, .rd-go, .mx-fab') && !p.el.matches('.is-quiet, :disabled'));
+    if (amber.length > 1) out.push({ rule: 'R2', kind: 'two-accents', detail: amber.map((p) => desc(p.el)).join(' | ') });
+    // R7 a sheet for one job that offers a dozen ("העריכה פה יותר מידי עמוסה בעין ונותנת יותר
+    // מידי אופציות", Dec 21, on a sheet with 17): a calendar's days and a row of chips count once
+    if (front !== document.body && !front.matches('.trip-page, #budget-page')) {
+      const groups = new Set(taps.filter((p) => !p.el.matches('.modal-close, .tp-sheet-close')).map((p) => (p.el.parentElement.querySelectorAll(':scope > button, :scope > a').length > 2 ? p.el.parentElement : p.el.closest('.dp-grid, .cal-grid') || p.el)));
+      if (groups.size > 9) out.push({ rule: 'R7', kind: 'too-many-choices', detail: `${groups.size} separate things to do in one sheet (${taps.length} targets)` });
+    }
+    // R12 the same act offered twice on one screen (the empty reminders page, Dec 22)
+    const acts = {};
+    for (const p of taps.filter((x) => x.el.matches('button, a'))) {
+      const label = (p.el.getAttribute('aria-label') || p.el.innerText || '').trim().replace(/\s+/g, ' ').replace(/^[+＋]\s*/, '');
+      if (label.length > 3) (acts[label] = acts[label] || []).push(p.el);
+    }
+    for (const [label, els] of Object.entries(acts)) {
+      if (els.length > 1 && new Set(els.map((e) => e.className)).size > 1) out.push({ rule: 'R12', kind: 'same-action-twice', detail: `"${label.slice(0, 40)}" ×${els.length}` });
+    }
+    // R4 the trip first: on the trip's own page the first stop shows within a screen and a bit
+    const stop = front === document.body && window.scrollY < 10 && document.querySelector('.cal-devt[data-item]');
+    if (stop) {
+      const y = stop.getBoundingClientRect().top;
+      if (y > H * 1.15) out.push({ rule: 'R4', kind: 'route-buried', detail: `the first stop starts ${(y / H).toFixed(1)} screens down` });
+    }
 
     // R15 the top of the screen belongs to the phone and the header: an app on the Home
     // Screen draws under the clock (viewport-fit=cover), so nothing that can be tapped

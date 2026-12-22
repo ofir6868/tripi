@@ -1759,10 +1759,10 @@ a:focus-visible, button:focus-visible, [role="button"]:focus-visible, [tabindex]
    The z-index sits above the other pages, since the budget can open over one. */
 
 .trip-page.budget-page { z-index: 260; }
-.seg-quiet button.active {
+.seg.seg-quiet button.active { /* over ds.css's orange .seg */
   background: var(--glass-strong); color: var(--paper); box-shadow: inset 0 0 0 1px var(--glass-border);
 }
-.seg-quiet button.active .ic { color: var(--mint); }
+.seg.seg-quiet button.active .ic { color: var(--mint); }
 .bp-summary.warn .bs-pct { background: rgb(var(--accent-rgb) / .16); color: var(--amber); }
 .bp-summary.over .bs-pct { background: rgb(var(--danger-rgb) / .16); color: var(--danger); }
 .bp-summary.warn .bs-fill { background: var(--amber); }

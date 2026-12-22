@@ -70,7 +70,10 @@ const TripNearby = (() => {
       pick = pick || stops[0];
       return { lat: +pick.lat, lon: +pick.lon, label: `ליד ${pick.title}`, day };
     }
-    // no located stop that day: the day's area, as the trip's destinations hold it
+    // no located stop that day: the town it is slept in (trip-bases.js), else its area, as
+    // the trip's destinations hold it
+    const base = typeof TripBases !== 'undefined' && TripBases.of(ctx.state).length > 1 ? TripBases.ofDay(ctx.state, day) : null;
+    if (base && base.lat != null) return { lat: base.lat, lon: base.lon, label: `ב${TripBases.label(base, ctx.trip.destination)}`, day };
     const area = ctx.defaultArea(day) || ctx.trip.destination;
     const dests = Array.isArray(ctx.trip.destinations) ? ctx.trip.destinations : [];
     const d = dests.find((x) => x && x.name === area && x.lat != null) || dests.find((x) => x && x.lat != null);

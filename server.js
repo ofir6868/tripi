@@ -129,6 +129,7 @@ app.use(require('./routes/day-photos'));
 app.use(require('./routes/day-recs'));
 app.use(require('./routes/checklist'));
 app.use(require('./routes/hotels'));
+app.use(require('./routes/towns'));
 app.use(require('./routes/flights'));
 app.use(require('./routes/places'));
 app.use(require('./routes/nearby'));

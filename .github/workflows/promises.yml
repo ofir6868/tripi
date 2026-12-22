@@ -1,0 +1,51 @@
+name: promises
+
+# Did the tap do what it said? 25 things the app promises in words ("נוסף", "נשמר", "נזכיר"),
+# tapped on a phone-sized browser and looked for where a person would look: after a reload, on
+# the friend's phone, on the lock screen (tools/qa/promises/run.js, docs/ux-rules.md "ההבטחה
+# קוימה"). This checkout, an empty Postgres, a script in place of the AI: free, and the same
+# answer every time. It never holds a deploy back: red here = the morning review fixes it first.
+on:
+  push:
+    branches: [main]
+    paths: ['public/**', 'routes/**', 'lib/**', 'web/src/**', 'server.js', 'db.js', 'tools/qa/promises/**', '.github/workflows/promises.yml']
+  workflow_dispatch:
+    inputs:
+      only: { description: 'only scenes whose name contains this (empty = all)', required: false, default: '' }
+
+# a burst of pushes is checked once, on the last of them
+concurrency:
+  group: promises-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  promises:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: promises, POSTGRES_DB: promises }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: install the app and the browser (tools/visual's pinned Playwright)
+        run: |
+          npm ci --no-audit --no-fund
+          cd tools/visual && npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: keep every promise
+        env: { NODE_PATH: tools/visual/node_modules, ONLY: '${{ inputs.only }}' }
+        run: node tools/qa/promises/run.js --db postgres://postgres:promises@localhost:5432/promises --out promises-out --only "$ONLY"
+      - name: the result, in the owner's words
+        if: always()
+        run: cat promises-out/promises.md >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: promises, path: promises-out, retention-days: 7 }

@@ -30,6 +30,7 @@ const localAssets = require('./local-assets');
 const path = require('path');
 const pw = require('playwright');
 const { runChecks } = require('./checks');
+const { screens, makeTrips } = require('./screens');
 
 const args = process.argv.slice(2);
 const opt = (name, dflt) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : dflt; };
@@ -127,6 +128,8 @@ const S = (name, p, extra = {}) => ({ name, path: p, ...extra });
 function scenes(own) {
   const T = `/trip/${own.trip.share_code}`;
   return [
+    // one picture per screen, the ones the taste test is answered from (docs/ux-rules.md)
+    S('screens', '/my', { owner: true, steps: [everyScreen] }),
     S('home', '/', { frames: [300, 900, 2000], full: true }),
     // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)
     S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),
@@ -155,14 +158,14 @@ function scenes(own) {
     // quick swipes both ways (taps on WebKit): one chip lit, the day on screen, inside the row
     S('trip-owner-strip', T, { owner: true, steps: [stripWalk] }),
     S('trip-owner-days', T, { owner: true, steps: [daysWalk] }),
-    S('trip-owner-build', '/', { owner: true, steps: [buildWalk] }),
+    S('trip-owner-build', '/', { owner: true, ai: true, steps: [buildWalk] }),
     S('trip-owner-ready', '/', { owner: true, steps: [readyWalk] }),
     S('trip-owner-dayask', T, { owner: true, steps: [dayAskWalk] }),
-    S('trip-owner-rename', T, { owner: true, steps: [renameWalk] }),
+    S('trip-owner-rename', T, { owner: true, ai: true, steps: [renameWalk] }),
     S('trip-owner-toggle', T, { owner: true, steps: [toggleWalk] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
     // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
-    S('trip-owner-fast-recs', T, { owner: true, early: true, steps: [fastTab(/✨|צפי|המלצ/)] }),
+    S('trip-owner-fast-recs', T, { owner: true, early: true, steps: [fastTab(/✨|צפי|המלצ|תכנון/)] }),
     S('trip-owner-fast-add', T, { owner: true, early: true, steps: [fastAddStop] }),
     S('trip-owner-hash-recs', T + '#recs', { owner: true, frames: [300, 1000, 3000] }),
     S('trip-visitor', `/trip/${VISITOR_TRIP}`, { globe: true, frames: [300, 1000, 3000], full: true }),
@@ -691,23 +694,24 @@ async function renameWalk(page, shot) {
   // a day named after another day: צפי sees the whole route, so it splits that place
   // between the two days or warns, rather than copying the other day's stops
   // (Ofir, Dec 15: "הוא פשוט שם כמעט את אותם דברים")
+  const last = await page.locator('.dv-row').last().getAttribute('data-day');
   const name1 = (await page.locator('.dv-row[data-day="1"] input.dv-name').inputValue()).trim();
-  const in6 = page.locator('.dv-row[data-day="6"] input.dv-name');
+  const in6 = page.locator(`.dv-row[data-day="${last}"] input.dv-name`);
   await in6.click(); await in6.fill(name1); await page.keyboard.press('Enter');
   const got6 = await Promise.race([
-    page.locator('.dv-row[data-day="6"] .dv-prop-go').waitFor({ timeout: 90_000 }).then(() => 'proposal'),
-    sleep(20_000).then(async () => (await page.locator('.dv-row[data-day="6"] .dv-prop').count()) ? 'wait' : 'none'),
+    page.locator(`.dv-row[data-day="${last}"] .dv-prop-go`).waitFor({ timeout: 90_000 }).then(() => 'proposal'),
+    sleep(20_000).then(async () => (await page.locator(`.dv-row[data-day="${last}"] .dv-prop`).count()) ? 'wait' : 'none'),
   ]).catch(() => 'none');
-  if (got6 === 'wait') await page.locator('.dv-row[data-day="6"] .dv-prop-go').waitFor({ timeout: 80_000 }).catch(() => {});
-  await page.locator('.dv-row[data-day="6"]').scrollIntoViewIfNeeded();
+  if (got6 === 'wait') await page.locator(`.dv-row[data-day="${last}"] .dv-prop-go`).waitFor({ timeout: 80_000 }).catch(() => {});
+  await page.locator(`.dv-row[data-day="${last}"]`).scrollIntoViewIfNeeded();
   await sleep(500);
-  const q6 = (await page.locator('.dv-row[data-day="6"] .dv-prop-q').innerText().catch(() => '')).trim();
-  const w6 = await page.$$eval('.dv-row[data-day="6"] .dv-prop-warn', (n) => n.map((x) => x.textContent.trim()));
-  const s6 = (await page.locator('.dv-row[data-day="6"] .dv-prop-sum').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  const q6 = (await page.locator(`.dv-row[data-day="${last}"] .dv-prop-q`).innerText().catch(() => '')).trim();
+  const w6 = await page.$$eval(`.dv-row[data-day="${last}"] .dv-prop-warn`, (n) => n.map((x) => x.textContent.trim()));
+  const s6 = (await page.locator(`.dv-row[data-day="${last}"] .dv-prop-sum`).innerText().catch(() => '')).replace(/\s+/g, ' ');
   await shot(`other-day-${q6.includes('לחלק') ? 'split' : w6.length ? 'warned' : q6 ? 'PLAIN' : 'none'}`, { check: true });
-  console.log(`rename other-day: "${name1}" on day 6 → q "${q6}" · ${s6} · warns ${JSON.stringify(w6)}`);
+  console.log(`rename other-day: "${name1}" on day ${last} → q "${q6}" · ${s6} · warns ${JSON.stringify(w6)}`);
   if (q6 && !q6.includes('לחלק') && !w6.length) throw new Error(`a day named after day 1 got a plain proposal: "${q6}"`);
-  await page.locator('.dv-row[data-day="6"] .dv-prop-no').click().catch(() => {});
+  await page.locator(`.dv-row[data-day="${last}"] .dv-prop-no`).click().catch(() => {});
   // another place: day 3 becomes Disneyland
   const stops3 = await page.locator('.dv-row[data-day="3"] .dv-meta').innerText();
   const in3 = page.locator('.dv-row[data-day="3"] input.dv-name');
@@ -1112,6 +1116,18 @@ async function notch(ctx, page, mode) {
 }
 
 // ---- running one scene -----------------------------------------------------------------
+// the walk's own two trips for the "screens" scene, made as the same guest and deleted with it
+const extraTrips = [];
+async function everyScreen(page, shot) {
+  const plus = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10);
+  const made = await makeTrips(async (method, p, body) => {
+    const r = await api(p, { method, body, token: OWN.token });
+    if (method === 'POST' && p === '/api/trips') extraTrips.push(r.id);
+    return r;
+  }, plus, (OWN.user && OWN.user.name) || 'אורח');
+  await screens(page, shot, { base: BASE, trip: made.trip.share_code, bare: made.bare.share_code, blank: made.blank.share_code, visitor: VISITOR_TRIP });
+}
+
 async function runScene(browser, sc, own) {
   const ctx = await browser.newContext({ ...PHONE, ...localAssets.contextOptions(), recordVideo: { dir: path.join(OUT, 'video', sc.name), size: { width: 390, height: 844 } } });
   if (sc.lang) await ctx.addCookies([{ name: 'tm_lang', value: sc.lang, url: BASE }]);
@@ -1136,7 +1152,7 @@ async function runScene(browser, sc, own) {
     const body = fs.readFileSync(path.join(__dirname, 'fixtures', 'build-swipe-before-2026-12-15.js'), 'utf8');
     await page.route('**/js/build-swipe.js*', (route) => route.fulfill({ status: 200, contentType: 'application/javascript', body }));
   }
-  const res = { scene: sc.name, path: sc.path, shots: [], console: [], failedRequests: [], findings: [], steps: [] };
+  const res = { scene: sc.name, path: sc.path, shots: [], console: [], failedRequests: [], findings: [], broken: [], steps: [] };
   const T0 = Date.now();
   if (notchErr) res.steps.push(notchErr);
   page.on('console', (m) => { if (m.type() === 'error') res.console.push(m.text().slice(0, 240)); });
@@ -1180,7 +1196,7 @@ async function runScene(browser, sc, own) {
     if (sc.early) {
       // no waiting for the network to settle: the steps start the moment their element shows
       for (const step of sc.steps || []) {
-        try { await step(page, shot); } catch (e) { res.steps.push(`${step.name}: ${String(e.message).split('\n')[0]}`); }
+        try { await step(page, shot); } catch (e) { res.broken.push(`${step.name}: ${String(e.message).split('\n')[0]}`); }
       }
       await nav.catch(() => {});
       return res;
@@ -1207,7 +1223,7 @@ async function runScene(browser, sc, own) {
       await page.evaluate(() => window.scrollTo(0, 0));
     }
     for (const step of sc.steps || []) {
-      try { await step(page, shot); } catch (e) { res.steps.push(`${step.name}: ${String(e.message).split('\n')[0]}`); }
+      try { await step(page, shot); } catch (e) { res.broken.push(`${step.name}: ${String(e.message).split('\n')[0]}`); }
     }
   } catch (e) {
     res.error = String(e.message).split('\n')[0];
@@ -1227,14 +1243,17 @@ async function runScene(browser, sc, own) {
     console.log(`owner trip ${own.trip.share_code} (id ${own.trip.id})`);
     const browser = await pw[ENGINE].launch(LAUNCH);
     const only = ONLY.split(',').map((x) => x.trim()).filter(Boolean);
-    for (const sc of scenes(own).filter((s) => !only.length || only.some((o) => s.name === o || s.name.startsWith(o + '-')))) {
+    // the scenes that ask the real model cost money: Sundays, or when named
+    const aiDay = new Date().getUTCDay() === 0;
+    for (const sc of scenes(own).filter((s) => (only.length ? only.some((o) => s.name === o || s.name.startsWith(o + '-')) : !s.ai || aiDay))) {
       const r = await runScene(browser, sc, own);
       results.push(r);
-      console.log(`${r.error ? '✗' : '✓'} ${sc.name} — ${r.shots.length} shots, ${r.findings.length} findings${r.steps.length ? `, ${r.steps.length} step(s) not done` : ''}${r.console.length ? `, ${r.console.length} console errors` : ''}`);
+      console.log(`${r.error ? '✗' : '✓'} ${sc.name} — ${r.shots.length} shots, ${r.findings.length} findings${r.broken.length ? `, FAILED: ${r.broken.join(' | ')}` : ''}${r.console.length ? `, ${r.console.length} console errors` : ''}`);
     }
     await browser.close();
   } finally {
     // only the trip this run created, by its own id and the guest token that owns it
+    for (const id of extraTrips) await api(`/api/trips/${id}`, { method: 'DELETE', token: own.token }).catch((e) => console.error(`delete ${id} failed:`, e.message));
     if (own) await api(`/api/trips/${own.trip.id}`, { method: 'DELETE', token: own.token }).then(() => console.log('test trip deleted')).catch((e) => console.error('delete failed:', e.message));
     const report = { base: BASE, engine: ENGINE, startedAt, finishedAt: new Date().toISOString(), ownerTrip: own && own.trip.share_code, results };
     fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2));

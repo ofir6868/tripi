@@ -201,7 +201,7 @@ function Moves({ state, dayLabel, flightsOn, openRoute, addItem, openStop }) {
   const [busy, setBusy] = useState(null);
   if (!list.length) return null;
   const done = list.filter((m) => m.ride).length;
-  const dir = (m) => `https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${encodeURIComponent(queryFor(state, m.from))}&destination=${encodeURIComponent(queryFor(state, m.to))}`;
+  const dir = (m) => `https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${encodeURIComponent(m.fromQ || queryFor(state, m.from))}&destination=${encodeURIComponent(m.toQ || queryFor(state, m.to))}`;
   const add = async (m) => {
     if (!addItem || busy) return;
     setBusy(m.day + m.to);

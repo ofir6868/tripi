@@ -1203,9 +1203,13 @@ router.post('/api/trips/code/:code/clone', authRequired, async (req, res) => {
        startDate, endDate, src.days, code, src.emoji, JSON.stringify(src.destinations || []), newInviteToken()]
     );
     await client.query(
-      `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, sort_order)
+      `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, transit, sort_order)
        SELECT $1, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id,
-              CASE WHEN $3 THEN cost ELSE NULL END, sort_order
+              CASE WHEN $3 THEN cost ELSE NULL END,
+              -- a leg keeps its route, hours and number (lib/transit.js); what only the
+              -- trip's own people may see goes with them alone, and the ticket files stay
+              -- on the trip they were attached to
+              CASE WHEN $3 THEN transit - 'tickets' ELSE transit - 'tickets' - 'booking' - 'seat' - 'baggage' - 'notes' END, sort_order
        FROM trip_items WHERE trip_id = $2`,
       [t.rows[0].id, src.id, copyMoney]
     );

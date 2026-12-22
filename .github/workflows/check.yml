@@ -1,0 +1,40 @@
+# `npm test` on a runner, and web/src built there: for a work branch whose machine has
+# neither the server's packages nor the page build's. Runs only when the pushed commit's
+# message asks for it — "[check]" runs the tests, "[ui-build]" first builds public/js/ui
+# from web/src and commits the result to the same branch.
+name: check
+on:
+  push:
+    branches: ['claude/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[check]') || contains(github.event.head_commit.message, '[ui-build]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+        working-directory: web
+      - name: build web/src
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[ui-build]')
+        run: |
+          npm run build
+          cd ..
+          if ! git diff --quiet -- public/js/ui; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Build public/js/ui from web/src' -- public/js/ui
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+        working-directory: web
+      - run: npm test
