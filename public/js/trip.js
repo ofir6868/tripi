@@ -254,6 +254,112 @@
   // draws is either rewritten wholesale on a second pass or removed here first, so the
   // page can simply be built again for another code while the traveller keeps looking
   // at the screen they were standing on.
+  // ---- the trip as this phone last had it ----
+  // Dec 22 ("שיהיה יותר חלק, יותר פרימיום"): opening a trip meant a compass for two to four
+  // seconds, every time, for a trip that was on this very screen an hour ago. The last
+  // answer of the server is kept (Cache Storage, a dozen trips, this sign-in's only) and
+  // the page is drawn from it at once, working; the request trip.html already sent then
+  // confirms it or corrects it in place. A draft is never drawn from a copy: its planning
+  // chat decides what to do next by what the trip holds (see sw.js on the planning thread).
+  const KEPT = 'tripmaker-trips';
+  const keptKey = (c) => '/kept/' + c;
+  // what counts as the same trip: who liked it meanwhile is not a change worth a redraw
+  const gist = (d) => JSON.stringify({ ...d, trip: { ...d.trip, likes: 0 } });
+  async function keepTrip(d) {
+    if (!window.caches || !TRIPMAKER.token || !d || !d.trip || d.trip.is_draft) return;
+    // written down now: the page goes on to change these very objects as it is edited
+    const copy = JSON.stringify({ at: Date.now(), who: TRIPMAKER.token.slice(-12), data: d });
+    const key = keptKey(d.trip.share_code);
+    try {
+      const cache = await caches.open(KEPT);
+      await cache.delete(key); // back in at the end: the oldest go first
+      await cache.put(key, new Response(copy, { headers: { 'Content-Type': 'application/json' } }));
+      const keys = await cache.keys();
+      await Promise.all(keys.slice(0, Math.max(0, keys.length - 12)).map((k) => cache.delete(k)));
+    } catch { /* no room: the trip opens from the network */ }
+  }
+  const dropKept = (c) => { if (window.caches) caches.open(KEPT).then((x) => x.delete(keptKey(c))).catch(() => {}); };
+  // Anything this page writes makes the copy old news: it goes at once, and a few seconds
+  // after the last write the trip is read again and kept (the database is awake anyway).
+  let touched = 0;
+  let edited = false; // …by the traveller, not by the page filling in a pin or a day's name
+  let recheck = 0;
+  const plainFetch = window.fetch;
+  window.fetch = function tripFetch(input, init) {
+    const out = plainFetch.apply(this, arguments);
+    try {
+      const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+      const url = new URL(typeof input === 'string' ? input : input.url || String(input), location.href);
+      if (method !== 'GET' && url.origin === location.origin && url.pathname.startsWith('/api/') && !/^\/api\/(analytics|push|me|auth|announcements)\b|\/day-recs\//.test(url.pathname)) {
+        const mine = code;
+        touched = Date.now();
+        if (!/\/(locate|day-names)$/.test(url.pathname)) edited = true;
+        dropKept(mine);
+        clearTimeout(recheck);
+        const again = () => {
+          touched = Date.now();
+          clearTimeout(recheck);
+          recheck = setTimeout(async () => {
+            const t = touched;
+            const d = await TRIPMAKER.api('/api/trips/code/' + encodeURIComponent(mine)).catch(() => null);
+            if (d && t === touched) keepTrip(d);
+          }, 4000);
+        };
+        out.then(again, again);
+      }
+    } catch { /* never in the way of the request itself */ }
+    return out;
+  };
+  // the server's answer to a page drawn from the copy: the same → nothing happens; another
+  // → the trip is drawn again, now or, with something open over it, once that is closed
+  let nextData = null;
+  async function correct(shown, net) {
+    let d = null;
+    try { d = await net; } catch { return; } // no answer: the copy is what there is
+    if (!d) { // refused: gone, or no longer ours to open
+      dropKept(code);
+      if (navigator.onLine !== false) location.reload();
+      return;
+    }
+    if (edited) return; // what is on screen is ahead of this answer
+    if (!touched) keepTrip(d);
+    if (gist(d) === shown) return;
+    const busy = TripPages.current() || document.body.classList.contains('budget-open') || document.querySelector('.tp-sheet.open, .modal-backdrop.open');
+    if (busy) { reloadOwed = true; return; }
+    nextData = d;
+    const y = window.scrollY;
+    await loadTripInPlace(code).catch(() => location.reload());
+    window.scrollTo({ top: y, behavior: 'instant' });
+  }
+
+  // ---- the page is alive ----
+  // Until the trip is drawn, a hero that came with the page (page-shell.js) stands alone:
+  // the dock waits, since its tabs are not the final ones yet, and then comes up once.
+  function showReady() {
+    const de = document.documentElement;
+    if (de.classList.contains('tm-ready')) return;
+    const waited = de.classList.contains('tm-known');
+    de.classList.add('tm-ready');
+    if (waited && typeof TMMotion !== 'undefined') {
+      TMMotion.run(document.getElementById('action-bar'), [{ transform: 'translateY(120%)' }, { transform: 'translateY(0)' }], { duration: 460, easing: 'cubic-bezier(.32,.72,0,1)' });
+      TMMotion.run(document.getElementById('trip-layout'), [{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'linear' });
+    }
+  }
+  // the hero as it stands when the traveller leaves, for the first frame of the next visit
+  function keepHero() {
+    const t = pageCtx.trip;
+    if (!window.TMShell || !t || t.share_code !== code || !document.documentElement.classList.contains('tm-ready')) return;
+    const hero = document.querySelector('.trip-hero');
+    TMShell.save('trip_' + code, {
+      title: document.getElementById('trip-title').innerHTML,
+      meta: document.getElementById('trip-meta').innerHTML,
+      cover: t.cover_image || '',
+      route: hero.classList.contains('has-route'),
+      top: hero.style.getPropertyValue('--g-top'),
+    });
+  }
+  window.addEventListener('pagehide', keepHero);
+
   async function loadTripInPlace(newCode) {
     code = newCode;
     inviteToken = savedInvites[newCode] || null;
@@ -286,7 +392,9 @@
     if (location.hash === '#plan' && TRIPMAKER.token && !inviteToken) TripLate.start().then(() => TripPlan.prefetch(code));
     // an invite link + a logged-in user = redeem first, so the page arrives unlocked
     if (TRIPMAKER.account() && inviteToken) await redeemInvite();
-    let data;
+    let data = nextData;
+    let fromKept = false; // drawn from this phone's own copy: nothing to wait for
+    nextData = null;
     try {
       // the request trip.html made before the scripts (see there), when it is for this
       // trip and this login; any failure of it is answered by asking again
@@ -294,13 +402,25 @@
       // the photos' early answer stays for trip-photos.js to take
       window.__tripFirst = early && early.photos ? { code: early.code, photos: early.photos } : null;
       if (early && early.code === code && early.token === TRIPMAKER.token && !inviteToken) {
-        data = await early.res.then(async (res) => {
+        const net = early.res.then(async (res) => {
           const d = await res.json();
-          if (!res.ok || !d || !d.trip) throw new Error('early trip request failed');
-          return d;
-        }).catch(() => null);
+          // a server in trouble is not a trip that is gone
+          if (res.status >= 500) throw new Error('early trip request failed');
+          return res.ok && d && d.trip ? d : null;
+        });
+        // whichever is here first: the answer, or this phone's own copy of the last one.
+        // A landing on one of the pages behind the itinerary waits for the answer.
+        const kept = early.kept && !location.hash ? early.kept : Promise.resolve(null);
+        const first = await Promise.race([
+          net.then((d) => ({ d }), () => ({ d: null })),
+          kept.then((k) => (k ? { d: k.data, kept: true } : new Promise(() => {}))),
+        ]);
+        data = first.d;
+        fromKept = !!first.kept;
+        if (first.kept) correct(gist(data), net);
+        else if (data) keepTrip(data);
       }
-      if (!data) data = await TRIPMAKER.api('/api/trips/code/' + encodeURIComponent(code));
+      if (!data) { data = await TRIPMAKER.api('/api/trips/code/' + encodeURIComponent(code)); keepTrip(data); }
     } catch {
       window.tmCurtainOff(); // no trip, no build: nothing to hold the screen for
       hideTripLoader();
@@ -318,7 +438,9 @@
     if (TripLate.eager || (data.canEdit && !data.trip.is_draft && tripDayNow(data.trip))) await TripLate.start();
     // the stops' photos, asked for beside the trip (trip.html): a short wait for them, so
     // the first itinerary already has its photo cards at their final size
-    if (typeof TripPhotos !== 'undefined' && TripPhotos.ready) await TripPhotos.ready(code, 900).catch(() => {}); // a const global, not on window
+    if (typeof TripPhotos !== 'undefined' && TripPhotos.ready) await TripPhotos.ready(code, fromKept ? 120 : 900).catch(() => {}); // a const global, not on window
+    // the itinerary is the heavy part: it is drawn once the page has finished coming in
+    if (window.TMShell && TMShell.landed) await TMShell.landed();
     hideTripLoader();
     // what needs the late code: in place when it is already here (the landings above,
     // and every load after the first), else as soon as it arrives — in the same order
@@ -2617,6 +2739,7 @@
         openDates: canEdit ? () => document.getElementById('dates-chip')?.click() : null,
       });
     }
+    showReady();
     // on a trip day the screen is the first thing the traveller sees — once per visit to
     // the page, not again when the page swaps in a copy of the trip
     if (nearbyOn && !nearbyAutoTried) { nearbyAutoTried = true; lateRun(() => TripNearby.autoOpen()); }
@@ -3473,6 +3596,8 @@
     ticketCode.textContent = trip.share_code;
     ticketCode.classList.add('copyable');
     ticketCode.title = 'לחיצה מעתיקה את קוד הטיול';
+    showReady();
+    keepHero();
   }
 
   // ---------- WebMCP: the tools that only exist while a trip is open ----------

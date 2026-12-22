@@ -30,6 +30,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="TRIP MAKER">
   <meta name="theme-color" content="#0c0e1c">
+  <link rel="expect" href="#tm-fold" blocking="render">
   <link rel="stylesheet" href="/css/style.css">
   <link rel="stylesheet" href="/css/trip.css">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
@@ -93,6 +94,12 @@
         const headers = token ? { Authorization: 'Bearer ' + token } : {};
         window.__tripFirst = { code, token, res: fetch('/api/trips/code/' + encodeURIComponent(code), { headers }) };
         window.__tripFirst.res.catch(() => {}); // a dropped request is retried by trip.js
+        // and the trip as this phone last had it (trip.js keepTrip): drawn while the answer
+        // above is on its way, and corrected by it
+        if (window.caches && token) {
+          window.__tripFirst.kept = caches.open('tripmaker-trips').then((c) => c.match('/kept/' + code)).then((r) => (r ? r.json() : null))
+            .then((k) => (k && k.who === token.slice(-12) && Date.now() - k.at < 14 * 864e5 ? k : null)).catch(() => null);
+        }
         // and the stops' photos beside it, so the first painted itinerary already has each
         // photo card at its final size (trip-photos.js takes this answer, trip.js waits a
         // moment for it) instead of a small row that grows into a photo card
@@ -163,7 +170,8 @@
         <span class="chip skl-chip long"><span class="skl"></span></span>
       </div>
     </div>
-  </section>
+  </section><!-- /trip-hero -->
+  <i id="tm-fold" hidden></i>
 
   <!-- the trip's toolbar. On desktop it's the sticky row under the header; on a phone
        it's the floating dock at the bottom — a tab bar: מסלול / המלצות / מסמכים / תקציב / עוד,

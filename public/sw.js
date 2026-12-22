@@ -2,7 +2,7 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v216'; // the first day on the first screen, one ask to share; a meal with no name opens the ones nearby
+const VERSION = 'v217'; // the app's four pages are kept for a few minutes, so a tap opens the next one at once
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first
@@ -15,6 +15,16 @@ const RUNTIME_MAX = 120; // entries; oldest-in goes first
 // public/vendor/maplibre/ means changing it here too, or phones keep the old one.
 const GLOBE_LIB = 'ml-5.24';
 const GLOBE = 'tripmaker-globe-' + GLOBE_LIB;
+// The pages (Dec 22: "שיהיה יותר חלק, יותר פרימיום"). The HTML of /, /my, /plan and the trip
+// page is the same for everybody — who is signed in and which trip it is, the page finds
+// out itself — so a copy a few minutes old is as good as a new one, and answering from it
+// takes the whole round trip out of a tap. Older than PAGE_FRESH it is asked for again
+// (a deploy must not hide behind it), and every use of one older than a minute refreshes it
+// behind the scenes. Hebrew only: the English version is another document at the same
+// address. TRIPS holds the last trips opened (trip.js keepTrip) and outlives a deploy.
+const PAGES = 'tripmaker-pages-' + VERSION;
+const TRIPS = 'tripmaker-trips';
+const PAGE_FRESH = 10 * 60e3;
 const GLOBE_MAX = 160; // tiles; the library and the posters are never trimmed
 const STATIC = [
   // style.css is the shared sheet; each page adds exactly one more (see the banner
@@ -46,7 +56,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== RUNTIME && k !== GLOBE).map((k) => caches.delete(k))))
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== SHELL && k !== RUNTIME && k !== GLOBE && k !== PAGES && k !== TRIPS).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -93,9 +103,81 @@ async function fromGlobe(request, key) {
   return res;
 }
 
+// which kept page answers this address: the query is the page's own business (/plan?dest=…)
+// except where the server reads it (?lang=) or it must not wait in a cache (?join=)
+function pageOf(url) {
+  if (url.origin !== location.origin || /[?&](lang|join|google_error)=/.test(url.search)) return '';
+  const p = url.pathname;
+  if (p === '/' || p === '/my' || p === '/plan') return p;
+  return /^\/trip\/[\w-]{3,40}$/.test(p) ? '/shell/trip' : '';
+}
+const ageOf = (res) => Date.now() - Number(res.headers.get('x-tm-at') || 0);
+async function keepPage(key, res) {
+  // the English page, a redirect or an error is not this page
+  if (!res.ok || res.redirected) return null;
+  const html = await res.text();
+  if (!/<html lang="he"/.test(html.slice(0, 400))) return null;
+  const headers = new Headers(res.headers);
+  headers.set('x-tm-at', String(Date.now()));
+  headers.delete('content-encoding'); headers.delete('content-length');
+  await (await caches.open(PAGES)).put(key, new Response(html, { status: 200, headers }));
+  return html;
+}
+const asking = new Map(); // a page being fetched right now is fetched once
+function freshPage(key) {
+  if (!asking.has(key)) {
+    asking.set(key, fetch(key, { credentials: 'same-origin' }).then((res) => keepPage(key, res)).catch(() => null)
+      .finally(() => asking.delete(key)));
+  }
+  return asking.get(key);
+}
+// the page's own scripts and sheets, into the browser's cache (their stamped addresses are
+// immutable there): without them the page would be here and its look still on the way
+async function warmFiles(html) {
+  const urls = [...new Set([...String(html).matchAll(/(?:href|src)="(\/(?:css|js)\/[^"]+\?v=[^"]+)"/g)].map((m) => m[1]))];
+  for (let i = 0; i < urls.length; i += 6) {
+    await Promise.all(urls.slice(i, i + 6).map((u) => fetch(u, { cache: 'force-cache', priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => {})));
+  }
+}
+self.addEventListener('message', (e) => {
+  const m = e.data;
+  if (!m || m.tm !== 'warm' || !Array.isArray(m.pages)) return;
+  e.waitUntil((async () => {
+    for (const key of m.pages.filter((k) => ['/', '/my', '/plan', '/shell/trip'].includes(k))) {
+      const hit = await (await caches.open(PAGES)).match(key);
+      if (hit && ageOf(hit) < (m.files ? 5 * 60e3 : PAGE_FRESH)) continue;
+      const html = await freshPage(key);
+      if (html && m.files) await warmFiles(html);
+    }
+  })());
+});
+async function openPage(e, key) {
+  const cache = await caches.open(PAGES);
+  let hit = await cache.match(key);
+  // asked for on touch-down a moment ago and still on its way: that is the same request
+  if ((!hit || ageOf(hit) >= PAGE_FRESH) && asking.has(key)) { await asking.get(key); hit = await cache.match(key); }
+  if (hit && ageOf(hit) < PAGE_FRESH) {
+    if (ageOf(hit) > 60e3) e.waitUntil(freshPage(key));
+    return hit;
+  }
+  try {
+    const res = await fetch(e.request);
+    // a trip's own page carries its name in the title; the kept one is nobody's trip
+    if (key !== '/shell/trip') e.waitUntil(keepPage(key, res.clone()));
+    e.waitUntil(putRuntime(e.request, res.clone()));
+    return res;
+  } catch (err) {
+    // offline: this very page if it was seen, else the kept copy at any age
+    return (await caches.match(e.request)) || hit || Promise.reject(err);
+  }
+}
+
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
+
+  const page = e.request.mode === 'navigate' ? pageOf(url) : '';
+  if (page) { e.respondWith(openPage(e, page)); return; }
 
   const gk = globeKey(url);
   if (gk) { e.respondWith(fromGlobe(e.request, gk).catch(() => fetch(e.request))); return; }

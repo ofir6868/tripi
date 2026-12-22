@@ -2541,6 +2541,10 @@ body.cal-full-open { overflow: hidden; }
    one flat colour, the page's own, so that frame is plain; then its compass and its
    glows fade in. */
 html:not(.tl-on) .trip-loader { background: var(--ink); }
+/* a trip whose hero came with the page (js/page-shell.js trip): nothing to hide. The dock
+   waits for its final tabs and comes up once (trip.js showReady) */
+html.tm-known .trip-loader { display: none; }
+html.tm-known:not(.tm-ready) .action-bar { visibility: hidden; }
 html:not(.tl-on) .trip-loader > * { opacity: 0; }
 /* the compass draws from its first frame once it shows — ring and needle together, the
    needle never alone on a dark screen */

@@ -7,13 +7,15 @@ const seoEn = require('../lib/seo-en');
 const holidays = require('../lib/seo-holidays');
 const months = require('../lib/seo-months');
 const i18n = require('../lib/i18n');
-const { stampAssets } = require('../lib/asset-version');
+const { stampAssets: stamp } = require('../lib/asset-version');
+const pageShell = require('../lib/page-shell');
 const { renderLlms } = require('../lib/llms');
 
 // Crawlable marketing pages. Everything here is plain server-rendered HTML: the
 // product's pages draw themselves in JavaScript, so these are the only URLs on the
 // site where a crawler finds Hebrew text about destinations. See lib/seo.js.
 const router = express.Router();
+const stampAssets = (html) => stamp(pageShell.inject(html));
 
 const DAY = 60 * 60 * 24;
 // these pages are cached for a day, which makes stamping their asset URLs matter more

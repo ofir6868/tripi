@@ -3,8 +3,10 @@
 // On a phone the dock is a tab bar: מסלול / המלצות / מסמכים / תקציב, the draft "שמירה"
 // pill while there is one, and "עוד" for everything else. Every tab but the itinerary
 // opens a full-screen page over the trip; the dock stays on top of the page, so moving
-// between pages is one tap and "מסלול" brings the itinerary back. Each open page is one
-// history entry — the phone's back gesture closes it, exactly like the budget page.
+// between pages is one tap and "מסלול" brings the itinerary back. The tabs share one
+// history entry — the phone's back gesture closes whichever is open. A page that isn't a
+// tab (reminders, the checklist, who owes whom) is laid over the one it was opened from,
+// with an entry of its own: back returns there, where it was scrolled to.
 // On desktop the same buttons sit in the sticky toolbar and the pages open full-screen
 // with their own back button.
 const TripPages = (() => {
@@ -46,7 +48,7 @@ const TripPages = (() => {
     el.setAttribute('aria-label', p.title.replace(/<[^>]+>/g, ''));
     el.innerHTML = `
       <div class="tp-head">
-        <button type="button" class="bp-back tp-back" aria-label="חזרה למסלול">${ICON.back}<span>חזרה</span></button>
+        <button type="button" class="bp-back tp-back" aria-label="חזרה">${ICON.back}<span>חזרה</span></button>
         <div class="tp-titles">
           <h2 class="tp-title">${p.title}</h2>
           ${p.sub ? `<p class="tp-sub">${p.sub}</p>` : ''}
@@ -121,14 +123,41 @@ const TripPages = (() => {
   const LATE = new Set(['plan', 'recs', 'docs', 'moments', 'nearby']);
   const lateWait = (name) => !!(window.TripLate && !TripLate.done && LATE.has(name));
 
-  function open(name, { still = false } = {}) {
-    if (lateWait(name)) { TripLate.start().then(() => open(name, { still })); return; }
-    if (!pages[name] || current === name) return;
+  // the pages under the open one, itinerary side first — empty for a tab, or for a page
+  // opened straight from the itinerary. It rides in the history entry, so it survives
+  // back, forward and a sheet opened on top.
+  const trail = () => (history.state && history.state.tripmakerOver) || [];
+  const isTab = (name) => name === '' || dockOrder().includes(name);
+  // what opening `name` from here does to the history: 'push' a clean entry over the
+  // itinerary, 'stack' one over the open page, or 'swap' the open one (tab to tab)
+  const entryFor = (name) => (!here() ? 'push' : isTab(name) ? 'swap' : 'stack');
+
+  // `top`: open it at its top — whoever opens it is about to point at something on it
+  function open(name, { still = false, top = false } = {}) {
+    if (lateWait(name)) { TripLate.start().then(() => open(name, { still, top })); return; }
+    if (!pages[name]) return;
+    if (current === name) { toTop(name); return; } // the tab you are on: back to its top
+    const under = trail();
+    const how = entryFor(name);
+    if (how === 'stack' && under[under.length - 1] === name) { history.back(); return; } // it is the page right under
+    const leaveBudget = () => { if (budgetOpen() && typeof TripModals !== 'undefined') TripModals.closeBudget(); };
+    // a tab tapped from a page laid over another: the pile is stepped out of first, so
+    // back from the tab goes to the itinerary and not into what was left behind
+    if (how === 'swap' && under.length) {
+      unwind(under.length, () => move(here(), name, () => {
+        leaveBudget();
+        history.replaceState({ tripmakerPage: name }, '', `#${name}`);
+        show(name);
+      }));
+      return;
+    }
     const go = () => {
       const state = { tripmakerPage: name };
-      if (current || budgetOpen()) {
-        // tab to tab swaps the entry rather than stacking one — back returns to the itinerary
-        if (budgetOpen() && typeof TripModals !== 'undefined') TripModals.closeBudget();
+      if (how === 'stack') {
+        history.pushState({ ...state, tripmakerOver: [...under, here()] }, '', `#${name}`);
+        leaveBudget();
+      } else if (how === 'swap') {
+        leaveBudget();
         history.replaceState(state, '', `#${name}`);
       } else {
         // a reload that kept the hash is normalized first: one clean entry per open
@@ -137,8 +166,12 @@ const TripPages = (() => {
       }
       show(name);
     };
-    if (still) go(); else move(here(), name, go);
+    if (still) go(); else move(here(), name, go, { fresh: top || how === 'stack' || !isTab(name) });
+    depth = trail().length;
   }
+
+  let landing = null; // what to do once a step out of the pile has landed
+  function unwind(n, then) { landing = then; history.go(-n); }
 
   function close() {
     if (!current) return;
@@ -146,7 +179,25 @@ const TripPages = (() => {
     else hide();
   }
 
+  // The phone's own back swipe has already carried the page across under the finger
+  // (hasUAVisualTransition): sliding it again would play the move twice. Everything that
+  // moves on this popstate, the budget too, only lands.
+  let carried = false;
+  let depth = 0;    // how deep the last entry was, to tell back from forward
+  let stepping = 0; // +1 forward, -1 back, while a popstate is handled
+  window.addEventListener('popstate', (e) => {
+    carried = !!e.hasUAVisualTransition;
+    const now = trail().length;
+    stepping = now > depth ? 1 : -1;
+    depth = now;
+    setTimeout(() => { carried = false; stepping = 0; }, 0);
+  }, true);
+
   window.addEventListener('popstate', () => {
+    if (landing) {
+      if (trail().length) return; // a closed window's spent entry was on top (overlay-back.js steps over it)
+      const then = landing; landing = null; then(); return;
+    }
     const name = location.hash.slice(1);
     if (lateWait(name)) { TripLate.start().then(() => { if (location.hash.slice(1) === name && pages[name]) move(here(), name, () => show(name)); }); return; }
     if (pages[name]) { move(here(), name, () => show(name)); return; }
@@ -169,9 +220,11 @@ const TripPages = (() => {
       b.onclick = () => {
         const name = b.dataset.page;
         if (!name) {
-          if (current) close();
-          else if (budgetOpen()) history.back(); // the budget holds the top history entry
-          else onItinerary?.();
+          if (!here()) { onItinerary?.(); return; }
+          // however many pages are piled up, the itinerary is under all of them
+          if (trail().length) history.go(-trail().length - 1);
+          else if (current) close();
+          else history.back(); // the budget holds the top history entry
           return;
         }
         open(name);
@@ -248,10 +301,10 @@ const TripPages = (() => {
   // sit above every page, so they'd cross the page still on its way out. They wait for
   // it to clear and fade in.
   //
-  // Only between tabs the dock is showing right now: a page opened from "עוד" (or one
-  // folded into it, like the budget beside a draft's save pill) has no neighbours to
-  // come from, and keeps the plain rise every page has. Desktop keeps it too — the open
-  // page covers the toolbar there, so there is no row of tabs to read the motion against.
+  // A page that isn't one of the tabs the dock is showing goes further in: it comes over
+  // the one it was opened from the way the next tab would, and back takes it off again.
+  // Desktop keeps the plain rise every page has — the open page covers the toolbar there,
+  // so there is no row of tabs to read the motion against.
   //
   // Transforms only, on the two fixed layers: nothing behind them is laid out again.
 
@@ -281,7 +334,41 @@ const TripPages = (() => {
     if (typeof Element.prototype.getAnimations !== 'function') return 0; // too old a browser to slide
     const order = dockOrder();
     const i = order.indexOf(from), j = order.indexOf(to);
-    return i < 0 || j < 0 ? 0 : Math.sign(j - i);
+    if (i >= 0 && j >= 0) return Math.sign(j - i);
+    if (i < 0 && j < 0) return stepping || 1; // one inner page over another
+    return j < 0 ? 1 : -1; // further in, or back out
+  }
+
+  // ---- where each page was ----
+  //
+  // A page is drawn again every time it opens, so its place is kept here: a tab returned
+  // to, or a page uncovered by back, is where it was left. A chat opens on its last
+  // message and places itself.
+  const tops = {};
+  const scrollerOf = (name) => {
+    const el = name && pageEl(name);
+    return el && !el.classList.contains('page-chat') ? el.querySelector('.tp-body') : null;
+  };
+  function toTop(name) {
+    scrollerOf(name)?.scrollTo({ top: 0, behavior: reduced() ? 'auto' : 'smooth' });
+  }
+  function putBack(name) {
+    const b = scrollerOf(name);
+    const want = tops[name] || 0;
+    if (!b) return;
+    b.scrollTop = want;
+    if (want - b.scrollTop < 2 || typeof ResizeObserver !== 'function') return;
+    // part of the page is still on its way: the place is taken as soon as there is room
+    // for it, unless a finger has moved it meanwhile
+    const ro = new ResizeObserver(() => {
+      b.scrollTop = want;
+      if (want - b.scrollTop < 2) stop();
+    });
+    const HANDS = ['pointerdown', 'wheel', 'keydown'];
+    const stop = () => { ro.disconnect(); HANDS.forEach((k) => b.removeEventListener(k, stop)); clearTimeout(t); };
+    const t = setTimeout(stop, 2500);
+    HANDS.forEach((k) => b.addEventListener(k, stop, { passive: true }));
+    for (const c of b.children) ro.observe(c);
   }
 
   // a slide still running ends where it was going before anything else moves — a quick
@@ -291,15 +378,24 @@ const TripPages = (() => {
   // `apply` flips the pages exactly as it always did; the slide is laid over the result.
   // The budget page (trip-modals.js) moves through here too, and a move made from inside
   // another one (the budget closing as a tab opens) is part of that one.
-  function move(from, to, apply) {
+  // `fresh`: a page opened anew starts at its top, whatever it was scrolled to last time.
+  function move(from, to, apply, { fresh = false } = {}) {
     if (moving) { apply(); return; }
     settle();
-    const dir = direction(from, to);
+    const dir = carried ? 0 : direction(from, to);
     const out = pageEl(from);
+    const was = scrollerOf(from);
+    if (was) tops[from] = was.scrollTop;
+    if (fresh) tops[to] = 0;
     moving = true;
     try { apply(); } finally { moving = false; }
+    if (to && to !== from) putBack(to);
     if (dir) slide(out, pageEl(to), dir);
+    else if (carried) dropRise(pageEl(to));
   }
+  // the plain rise is for pages that arrive from nowhere — cancelled, it stays off until
+  // the page is next hidden and shown again
+  const dropRise = (el) => el?.getAnimations?.().forEach((a) => { if (a.animationName === 'tpPageIn') a.cancel(); });
 
   function slide(out, inn, dir) {
     if (out === inn || !(out || inn)) return;
@@ -310,9 +406,7 @@ const TripPages = (() => {
     const layers = [out, inn].filter(Boolean);
     layers.forEach((el) => {
       el.classList.add('tp-sliding');
-      // the plain rise is for pages that arrive from nowhere — cancelled, it stays off
-      // until the page is next hidden and shown again
-      el.getAnimations().forEach((a) => { if (a.animationName === 'tpPageIn') a.cancel(); });
+      dropRise(el);
     });
     const anims = [];
     if (top) {
@@ -568,7 +662,7 @@ const TripPages = (() => {
   // back should still close the tab, not reopen the page that no longer applies
   function replace(name) {
     if (!pages[name]) return;
-    history.replaceState({ tripmakerPage: name }, '', `#${name}`);
+    history.replaceState({ tripmakerPage: name, tripmakerOver: trail() }, '', `#${name}`);
     show(name);
   }
 
@@ -601,7 +695,7 @@ const TripPages = (() => {
   }
 
   return {
-    register, open, close, dismiss, replace, move, activate: setActive, current: () => current,
+    register, open, close, dismiss, replace, move, trail, entryFor, activate: setActive, current: () => current,
     openFromHash, initDock, badge, toast, sheet, closeSheet, veilDock, revealDock, canSnap, snap,
   };
 })();
