@@ -12,6 +12,8 @@
 //
 //   node tools/ai-eval/chat-live.js [--base https://tripmaker.co.il] [--out dir] [--keep] [id …]
 //
+// Every request is marked as ours (lib/test-traffic.js), so it spends no Google quota: places
+// are checked on the free road, and a build can take a few seconds longer than a traveller's.
 // Costs real model calls (one strong-model turn per message, one build per built
 // scenario) and creates guest rows. Test trips are titled "בדיקה" and deleted at the end
 // unless --keep. Runs where the live site is reachable (a GitHub Actions runner:
@@ -35,7 +37,7 @@ async function api(pathname, { method = 'GET', body, token, timeoutMs = 150000 }
     try {
       const r = await fetch(BASE + pathname, {
         method,
-        headers: { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) },
+        headers: { 'content-type': 'application/json', 'x-tripmaker-test': '1', ...(token ? { authorization: 'Bearer ' + token } : {}) },
         body: body ? JSON.stringify(body) : undefined,
         signal: AbortSignal.timeout(timeoutMs),
       });

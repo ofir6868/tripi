@@ -56,6 +56,7 @@ const CHECKS = [
   'tools/ai-thinking-check.js',
   'tools/nearby-check.js',
   'tools/api-budget-check.js',
+  'tools/test-traffic-check.js',
   'tools/liteapi-check.js',
   'tools/template-quote-check.js',
   'tools/moments-check.js',

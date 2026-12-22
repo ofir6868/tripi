@@ -1,10 +1,13 @@
 # Rings /api/cron/pins (lib/pin-sweep.js): stops saved without a map pin while both
 # geocoders were out get one back from the free OSM geocoders, a few dozen per ring.
 # Same doorbell shape as moments-clock.yml: an OIDC token GitHub signs, no copied secret.
+#
+# By hand only. It was scheduled every ten minutes for a day, and each ring asks the
+# database what is waiting, which wakes the free Neon compute for five minutes whether or
+# not anything is: on time, that is about half of every day awake and most of the month's
+# 100 CU-hours. The scheduled rings are now the second step of moments-clock.yml.
 name: pins-clock
 on:
-  schedule:
-    - cron: '*/10 * * * *'
   workflow_dispatch:
 permissions:
   id-token: write

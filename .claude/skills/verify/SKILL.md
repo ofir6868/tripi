@@ -32,6 +32,10 @@ row in `ai_usage` is keyed by it and `isAdmin` just misses), but creating a trip
 a real `users` row — the cheapest is `POST /api/auth/guest`, which mints one with no
 email and returns its token (lib/guest.js).
 
+Against the live site, mint that guest with the header `x-tripmaker-test: 1`: its token
+then marks every request as ours, and the build spends none of the day's Google quota
+(lib/test-traffic.js). Places are checked on the free road instead.
+
 ## Local database
 
 `postgresql-16` is installed in the web container. A throwaway instance, with

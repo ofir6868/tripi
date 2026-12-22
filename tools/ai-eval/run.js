@@ -37,7 +37,7 @@ const loadFixture = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, 'f
 
 // an eval run is not a user — mint a throwaway token rather than borrowing someone's.
 // The build never writes to the DB, so the id not existing there costs nothing.
-const TOKEN = jwt.sign({ id: 999999, name: 'ai-eval' }, JWT_SECRET, { expiresIn: '2h' });
+const TOKEN = jwt.sign({ id: 999999, name: 'ai-eval', test: true }, JWT_SECRET, { expiresIn: '2h' });
 
 const TRANSPORT_WORDS = ['טיסה', 'רכבת', 'אוטובוס', 'רכב', 'שיט', 'מעבורת'];
 const isTransportQuestion = (q) => q.options.some((o) => TRANSPORT_WORDS.some((w) => o.includes(w)));

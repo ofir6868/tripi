@@ -6,6 +6,7 @@ const { pool } = require('../lib/db');
 const { JWT_SECRET, authRequired, authOptional } = require('../lib/auth');
 const { rateLimiter } = require('../lib/rate-limit');
 const analytics = require('../lib/posthog');
+const testTraffic = require('../lib/test-traffic');
 const { createGuest, claimGuest, mergeGuestInto } = require('../lib/guest');
 const { ORIGIN, isLocalHost } = require('../lib/canonical-origin');
 
@@ -55,8 +56,8 @@ function googleRedirectUri(req) {
   return process.env.GOOGLE_REDIRECT_URI || `${publicOrigin(req)}/api/auth/google/callback`;
 }
 
-function signUserToken(user) {
-  const claims = { id: user.id, name: user.name, is_admin: !!user.is_admin };
+function signUserToken(user, extra = {}) {
+  const claims = { ...extra, id: user.id, name: user.name, is_admin: !!user.is_admin };
   if (user.is_guest) claims.guest = true; // routes read it to keep the two account-only doors shut
   return jwt.sign(claims, JWT_SECRET, { expiresIn: '30d' });
 }
@@ -82,7 +83,9 @@ router.post('/api/auth/guest', guestLimit.middleware, async (req, res) => {
   try {
     const user = await createGuest(pool);
     analytics.capture('guest_started', 'user_' + user.id, {});
-    res.json({ token: signUserToken(user), user: { ...publicUser(user), is_guest: true } });
+    // a test's guest stays a test on every later request (lib/test-traffic.js)
+    const token = signUserToken(user, testTraffic.isTest() ? { test: true } : {});
+    res.json({ token, user: { ...publicUser(user), is_guest: true } });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'שגיאת שרת' });

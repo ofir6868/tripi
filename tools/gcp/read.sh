@@ -53,6 +53,28 @@ else
       jq -e '[.timeSeries[]? | select(.metric.labels.response_code=="429")] | length > 0' "$OUT/places-30d.json" >/dev/null \
         && echo "- Warning: Google refused some calls with 429 (quota) in the last 30 days." >> "$S"
     fi
+    # This billing month so far, every Maps service and not only Places: what Google served
+    # (2xx, the billable ones) on its own calendar, midnight Pacific on the 1st, which is
+    # when the free usage opens again (lib/google-skus.js). The number to hold against the
+    # free caps: 5,000 text searches, 1,000 photos; GetPlace is three SKUs in one method.
+    m0=$(date -u -d "TZ=\"America/Los_Angeles\" $(TZ=America/Los_Angeles date +%Y-%m-01) 00:00" +%Y-%m-%dT%H:%M:%SZ)
+    secs=$(( $(date -u -d "$now" +%s) - $(date -u -d "$m0" +%s) )); [ "$secs" -lt 60 ] && secs=60
+    api -H "x-goog-user-project: $P" -G "https://monitoring.googleapis.com/v3/projects/$P/timeSeries" \
+      --data-urlencode 'filter=metric.type="serviceruntime.googleapis.com/api/request_count" AND resource.type="consumed_api"' \
+      --data-urlencode "interval.startTime=$m0" --data-urlencode "interval.endTime=$now" \
+      --data-urlencode "aggregation.alignmentPeriod=${secs}s" --data-urlencode "aggregation.perSeriesAligner=ALIGN_SUM" \
+      --data-urlencode "aggregation.crossSeriesReducer=REDUCE_SUM" \
+      --data-urlencode "aggregation.groupByFields=resource.label.service" --data-urlencode "aggregation.groupByFields=resource.label.method" \
+      --data-urlencode "aggregation.groupByFields=metric.label.response_code_class" > "$OUT/month.json"
+    if jq -e '.error' "$OUT/month.json" >/dev/null; then
+      echo "- Month so far: not readable ($(jq -r '.error.status' "$OUT/month.json"))" >> "$S"
+    else
+      echo "- Billing month so far, since $m0 (service, method: served 2xx; everything else):" >> "$S"
+      jq -r '[.timeSeries[]? | select(.resource.labels.service|test("maps|places|geocod|routes|direction|distance|roads|elevation|timezone|geolocation|addressvalidation"))
+          | {k:(.resource.labels.service + ", " + (.resource.labels.method|sub("^google\\.maps\\.places\\.v1\\.Places\\.";""))), ok:(.metric.labels.response_code_class=="2xx"),
+             v:([.points[].value.int64Value|tonumber]|add)}]
+        | group_by(.k)[] | "  - \(.[0].k): \([.[]|select(.ok).v]|add // 0); \([.[]|select(.ok|not).v]|add // 0)"' "$OUT/month.json" >> "$S"
+    fi
     echo >> "$S"
   done
 fi

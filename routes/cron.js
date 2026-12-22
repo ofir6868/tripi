@@ -85,10 +85,13 @@ router.post('/api/cron/tick', cronAuth, tick);
 
 // The map-pin net (lib/pin-sweep.js): stops saved without coordinates while both
 // geocoders were out get them back, a few dozen per ring, from the free OSM geocoders.
-// Rung every ten minutes by .github/workflows/pins-clock.yml; harmless at any frequency.
+// Harmless at any frequency, but not free: a ring asks the database what is waiting even
+// when nothing is, and that wakes it. So it is rung by moments-clock.yml, right after the
+// reminders' ring has already woken it, and again only while `tried` says there is work.
 async function pinsOnly(_req, res) {
-  const results = await Promise.all([run('pins', () => require('../lib/pin-sweep').run())]);
-  res.json({ ok: true, ran: Object.fromEntries(results) });
+  let sweep = null;
+  const results = await Promise.all([run('pins', async () => { sweep = await require('../lib/pin-sweep').run(); })]);
+  res.json({ ok: true, ran: Object.fromEntries(results), tried: sweep ? sweep.tried : 0, pinned: sweep ? sweep.pinned : 0 });
 }
 router.get('/api/cron/pins', cronAuth, pinsOnly);
 router.post('/api/cron/pins', cronAuth, pinsOnly);

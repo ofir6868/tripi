@@ -19,6 +19,8 @@
 //   - automatic checks on each screen (checks.js): overlap, mixed controls in one row,
 //     English on a Hebrew page, sideways scroll, broken images, quota talk, errors;
 //   - at the end, the trip it created is deleted — only that one, by the id it got.
+// Google's quota stays the travellers': the guest is minted as a test (lib/test-traffic.js),
+// and its token says so on every request, the browser's included.
 // Analytics stays clean: the browser carries the site's own opt-out flag.
 //
 // Run:  npm ci (here, once) && npx playwright install --with-deps chromium webkit
@@ -57,7 +59,7 @@ const slug = (s) => s.replace(/[^a-z0-9-]+/gi, '-');
 async function api(pathname, { method = 'GET', token, body } = {}) {
   const r = await fetch(BASE + pathname, {
     method,
-    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), 'user-agent': 'tripmaker-qa-walk' },
+    headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}), 'user-agent': 'tripmaker-qa-walk', 'x-tripmaker-test': '1' },
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await r.text();

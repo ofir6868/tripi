@@ -65,6 +65,8 @@ app.use('/api/rotation', require('./routes/rotation').rotationAuth, express.json
 app.use(require('./routes/rotation'));
 
 app.use(express.json({ limit: '2mb' }));
+// our own tests are marked, and get no new Google calls (lib/test-traffic.js)
+app.use(require('./lib/test-traffic').middleware);
 // CSS and JS must revalidate on every load, and the header has to say so out loud.
 // express.static's default is `max-age=0` + ETag, which a browser revalidates — but
 // Cloudflare's "Browser Cache TTL" setting overrides a plain max-age and hands
