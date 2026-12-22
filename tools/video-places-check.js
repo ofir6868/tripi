@@ -36,4 +36,14 @@ const kept = v.keepNamed([
 assert.deepStrictEqual(kept.map((p) => p.quote), ['#ShibuyaSky', 'Omoide Yokocho', 'Fuunji']);
 assert.deepStrictEqual(v.keepNamed(null, text), []);
 
+// a kind of place is not a place: "Dog Café" names no café in particular
+const vlog = 'Aesthetic Tokyo Vlog ✨ TeamLab, Alice Café, Dog Café & Shibuya Sky';
+assert.deepStrictEqual(v.keepNamed([
+  { quote: 'TeamLab', place_query: 'teamLab Planets, Tokyo, Japan' },
+  { quote: 'Alice Café', place_query: 'Alice Cafe, Tokyo, Japan' },
+  { quote: 'Dog Café', place_query: 'Dog Cafe, Tokyo, Japan' },
+  { quote: 'Shibuya Sky', place_query: 'Shibuya Sky, Tokyo, Japan' },
+], vlog).map((p) => p.quote), ['TeamLab', 'Alice Café', 'Shibuya Sky']);
+assert.deepStrictEqual(v.keepNamed([{ quote: 'בית קפה לכלבים', place_query: 'x' }], 'בית קפה לכלבים בטוקיו').length, 0);
+
 console.log('video-places: ok');
