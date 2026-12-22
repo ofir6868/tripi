@@ -112,7 +112,7 @@ function probe() {
       : p === '/' ? any('.ht-next a, .hx-title')
         : p === '/plan' ? any('.pc-b')
           : p.startsWith('/trip/') ? (!s.loader && any('#trip-title [data-no-i18n], #trip-title .th-name')) : any('h1, h2');
-    s.body = p.startsWith('/trip/') ? (!s.loader && any('.cal-devt, .stop-card:not(.skl-stop), .tt-ready, .cal-cell:not(.skl-cell)')) : s.title;
+    s.body = p.startsWith('/trip/') ? (!s.loader && !!document.querySelector('.cal-devt, .stop-card:not(.skl-stop), .cal-cell:not(.skl-cell)')) : s.title;
     return s;
   };
   let last = '';
@@ -228,12 +228,18 @@ function probe() {
     report.errors = [...new Set(errors)].slice(0, 30);
     fs.writeFileSync(path.join(OUT, 'log.json'), JSON.stringify(log.map((e) => ({ ...e, at: e.at - v0 }))));
     const video = page.video();
+    // the film starts at the first painted frame, some time after the page was made, so it
+    // is lined up with the clock from its other end
+    const v1 = Date.now() - v0;
     await ctx.close(); ctx = null;
     const file = await video.path();
+    const len = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]).toString().trim()) * 1000;
+    const late = Math.max(0, v1 - len);
+    report.film = { ran: v1, long: Math.round(len), late: Math.round(late) };
     // the film: a strip and a clip per hop, cut from the tap
     for (const h of report.hops) {
       if (h.tapAt == null) continue;
-      const ss = Math.max(0, h.tapAt / 1000 - 0.1).toFixed(2);
+      const ss = Math.max(0, (h.tapAt - late) / 1000 - 0.16).toFixed(2);
       try {
         execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', ss, '-i', file, '-t', '1.92', '-vf', 'fps=12.5,scale=150:-1,tile=8x3:padding=4:color=0x666666', '-frames:v', '1', '-q:v', '4', path.join(OUT, 'strips', `${h.name}.jpg`)]);
         execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-ss', ss, '-i', file, '-t', '2.4', '-an', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '23', path.join(OUT, 'clips', `${h.name}.mp4`)]);
