@@ -1329,7 +1329,7 @@ async function mapWalk(page, shot) {
   expect(!s.open && s.listDay === 2 && s.view === 'day' && Math.abs(s.y - was.y) < 3, `back where it was (day ${was.listDay}, ${was.y}px): day ${s.listDay}, ${s.y}px, ${s.view}, "${s.hash}"`);
   // a day picked on the map is the day the itinerary shows
   await page.evaluate(() => scrollTo({ top: 420, behavior: 'instant' })); await page.evaluate((q) => document.querySelector(q).click(), MAP_TAB); await sleep(1200);
-  await page.locator('#map-days .map-day[data-day="3"]'.click(); await sleep(1500); await shot('day-3');
+  await page.locator('#map-days .map-day[data-day="3"]').click(); await sleep(1500); await shot('day-3');
   await page.locator('.map-back').click(); await gone(page); await sleep(400);
   s = await mapState(page); expect(!s.open && s.listDay === 3, `day 3 picked on the map: the itinerary is on day ${s.listDay}`);
   expect(await page.evaluate(() => { const r = document.querySelector('.cal-day-strip').getBoundingClientRect(); return r.top > 0 && r.top < 300; }), 'and starts at its head');
