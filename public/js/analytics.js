@@ -37,6 +37,7 @@
   s.async = true;
   s.onload = () => {
     if (!window.posthog || !posthog.init) return;
+    const inApp = document.documentElement.classList.contains('tm-app'); // common.js TM_APP
     posthog.init(cfg.key, {
       api_host: cfg.host,
       defaults: '2025-05-24',
@@ -47,6 +48,10 @@
       // follows capture_pageview.
       capture_pageview: false,
       capture_pageleave: true,
+      // Apple lets an app record what a person does on its screens only after asking them
+      // (guideline 2.5.14), and we do not ask: inside the iPhone app nothing is recorded
+      disable_session_recording: inApp,
+      autocapture: !inApp,
       session_recording: {
         maskAllInputs: true,
         maskTextSelector: '.ph-mask, .copyable',
@@ -66,6 +71,7 @@
       if (utm) return utm.slice(0, 60);
       if (params.get('ref')) return 'referral';
       if (params.get('join')) return 'invite';
+      if (inApp) return 'ios_app';
       if (!document.referrer) return 'direct';
       try {
         const host = new URL(document.referrer).hostname;

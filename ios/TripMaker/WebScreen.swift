@@ -7,10 +7,28 @@ import SafariServices
 struct WebScreen: View {
     @Environment(AppStore.self) private var store
     let url: URL
+    var planning = false
     @State private var model = WebModel()
     @State private var signIn: WebModel.Ask?
 
+    /// the trip the planner has just opened: it has a bar of its own, so the app's steps aside
+    private var made: String? {
+        guard planning, let p = model.at?.pathComponents, p.count >= 3, p[1] == "trip" else { return nil }
+        return p[2]
+    }
+
     var body: some View {
+        if planning {
+            NavigationStack {
+                page.navigationBarTitleDisplayMode(.inline)
+                    .toolbar { ToolbarItem(placement: .topBarLeading) { if let made { Button("הטיולים שלי") { store.tab = .trips; store.opened = made; model.load(url) } } } }
+                    .toolbar(made == nil ? .hidden : .visible, for: .navigationBar)
+                    .toolbar(made == nil ? .visible : .hidden, for: .tabBar)
+            }
+        } else { page }
+    }
+
+    private var page: some View {
         ZStack {
             WebPage(model: model)
                 .ignoresSafeArea(.container, edges: .bottom)
@@ -51,9 +69,11 @@ final class WebModel: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
     private(set) var shown = false
     private(set) var failed = false
     private(set) var started = false
+    private(set) var at: URL?
     @ObservationIgnored private weak var store: AppStore?
     @ObservationIgnored private var ask: (Ask) -> Void = { _ in }
     @ObservationIgnored private var saved: [ObjectIdentifier: URL] = [:]
+    @ObservationIgnored private var watch: NSKeyValueObservation?
 
     @ObservationIgnored lazy var view: WKWebView = {
         let c = WKWebViewConfiguration()
@@ -70,6 +90,7 @@ final class WebModel: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
         #if DEBUG
         v.isInspectable = true
         #endif
+        watch = v.observe(\.url) { [weak self] v, _ in MainActor.assumeIsolated { self?.at = v.url } }
         return v
     }()
 
