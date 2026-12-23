@@ -163,6 +163,64 @@ module.exports = [
     },
   },
   {
+    name: 'country-days', said: 'מספר הימים של מדינה משתנה מהכותרת שלה: התאריכים, המלון והתזכורת זזים איתו, אף תחנה לא נעלמת, וביטול מחזיר הכול',
+    async run({ api, person, phone, open, must, sleep, plus }) {
+      const me = await person('נועה לוי');
+      const I = (day_number, time_label, title, area, place_query, lat, lon, category = 'תרבות') => ({ day_number, time_label, title, category, area, place_query, lat, lon });
+      const trip = await api(me, '/api/trips', { method: 'POST', body: {
+        title: 'תאילנד ולאוס', destination: 'תאילנד · לאוס', country: 'תאילנד, לאוס', days: 6, start_date: plus(30), end_date: plus(35),
+        destinations: [{ name: 'תאילנד', country: 'תאילנד', query: 'Thailand', lat: 15.5, lon: 101.4 }, { name: 'לאוס', country: 'לאוס', query: 'Laos', lat: 19.6, lon: 102.6 }],
+        items: [
+          I(1, '10:00', 'וואט פו', 'תאילנד', 'Wat Pho, Bangkok, Thailand', 13.7465, 100.493), I(2, '10:00', 'שוק צ׳אטוצ׳אק', 'תאילנד', 'Chatuchak, Bangkok, Thailand', 13.7999, 100.5506),
+          I(3, '10:00', 'לומפיני', 'תאילנד', 'Lumphini Park, Bangkok, Thailand', 13.7307, 100.5418),
+          I(4, '08:00', 'טיסה ללואנג פרבאנג', 'לאוס', null, null, null, 'נסיעה'), I(4, '15:00', 'הר פוסי', 'לאוס', 'Mount Phousi, Luang Prabang, Laos', 19.8903, 102.137),
+          I(5, '10:00', 'מפלי קואנג סי', 'לאוס', 'Kuang Si Waterfall, Luang Prabang, Laos', 19.7493, 101.9921), I(6, '10:00', 'שוק הלילה', 'לאוס', 'Night Market, Luang Prabang, Laos', 19.8915, 102.1376),
+        ] } });
+      await api(me, `${base(trip)}/hotels`, { method: 'POST', body: { name: 'Villa Mekong', night_start: 4, night_end: 5, status: 'booked' } });
+      const full = await api(me, base(trip));
+      const flight = full.items.find((i) => i.category === 'נסיעה');
+      const offer = (await api(me, `${base(trip)}/moments`)).suggestions.find((x) => x.source && x.source.item === flight.id);
+      await api(me, `${base(trip)}/moments`, { method: 'POST', body: { kind: 'flight', title: offer.title, local_time: `${offer.date}T${offer.time}`, tz: offer.tz, lead_minutes: 60, source: offer.source } });
+      const see = async () => {
+        const t = await api(me, base(trip));
+        const m = (await api(me, `${base(trip)}/moments`)).moments.find((x) => x.kind === 'flight');
+        return { days: t.trip.days, end: String(t.trip.end_date).slice(0, 10), stops: t.items.map((i) => `${i.title}@${i.day_number}`).sort().join(' '), bed: t.hotels.map((h) => `${h.night_start}-${h.night_end}`).join(), rings: m ? m.local_time.slice(0, 10) : '' };
+      };
+      const before = await see();
+      const page = await phone(me);
+      await open(page, trip);
+      const list = async () => { await page.locator('#view-toggle button[data-v="days"]').click(); await page.locator('.dv-stay').first().waitFor(); };
+      await list();
+      const land = (name) => page.locator('.dv-land', { hasText: name }).first();
+      const press = async (name, which, times = 1) => {
+        for (let i = 0; i < times; i++) await land(name).locator(`.dv-stay-btn[data-step="${which}"]`).click();
+        await page.locator('.tm-undo.in').waitFor(); await sleep(300);
+      };
+      // two more days in Thailand: Laos, its bed and its flight's reminder go two days later
+      await press('תאילנד', 1, 2);
+      let now = await see();
+      must(now.days === 8 && now.end === plus(37), `יומיים נוספו לתאילנד, והטיול באורך ${now.days} ימים ומסתיים ב-${now.end}`);
+      must(/טיסה ללואנג פרבאנג@6/.test(now.stops) && now.bed === '6-7', `לאוס הייתה אמורה לזוז ליום 6: ${now.stops}, המלון בלילות ${now.bed}`);
+      must(before.rings === plus(33) && now.rings === plus(35), `התזכורת לטיסה הייתה אמורה לזוז ל-${plus(35)}, והיא ב-${now.rings}`);
+      await page.locator('.tm-undo .tu-act').click(); await sleep(1500);
+      now = await see();
+      must(JSON.stringify(now) === JSON.stringify(before), `ביטול לא החזיר את הטיול כמו שהיה: ${JSON.stringify(now)} במקום ${JSON.stringify(before)}`);
+      // one day less in Laos, where every day has something: nothing is deleted
+      await press('לאוס', -1);
+      now = await see();
+      const names = (s) => s.replace(/@\d+/g, '');
+      must(now.days === 5 && names(now.stops) === names(before.stops), `יום ירד מלאוס (${now.days} ימים), והתחנות: ${now.stops}`);
+      await open(page, trip); await list();
+      const said = await land('לאוס').locator('.dv-stay-n').innerText();
+      must(said === '2 ימים', `אחרי טעינה, בכותרת של לאוס כתוב "${said}"`);
+      // whoever only looks at the trip has no buttons
+      const guest = await phone(null);
+      await open(guest, trip);
+      await guest.locator('#view-toggle button[data-v="days"]').click(); await guest.locator('.dv-land-head').first().waitFor();
+      must(!(await guest.locator('.dv-stay').count()), 'מי שרק צופה בטיול רואה כפתורים לשינוי הימים');
+    },
+  },
+  {
     name: 'reminder-true', said: 'תזכורת זזה עם המלון, לא מצלצלת על טיסה שנמחקה, ולא מצלצלת שוב אחרי ביטול מחיקה',
     async run({ api, person, romeTrip, phone, open, must, sleep, plus, db }) {
       const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);

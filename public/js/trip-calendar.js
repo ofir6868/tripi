@@ -528,7 +528,8 @@ const TripCalendar = (() => {
       <div class="dv-list${runs.length ? ' has-lands' : ''}"${runs.length ? '' : ' role="list"'}>
         ${runs.length ? runs.map((r) => `
         <section class="dv-land" aria-label="${esc(r.country)}">
-          <h3 class="dv-land-head"><span class="dv-land-flag" aria-hidden="true">${COUNTRIES.flagHtml(r.cc)}</span><b>${esc(r.country)}</b><span class="dv-land-days">${daySpan(r.from, r.to)}</span></h3>
+          <h3 class="dv-land-head"><span class="dv-land-flag" aria-hidden="true">${COUNTRIES.flagHtml(r.cc)}</span><b>${esc(r.country)}</b>${edit && ctx.stepStay
+            ? stayHtml(r, ctx) : `<span class="dv-land-days">${daySpan(r.from, r.to)}</span>`}</h3>
           <div class="dv-land-days-list" role="list">${rowsHtml.slice(r.from - 1, r.to).join('')}</div>
         </section>`).join('') : rowsHtml.join('')}
       </div>
@@ -551,6 +552,17 @@ const TripCalendar = (() => {
     if (keep) {
       const r = body.querySelector(`.dv-row[data-day="${keep.d}"]`);
       if (r) { const dy = r.getBoundingClientRect().top - keep.t; if (Math.abs(dy) > 2) window.scrollBy({ top: dy, behavior: 'instant' }); } // the page's own scroll glides, and a second redraw would measure it half way
+    }
+    body.querySelectorAll('.dv-stay').forEach((box) => {
+      const run = runs.find((r) => r.from === +box.dataset.from);
+      box.querySelectorAll('.dv-stay-btn').forEach((b) => b.addEventListener('click', () => {
+        ctx.stepStay({ from: run.from, has: run.to - run.from + 1, country: run.country }, +b.dataset.step);
+      }));
+    });
+    if (newDay) {
+      const r = body.querySelector(`.dv-row[data-day="${newDay}"]`);
+      newDay = null;
+      if (r && !calmMotion() && r.animate) r.animate([{ opacity: 0, transform: 'translateY(-14px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: 'cubic-bezier(.22, 1, .36, 1)' });
     }
     body.querySelector('.dv-copy')?.addEventListener('click', async () => {
       try {
@@ -624,6 +636,29 @@ const TripCalendar = (() => {
   // The whole day (its map, its order, adding a stop) is one deliberate tap further, at
   // the end of the card, with its back button.
   let daysOpen = null; // the day open in place, kept across redraws
+  // how many days the country gets, on its heading: − and + around the count. The day that
+  // is added or folded is lib/trip-days.js's to choose
+  const stayWords = (n) => (n === 1 ? 'יום אחד' : `${n} ימים`);
+  function stayHtml(r, ctx) {
+    const has = r.to - r.from + 1;
+    const n = ctx.stayDays(r.from, has);
+    return `<span class="dv-stay" role="group" aria-label="כמה ימים ב${esc(r.country)}" data-from="${r.from}" data-has="${has}">
+            <button type="button" class="dv-stay-btn" data-step="-1" aria-label="יום אחד פחות ב${esc(r.country)}"${n <= 1 ? ' disabled' : ''}><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+            <span class="dv-stay-n" aria-live="polite">${stayWords(n)}</span>
+            <button type="button" class="dv-stay-btn" data-step="1" aria-label="יום אחד יותר ב${esc(r.country)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+          </span>`;
+  }
+  // the count under the finger, before the days themselves have moved
+  function paintStays() {
+    lastContainer?.querySelectorAll('.dv-stay').forEach((box) => {
+      const n = lastCtx.stayDays(+box.dataset.from, +box.dataset.has);
+      box.querySelector('.dv-stay-n').textContent = stayWords(n);
+      box.querySelector('[data-step="-1"]').disabled = n <= 1;
+    });
+  }
+  // the days were counted again: the one that stood open may be another one now
+  let newDay = null;
+  function daysChanged(day) { daysOpen = null; newDay = day || null; }
   const chevDown = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   function dayStopsHtml(ctx, d, items) {
     const tile = (it) => {
@@ -1883,5 +1918,5 @@ const TripCalendar = (() => {
     render(lastContainer, lastCtx);
     return true;
   }
-  return { dayAt, goDay, render, exitFull, openStop, openNewStop, stopCardHtml, dayHeadHtml, addRowHtml, setMode, focusItem, dayName, namesWanted, paintNames, daysText };
+  return { dayAt, goDay, daysChanged, paintStays, render, exitFull, openStop, openNewStop, stopCardHtml, dayHeadHtml, addRowHtml, setMode, focusItem, dayName, namesWanted, paintNames, daysText };
 })();

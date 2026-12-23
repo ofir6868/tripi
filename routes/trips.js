@@ -1,5 +1,6 @@
 const express = require('express');
 const { MAX_TRIP_DAYS, clampDays, setLength } = require('../lib/trip-length');
+const tripDays = require('../lib/trip-days');
 const arrivalFit = require('../lib/arrival-fit');
 const { keepAlive } = require('../lib/background');
 const { pool, readTogether, lit } = require('../lib/db');
@@ -761,6 +762,48 @@ router.put('/api/trips/code/:code/length', authOptional, async (req, res) => {
     const { rows } = await client.query(`SELECT ${tripFields} FROM trips WHERE id = $1`, [trip.id]);
     await client.query('COMMIT');
     res.json(rows[0]);
+    if (!r.same) pingEdit(req, trip);
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    console.error(err);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  } finally {
+    if (client) client.release();
+  }
+});
+
+// ---- how many days a country gets ----
+// − and + on a country's heading in "כל הימים" (lib/trip-days.js decides which day that is).
+// { from, was, days }: the stay that starts on day `from`, seen with `was` days, gets `days`.
+// { back }: the undo, exactly as the first answer handed it out. The answer is the trip as it
+// is now, so the page never works out for itself where a stop went.
+router.put('/api/trips/code/:code/days/stay', authOptional, async (req, res) => {
+  let client;
+  try {
+    const trip = await tripWithEditAuth(req, res);
+    if (!trip) return;
+    const b = req.body || {};
+    const [from, was, days] = [b.from, b.was, b.days].map((v) => parseInt(v, 10));
+    if (!b.back && !([from, was, days].every(Number.isInteger) && from >= 1 && was >= 1 && days >= 1 && days <= MAX_TRIP_DAYS)) {
+      return res.status(400).json({ error: 'מספר הימים לא תקין' });
+    }
+    client = await pool.connect();
+    await client.query('BEGIN');
+    const r = b.back ? await tripDays.restore(client, trip.id, b.back) : await tripDays.change(client, trip.id, { from, was, days });
+    if (r.error || r.stale) {
+      await client.query('ROLLBACK');
+      return res.status(r.stale ? 409 : 400).json({ stale: !!r.stale, error: r.stale ? 'המסלול השתנה בינתיים. הנה הוא כמו שהוא עכשיו' : 'לא הצלחנו לשנות את הימים' });
+    }
+    const all = async (sql) => (await client.query(sql, [trip.id])).rows;
+    const { rows: [now] } = await client.query(`SELECT ${tripFields} FROM trips WHERE id = $1`, [trip.id]);
+    const out = {
+      trip: now, day: r.day || null, into: r.into || [], folded: r.folded || 0, ordered: r.ordered || 0, back: r.back || null,
+      items: await all('SELECT id, day_number FROM trip_items WHERE trip_id = $1'),
+      expenses: await all('SELECT id, day_number FROM trip_expenses WHERE trip_id = $1'),
+      hotels: await all('SELECT id, night_start, night_end FROM trip_hotels WHERE trip_id = $1'),
+    };
+    await client.query('COMMIT');
+    res.json(out);
     if (!r.same) pingEdit(req, trip);
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});

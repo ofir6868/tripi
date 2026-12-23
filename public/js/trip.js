@@ -1011,6 +1011,95 @@
       TMMotion.undoToast(text, { onUndo: () => reorderDays(back, { undo: false }) });
     }
 
+    // − and + on a country's heading in "כל הימים" (Ofir, Dec 23: "כאילו את הכמות ימים"). The
+    // number answers the finger at once; the days move when the finger rests, all the taps in
+    // one go, and the server says where everything went (lib/trip-days.js).
+    let stay = null; // { from, was, want, country, timer, saving, backs }
+    const stayDays = (from, has) => (stay && stay.from === from ? stay.want : has);
+    async function stepStay({ from, has, country }, step) {
+      if (!canEditHeaders) { ensureEditRights(); return; }
+      if (stay && stay.from !== from) {
+        // another country's days are still on their way: they land first, and may push this one
+        const first = stay;
+        await saveStay();
+        if (!first.backs) return;
+        from = first.backs.reduce((d, b) => b.order.indexOf(d) + 1 || d, from);
+      }
+      if (!stay) stay = { from, was: has, want: has, country };
+      const room = DATEPICKER.MAX_DAYS - trip.days;
+      stay.want = Math.min(Math.max(stay.want + step, 1), stay.was + room);
+      TripCalendar.paintStays();
+      clearTimeout(stay.timer);
+      if (!stay.saving) stay.timer = setTimeout(saveStay, 550);
+    }
+    function saveStay() {
+      const s = stay;
+      if (!s) return Promise.resolve();
+      clearTimeout(s.timer);
+      if (!s.saving) s.saving = moveStay(s).finally(() => { if (stay === s) stay = null; TripCalendar.paintStays(); });
+      return s.saving;
+    }
+    async function moveStay(s) {
+      let last = null;
+      let folded = 0;
+      let ordered = 0;
+      let rounds = 0;
+      // the taps that come while the days are moving go in the next round, and one line at
+      // the end speaks for them all
+      while (s.want !== s.was) {
+        const asked = s.want;
+        const r = await putStay({ from: s.from, was: s.was, days: asked });
+        if (!r) break;
+        s.backs = [...(s.backs || []), ...(r.back ? [r.back] : [])];
+        s.was = asked;
+        last = r; rounds++;
+        folded += r.folded; ordered = Math.max(ordered, r.ordered);
+        showStay(r);
+      }
+      if (!last || !s.backs.length) return;
+      TRIPMAKER.track('country_days_set', { trip_id: trip.id, days: s.was, trip_days: trip.days, folded });
+      if (typeof TMMotion === 'undefined') return;
+      const where = rounds === 1 && last.into.length === 1 ? `ליום ${last.into[0]}` : 'לימים הסמוכים';
+      const also = folded ? `${folded === 1 ? 'תחנה אחת עברה' : `${folded} תחנות עברו`} ${where}`
+        : ordered ? (ordered === 1 ? 'הזמנה אחת זזה בתאריך' : `${ordered} הזמנות זזו בתאריך`)
+          : trip.start_date ? `חוזרים ב-${dayDate(trip.days).toLocaleDateString('he-IL', { day: 'numeric', month: 'long' })}` : '';
+      TMMotion.undoToast(`${s.country}: ${s.was === 1 ? 'יום אחד' : `${s.was} ימים`}${also ? ` · ${also}` : ''}`, { ms: 8000, onUndo: async () => {
+        for (const back of s.backs.slice().reverse()) {
+          const r = await putStay({ back });
+          if (!r) return;
+          showStay(r);
+        }
+      } });
+    }
+    async function putStay(body) {
+      try {
+        const res = await fetch(`/api/trips/code/${trip.share_code}/days/stay`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json', ...(TRIPMAKER.token ? { Authorization: 'Bearer ' + TRIPMAKER.token } : {}), ...(canEditHeaders || {}) },
+          body: JSON.stringify(body),
+        });
+        const r = await res.json().catch(() => ({}));
+        if (res.ok) return r;
+        alert(r.error || 'הימים לא נשמרו, אפשר לנסות שוב');
+        if (r.stale) await loadTripInPlace(trip.share_code);
+      } catch { alert('הימים לא נשמרו, אפשר לנסות שוב'); }
+      return null;
+    }
+    // the trip as the server has it now, put on what is already on the page
+    function showStay(r) {
+      const at = (rows) => new Map(rows.map((x) => [x.id, x]));
+      const [its, exp, hot] = [at(r.items), at(r.expenses), at(r.hotels)];
+      tripItems.forEach((it) => { if (its.has(it.id)) it.day_number = its.get(it.id).day_number; });
+      state.expenses.forEach((x) => { if (exp.has(x.id)) x.day_number = exp.get(x.id).day_number; });
+      state.hotels.forEach((h) => { const n = hot.get(h.id); if (n) { h.night_start = n.night_start; h.night_end = n.night_end; } });
+      Object.assign(trip, r.trip, { day_titles: r.trip.day_titles || {}, day_names: r.trip.day_names || {} });
+      sortItems();
+      TripCalendar.daysChanged(r.day);
+      const chip = document.getElementById('days-chip');
+      if (chip) chip.innerHTML = `<span class="dot">●</span> ${trip.days} ימים`;
+      applyDates();
+      updateAmbient();
+    }
+
     async function moveStopToDay(id, day) {
       const it = tripItems.find((x) => x.id === id);
       if (!it || it.day_number === day) return;
@@ -1085,6 +1174,7 @@
         TRIPMAKER.track('day_title_set', { trip_id: trip.id, cleared: !title });
       },
       reorderDays: (order) => reorderDays(order),
+      stepStay, stayDays,
       askDay: (day) => openDayAdd(day, { change: true }),
       // a typed name read for what it means (Ofir, Dec 15: a day renamed "דיסנילנד" should
       // become a Disneyland day; a name that only says the same day in other words changes

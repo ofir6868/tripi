@@ -6432,6 +6432,19 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
 .dv-land-flag { flex: none; font-size: 1.25rem; line-height: 1; }
 .dv-land-flag .flag-img { display: block; width: 24px; height: 17px; }
 .dv-land-days { margin-inline-start: auto; flex: none; font-size: .8rem; font-weight: 600; color: var(--paper-dim); font-variant-numeric: tabular-nums; }
+/* its days, for whoever can change them: − 5 ימים +. The heading is as tall as a finger, and
+   the two buttons fill it, so they need no ground of their own */
+.dv-land-head:has(.dv-stay) { padding-inline-end: 4px; min-height: 48px; }
+.dv-stay { margin-inline-start: auto; flex: none; display: flex; align-items: center; }
+.dv-stay-n { min-width: 4.1em; text-align: center; font-size: .92rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dv-stay-btn {
+  width: 44px; height: 46px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--paper);
+  cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.dv-stay-btn .ic { width: 28px; height: 28px; padding: 6px; border-radius: 50%; border: 1px solid var(--glass-border); background: rgb(var(--paper-rgb) / .08); stroke-width: 2.4; transition: background .15s ease; }
+.dv-stay-btn:active .ic { background: rgb(var(--paper-rgb) / .22); }
+.dv-stay-btn:disabled { opacity: .3; cursor: default; }
+@media print { .dv-stay-btn { display: none; } }
 .dv-city { font-weight: 700; color: rgb(var(--paper-rgb) / .92); }
 /* the same in the day strip and the map's: a flag where the country begins */
 .cds-land { height: 14px; font-size: .85rem; line-height: 14px; }

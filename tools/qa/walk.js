@@ -1208,6 +1208,25 @@ async function landsWalk(page, shot) {
     expect(!seen, `scrolled to day ${d}: ${LANDS[d - 1]} on screen${seen ? ` (${seen})` : ''}`);
     await shot(`scrolled-day${d}`, { check: true });
   }
+  // the country's days, from its heading (Ofir, Dec 23: "כאילו את הכמות ימים"): one more, one
+  // less where every day is full, and back
+  const stay = (name) => page.locator('.dv-land', { hasText: name }).first();
+  const count = async () => (await page.$$eval('.dv-stay-n', (ns) => ns.map((n) => n.textContent.trim()))).join(', ');
+  const undo = async () => { await page.locator('.tm-undo .tu-act').click(); await sleep(2500); };
+  await page.evaluate(() => { const r = document.querySelector('.dv-row[data-day="6"]'); scrollBy({ top: r.getBoundingClientRect().top - 200, behavior: 'instant' }); }); await sleep(400);
+  await stay('לאוס').locator('[data-step="1"]').click();
+  await page.locator('.tm-undo.in').waitFor({ timeout: 15_000 }); await sleep(900);
+  expect((await count()) === '5 ימים, 4 ימים, 4 ימים', `one more day in Laos: ${await count()}; ${await page.locator('.tm-undo .tu-txt').innerText()}`);
+  await shot('stay-more', { check: true });
+  await undo();
+  expect((await count()) === '5 ימים, 3 ימים, 4 ימים', `undone: ${await count()}`);
+  await stay('לאוס').locator('[data-step="-1"]').click();
+  await page.locator('.tm-undo.in').waitFor({ timeout: 15_000 }); await sleep(900);
+  expect((await count()) === '5 ימים, 2 ימים, 4 ימים', `one less in Laos: ${await count()}; ${await page.locator('.tm-undo .tu-txt').innerText()}`);
+  await shot('stay-less', { check: true });
+  await undo();
+  rows = await read();
+  expect(rows.length === 12 && rows.every((r, i) => r.land === LANDS[i]), `all back: ${await count()}`);
   // an open day keeps its place
   await page.locator('.dv-row[data-day="7"] .dv-open').click(); await sleep(900);
   await page.locator('.dv-row[data-day="10"] .dv-open').click(); await sleep(900);
