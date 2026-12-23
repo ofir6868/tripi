@@ -6,7 +6,7 @@ name: walk-one
 # dropped when a newer one arrives). The answer is in the job's log, the pictures in the
 # run's artifact.
 #   Actions → walk-one → Run workflow (only = weather-towns), or a push to a claude/ branch
-#   whose message has [walk: weather-towns]
+#   whose message has [walk: weather-towns]; [webkit] beside it walks Safari's engine instead
 on:
   workflow_dispatch:
     inputs:
@@ -33,7 +33,7 @@ jobs:
       - name: browser
         run: |
           cd tools/visual && npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps ${{ contains(github.event.head_commit.message, '[webkit]') && 'webkit' || 'chromium' }}
       - name: walk
         env:
           NODE_PATH: tools/visual/node_modules
@@ -43,7 +43,7 @@ jobs:
         run: |
           only="${ONLY:-$(printf '%s' "$MESSAGE" | sed -n 's/.*\[walk\(-local\)\{0,1\}:[[:space:]]*\([a-z0-9, -]*\)\].*/\2/p' | head -1)}"
           [ -n "$only" ] || { echo "no scene named"; exit 1; }
-          node tools/qa/walk.js --out qa-out --engine chromium --only "$only"
+          node tools/qa/walk.js --out qa-out --engine ${{ contains(github.event.head_commit.message, '[webkit]') && 'webkit' || 'chromium' }} --only "$only"
           cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY"
           node -e 'const r=require("./qa-out/report.json"); const bad=r.results.filter((x)=>x.error||x.broken.length); if(!r.results.length||bad.length){console.error(r.results.length?bad.map((x)=>x.scene+": "+(x.error||x.broken.join(" | "))).join("\n"):"no such scene");process.exit(1)}'
       - name: pictures to qa-one

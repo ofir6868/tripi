@@ -41,13 +41,13 @@ const sideScene = (what, seed) => scene(what, seed, SIDE, SIDE_STYLE);
 const APP = {
   greeceTop: { url: 'trip:קיקלדים' },
   greeceDay: { url: 'trip:קיקלדים', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
-  greeceMap: { url: 'trip:קיקלדים', storage: { tm_tt_panels: { map: true } }, steps: [{ wait: 2500 }, { scrollTo: '.map-card', offset: 84 }, { wait: 2500 }] },
+  greeceMap: { url: 'trip:קיקלדים', steps: [{ wait: 2500 }, { click: '#view-toggle button[data-v="map"]' }, { wait: 3500 }] },
   thaiDay: { url: 'trip:קופנגן', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
   tokyoDay: { url: 'trip:טוקיו בין ניאון', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
   plan: { url: '/plan' },
   romeTop: { url: 'trip:רומא בארבעה ימים' },
   romeDay: { url: 'trip:רומא בארבעה ימים', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
-  romeMap: { url: 'trip:רומא בארבעה ימים', storage: { tm_tt_panels: { map: true } }, steps: [{ wait: 2500 }, { scrollTo: '.map-card', offset: 84 }, { wait: 2500 }] },
+  romeMap: { url: 'trip:רומא בארבעה ימים', steps: [{ wait: 2500 }, { click: '#view-toggle button[data-v="map"]' }, { wait: 3500 }] },
 };
 const CLOSE = 'medium shot, the character fills about half of the frame height and stands in the upper middle';
 

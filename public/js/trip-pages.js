@@ -27,11 +27,16 @@ const TripPages = (() => {
   // A page's title is its name, not a sticker: an emoji at its start is dropped here, once
   // for every page (19.12: no emoji as decoration in the interface).
   const plainTitle = (t) => String(t || '').replace(/^\s*(?:\p{Extended_Pictographic}\uFE0F?\s*)+/u, '');
+  //
+  // `el`: a page that brings its own element instead of the head-and-body one built below
+  // (the map). `under`: the dock place it belongs to when it has no tab of its own — the map
+  // is a view of the itinerary (''), so "מסלול" stays lit over it, and whatever is opened
+  // from it comes back to it.
   function register(name, def) {
     def = { ...def, title: plainTitle(def.title) };
     const prev = pages[name];
-    pages[name] = { ...def, el: prev ? prev.el : null, dirty: !!(prev && prev.el) };
-    if (prev && prev.el) {
+    pages[name] = { ...def, el: def.el || (prev ? prev.el : null), dirty: !!(prev && prev.el) };
+    if (prev && prev.el && !def.el) {
       prev.el.querySelector('.tp-title').innerHTML = def.title;
       const sub = prev.el.querySelector('.tp-sub');
       if (sub) sub.innerHTML = def.sub || '';
@@ -83,7 +88,7 @@ const TripPages = (() => {
     el.hidden = false;
     current = name;
     document.body.classList.add('page-open');
-    setActive(name);
+    setActive(pages[name].under ?? name);
     if (fresh) {
       pages[name].dirty = false;
       pages[name].render({
@@ -130,7 +135,9 @@ const TripPages = (() => {
   const isTab = (name) => name === '' || dockOrder().includes(name);
   // what opening `name` from here does to the history: 'push' a clean entry over the
   // itinerary, 'stack' one over the open page, or 'swap' the open one (tab to tab)
-  const entryFor = (name) => (!here() ? 'push' : isTab(name) ? 'swap' : 'stack');
+  // a view of the itinerary (the map) is a place to come back to, not a tab to leave: even
+  // a tab opened from it is laid over it
+  const entryFor = (name) => (!here() ? 'push' : isTab(name) && pages[here()]?.under == null ? 'swap' : 'stack');
 
   // `top`: open it at its top — whoever opens it is about to point at something on it
   function open(name, { still = false, top = false } = {}) {
@@ -333,7 +340,9 @@ const TripPages = (() => {
     if (from === to || reduced() || !matchMedia('(max-width: 640px)').matches) return 0;
     if (typeof Element.prototype.getAnimations !== 'function') return 0; // too old a browser to slide
     const order = dockOrder();
-    const i = order.indexOf(from), j = order.indexOf(to);
+    // the map stands just past the itinerary it is a view of, before the next tab
+    const at = (n) => { const u = pages[n]?.under; return u != null ? order.indexOf(u) + 0.5 : order.indexOf(n); };
+    const i = at(from), j = at(to);
     if (i >= 0 && j >= 0) return Math.sign(j - i);
     if (i < 0 && j < 0) return stepping || 1; // one inner page over another
     return j < 0 ? 1 : -1; // further in, or back out

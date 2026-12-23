@@ -631,7 +631,7 @@ const TripCalendar = (() => {
         ${items.length
           ? `<div class="dv-strip" role="list" aria-label="התחנות של יום ${d}">${items.map(tile).join('')}</div>`
           : '<p class="dv-empty">עוד אין תחנות ביום הזה</p>'}
-        <button type="button" class="dv-full">${items.length ? 'לכל היום, עם המפה' : 'להוספת תחנות ליום'}${chevNext}</button>
+        <button type="button" class="dv-full">${items.length ? 'לכל היום' : 'להוספת תחנות ליום'}${chevNext}</button>
       </div>`;
   }
   const calmMotion = () => typeof TMMotion !== 'undefined' && TMMotion.reduced();
@@ -1190,7 +1190,6 @@ const TripCalendar = (() => {
       ${TripModals.nightCardHtml(ctx.state, d, { suggest: items.length > 0 })}`;
 
     body.querySelector('.cal-back')?.addEventListener('click', () => backToList(false));
-    if (typeof TripMap !== 'undefined' && TripMap.follow) TripMap.follow(d);
     // night d is the night after day d — the day view ends where the day ends
     TripModals.mountNightCards(ctx, body);
     TripPhotos.apply(body, ctx.trip.share_code); // photos over the tiles, never blocking the render
@@ -1858,5 +1857,14 @@ const TripCalendar = (() => {
     render(lastContainer, lastCtx);
     openStop(lastCtx, it.id);
   }
-  return { render, exitFull, openStop, openNewStop, stopCardHtml, dayHeadHtml, addRowHtml, setMode, focusItem, dayName, namesWanted, paintNames, daysText };
+  // the day being read, for the map: the open one, or 0 when all of them are on screen
+  const dayAt = () => (view.mode === 'day' ? view.anchor || 1 : (view.mode === 'days' && daysOpen) || 0);
+  // the day the map was left on; true when the day view moved to it
+  function goDay(d) {
+    if (view.mode !== 'day' || !lastContainer || d === view.anchor) return false;
+    view.anchor = d;
+    render(lastContainer, lastCtx);
+    return true;
+  }
+  return { dayAt, goDay, render, exitFull, openStop, openNewStop, stopCardHtml, dayHeadHtml, addRowHtml, setMode, focusItem, dayName, namesWanted, paintNames, daysText };
 })();

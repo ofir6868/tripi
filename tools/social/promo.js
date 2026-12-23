@@ -43,7 +43,7 @@ const CHAT_IN = '.pc-compose input';
 const CHAT_TYPED = [{ wait: 4500 }, { type: { into: CHAT_IN, text: CHAT_SAY } }, { wait: 5500 }];
 const APP = {
   day: { url: 'trip:קיקלדים', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
-  map: { url: 'trip:קיקלדים', storage: { tm_tt_panels: { map: true } }, steps: [{ wait: 2500 }, { scrollTo: '.map-card', offset: 84 }, { wait: 2500 }] },
+  map: { url: 'trip:קיקלדים', steps: [{ wait: 2500 }, { click: '#view-toggle button[data-v="map"]' }, { wait: 3500 }] },
   chatHello: { url: '/plan', steps: [{ wait: 6000 }] },
   chatTyped: { url: '/plan', steps: CHAT_TYPED },
   // "no dates yet" → צפי already caught days, who and style from the sentence, so it asks the budget

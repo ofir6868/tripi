@@ -4,12 +4,21 @@
 // stop without coordinates is skipped on the map and greyed in the strip below it —
 // the same convention as the travel-leg chain in trip.js.
 //
-// The widget is laid out the way a map app lays itself out, not the way a card does:
-// the tiles fill the canvas edge to edge, and everything else floats on them in glass —
-// the day strip along the top, a control stack on the left (fit · my location ·
-// style · full screen), the destination at the bottom. Under the canvas, the day's
-// stops as a strip of small cards: a card selects its pin, a second tap opens the
-// stop; a pin tap opens the stop too (the one stop sheet, TripCalendar.openStop).
+// It is a view of the itinerary, one tap away on the switch over the days ("לפי יום | כל
+// הימים | מפה", Ofir, Dec 23 2026: "צריך אולי מסך מפה") — not a sixth place in the dock, and
+// no longer a card folded in a tab, where it took two taps to reach. The page system
+// (trip-pages.js) opens it, slides it and closes it like every other page: its address is
+// #map, back closes it, "מסלול" stays lit under it, and a page opened from it comes back to
+// it. It opens on the day being read (every day at once from "כל הימים"), and a day picked
+// on it is the day the itinerary shows on the way back.
+//
+// The tiles fill the canvas edge to edge, and everything else floats on them in glass: the
+// way back and the day strip along the top, a control stack on the left (fit · my location ·
+// style). Under the canvas, the day's stops as a strip of small cards: a card selects its
+// pin, a second tap opens the stop (the one stop sheet, TripCalendar.openStop).
+//
+// Nothing here is built before the first tap: Leaflet draws and MapLibre (a megabyte, unless
+// the hero's globe already brought it) is asked for when the finger lands on "מפה".
 //
 // Basemaps, and why they are what they are (PLAYBOOK §2 — keyless first, graceful
 // fall always): the streets layer used to come from CARTO's public raster endpoint,
@@ -20,15 +29,10 @@
 // A 200 with the wrong picture in it cannot be caught this way; that is why CARTO
 // is simply gone.
 //
-// The full page (2026-11): the card in the sidebar is a preview; the map people
-// actually use is the full page it opens into — its own address (#map, so back
-// closes it and a link can land on it), and laid out the way the trip apps that
-// travellers already know lay it out (Wanderlog, Google Travel): the itinerary in a
-// panel beside the map on a wide screen, every day in its own colour on both, and a
-// "כל הימים" view that shows the whole trip at once. A phone keeps the strip and the
-// stop sheet — a side panel on a phone is a map you can no longer see. From the full
-// page, a trip that has started can also be flown over in 3D and saved as a video
-// (trip-flyover.js, loaded only when asked: MapLibre is a megabyte).
+// A wide screen has the itinerary in a panel beside the map, every day in its own colour on
+// both (Wanderlog, Google Travel); a phone keeps the strip and the stop panel — a side panel
+// on a phone is a map you can no longer see. A trip that has started can also be flown over
+// in 3D and saved as a video (trip-flyover.js, loaded only when asked).
 const TripMap = (() => {
   let map = null;
   let base = null;          // the big map's tile layers — see mountBase
@@ -40,7 +44,7 @@ const TripMap = (() => {
   let ctx = null;
   let selectedDay = 1;      // 0 = every day at once (the overview)
   let activeId = null;      // the stop the strip has selected (its pin is lit)
-  let fullscreen = false;
+  let onScreen = false;     // the map's page is the one open
   let framed = false;       // the map has shown a day once — later re-frames fly, the first one cuts
   let geoWatch = null;
   let miniMap = null;       // the stop sheet's static map, one at a time
@@ -154,7 +158,7 @@ const TripMap = (() => {
 
   const available = () => typeof L !== 'undefined';
   const $ = (id) => document.getElementById(id);
-  const card = () => document.querySelector('.map-card');
+  const card = () => $('page-map');
 
   // ---- icons (inline SVG, stroke = currentColor) ----
   const IC = {
@@ -173,8 +177,8 @@ const TripMap = (() => {
   // day's colour with its number in it, ringed in white so it holds on every style —
   // the photo bubbles it replaces were 48px each and a day of eight stops buried its
   // own route. The photo lives where there is room for it: the strip under the map,
-  // the stop panel and the sheet. On the full page the selected stop grows and its
-  // hour and name come out beside it; the preview card shows no names at all. The
+  // the stop panel and the sheet. The selected stop grows and its
+  // hour and name come out beside it. The
   // overview (every day at once) draws plain dots without numbers.
   const photoOf = (it) => (typeof TripPhotos !== 'undefined' ? TripPhotos.get(it.id) : null);
   const dotIcon = (it, n, i, small) => {
@@ -275,15 +279,7 @@ const TripMap = (() => {
   function openLodging(night) {
     if (!ctx.openHotel) return;
     TRIPMAKER.track?.('overnight_open', { trip_id: ctx.trip.id, night, from: 'map' });
-    // the full page steps back out first (a history entry of its own); the hotels page
-    // opens once it has, so the two never fight over the same back step
-    if (fullscreen && history.state && history.state.tripmakerMap) {
-      window.addEventListener('popstate', () => setTimeout(() => ctx.openHotel(night), 0), { once: true });
-      closeFull();
-      return;
-    }
-    if (fullscreen) closeFull();
-    ctx.openHotel(night);
+    ctx.openHotel(night); // over the map: back returns here
   }
 
   // ---- basemaps ----
@@ -304,6 +300,8 @@ const TripMap = (() => {
   // late, and for good once it has failed.
   let vectorDown = false; // tiles or WebGL failed once — the raster holds for the visit
   const RASTER_GRACE = 2500;
+  // starting WebGL takes the main thread for a moment; it waits for the page's slide to end
+  let holdUntil = 0;
   function clearBase(m, holder) {
     (holder.tiles || []).forEach((l) => m.removeLayer(l));
     holder.tiles = [];
@@ -365,13 +363,14 @@ const TripMap = (() => {
     // the bridge reads the Leaflet map's centre when it is added — a map with no view
     // yet (the very first paint) gets its base the moment it has one
     if (!m._loaded) { m.whenReady(() => { if (holder.want === name && holder.mounted !== name) mountBase(m, name, holder); }); return; }
-    if (glState === 'ready') { mountVector(m, name, holder); return; }
+    const slide = holdUntil - performance.now();
+    if (glState === 'ready' && slide <= 0) { mountVector(m, name, holder); return; }
     loadGL();
     clearTimeout(holder.wait);
     holder.wait = setTimeout(() => {
       if (holder.want === name && holder.mounted !== name && !holder.dead && m._container) mountRaster(m, name, holder);
     }, RASTER_GRACE);
-    glPromise.then(() => {
+    glPromise.then(() => new Promise((go) => setTimeout(go, Math.max(0, holdUntil - performance.now())))).then(() => {
       if (holder.want !== name || holder.dead || !m._container || (holder.kind === 'vector' && holder.mounted === name)) return;
       mountVector(m, name, holder);
     }, () => {
@@ -405,7 +404,7 @@ const TripMap = (() => {
     renderLayerPicker();
   }
 
-  // ---- the style picker (full page): three swatches ----
+  // ---- the style picker: three swatches ----
   //
   // Drawn, not fetched: each swatch is a little picture of that style — its land,
   // water, a road and the route over it — in the style's own colours (map-style.js
@@ -503,9 +502,6 @@ const TripMap = (() => {
     map = L.map(el, {
       zoomControl: false,
       attributionControl: false,
-      // wheel zoom inside a scrolling page hijacks the scroll — pinch/buttons only,
-      // until the map is full screen and the page is not what is under the wheel
-      scrollWheelZoom: false,
       zoomSnap: .5,
       minZoom: 2,
       maxZoom: 19,
@@ -522,19 +518,19 @@ const TripMap = (() => {
     pinLayer = L.featureGroup().addTo(map);
     youLayer = L.featureGroup().addTo(map);
     shotLayer = L.featureGroup().addTo(map);
-    // The preview is a picture of the day, not a second map to fight with (2026-12):
-    // on the card it does not pan or zoom — a finger on it scrolls the page, as it
-    // should on a phone — and a tap anywhere on it opens the full map, where it is a
-    // map again. A tap on a stop's dot still opens that stop.
-    map.on('click', () => { closeLayers(); if (!fullscreen) openFull(); });
-    syncInteract();
+    map.on('click', closeLayers);
     map.on('dragstart', closeLayers);
     wireControls();
-    // the sidebar changes width at the breakpoints and the card changes size in
-    // full screen — Leaflet measures itself once, so re-measure whenever we move
+    // Leaflet measures itself once: again whenever the canvas changes (the strip comes and
+    // goes, the phone turns), but not while the page is closed and the canvas is nothing
     if (typeof ResizeObserver !== 'undefined') {
-      new ResizeObserver(() => { if (map) map.invalidateSize({ animate: false }); }).observe(el);
+      new ResizeObserver(() => { if (map && el.clientWidth) map.invalidateSize({ animate: false }); }).observe(el);
     }
+    // crossing the phone breakpoint swaps panel ⇄ strip
+    matchMedia('(max-width: 640px)').addEventListener?.('change', () => {
+      if (!onScreen) return;
+      renderPanel(); renderDetail(); pinsSig = null; renderPins();
+    });
     return map;
   }
 
@@ -545,20 +541,17 @@ const TripMap = (() => {
     on('map-btn-fit', () => { pinsSig = null; renderPins(); });
     on('map-btn-locate', toggleLocate);
     on('map-btn-layers', () => ($('map-layers').hidden ? openLayers() : closeLayers()));
-    on('map-btn-full', () => (fullscreen ? closeFull() : openFull()));
-    on('map-open-pill', () => openFull());
     on('map-btn-fly', () => openFlyover());
-    on('map-fly-pill', () => openFlyover());
     document.addEventListener('keydown', (e) => {
-      if (document.querySelector('#stop-modal.open')) return; // the sheet above the map has the keys
+      if (!onScreen || document.querySelector('.modal-backdrop.open, .tp-sheet.open')) return; // the sheet above the map has the keys
       if (e.key === 'Escape') {
         if (!$('map-layers').hidden) { closeLayers(); return; }
-        if (fullscreen && activeId != null) { clearActive(); return; }
-        if (fullscreen) closeFull();
+        if (activeId != null) { clearActive(); return; }
+        TripPages.close();
         return;
       }
-      // full screen: the arrow keys walk the day (RTL — left is onward)
-      if (!fullscreen || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+      // the arrow keys walk the day (RTL — left is onward)
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); stepActive(1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); stepActive(-1); }
     });
@@ -575,90 +568,51 @@ const TripMap = (() => {
     if (msg && ms) noteTimer = setTimeout(() => { el.hidden = true; }, ms);
   }
 
-  // ---- full screen ----
+  // ---- opening and closing (trip-pages.js calls these as the map's page comes and goes) ----
 
-  // The card opens out of its place in the sidebar to the whole viewport, and folds
-  // back into it: the card takes its full size at once and a clip-path reveals it
-  // from the old rectangle outward (a transform would squeeze the map, whose aspect
-  // changes). Leaving runs the same reveal backwards, and the classes come off only
-  // once it has closed. The map is re-framed when the motion settles.
-  // The full page has an address of its own. Opening pushes #map, so the phone's back
-  // gesture closes it the way it closes every other page here (trip-pages.js); the
-  // close button goes back through history too, so the two never fall out of step.
-  // A reload or a shared link on #map lands straight on the full page (init).
-  const MAP_HASH = '#map';
-  function openFull() {
-    if (fullscreen || !map) return;
-    if (location.hash === MAP_HASH) history.replaceState(null, '', location.pathname + location.search);
-    history.pushState({ tripmakerMap: 1 }, '', MAP_HASH);
-    setFullscreen(true);
-    TRIPMAKER.track?.('map_full_open', { code: ctx.trip.share_code, days: ctx.trip.days });
-  }
-  function closeFull() {
-    if (!fullscreen) return;
-    if (history.state && history.state.tripmakerMap) history.back(); // popstate closes it
-    else { setFullscreen(false); if (location.hash === MAP_HASH) history.replaceState(null, '', location.pathname + location.search); }
-  }
-  window.addEventListener('popstate', () => {
-    if (!map) return;
-    // a stop sheet opened over the full page pushes an entry at the same URL —
-    // stepping out of it leaves us on #map, still full
-    if (fullscreen && location.hash !== MAP_HASH) setFullscreen(false);
-    else if (!fullscreen && location.hash === MAP_HASH) setFullscreen(true);
-  });
+  let cameFrom = null;  // what opened it, until it is drawn: 'switch' | 'toolbar'
+  let everDrawn = false;
+  let openedOn = 0;     // the day it opened on, to tell a day picked here from the one read
 
-  let flip = null;
-  function setFullscreen(onOff) {
-    const c = card();
-    if (!c || !map) return;
-    if (flip) { flip.finish(); flip = null; }
-    const apply = (on) => {
-      c.classList.toggle('map-full', on);
-      c.closest('.trip-side')?.classList.toggle('has-map-full', on);
-      // on a phone the card lives inside a folding glass panel (trip-tabs.js), and a
-      // backdrop-filter, a transform left by its open animation or overflow:hidden on
-      // any ancestor turns position:fixed into "fixed inside that box" — the full map
-      // then opened inside the panel, off screen. Every ancestor drops them while open.
-      for (let el = c.parentElement; el && el !== document.body; el = el.parentElement) {
-        el.classList.toggle('map-full-host', on);
-      }
-      document.documentElement.classList.toggle('map-full-open', on);
-    };
-    fullscreen = !!onOff;
-    const before = c.getBoundingClientRect();
-    apply(fullscreen);
-    const after = c.getBoundingClientRect();
-    // the small rectangle (inside the viewport-sized one) as a clip inset, in px
-    const small = fullscreen ? before : after;
-    const big = fullscreen ? after : before;
-    const inset = `inset(${small.top - big.top}px ${big.right - small.right}px ${big.bottom - small.bottom}px ${small.left - big.left}px round 22px)`;
-    const btn = $('map-btn-full');
-    if (btn) {
-      btn.innerHTML = fullscreen ? IC.collapse : IC.expand;
-      btn.title = fullscreen ? 'סגירת מסך מלא' : 'מסך מלא';
-      btn.setAttribute('aria-label', btn.title);
+  // the finger is on "מפה": the engine starts on its way before the tap is over
+  function warm() { if (available() && !vectorDown) loadGL(); }
+
+  function open(from) {
+    cameFrom = from || 'switch';
+    TripPages.open('map');
+  }
+
+  function onOpen() {
+    onScreen = true;
+    if (!ctx) return; // nothing to pin yet: the embed is up (trip.js), or init() is on its way
+    // opened, rather than come back to from a page laid over it
+    const from = cameFrom || (everDrawn ? null : 'link');
+    cameFrom = null;
+    everDrawn = true;
+    if (from) {
+      selectedDay = Math.min(Math.max(ctx.dayAt ? ctx.dayAt() : 1, 0), ctx.trip.days);
+      openedOn = selectedDay;
+      activeId = null;
+      pinsSig = null;
+      framed = false; // it opens already on its day, no flight from wherever it was left
+      holdUntil = performance.now() + (reduced() ? 0 : 380);
+      TRIPMAKER.track?.('map_full_open', { code: ctx.trip.share_code, days: ctx.trip.days, from, day: selectedDay });
     }
-    syncInteract();
+    ensureMap();
+    map.invalidateSize({ animate: false });
+    draw();
+  }
+
+  function onClose() {
+    onScreen = false;
     closeLayers();
-    renderPanel();
-    renderDetail();
-    const settle = () => { map.invalidateSize({ animate: false }); pinsSig = null; renderPins(); };
-    if (reduced() || typeof c.animate !== 'function' || !before.width || !after.width) { setTimeout(settle, 30); return; }
-    if (fullscreen) {
-      flip = c.animate([{ clipPath: inset }, { clipPath: 'inset(0 0 0 0 round 0)' }], { duration: 480, easing: 'cubic-bezier(.2, .8, .2, 1)' });
-      flip.onfinish = () => { flip = null; settle(); };
-    } else {
-      apply(true); // stay open for the fold, then really leave
-      flip = c.animate([{ clipPath: 'inset(0 0 0 0 round 0)' }, { clipPath: inset }], { duration: 400, easing: 'cubic-bezier(.4, 0, .2, 1)' });
-      flip.onfinish = () => { flip = null; apply(false); settle(); };
-    }
+    stopLocate();
+    ctx?.onClose?.(selectedDay, selectedDay !== openedOn);
+    openedOn = selectedDay;
   }
 
-  function syncInteract() {
-    if (!map) return;
-    [map.dragging, map.touchZoom, map.doubleClickZoom, map.boxZoom, map.keyboard, map.scrollWheelZoom]
-      .forEach((h) => { if (h) { if (fullscreen) h.enable(); else h.disable(); } });
-    card()?.classList.toggle('map-tap-open', !fullscreen);
+  function draw() {
+    renderDayChips(); renderPins(); renderStrip(); renderPanel();
   }
 
   // ---- my location ----
@@ -915,7 +869,7 @@ const TripMap = (() => {
     renderDetail();
     if (pan) {
       // the smallest move that brings the pin into the clear part of the canvas —
-      // clear of the day strip, the controls and (full screen) the stop panel
+      // clear of the day strip, the controls and the stop panel
       const m = markerOf(id);
       if (m) {
         const ll = m.getLatLng();
@@ -943,7 +897,7 @@ const TripMap = (() => {
     return found;
   }
 
-  // ---- the stop panel (full screen): the whole stop, beside its pin ----
+  // ---- the stop panel: the whole stop, beside its pin ----
   //
   // The strip's card says number, hour and name; with the viewport to itself the map
   // can say the rest — the photo, the note, the place, the hours we hold for it, the
@@ -951,7 +905,7 @@ const TripMap = (() => {
   // stop: open its sheet, or navigate to it. Walk the day with הקודמת/הבאה or the
   // arrow keys. A side panel on a wide screen, a sheet over the strip on a phone.
 
-  const detailOpen = () => fullscreen && activeId != null && curStops().some((s) => s.id === activeId);
+  const detailOpen = () => activeId != null && curStops().some((s) => s.id === activeId);
 
   function renderDetail() {
     const box = $('map-detail');
@@ -1067,12 +1021,12 @@ const TripMap = (() => {
 
   // ---- pins + route ----
 
-  // the full page's itinerary panel is on screen (wide screens only — see renderPanel)
-  const panelOn = () => fullscreen && !narrow() && !!$('map-panel') && !$('map-panel').hidden;
+  // the itinerary panel beside the map is on screen (wide screens only — see renderPanel)
+  const panelOn = () => !narrow() && !!$('map-panel') && !$('map-panel').hidden;
 
   // room around the day's bounds for what floats on the canvas: the day strip at
   // the top, the control stack on the left, the destination chip bottom-right — and
-  // on the full page, the itinerary panel on the right with the stop panel beside
+  // on a wide screen, the itinerary panel on the right with the stop panel beside
   // the controls on the left
   // a dot is centred on its point — the frame keeps a little room around it
   const BUBBLE = 16;
@@ -1188,13 +1142,9 @@ const TripMap = (() => {
         stopId: it.id,
         stopN: n,
       });
-      // a pin opens the same stop sheet a card tap opens — one surface per stop
-      // (Enter on a focused pin arrives here as a click — Leaflet maps it). On the
-      // full page the stop panel is that surface, so a pin selects instead.
-      m.on('click', () => {
-        if (fullscreen) { setActive(it.id, false); return; }
-        setActive(it.id, false); ctx.openStop(it.id);
-      });
+      // a pin brings up the stop panel, and the panel opens the stop's sheet (Enter on a
+      // focused pin arrives here as a click — Leaflet maps it)
+      m.on('click', () => setActive(it.id, false));
       m.on('mouseover', () => hoverPanel(it.id, true));
       m.on('mouseout', () => hoverPanel(it.id, false));
       pinLayer.addLayer(m);
@@ -1237,7 +1187,7 @@ const TripMap = (() => {
     TripPhotos.load(ctx.trip.share_code).then((data) => {
       if (!data || !data.stops || !map) return;
       renderStrip();
-      if (fullscreen) renderPanel();
+      renderPanel();
     }).catch(() => { /* the cards keep their emoji */ });
   }
 
@@ -1287,7 +1237,7 @@ const TripMap = (() => {
     renderPanel();
   }
 
-  // ---- the full page's itinerary panel (wide screens) ----
+  // ---- the itinerary panel (wide screens) ----
   //
   // The itinerary beside the map, the way the trip apps people already use it lay it
   // out: every day as a section in its colour, the day the map shows open, its stops
@@ -1307,7 +1257,7 @@ const TripMap = (() => {
     const box = $('map-panel');
     const c = card();
     if (!box) return;
-    const on = fullscreen && !narrow();
+    const on = !narrow();
     box.hidden = !on;
     c?.classList.toggle('has-panel', on);
     syncFlyButton();
@@ -1447,9 +1397,7 @@ const TripMap = (() => {
 
   function syncFlyButton() {
     const b = $('map-btn-fly');
-    if (b) b.hidden = !(fullscreen && narrow() && flyoverEligible());
-    const pill = $('map-fly-pill');
-    if (pill) pill.hidden = !flyoverEligible();
+    if (b) b.hidden = !(narrow() && flyoverEligible());
   }
 
   let flyLoading = null;
@@ -1459,6 +1407,9 @@ const TripMap = (() => {
   function loadScript(src) {
     if (scripts[src]) return scripts[src];
     scripts[src] = new Promise((res, rej) => {
+      // the hero's globe asks for the same library: one that is on its way is waited for
+      const theirs = document.querySelector(`script[src^="${src}"]`);
+      if (theirs) { theirs.addEventListener('load', res, { once: true }); theirs.addEventListener('error', () => rej(new Error(src)), { once: true }); return; }
       const el = document.createElement('script');
       el.src = src; el.async = true;
       el.onload = res; el.onerror = () => rej(new Error(src));
@@ -1525,73 +1476,28 @@ const TripMap = (() => {
     if (!available()) return false;
     ctx = c;
     mapStyle = readStyle();
-    selectedDay = Math.min(Math.max(c.initialDay || 1, 1), c.trip.days);
     card()?.classList.add('map-live');
-    ensureMap();
-    renderDayChips();
-    renderPins();
-    renderStrip();
+    // the page can swap itself over to another trip (a visitor's copy): the map starts over
+    pinsSig = null; activeId = null; framed = false; photosAsked = false;
     // the day's pictures from the traveller's Google Drive — silent unless Drive is on
     if (typeof TripDayPhotos !== 'undefined' && c.trip.share_code) {
       TripDayPhotos.init({
         code: c.trip.share_code, canEdit: !!c.canEdit, dayDate: c.dayDate, dayColor,
-        onChange: () => { renderStrip(); if (fullscreen) renderPanel(); },
+        onChange: () => { if (onScreen) { renderStrip(); renderPanel(); } },
       });
     }
-    syncFlyButton();
-    $('map-btn-full')?.setAttribute('aria-label', 'מסך מלא');
-    // the toolbar's "מפה" (and its row in "עוד" on a phone) — offered once there is a map
+    // the toolbar's "מפה" of the classic page — offered once there is a map
     const openBtn = $('map-open-btn');
-    if (openBtn) { openBtn.style.display = ''; openBtn.onclick = openFull; }
-    // crossing the phone breakpoint on the full page swaps panel ⇄ strip
-    matchMedia('(max-width: 640px)').addEventListener?.('change', () => {
-      if (!fullscreen) return;
-      renderPanel(); renderDetail(); pinsSig = null; renderPins();
-    });
-    // the sidebar may still be laying out on first paint — Leaflet measures once
-    setTimeout(() => {
-      if (!map) return;
-      map.invalidateSize(); pinsSig = null; renderPins();
-      // a link (or a reload) on #map lands on the full page
-      if (location.hash === MAP_HASH && !fullscreen) openFull();
-    }, 60);
+    if (openBtn) { openBtn.style.display = ''; openBtn.onclick = () => open('toolbar'); }
+    if (onScreen) onOpen(); // a link on #map, or a quick tap, got here first
     return true;
   }
 
-  // stops-picker pick on a multi-city trip: jump to that destination's first
-  // located day, else just pan the map to the destination
-  function showDest(d) {
-    if (!map || !ctx) return;
-    const day = ctx.items().find((it) => it.area === d.name && it.lat != null)?.day_number;
-    if (day) selectDay(day);
-    else if (d.lat != null) {
-      pinLayer.clearLayers(); routeLayer.clearLayers(); lodgeLayer.clearLayers(); pinsSig = null;
-      renderDayChips(); renderStrip();
-      map.setView([d.lat, d.lon], 12);
-    }
-  }
-
-  // called from the renderItinerary funnel: add/edit/delete/drag all repaint pins
+  // called from the renderItinerary funnel: add/edit/delete/drag all repaint the map while
+  // it is what's on screen; closed, it is drawn afresh when it opens
   function refresh() {
-    if (map && ctx) {
-      // drawn while its card was hidden (the build's wait): measure before framing the pins
-      if (!map.getSize().x) map.invalidateSize({ animate: false });
-      renderDayChips(); renderPins(); renderStrip();
-      if (fullscreen) renderPanel(); else syncFlyButton();
-    }
+    if (onScreen && ctx && map) draw();
   }
 
-  // the list moved to another day and the map goes with it (it stayed on day 1's Palermo
-  // over day 5's Agrigento). Only on a change, so a day picked on the map itself holds
-  // through repaints, and "כל הימים" stays whole.
-  let followed = null;
-  function follow(day) {
-    if (day === followed) return;
-    const first = followed == null;
-    followed = day;
-    if (first || !map || !ctx || fullscreen || !selectedDay || selectedDay === day) return;
-    selectDay(day);
-  }
-
-  return { available, init, showDest, refresh, selectDay, follow, mini, openFull, dayColor };
+  return { available, init, refresh, warm, open, onOpen, onClose, mini, dayColor };
 })();
