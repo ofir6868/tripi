@@ -46,7 +46,18 @@ for (const d of seo.DESTINATIONS.filter(seoEn.hasEn)) {
   if (!home.includes('מתכנן טיולים')) fail('home: the title no longer says מתכנן טיולים');
   if (title(html).includes('מתכנן טיולים')) fail('ai-trip-planner: its title competes with the home page');
 }
+// /trip-planning-app answers "אפליקציה לתכנון טיול" and leaves "מתכנן טיולים" to the home page
+{
+  const html = seo.renderAppPage();
+  const title = (html.match(/<title>([^<]+)<\/title>/) || [])[1] || '';
+  if (/undefined/.test(html)) fail('trip-planning-app: "undefined" in the page');
+  for (const m of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(m[1]);
+  if (!title.includes('אפליקציה לתכנון טיול')) fail('trip-planning-app: the title lost its search');
+  if (/מתכנן טיולים|AI/.test(title)) fail('trip-planning-app: its title competes with the home page');
+  if (!/action="\/plan"/.test(html)) fail('trip-planning-app: the planner box is gone');
+}
 const sitemap = seo.renderSitemap();
+if (!sitemap.includes('/trip-planning-app</loc>')) fail('trip-planning-app is missing from the sitemap');
 if (!sitemap.includes('/en/destinations/rome</loc>')) fail('the English guides are missing from the sitemap');
 for (const slug of Object.keys(GUIDES)) {
   if (!sitemap.includes(`/destinations/${slug}</loc><lastmod>`)) fail(`${slug}: guide missing from the sitemap with a lastmod`);

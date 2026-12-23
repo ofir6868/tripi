@@ -176,6 +176,7 @@ router.get('/routes/:slug', (req, res, next) => {
 });
 
 router.get(`/${seo.AI_PAGE.slug}`, (_req, res) => send(res, seo.renderAiPage()));
+router.get(`/${seo.APP_PAGE.slug}`, (_req, res) => send(res, seo.renderAppPage()));
 for (const a of Object.values(seo.AUDIENCES)) {
   router.get(`/${a.slug}`, (_req, res) => send(res, seo.renderAudience(a)));
 }

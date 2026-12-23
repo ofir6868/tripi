@@ -100,6 +100,12 @@
 }
 .seo-asks a:hover { border-color: rgb(var(--accent-rgb) / .6); }
 .seo-more { color: var(--mint); text-decoration: none; }
+/* /trip-planning-app: the demo phone (home.css) and the two home-screen cards */
+.seo-app .hx-phone { margin: 34px auto 44px; }
+.seo-install { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 0 0 16px; }
+.seo-install section { padding: 18px 20px 12px; }
+.seo-install h3 { margin: 0 0 10px; }
+.seo-install .seo-steps { margin: 0; }
 @media (max-width: 640px) {
   .seo-ask { flex-direction: column; }
   .seo-ask .btn { justify-content: center; }

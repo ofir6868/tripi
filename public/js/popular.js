@@ -30,7 +30,7 @@ const POPULAR = (() => {
     { name: 'דובאי', cc: 'ae', country: 'איחוד האמירויות', img: IMG('photo-1512453979798-5ea266f8880c') },
     { name: 'תאילנד', cc: 'th', img: IMG('photo-1552465011-b4e21bf6e79a') },
     { name: 'יפן', cc: 'jp', img: IMG('photo-1540959733332-eab4deabeeaf') },
-    { name: 'גאורגיה', cc: 'ge', img: IMG('photo-1565008447742-97f6f38c985c') },
+    { name: 'גאורגיה', cc: 'ge', img: 'https://images.pexels.com/photos/32898925/pexels-photo-32898925.jpeg?auto=compress&cs=tinysrgb&w=360&h=240&fit=crop' },
     { name: 'קפריסין', cc: 'cy', img: IMG('photo-1601581875039-e899893d520c') },
   ];
 
