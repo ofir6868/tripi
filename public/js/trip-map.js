@@ -1240,8 +1240,11 @@ const TripMap = (() => {
       el.getBoundingClientRect(); // commit the start before the transition
       el.style.transition = 'stroke-dashoffset 1.1s cubic-bezier(.4, 0, .2, 1)';
       el.style.strokeDashoffset = '0';
-      // a zoom redraws the path at a new length — the dash must not cut it short
-      setTimeout(() => { el.style.transition = ''; el.style.strokeDasharray = ''; el.style.strokeDashoffset = ''; }, 1200);
+      // a zoom redraws the path at a new length, and the old dash cut the line into pieces
+      // when the flight to another day landed mid-draw: the line is whole from there on
+      const whole = () => { map.off('zoomend', whole); el.style.transition = ''; el.style.strokeDasharray = ''; el.style.strokeDashoffset = ''; };
+      map.on('zoomend', whole);
+      setTimeout(whole, 1200);
     });
   }
 
