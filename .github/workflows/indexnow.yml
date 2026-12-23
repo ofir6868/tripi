@@ -11,7 +11,7 @@ name: indexnow
 on:
   push:
     branches: [main]
-    paths: ['public/index.html', 'lib/seo.js', 'lib/seo-guides*.js', 'lib/seo-holidays.js', 'lib/seo-days-off.js']
+    paths: ['public/index.html', 'lib/seo.js', 'lib/seo-guides*.js', 'lib/seo-holidays.js', 'lib/seo-months.js', 'lib/seo-days-off.js']
   workflow_dispatch:
     inputs:
       since:

@@ -1,0 +1,43 @@
+name: page-shot
+
+# Pages the server draws by itself (guides, months, holidays), as an iPhone shows them, from
+# this branch, before they are live: push to a claude/ branch with [page: /where-to-fly/january]
+# in the message (several: comma-separated). Pictures and report: the branch qa-page, one
+# commit, rewritten by every run.
+on:
+  push:
+    branches: ['claude/**']
+
+permissions:
+  contents: write
+
+jobs:
+  shoot:
+    if: contains(github.event.head_commit.message, '[page:')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm ci --no-audit --no-fund
+          cd tools/visual && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: shoot
+        env:
+          NODE_PATH: tools/visual/node_modules
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          PORT=3000 node server.js > server.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf -o /dev/null localhost:3000/where-to-fly && break; sleep 1; done
+          printf '%s' "$MESSAGE" | sed -n 's/.*\[page:[[:space:]]*\([a-z0-9/, -]*\)\].*/\1/p' | head -1 | tr ',' '\n' | sed 's/^ *//;s/ *$//' | grep '^/' > pages.txt
+          mapfile -t pages < pages.txt
+          node tools/qa/page-shot.js --base http://localhost:3000 --out page-out "${pages[@]}"
+      - name: pictures to qa-page
+        if: always()
+        run: |
+          [ -d page-out ] || exit 0
+          cd page-out && echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q -b qa-page && git config user.name qa-walk && git config user.email qa-walk@users.noreply.github.com
+          git add -A && git commit -qm "page-shot ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-page
