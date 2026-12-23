@@ -29,6 +29,7 @@
 	</dict></array>
 	<key>LSSupportsOpeningDocumentsInPlace</key><false/>
 	<key>NSLocationWhenInUseUsageDescription</key><string>כדי להראות מה יש לידכם עכשיו, למשל מסעדות ותחנות קרובות.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key><string>כדי לשמור בתמונות שלכם כרטיס או תמונה מהטיול.</string>
 	<key>NSCameraUsageDescription</key><string>כדי לצלם כרטיס או אישור ולצרף אותו לטיול.</string>
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
 </dict>
