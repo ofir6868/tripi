@@ -464,7 +464,11 @@ const TripCalendar = (() => {
     const to = x.city || (x.from ? x.country : '');
     return x.from && x.from !== to ? `${x.from} ← ${to}` : to;
   }
+  let dayHeld = false, heldRedraw = null;
   function renderDays(body, ctx) {
+    // a day in the hand: a redraw now (a proposal that landed, a teammate's change) would
+    // take the row from under the finger and the move would be lost; it waits for the drop
+    if (dayHeld && body.querySelector('.dv-dragging')) { heldRedraw = () => renderDays(body, ctx); return; }
     const { trip } = ctx;
     const byDay = itemsByDay(ctx);
     const today = currentTripDay(ctx);
@@ -930,6 +934,7 @@ const TripCalendar = (() => {
           const heads = rows.map((r) => (r.previousElementSibling ? null : r.closest('.dv-land')?.querySelector('.dv-land-head') || null));
           let to = from;
           lifted = true;
+          dayHeld = true;
           try { grip.setPointerCapture(pointerId); } catch { /* the finger already left */ }
           row.classList.add('dv-dragging');
           document.body.classList.add('dragging');
@@ -953,17 +958,21 @@ const TripCalendar = (() => {
           };
           const up = (ev) => {
             lifted = false;
+            dayHeld = false;
+            const redraw = heldRedraw;
+            heldRedraw = null;
             grip.removeEventListener('pointermove', move);
             grip.removeEventListener('pointerup', up);
             grip.removeEventListener('pointercancel', up);
             document.body.classList.remove('dragging');
             rows.concat(heads.filter(Boolean)).forEach((r) => { r.style.transform = ''; r.style.transition = ''; });
             setTimeout(() => row.classList.remove('dv-dragging'), 0);
-            if (to === from || ev.type === 'pointercancel') return;
+            if (to === from || ev.type === 'pointercancel') { redraw?.(); return; }
             props.clear(); // a proposal hangs on a day number that is about to change
             const order = rows.map((r) => +r.dataset.day);
             const [moved] = order.splice(from, 1);
             order.splice(to, 0, moved);
+            redraw?.();
             ctx.reorderDays?.(order);
           };
           row.style.transform = 'scale(1.02)';
