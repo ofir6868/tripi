@@ -314,7 +314,7 @@ const TripRecs = (() => {
         attach ? { icon: ChatUI.ICON.clip, label: 'צירוף מסמך', sub: attach.left() === 0 ? 'ניצלתם את שלושת הקבצים להיום' : 'כרטיס טיסה, אישור מלון, צילום מסך', disabled: attach.left() === 0, onClick: () => attach.open() } : null,
         ctx.canEdit ? ChatUI.videoItem(box, (v) => send(v)) : null,
         ctx.canEdit ? { icon: ChatUI.ICON.import, label: 'ייבוא תוכנית', sub: 'טקסט מ-AI אחר או מחבר — בונה או מתקן לפיו', onClick: () => ChatUI.importSheet(ctx, { onDone: imported }) } : null,
-        ctx.canEdit ? { icon: ChatUI.ICON.plug, label: 'חיבורים', sub: 'יומן, Gmail, Drive — לקריאה, באישורכם', onClick: () => ChatUI.connectorsSheet(ctx) } : null,
+        ctx.canEdit && !TM_APP ? { icon: ChatUI.ICON.plug, label: 'חיבורים', sub: 'יומן, Gmail, Drive — לקריאה, באישורכם', onClick: () => ChatUI.connectorsSheet(ctx) } : null,
         !ctx.canEdit ? { icon: ChatUI.ICON.copy, label: 'העתקת הטיול אליי', sub: 'כדי לשאול, לשנות ולהוסיף תחנות', onClick: () => thread.querySelector('.pc-unlock-cta, .pc-unlock-join')?.click() } : null,
       ]);
     }

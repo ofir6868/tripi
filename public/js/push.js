@@ -10,7 +10,7 @@ const TRIPMAKER_PUSH = (() => {
   const iOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
   const standalone = window.navigator.standalone === true
     || window.matchMedia('(display-mode: standalone)').matches;
-  const needsInstall = iOS && !standalone;
+  const needsInstall = iOS && !standalone && !TM_APP; // the app rings by itself (ios/ Reminders.swift)
 
   const b64ToU8 = (base64) => {
     const pad = '='.repeat((4 - (base64.length % 4)) % 4);

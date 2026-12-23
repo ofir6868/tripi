@@ -167,6 +167,7 @@ const TripMoments = (() => {
 
   async function readPush() {
     const P = typeof TRIPMAKER_PUSH !== 'undefined' ? TRIPMAKER_PUSH : null;
+    if (TM_APP) return window.tmAppRings ? 'on' : 'off'; // the iPhone app rings by itself (ios/ Reminders.swift)
     if (!P) return 'none';
     if (P.needsInstall) return 'install';
     const st = await P.state().catch(() => 'unavailable');
@@ -194,7 +195,11 @@ const TripMoments = (() => {
     paint();
   }
   async function turnOn() {
-    await TRIPMAKER_PUSH.enable();
+    if (TM_APP) {
+      const ok = await new Promise((done) => { window.tmAppReminders = done; TM_APP.postMessage({ reminders: true }); });
+      window.tmAppRings = ok;
+      if (!ok) throw new Error('ההתראות כבויות. אפשר להפעיל אותן בהגדרות האייפון');
+    } else await TRIPMAKER_PUSH.enable();
     push = 'on';
     devices = Math.max(devices || 0, 1);
     try { localStorage.setItem('tm_push_asked', '1'); } catch { /* private mode */ }

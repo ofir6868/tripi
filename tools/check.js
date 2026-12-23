@@ -94,6 +94,7 @@ const CHECKS = [
   'tools/checklist-sync-check.js',
   'tools/shadow-check.js',
   'tools/guest-merge-check.js',
+  'tools/apple-signin-check.js',
   'tools/plan-state-check.js',
 ];
 for (const script of CHECKS) {

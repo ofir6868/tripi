@@ -591,6 +591,14 @@ async function migrate(pool, log = console.log) {
   await pool.query(`ALTER TABLE trips ADD COLUMN IF NOT EXISTS gallery_off BOOLEAN NOT NULL DEFAULT false`);
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS gallery_off BOOLEAN NOT NULL DEFAULT false`);
 
+  log('Migration 41: Sign in with Apple...');
+  // lib/apple.js. The refresh token is kept sealed for one use: giving the access back when
+  // the account is deleted; apple_client is the id (site or app) it was given to
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_sub TEXT`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_refresh_enc TEXT`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_client TEXT`);
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_apple_sub ON users (apple_sub) WHERE apple_sub IS NOT NULL`);
+
   log('Done.');
 }
 

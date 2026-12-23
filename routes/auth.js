@@ -11,6 +11,8 @@ const { createGuest, claimGuest, mergeGuestInto, inTransaction } = require('../l
 const { keepingMoney } = require('../lib/people-names');
 const { preview: deletePreview, deleteAccount } = require('../lib/delete-account');
 const aiConsent = require('../lib/ai-consent');
+const apple = require('../lib/apple');
+const vault = require('../lib/connectors');
 const { ORIGIN, isLocalHost } = require('../lib/canonical-origin');
 
 const router = express.Router();
@@ -359,10 +361,144 @@ router.post('/api/me/referral/claim', authRequired, async (req, res) => {
   }
 });
 
+// The account behind an identity somebody else vouches for (Google, Apple): the one that
+// already signs in that way, the one with the same email, or a new one — and for a guest,
+// the row they planned on becomes it, or its trips follow them in.
+const SUB = { google: 'google_sub', apple: 'apple_sub' };
+async function accountOf(provider, { sub, email, name, guest }) {
+  const col = SUB[provider];
+  let user = (await pool.query(`SELECT id, name, email, is_admin FROM users WHERE ${col} = $1`, [sub])).rows[0];
+  if (!user) {
+    const { rows: [same] } = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
+    if (same) {
+      // link an existing email/password account to this identity. Registering never proved
+      // the email was theirs, so a password set before anybody vouched for it is dropped
+      // here: otherwise anyone could register victim@gmail.com first and keep a password
+      // into the account its real owner then signs into with Google (account
+      // pre-hijacking). From here on the provider is how this account signs in.
+      user = (await pool.query(
+        `UPDATE users SET ${col} = $1, name = COALESCE(NULLIF(name, ''), $2),
+                password_hash = CASE WHEN google_sub IS NULL AND apple_sub IS NULL THEN NULL ELSE password_hash END
+         WHERE id = $3 RETURNING id, name, email, is_admin`, [sub, name, same.id])).rows[0];
+    } else {
+      // a NEW account — and for a guest, the row they planned on is the account
+      user = guest ? await claimGuest(pool, guest, { name, email, [provider + 'Sub']: sub }) : null;
+      if (!user) {
+        user = (await pool.query(
+          `INSERT INTO users (name, email, ${col}, password_hash) VALUES ($1, $2, $3, NULL)
+           RETURNING id, name, email, is_admin`, [name, email, sub])).rows[0];
+      }
+      // only this branch is a NEW account — the two above are returning users
+      analytics.capture('signed_up', 'user_' + user.id, { method: provider, from_guest: !!guest });
+    }
+  }
+  // a returning user who planned as a guest first: the guest's trips follow them in
+  if (guest && guest !== user.id) await mergeGuestInto(pool, guest, user.id);
+  return user;
+}
+
+// The iPhone app signs in on a sheet of Safari, and the way back into the app is an address
+// other apps could claim. So what travels is not the key itself but a sealed note that
+// opens only for whoever knows the secret this sign-in started with (PKCE's idea):
+// ?app=<sha256 of the secret> goes in, tripmaker://auth?code=… comes out, and the app
+// trades code + secret for the key at POST /api/auth/app.
+const APP_BACK = 'tripmaker://auth';
+const appChallenge = (raw) => (/^[A-Za-z0-9_-]{43}$/.test(String(raw || '')) ? String(raw) : null);
+const appCode = (token, challenge) => encodeURIComponent(vault.seal(JSON.stringify({ t: token, c: challenge, e: Date.now() + 2 * 60 * 1000 })));
+router.post('/api/auth/app', googleLimit.middleware, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const note = JSON.parse(vault.open(String(b.code || '')) || 'null');
+    const mine = crypto.createHash('sha256').update(String(b.secret || '')).digest('base64url');
+    if (!note || note.e < Date.now() || note.c !== mine) return res.status(400).json({ error: 'ההתחברות לא הושלמה. נסו שוב' });
+    const who = await readToken(note.t);
+    const { rows: [u] } = who ? await pool.query('SELECT * FROM users WHERE id = $1', [who.id]) : { rows: [] };
+    if (!u) return res.status(400).json({ error: 'ההתחברות לא הושלמה. נסו שוב' });
+    res.json({ token: note.t, user: publicUser(u) });
+  } catch (err) {
+    console.error('app sign-in:', err.message);
+    res.status(400).json({ error: 'ההתחברות לא הושלמה. נסו שוב' });
+  }
+});
+
+// ---------- Sign in with Apple (lib/apple.js) ----------
+
+const appleName = (n) => [n && n.firstName, n && n.lastName].map((x) => String(x || '').trim()).filter(Boolean).join(' ').slice(0, 80);
+async function appleAccount({ sub, email, verified }, { name, guest, refresh, client }) {
+  if (!verified) throw new Error('apple email not verified');
+  // Apple gives the name once, at the first sign-in, and may hide the address behind a
+  // relay whose first half is no name to call anybody
+  const fallback = /@privaterelay\.appleid\.com$/.test(email) ? 'מטייל' : email.split('@')[0];
+  const user = await accountOf('apple', { sub, email, name: name || fallback, guest });
+  if (refresh) await pool.query('UPDATE users SET apple_refresh_enc = $1, apple_client = $2 WHERE id = $3', [vault.seal(refresh), client, user.id]);
+  return user;
+}
+
+// from the phone: the system's own sheet already signed them in, and this is its word
+router.post('/api/auth/apple/app', googleLimit.middleware, authOptional, async (req, res) => {
+  if (!apple.appReady()) return res.status(503).json({ error: 'התחברות עם Apple לא זמינה כרגע' });
+  try {
+    const b = req.body || {};
+    const client = apple.env('APPLE_BUNDLE_ID');
+    const who = await apple.verify(b.identityToken, { audience: client, nonce: crypto.createHash('sha256').update(String(b.nonce || '')).digest('hex') });
+    const got = b.code && apple.hasKey() ? await apple.exchange(String(b.code), client).catch((err) => { console.error(err.message); return {}; }) : {};
+    const user = await appleAccount(who, { name: appleName(b.name), guest: guestOf(req), refresh: got.refresh_token, client });
+    res.json({ token: signUserToken(user), user: publicUser(user) });
+  } catch (err) {
+    console.error('apple app sign-in:', err.message);
+    res.status(401).json({ error: 'ההתחברות עם Apple לא הושלמה. נסו שוב' });
+  }
+});
+
+// a trip's link tapped on a phone that has the app opens in it (Apple reads this file once,
+// when the app is installed); nothing here until there is an app
+router.get('/.well-known/apple-app-site-association', (_req, res) => {
+  const team = apple.env('APPLE_TEAM_ID'), id = apple.env('APPLE_BUNDLE_ID');
+  if (!team || !id) return res.status(404).end();
+  res.set('Cache-Control', 'public, max-age=3600').type('application/json')
+    .send(JSON.stringify({ applinks: { details: [{ appIDs: [`${team}.${id}`], components: [{ '/': '/trip/*' }] }] } }));
+});
+
+const appleRedirect = (req) => `${publicOrigin(req)}/api/auth/apple/callback`;
+router.get('/api/auth/apple', googleLimit.middleware, async (req, res) => {
+  if (!apple.webReady()) return res.status(503).json({ error: 'התחברות עם Apple לא מוגדרת כרגע' });
+  if (!isLocalHost(req.hostname || '') && publicOrigin(req) !== ORIGIN) return res.redirect(302, ORIGIN + req.originalUrl.replace(/^\/+/, '/'));
+  const g = req.query.guest ? await readToken(String(req.query.guest)).catch(() => null) : null;
+  const n = oauthNonce.issue(res, 'apple', 600, { crossPost: true });
+  const state = jwt.sign({ n, r: safeReturnPath(req.query.next), g: g && g.guest ? g.id : null }, JWT_SECRET, { expiresIn: '10m' });
+  res.redirect(`${apple.ISS}/auth/authorize?${new URLSearchParams({
+    client_id: apple.env('APPLE_SERVICES_ID'), redirect_uri: appleRedirect(req), response_type: 'code', response_mode: 'form_post', scope: 'name email', state, nonce: n,
+  })}`);
+});
+router.post('/api/auth/apple/callback', express.urlencoded({ extended: false, limit: '20kb' }), async (req, res) => {
+  const fail = (msg) => res.redirect(303, `/?${new URLSearchParams({ google_error: msg })}`);
+  try {
+    const b = req.body || {};
+    if (!apple.webReady()) return fail('התחברות עם Apple לא מוגדרת');
+    if (b.error) return fail('ההתחברות עם Apple בוטלה');
+    let st;
+    try {
+      st = jwt.verify(String(b.state), JWT_SECRET);
+      if (!oauthNonce.check(req, res, 'apple', st.n)) throw new Error('nonce');
+    } catch { return fail('פג תוקף הבקשה — נסו שוב'); }
+    const client = apple.env('APPLE_SERVICES_ID');
+    const got = await apple.exchange(String(b.code), client, appleRedirect(req));
+    const who = await apple.verify(got.id_token, { audience: client, nonce: st.n });
+    let given = null; try { given = JSON.parse(b.user || 'null'); } catch { /* only on a first sign-in */ }
+    const user = await appleAccount(who, { name: appleName(given && given.name), guest: Number.isInteger(st.g) ? st.g : null, refresh: got.refresh_token, client });
+    const dest = new URL(safeReturnPath(st.r), publicOrigin(req));
+    dest.hash = `google_token=${encodeURIComponent(signUserToken(user))}`;
+    res.redirect(303, dest.pathname + dest.search + dest.hash);
+  } catch (err) {
+    console.error('apple sign-in:', err.message);
+    return fail('ההתחברות עם Apple לא הושלמה');
+  }
+});
+
 // ---------- Google OAuth ----------
 
 router.get('/api/auth/providers', (_req, res) => {
-  res.json({ google: googleConfigured() });
+  res.json({ google: googleConfigured(), apple: apple.webReady(), appleApp: apple.appReady() });
 });
 
 router.get('/api/auth/google', googleLimit.middleware, async (req, res) => {
@@ -387,7 +523,7 @@ router.get('/api/auth/google', googleLimit.middleware, async (req, res) => {
     if (g && g.guest) guest = g.id;
   } catch { /* an expired or forged guest token is simply no guest */ }
   const state = jwt.sign(
-    { n: oauthNonce.issue(res, 'login', 600), r: safeReturnPath(req.query.next), g: guest },
+    { n: oauthNonce.issue(res, 'login', 600), r: safeReturnPath(req.query.next), g: guest, a: appChallenge(req.query.app) },
     JWT_SECRET,
     { expiresIn: '10m' },
   );
@@ -403,13 +539,16 @@ router.get('/api/auth/google', googleLimit.middleware, async (req, res) => {
 });
 
 router.get('/api/auth/google/callback', async (req, res) => {
+  let app = null; // the iPhone app's challenge, when it is the one asking (APP_BACK above)
   const fail = (msg) => {
     const q = new URLSearchParams({ google_error: msg });
-    res.redirect(`/?${q}`);
+    res.redirect(app ? `${APP_BACK}?error=1` : `/?${q}`);
   };
   try {
     if (!googleConfigured()) return fail('התחברות עם Google לא מוגדרת');
     const { code, state, error } = req.query;
+    // a cancel has to find its way back into the app too, and changes nothing by itself
+    try { app = appChallenge(jwt.verify(String(state), JWT_SECRET).a); } catch { /* checked for real below */ }
     if (error) return fail('ההתחברות עם Google בוטלה');
     if (!code || !state) return fail('תשובה לא תקינה מ-Google');
 
@@ -458,50 +597,10 @@ router.get('/api/auth/google/callback', async (req, res) => {
     const name = String(profile.name || profile.given_name || email.split('@')[0]).trim().slice(0, 80);
     const sub = String(profile.sub);
 
-    let user;
-    const bySub = await pool.query(
-      'SELECT id, name, email, is_admin FROM users WHERE google_sub = $1', [sub]
-    );
-    if (bySub.rows[0]) {
-      user = bySub.rows[0];
-    } else {
-      const byEmail = await pool.query(
-        'SELECT id, name, email, is_admin, google_sub FROM users WHERE email = $1', [email]
-      );
-      if (byEmail.rows[0]) {
-        // link an existing email/password account to this Google identity. Registering
-        // never proved the email was theirs, so a password set before Google vouched for
-        // it is dropped here: otherwise anyone could register victim@gmail.com first and
-        // keep a password into the account its real owner then signs into with Google
-        // (account pre-hijacking). From here on Google is how this account signs in.
-        const { rows } = await pool.query(
-          `UPDATE users SET google_sub = $1, name = COALESCE(NULLIF(name, ''), $2),
-                  password_hash = CASE WHEN google_sub IS NULL THEN NULL ELSE password_hash END
-           WHERE id = $3
-           RETURNING id, name, email, is_admin`,
-          [sub, name, byEmail.rows[0].id]
-        );
-        user = rows[0];
-      } else {
-        // a NEW account — and for a guest, the row they planned on is the account
-        user = guest ? await claimGuest(pool, guest, { name, email, googleSub: sub }) : null;
-        if (!user) {
-          const { rows } = await pool.query(
-            `INSERT INTO users (name, email, google_sub, password_hash)
-             VALUES ($1, $2, $3, NULL)
-             RETURNING id, name, email, is_admin`,
-            [name, email, sub]
-          );
-          user = rows[0];
-        }
-        // only this branch is a NEW account — the two above are returning users
-        analytics.capture('signed_up', 'user_' + user.id, { method: 'google', from_guest: !!guest });
-      }
-    }
-    // a returning user who planned as a guest first: the guest's trips follow them in
-    if (guest && guest !== user.id) await mergeGuestInto(pool, guest, user.id);
+    const user = await accountOf('google', { sub, email, name, guest });
 
     const token = signUserToken(user);
+    if (app) return res.redirect(`${APP_BACK}?code=${appCode(token, app)}`);
     // fragment keeps the JWT out of server/proxy access logs for the landing page
     const dest = new URL(returnPath, publicOrigin(req));
     dest.hash = `google_token=${encodeURIComponent(token)}`;

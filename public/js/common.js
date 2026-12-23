@@ -104,6 +104,12 @@ function warmGlobe(v) {
   }, { passive: false });
 })();
 
+// Inside the iPhone app (ios/, WebScreen.swift): the planner and the full trip page are this
+// site in a window of the app, which has its own tabs, sign-in, settings and reminders. So
+// here the page drops what the app already does, and hands it the rest by message.
+const TM_APP = (() => { try { return window.webkit?.messageHandlers?.tripmaker || null; } catch { return null; } })();
+if (TM_APP) document.documentElement.classList.add('tm-app');
+
 const TRIPMAKER = {
   token: localStorage.getItem('tripmaker_token'),
   user: JSON.parse(localStorage.getItem('tripmaker_user') || 'null'),
@@ -112,6 +118,7 @@ const TRIPMAKER = {
     this.token = token; this.user = user;
     localStorage.setItem('tripmaker_token', token);
     localStorage.setItem('tripmaker_user', JSON.stringify(user));
+    if (TM_APP) TM_APP.postMessage({ token, user }); // a guest made here is the app's guest too
     this.claimReferral();
   },
   // A guest is a user with no account behind it (lib/guest.js): a row and a token, minted
@@ -281,14 +288,15 @@ const TRIPMAKER = {
     if (this.aiOk()) return Promise.resolve(true);
     if (this._aiAsk) return this._aiAsk;
     if (this._aiNo && !tap) return Promise.resolve(false);
-    this.track?.('ai_permission_shown', {});
+    (this.trackNow || this.track)?.call(this, 'ai_permission_shown', { page: location.pathname.split('/')[1] || 'home' });
     this._aiAsk = tmSheet({
       id: 'ai-ask',
       title: 'לתכנן עם AI?',
-      body: `<p class="modal-sub">מה שתכתבו, פרטי הטיול וקבצים שתצרפו לצ'אט יישלחו ל-OpenAI, שמפעילה את ה-AI. <a href="/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a></p>`,
+      body: `<p class="modal-sub">מה שתכתבו, פרטי הטיול וקבצים שתצרפו לצ'אט יישלחו ל-⁠OpenAI, שמפעילה את ה-AI. <a href="/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a></p>`,
       yes: 'מאשרים וממשיכים', no: 'לא עכשיו',
     }).then(async (ok) => {
-      this.track?.('ai_permission_answered', { ok });
+      // the page may move on in the same breath, so neither waits for a batch
+      (this.trackNow || this.track)?.call(this, ok ? 'ai_permission_accepted' : 'ai_permission_declined', { page: location.pathname.split('/')[1] || 'home' });
       this._aiNo = !ok;
       if (ok) {
         this.noteAi(true);
@@ -775,6 +783,8 @@ function renderAuthModal() {
           </svg>
           <span id="auth-google-label">המשך עם Google</span>
         </a>
+        <!-- Apple's own drawing of its button, from Apple, once the keys exist (lib/apple.js) -->
+        <a class="auth-apple" id="auth-apple" href="/api/auth/apple" hidden><img alt="המשך עם Apple" width="350" height="50"></a>
         <div class="auth-divider"><span>או עם אימייל</span></div>
       </div>
       <form id="auth-form" class="ph-no-capture" novalidate>
@@ -873,6 +883,16 @@ function renderAuthModal() {
       const guest = TRIPMAKER.isGuest() && TRIPMAKER.token ? '&guest=' + encodeURIComponent(TRIPMAKER.token) : '';
       location.href = '/api/auth/google?next=' + encodeURIComponent(next) + guest;
     });
+    if (!p.apple) return;
+    const apple = wrap.querySelector('#auth-apple');
+    apple.hidden = false;
+    apple.firstElementChild.src = `https://appleid.cdn-apple.com/appleid/button?type=continue&color=white&border_radius=50&width=350&height=50&scale=3&locale=${document.documentElement.lang === 'en' ? 'en_US' : 'he_IL'}`;
+    apple.addEventListener('click', (e) => {
+      e.preventDefault();
+      authWallOutcome('signup_wall_apple', {});
+      const guest = TRIPMAKER.isGuest() && TRIPMAKER.token ? '&guest=' + encodeURIComponent(TRIPMAKER.token) : '';
+      location.href = '/api/auth/apple?next=' + encodeURIComponent(location.pathname + location.search) + guest;
+    });
   }).catch(() => {});
 
   wrap.querySelector('#auth-form').addEventListener('submit', async (e) => {
@@ -942,6 +962,13 @@ function authWallOutcome(name, extra) {
 }
 
 function openAuthModal(onSuccess, mode = 'login', reason = 'unspecified') {
+  if (TM_APP) {
+    // the app's own sheet signs in, and answers here
+    window.tmAppSignedIn = (token, user) => { TRIPMAKER.saveAuth(token, user); if (onSuccess) onSuccess(); else location.reload(); };
+    TRIPMAKER.track?.('signup_wall_shown', { reason, mode, guest: TRIPMAKER.isGuest(), app: true });
+    TM_APP.postMessage({ signIn: mode });
+    return;
+  }
   authOnSuccess = onSuccess || null;
   authWall = { reason, mode, at: Date.now() };
   TRIPMAKER.track('signup_wall_shown', { reason, mode, guest: TRIPMAKER.isGuest() });
