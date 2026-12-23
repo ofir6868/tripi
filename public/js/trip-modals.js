@@ -77,6 +77,9 @@ const TripModals = (() => {
 
   // ---- nights (night N = sleeping between day N and N+1) ----
 
+  // a link typed the way people type one ("booking.com/xyz") is a link; it used to vanish
+  const withScheme = (v) => { const s = String(v || '').trim(); return !s ? null : /^https?:\/\//i.test(s) ? s : /^[^\s/]+\.[^\s]+$/.test(s) ? `https://${s}` : s; };
+
   const nightCount = (state) => Math.max(state.trip.days - 1, 0);
 
   function hotelColor(state, hotel) {
@@ -285,6 +288,14 @@ const TripModals = (() => {
       const last = segs[segs.length - 1];
       if (last && last.hotel === h && last.idea === idea && last.to === n - 1 && last.city === city) { last.to = n; continue; }
       segs.push({ hotel: h, idea, city, from: n, to: n, ideas: [] });
+    }
+    // a booked stay whose every night another booking already covers (one night away in the
+    // middle of a week's flat) has no stretch of its own: it is listed on the card it falls
+    // in, or it could be neither opened nor deleted while its price was still counted
+    const drawn = new Set(segs.map((s) => s.hotel).filter(Boolean));
+    for (const h of bookedHotels(state).filter((x) => !drawn.has(x))) {
+      const seg = segs.find((s) => h.night_start >= s.from && h.night_start <= s.to) || segs[segs.length - 1];
+      if (seg) (seg.also = seg.also || []).push(h);
     }
     for (const idea of state.hotels.filter((x) => x.status === 'idea')) {
       const seg = segs.find((s) => idea.night_start >= s.from && idea.night_start <= s.to) || segs[segs.length - 1];
@@ -495,12 +506,12 @@ const TripModals = (() => {
     function ideaRow(h) {
       return `
         <div class="hp-idea" data-edit="${h.id}" role="button" tabindex="0">
-          <span class="hi-thumb">${h.photo ? `<img src="${esc(h.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '💡'}</span>
+          <span class="hi-thumb">${h.photo ? `<img src="${esc(h.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : h.status === 'booked' ? '🛏️' : '💡'}</span>
           <span class="hi-text">
             <b>${esc(h.name)}</b>
             <small>${rangeWord(h.night_start, h.night_end)}${h.stars ? ` · <span class="hotel-stars">${'★'.repeat(Math.min(h.stars, 5))}</span>` : ''}${h.price_total && state.canEdit ? ` · ${fmt(h.price_total, curOf(state))}` : ''}</small>
           </span>
-          ${state.canEdit ? `<button type="button" class="hi-book" data-booked="${h.id}" aria-label="סימון ${esc(h.name)} כמלון שהזמנתם">הזמנתי</button>` : ''}
+          ${state.canEdit && h.status === 'idea' ? `<button type="button" class="hi-book" data-booked="${h.id}" aria-label="סימון ${esc(h.name)} כמלון שהזמנתם">הזמנתי</button>` : ''}
         </div>`;
     }
 
@@ -540,6 +551,7 @@ const TripModals = (() => {
             ${h.ref ? `<button type="button" class="st-act" data-detail="${h.id}">${HP_ICON.info}<span>פרטים</span></button>` : ''}
             ${state.canEdit ? `<button type="button" class="st-act" data-edit="${h.id}">${HICON.pencil}<span>עריכה</span></button>` : ''}
           </div>
+          ${(seg.also || []).length ? `<div class="st-alts"><div class="st-alts-t">עוד מלון שהוזמן ללילות האלה</div>${seg.also.map(ideaRow).join('')}</div>` : ''}
           ${seg.ideas.length ? `<div class="st-alts"><div class="st-alts-t">💡 עוד אפשרויות שעלו</div>${seg.ideas.map(ideaRow).join('')}</div>` : ''}
           </div>
         </article>`;
@@ -619,7 +631,7 @@ const TripModals = (() => {
           b.disabled = true;
           try {
             const updated = await TRIPMAKER.api(`/api/trips/code/${state.trip.share_code}/hotels/${h.id}`, {
-              method: 'PUT', headers, body: JSON.stringify({ ...h, status: 'booked' }),
+              method: 'PUT', headers, body: JSON.stringify({ status: 'booked' }),
             });
             Object.assign(h, updated);
             TRIPMAKER.track('hotel_idea_booked', { trip_id: state.trip.id });
@@ -824,7 +836,7 @@ const TripModals = (() => {
             name, night_start: sel.from, night_end: sel.to,
             status: box.querySelector('.hf-status button.active').dataset.v,
             price_total: box.querySelector('.hf-price').value || null,
-            link: box.querySelector('.hf-link').value.trim() || null,
+            link: withScheme(box.querySelector('.hf-link').value),
             // the notes field is gone from the form; carry any existing note
             // through an edit rather than silently deleting what someone wrote
             note: (h && h.note) || null,
@@ -833,9 +845,11 @@ const TripModals = (() => {
           };
           try {
             if (h) {
-              const updated = await TRIPMAKER.api(`/api/trips/code/${state.trip.share_code}/hotels/${h.id}`, {
-                method: 'PUT', headers, body: JSON.stringify(payload),
-              });
+              // only what was changed here (common.js changes)
+              const edit = TRIPMAKER.changes(payload, h, [['night_start', 'night_end'], ['name', 'lat', 'lon', 'stars', 'photo', 'ref']]);
+              const updated = Object.keys(edit).length ? await TRIPMAKER.api(`/api/trips/code/${state.trip.share_code}/hotels/${h.id}`, {
+                method: 'PUT', headers, body: JSON.stringify(edit),
+              }) : h;
               Object.assign(h, updated);
             } else {
               const created = await TRIPMAKER.api(`/api/trips/code/${state.trip.share_code}/hotels`, {
@@ -1481,7 +1495,7 @@ const TripModals = (() => {
   }
   function currentTripDay(state) {
     if (!state.trip.start_date) return null;
-    const diff = Math.floor((Date.now() - new Date(state.trip.start_date).getTime()) / 86400000) + 1;
+    const diff = TRIPMAKER.tripDay(state.trip.start_date);
     return diff >= 1 && diff <= state.trip.days ? diff : null;
   }
 
@@ -1502,7 +1516,7 @@ const TripModals = (() => {
   const keyOf = (name) => String(name || '').trim().toLowerCase();
   const isPayment = (e) => !!String(e.paid_to || '').trim();
   const firstName = (n) => String(n || '').trim().split(/\s+/)[0] || '?';
-  const initialsOf = (n) => String(n || '?').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('') || '?';
+  const initialsOf = (n) => String(n || '?').replace(/\s*\(\d+\)$/, '').trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('') || '?';
   // cents show only where a split leaves them: ₪150, but $33.33
   function money(n, cur) {
     const v = Math.round((+n || 0) * 100) / 100;
@@ -1607,6 +1621,8 @@ const TripModals = (() => {
       bump(net, e.paid_by, -(+e.amount / among.length));
     }
 
+    // a cent or two that a split by three leaves behind is nobody's debt
+    for (const [k, v] of net) if (Math.abs(v) < 0.02) net.set(k, 0);
     const nameOf = (k) => people.find((p) => keyOf(p) === k) || k;
     const balances = [...net.entries()].map(([k, v]) => ({
       name: nameOf(k), net: Math.round(v * 100) / 100, paid: paid.get(k) || 0, share: owedShare.get(k) || 0,
@@ -1777,7 +1793,7 @@ const TripModals = (() => {
       }
 
       // ---- the expenses, newest first, grouped by the day they were added ----
-      const dayKey = (e) => String(e.created_at || '').slice(0, 10);
+      const dayKey = (e) => { const d = new Date(e.created_at || ''); return isNaN(d) ? '' : TRIPMAKER.isoDate(d); }; // the day it was here, not in London
       const groups = [];
       for (const e of rows) {
         const k = dayKey(e);
@@ -1886,6 +1902,17 @@ const TripModals = (() => {
           if (!headers) return;
           b.disabled = true;
           try {
+            // the other side may have recorded this very payment from their phone: twice
+            // paid turned the debt around. So the list is read again first.
+            const now = await TRIPMAKER.api(`/api/trips/code/${state.trip.share_code}`);
+            if (now && Array.isArray(now.expenses)) {
+              state.expenses = now.expenses; state.settlements = now.settlements || [];
+              if (!computeMoney(state).transfers.some((x) => keyOf(x.from) === keyOf(t.from) && keyOf(x.to) === keyOf(t.to) && Math.abs(x.amount - t.amount) < 0.02)) {
+                render(); ctx.refresh();
+                TripPages.toast('ההעברה כבר נרשמה, והחשבון מעודכן', 'ok');
+                return;
+              }
+            }
             const row = await TRIPMAKER.api(`/api/trips/code/${state.trip.share_code}/expenses`, {
               method: 'POST', headers,
               body: JSON.stringify({ amount: t.amount, paid_by: t.from, paid_to: t.to, title: '' }),
@@ -1924,17 +1951,38 @@ const TripModals = (() => {
         const headers = await ctx.ensureEdit();
         if (!headers) return;
         try {
-          state.budget = await TRIPMAKER.api(`/api/trips/code/${state.trip.share_code}/budget`, {
+          const { converted, ...budget } = await TRIPMAKER.api(`/api/trips/code/${state.trip.share_code}/budget`, {
             method: 'PUT', headers,
             body: JSON.stringify({
               total, currency: body.querySelector('.mx-cur').value,
               travelers: (state.budget && state.budget.travelers) || Math.max(participantNames(state).length, 1),
             }),
           });
+          state.budget = budget;
+          // another currency: the server converted every sum on the trip with it
+          if (converted) {
+            state.expenses = converted.expenses;
+            for (const h of converted.hotels) Object.assign(state.hotels.find((x) => x.id === h.id) || {}, h);
+            const costs = new Map(converted.costs.map((c) => [c.id, c.cost]));
+            for (const it of state.items) if (costs.has(it.id)) it.cost = costs.get(it.id);
+          }
           ctx.refresh();
           history.back();
         } catch (ex) { err.textContent = ex.message; }
       };
+      // the number in the box is a sum in the old currency: it follows the new one
+      const capIn = body.querySelector('.mx-cap');
+      const curIn = body.querySelector('.mx-cur');
+      let shownCur = cur;
+      curIn.addEventListener('change', async () => {
+        const to = curIn.value;
+        const from = shownCur;
+        shownCur = to;
+        const v = +capIn.value;
+        if (!(v > 0) || from === to) return;
+        const r = await getRate(from, to).catch(() => null);
+        if (r && curIn.value === to && +capIn.value === v) capIn.value = Math.round(v * r);
+      });
       body.querySelector('.mx-save-budget').onclick = () => {
         const v = body.querySelector('.mx-cap').value;
         if (v !== '' && !(+v > 0)) { err.textContent = 'סכום לא תקין'; return; }
@@ -2132,9 +2180,14 @@ const TripModals = (() => {
             };
           try {
             if (e) {
-              const updated = await TRIPMAKER.api(`/api/trips/code/${state.trip.share_code}/expenses/${e.id}`, {
-                method: 'PUT', headers, body: JSON.stringify(payload),
-              });
+              // only what was changed here, against what the sheet opened with: the sums go
+              // together, and "everyone" (no list) stays everyone until a name is tapped
+              const was = { ...e, split_among: payment ? undefined : names.filter((n) => splitOf(state, e).some((x) => keyOf(x) === keyOf(n))) };
+              const edit = TRIPMAKER.changes(payload, was, [['amount', 'orig_amount', 'orig_currency']]);
+              delete edit.category; delete edit.item_id;
+              const updated = Object.keys(edit).length ? await TRIPMAKER.api(`/api/trips/code/${state.trip.share_code}/expenses/${e.id}`, {
+                method: 'PUT', headers, body: JSON.stringify(edit),
+              }) : e;
               Object.assign(e, updated);
               mxFlashId = e.id;
             } else {

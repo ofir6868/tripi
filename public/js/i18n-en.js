@@ -10,6 +10,20 @@
 // Keys are the exact text as it reaches the page, trimmed. {0}, {1} stand for the parts a
 // script fills in (`${n} ימים` → "{0} ימים"); each filled part is translated too.
 const I18N_EN = {
+  "· עוד {0} ימים": "· in {0} days",
+  "מתחברים שוב": "Sign in again",
+  "עבר זמן מאז הפעם הקודמת. אחרי הכניסה הכול כאן, כמו שהשארתם.": "It's been a while. Sign in and everything is here, just as you left it.",
+  "אין חיבור לרשת. נסו שוב כשתהיה קליטה": "You're offline. Try again when you have a signal",
+  "עוד מלון שהוזמן ללילות האלה": "Another hotel booked for these nights",
+  "ההעברה כבר נרשמה, והחשבון מעודכן": "That transfer was already recorded, and the balance is up to date",
+  "התחנה הזו כבר נמחקה מהטיול": "This stop was already deleted from the trip",
+  "המסלול כבר נבנה": "The itinerary is already being built",
+  "≈ {0} לאדם": "≈ {0} per person",
+  "{0} העברה": "{0} transfer",
+  "{0} העברות": "{0} transfers",
+  "הוספת מסמך ראשון": "Add your first document",
+  "הכי חשוב": "Most important",
+  "הוספתם מאז {0}, והם היו נשארים מחוץ לטיול. מזיזים או מוחקים אותם, ואז אפשר לבטל": "You've since added {0}, and they'd be left outside the trip. Move or delete them, then you can undo",
   "צ'ק-אין · {0}": "Check-in · {0}",
   "צ'ק-אאוט · {0}": "Check-out · {0}",
   "רק רעיון": "Just an idea",

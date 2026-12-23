@@ -68,6 +68,7 @@ const TripMoments = (() => {
 
   let ctx = null;      // { trip, state, canEdit } from trip.js; state.moments is the list
   let tz = null;       // the trip's own clock, from the server
+  let leaves = null;   // the hour the flight out takes off: before it, day 1 is still home
   let zones = {};      // and each trip day's, for a trip that crosses clocks
   let offers = [];     // what the itinerary holds that is worth a reminder
   let devices = null;  // on how many of this person's devices a push arrives; null = not known yet
@@ -139,7 +140,14 @@ const TripMoments = (() => {
     const names = (m.docs || []).map((d) => d.name);
     if (!names.length || typeof TripDocs === 'undefined') return [];
     const have = await TripDocs.find(ctx, names).catch(() => []);
-    return names.map((name) => ({ ref: (m.docs || []).find((d) => d.name === name), doc: have.find((d) => d.name === name) || null }));
+    // a photo off an iPhone is called "image.jpg" every time: the size tells two apart
+    const taken = new Set();
+    return m.docs.map((ref) => {
+      const same = have.filter((d) => d.name === ref.name && !taken.has(d));
+      const doc = same.find((d) => ref.size && d.size === ref.size) || (same.length === 1 || !ref.size ? same[0] : null) || null;
+      if (doc) taken.add(doc);
+      return { ref, doc };
+    });
   }
 
   // a document that lives in Gmail and not yet on this phone: fetched once through the
@@ -265,7 +273,7 @@ const TripMoments = (() => {
     if (loading) return loading;
     loading = Promise.all([api(''), readPush()]).then(([r, p]) => {
       tz = r.tz || null;
-      zones = r.zones || {};
+      zones = r.zones || {}; leaves = r.leaves || null;
       offers = r.suggestions || [];
       devices = r.devices || 0;
       push = p;
@@ -551,7 +559,7 @@ const TripMoments = (() => {
       onUndo: async () => {
         try {
           await done;
-          const back = rows.map((m) => ({ kind: m.kind, title: m.title, local_time: m.local_time, tz: m.tz, starts_at: m.starts_at, lead_minutes: m.lead_minutes, details: m.details, docs: m.docs, source: m.source, status: m.status, stop: false }));
+          const back = rows.map((m) => ({ kind: m.kind, title: m.title, local_time: m.local_time, tz: m.tz, starts_at: m.starts_at, lead_minutes: m.lead_minutes, details: m.details, docs: m.docs, source: m.source, status: m.status, rang: !!m.notified_at, stop: false }));
           const r = await api('', { method: 'POST', body: JSON.stringify({ moments: back }) });
           replaceRows(r.moments || []);
         } catch (err) { TripPages.toast(err.message || 'השחזור נכשל'); }
@@ -623,11 +631,11 @@ const TripMoments = (() => {
 
   // Whose clock an hour is written on, before anyone has to think about it: at home before
   // the trip and after it, at home for the flight out, and otherwise where that day is.
-  function zoneFor(date, kind) {
+  function zoneFor(date, kind, time = null) {
     const start = ctx.trip.start_date ? TRIPMAKER.isoDate(new Date(ctx.trip.start_date)) : null;
     if (!start || !date) return tz || HOME_TZ;
     const day = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86400000) + 1;
-    if (day < 1 || day > (ctx.trip.days || 1) || (day === 1 && kind === 'flight')) return HOME_TZ;
+    if (day < 1 || day > (ctx.trip.days || 1) || (day === 1 && (kind === 'flight' || (kind === 'transport' && leaves && time && time < leaves)))) return HOME_TZ;
     if (day > 1 && (kind === 'flight' || kind === 'transport')) return zones[day - 1] || tz || HOME_TZ;
     return zones[day] || tz || HOME_TZ;
   }
@@ -662,11 +670,13 @@ const TripMoments = (() => {
     const last = start ? new Date(Date.parse(`${start}T00:00:00Z`) + ((ctx.trip.days || 1) - 1) * 86400000).toISOString().slice(0, 10) : '';
     const date = local.slice(0, 10) || m.date || (start && today >= start && today <= last ? today : start >= today ? start : '');
     const time = local.slice(11, 16) || m.time || (date && KINDS[kind].at) || '';
-    let zone = m.tz || zoneFor(date, kind);
+    let zone = m.tz || zoneFor(date, kind, time);
     let zonePicked = !!m.tz;
     const d = m.details || {};
     const deviceDocs = typeof TripDocs !== 'undefined' ? await TripDocs.all(ctx).catch(() => []) : [];
     const chosen = new Set((m.docs || []).map((x) => x.name));
+    // two photos off an iPhone share the name "image.jpg": the size says which one was ticked
+    const picked = (x) => (m.docs || []).some((r) => r.name === x.name && (!r.size || r.size === x.size || deviceDocs.filter((o) => o.name === x.name).length === 1));
     const extras = chosen.size + Object.keys(d).filter((k) => ['code', 'number', 'address', 'seat', 'gate', 'platform', 'note'].includes(k)).length;
     TripPages.sheet('moment-form', {
       title: existing ? 'עריכת תזכורת' : 'תזכורת חדשה',
@@ -684,7 +694,7 @@ const TripMoments = (() => {
             <label class="mo-zone"><span></span><select name="tz" aria-label="לפי איזה שעון"></select></label></div>
           <details class="mo-more"${extras ? ' open' : ''}><summary>כרטיס ופרטי הזמנה</summary>
             <div class="mo-doclist" id="mo-doclist">
-              ${deviceDocs.map((x) => `<label class="mo-docpick"><input type="checkbox" name="doc" value="${esc(x.name)}"${chosen.has(x.name) ? ' checked' : ''}><span>${esc(x.name)}</span></label>`).join('')}
+              ${deviceDocs.map((x) => `<label class="mo-docpick"><input type="checkbox" name="doc" value="${esc(x.name)}" data-size="${x.size || ''}"${picked(x) ? ' checked' : ''}><span>${esc(x.name)}</span></label>`).join('')}
               ${[...chosen].filter((n) => !deviceDocs.some((x) => x.name === n)).map((n) => `<label class="mo-docpick is-missing"><input type="checkbox" name="doc" value="${esc(n)}" checked><span>${esc(n)} <small>לא במכשיר הזה</small></span></label>`).join('')}
               <div class="mo-docadds"><label class="mo-docadd"><input type="file" id="mo-docfile" accept="image/*,application/pdf,.pdf" hidden><span>${ICON.file} קובץ</span></label>${TripPages.canSnap ? `<button type="button" class="mo-docadd mo-docsnap"><span>${ICON.camera} צילום</span></button>` : ''}</div>
             </div>
@@ -710,7 +720,7 @@ const TripMoments = (() => {
         const sync = () => {
           form.querySelectorAll('.mo-kinds .mo-chip').forEach((b) => { const on = b.dataset.kind === kind; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
           form.querySelector('#mo-hint').textContent = KINDS[kind].when;
-          if (!zonePicked) zone = zoneFor(f.date.value, kind);
+          if (!zonePicked) zone = zoneFor(f.date.value, kind, f.time.value);
           const loc = localNow();
           const at = loc ? instantOf(loc, zone) : NaN;
           const left = (at - Date.now()) / 60000;
@@ -775,7 +785,7 @@ const TripMoments = (() => {
           const ok = await TripDocs.stash(ctx, file);
           const lab = document.createElement('label');
           lab.className = 'mo-docpick';
-          lab.innerHTML = `<input type="checkbox" name="doc" value="${esc(file.name)}" checked><span>${esc(file.name)}</span>`;
+          lab.innerHTML = `<input type="checkbox" name="doc" value="${esc(file.name)}" data-size="${file.size || ''}" checked><span>${esc(file.name)}</span>`;
           body.querySelector('.mo-docadds').before(lab);
           TripPages.toast(ok ? 'הקובץ נשמר במכשיר ✓' : 'הקובץ כבר במסמכים', 'ok');
         };
@@ -794,9 +804,10 @@ const TripMoments = (() => {
           }
           if (instantOf(localNow(), zone) <= Date.now()) { TripPages.toast('השעה הזו כבר עברה'); return; }
           const docs = [...form.querySelectorAll('input[name=doc]:checked')].map((cb) => {
-            const prev = (m.docs || []).find((x) => x.name === cb.value);
-            const dev = deviceDocs.find((x) => x.name === cb.value);
-            return { ...(prev || {}), name: cb.value, size: dev ? dev.size : (prev && prev.size) };
+            const size = +cb.dataset.size || null;
+            const prevs = (m.docs || []).filter((x) => x.name === cb.value);
+            const prev = prevs.find((x) => size && x.size === size) || prevs[0];
+            return { ...(prev || {}), name: cb.value, size: size || (prev && prev.size) };
           });
           const payload = {
             kind, title: f.title.value.trim(), local_time: localNow(), tz: zone, lead_minutes: lead,
@@ -959,7 +970,7 @@ const TripMoments = (() => {
   // the trip arrived with, and stays the one list every surface reads.
   function init(pageCtx) {
     ctx = pageCtx;
-    tz = null; zones = {}; offers = []; devices = null; push = null; loading = null;
+    tz = null; zones = {}; leaves = null; offers = []; devices = null; push = null; loading = null;
     if (!Array.isArray(ctx.state.moments)) ctx.state.moments = [];
     TripPages.register('moments', {
       title: 'תזכורות',

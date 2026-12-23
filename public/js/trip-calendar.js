@@ -66,7 +66,7 @@ const TripCalendar = (() => {
 
   function currentTripDay(ctx) {
     if (!ctx.trip.start_date) return null;
-    const diff = Math.floor((Date.now() - new Date(ctx.trip.start_date).getTime()) / 86400000) + 1;
+    const diff = TRIPMAKER.tripDay(ctx.trip.start_date);
     return diff >= 1 && diff <= ctx.trip.days ? diff : null;
   }
 
@@ -1805,7 +1805,11 @@ const TripCalendar = (() => {
           patch.category = await classifyStop(ctx, title, place);
         }
         // the fresh stop's own details page is the confirmation that it landed
-        const saved = isNew ? await ctx.addItem(patch) : await ctx.saveItem(it, patch);
+        // an edit sends what was changed here, never the rest: somebody else may be on this
+        // stop too. The place's fields go together — a new place takes the old pin with it.
+        const edit = isNew ? null : TRIPMAKER.changes(patch, it);
+        if (edit && 'place_query' in edit) for (const k of ['lat', 'lon', 'google_place_id']) if (k in patch) edit[k] = patch[k];
+        const saved = isNew ? await ctx.addItem(patch) : Object.keys(edit).length ? await ctx.saveItem(it, edit) : it;
         if (costScope === 'personal' && amount > 0) {
           if (!TripModals.setItemPersonalCost(ctx.state, saved, amount)) {
             try { await ctx.saveItem(saved, { cost: amount }); } catch { /* keep the stop even if restore fails */ }

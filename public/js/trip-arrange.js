@@ -94,7 +94,7 @@ const TripArrange = (() => {
       : [{ transform: now, scale: getComputedStyle(ghost).scale },
         { transform: `translate(${t.left - x0}px, ${t.top - y0}px)`, scale: '1' }];
     const a = ghost.animate(frames, { duration: binned ? M.DUR.fast + 40 : M.DUR.base - 20, easing: binned ? M.EASE.in : M.EASE.move, fill: 'forwards' });
-    return a.finished.catch(() => {});
+    return a.finished ? a.finished.catch(() => {}) : Promise.resolve();
   }
 
   function clearHints() {
