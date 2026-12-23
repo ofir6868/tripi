@@ -632,7 +632,8 @@ async function daysWalk(page, shot) {
   const open = await page.$$eval('.dv-row.open', (rs) => rs.map((r) => r.dataset.day));
   if (open.join() !== '2') throw new Error(`open days after a second tap: ${JSON.stringify(open)}`);
   // a stop's picture opens that stop over the list; closing it leaves the list as it was
-  const tile = page.locator('.dv-row[data-day="2"] .dv-stop').first();
+  // (a ride opens a sheet of its own; which day is second depends on the drags above)
+  const tile = page.locator('.dv-row[data-day="2"] .dv-stop').filter({ hasNotText: /טיסה|נחיתה|רכבת|נסיעה|אוטובוס|מעבורת|העברה/ }).first();
   if (await tile.count()) {
     // clear of the undo line and the bottom bar: a covered tile makes the clicker itself scroll
     await tile.evaluate((t) => t.scrollIntoView({ block: 'center', behavior: 'instant' }));
