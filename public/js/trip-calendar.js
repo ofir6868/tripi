@@ -917,7 +917,13 @@ const TripCalendar = (() => {
         if (e.pointerType === 'mouse') { e.preventDefault(); begin(e.clientY, e.pointerId); return; }
         holdDay(row);
         const x0 = e.clientX, y0 = e.clientY;
-        const timer = setTimeout(() => { off(); begin(y0, e.pointerId); }, HOLD_MS);
+        // a busy phone fires this late, with the finger's own moves still waiting in line behind
+        // it: a scroll then lifted the day. Late → one more moment, for those moves to be heard
+        const t0 = performance.now();
+        let timer = setTimeout(() => {
+          const lift = () => { off(); begin(y0, e.pointerId); };
+          if (performance.now() - t0 > HOLD_MS + 60) timer = setTimeout(lift, 90); else lift();
+        }, HOLD_MS);
         const drift = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > DRIFT_PX) quit(); };
         const quit = () => { clearTimeout(timer); off(); dropDay()?.(); };
         function off() {
