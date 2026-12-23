@@ -1337,7 +1337,19 @@ async function mapWalk(page, shot) {
   expect(!s.open && s.listDay === 2 && s.view === 'day' && Math.abs(s.y - was.y) < 3, `back where it was (day ${was.listDay}, ${was.y}px): day ${s.listDay}, ${s.y}px, ${s.view}, "${s.hash}"`);
   // a day picked on the map is the day the itinerary shows
   await page.evaluate(() => scrollTo({ top: 420, behavior: 'instant' })); await page.evaluate((q) => document.querySelector(q).click(), MAP_TAB); await sleep(1200);
-  await page.locator('#map-days .map-day[data-day="3"]').click(); await sleep(1500); await shot('day-3');
+  await page.locator('#map-days .map-day[data-day="3"]').click(); // the line is one piece whenever the map stands still, also when it lands mid-draw
+  const torn = await page.evaluate(() => new Promise((done) => {
+    let bad = 0; const t0 = performance.now(); let still = 0; let last = '';
+    const look = () => {
+      const p = document.querySelector('#trip-map path.route-line'); const d = p ? p.getAttribute('d') : '';
+      if (d && d === last) still++; else still = 0; last = d;
+      const dash = p && parseFloat(p.style.strokeDasharray); // the dash is its own length, or none
+      if (p && still > 2 && dash && Math.abs(dash - p.getTotalLength()) > 3) bad++;
+      if (performance.now() - t0 < 2500) requestAnimationFrame(look); else done(bad);
+    };
+    look();
+  }));
+  expect(!torn, `the route is never in pieces (${torn} frames)`); await shot('day-3');
   await page.locator('.map-back').click(); await gone(page); await sleep(400);
   s = await mapState(page); expect(!s.open && s.listDay === 3, `day 3 picked on the map: the itinerary is on day ${s.listDay}`);
   expect(await page.evaluate(() => { const r = document.querySelector('.cal-day-strip').getBoundingClientRect(); return r.top > 0 && r.top < 300; }), 'and starts at its head');
