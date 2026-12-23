@@ -46,9 +46,12 @@ jobs:
         run: |
           set -u
           if [ -n "$URLS" ]; then node tools/indexnow.js $URLS; exit $?; fi
+          # let the deploy of this push land first: on a second push the same day the old sitemap
+          # already lists a page dated today, and the new page was skipped (2026-12-23, /days-off)
+          [ -n "${BEFORE:-}" ] && sleep 150
           home=0
           if [ -n "${BEFORE:-}" ] && git diff --name-only "$BEFORE" HEAD 2>/dev/null | grep -qx 'public/index.html'; then
-            home=1; sleep 150   # let the deploy of this push land first
+            home=1
             node tools/indexnow.js https://tripmaker.co.il/ || exit $?
           fi
           if [ "$home" = 1 ] && ! git diff --name-only "$BEFORE" HEAD | grep -q '^lib/seo'; then exit 0; fi
