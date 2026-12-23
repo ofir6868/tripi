@@ -1,0 +1,102 @@
+import SwiftUI
+
+struct TodayScreen: View {
+    @Environment(AppStore.self) private var store
+    @State private var path: [String] = []
+    @State private var signIn = false
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            TimelineView(.everyMinute) { clock in
+                let day = Day(clock.date)
+                ScrollView {
+                    if let t = store.current(on: day) { underWay(t, day, clock.date) }
+                    else if let t = store.next(after: day) { waiting(t, day) }
+                    else { NoTrips(signIn: $signIn).padding(.top, 80) }
+                }.refreshable { await store.refreshNow() }
+            }
+            .page()
+            .navigationDestination(for: String.self) { TripScreen(code: $0) }
+            .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $signIn) { SignInSheet() }
+        }
+    }
+
+    private func underWay(_ t: TripSummary, _ day: Day, _ now: Date) -> some View {
+        let n = t.dayNumber(on: day) ?? 1
+        let d = store.details[t.shareCode]
+        let stops = d?.stops(day: n) ?? []
+        let c = Calendar.current.dateComponents([.hour, .minute], from: now)
+        let minute = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        let next = stops.first { ($0.minutes ?? -1) > minute }
+        return VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(day.text("EEEEdMMMM")) · יום \(n) מתוך \(t.length)").font(.subheadline).foregroundStyle(Color.dim)
+                Text(t.dayName(n) ?? t.name).font(.largeTitle.bold())
+            }.padding(.top, 14)
+            if let next, let at = next.minutes { NextCard(stop: next, minutes: at - minute) }
+            DayMap(stops: stops)
+            if d == nil { ProgressView().frame(maxWidth: .infinity) }
+            else if stops.isEmpty { Text("יום פנוי").font(.headline).foregroundStyle(Color.dim) }
+            VStack(spacing: 0) {
+                ForEach(stops) { s in
+                    StopRow(stop: s, code: t.shareCode, place: t.destination, isNext: s.id == next?.id,
+                            isPast: next != nil ? (s.minutes ?? 9999) < (next!.minutes ?? 0) && s.minutes != nil && s.minutes! < minute - 60 : false,
+                            isLast: s.id == stops.last?.id)
+                }
+            }
+            if let h = d?.hotel(night: n) { HotelRow(hotel: h) }
+            Button("כל הטיול") { path = [t.shareCode] }.buttonStyle(QuietButton())
+        }.padding(16)
+    }
+
+    private func waiting(_ t: TripSummary, _ day: Day) -> some View {
+        let n = day.days(to: t.start!)
+        let d = store.details[t.shareCode]
+        return VStack(alignment: .leading, spacing: 18) {
+            Button { path = [t.shareCode] } label: {
+                Color.clear.frame(height: 380).overlay { Cover(trip: t) }.clipped()
+                    .overlay(LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom))
+                    .overlay(alignment: .bottomLeading) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(Say.ahead(n)).font(.system(size: 44, weight: .heavy)).foregroundStyle(Color.amber)
+                            Text(t.name).font(.title2.bold())
+                            Text(TripCard.line(t)).font(.subheadline).foregroundStyle(.white.opacity(0.85))
+                        }.foregroundStyle(.white).padding(20)
+                    }
+                    .clipShape(.rect(cornerRadius: 28)).contentShape(.rect)
+            }.buttonStyle(.plain)
+            if let first = d?.stops(day: 1).prefix(3), !first.isEmpty {
+                Text("היום הראשון").font(.title3.bold())
+                VStack(spacing: 0) { ForEach(first) { s in StopRow(stop: s, code: t.shareCode, place: t.destination, isLast: s.id == first.last?.id) } }
+            }
+        }.padding(16)
+    }
+}
+
+struct NextCard: View {
+    let stop: Stop
+    let minutes: Int
+    var body: some View {
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("הבא בתור").font(.footnote.weight(.semibold)).opacity(0.75)
+                Text(stop.title).font(.title3.bold())
+                if let l = StopRow.travel(stop) { Text(l).font(.subheadline).opacity(0.85) }
+            }
+            Spacer(minLength: 0)
+            VStack(spacing: 0) {
+                Text(stop.hour ?? "").font(.title2.monospacedDigit().bold())
+                Text(left).font(.footnote).opacity(0.8)
+            }
+        }
+        .foregroundStyle(Color.onAmber).padding(18)
+        .background(LinearGradient(colors: [.amber, .amberDeep], startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 22))
+        .accessibilityElement(children: .combine)
+    }
+    private var left: String {
+        if minutes < 60 { return minutes == 1 ? "עוד דקה" : "עוד \(minutes) דק׳" }
+        let h = minutes / 60, m = minutes % 60
+        return "עוד " + (h == 1 ? "שעה" : h == 2 ? "שעתיים" : "\(h) שעות") + (m >= 10 && h < 3 ? " ו-\(m) דק׳" : "")
+    }
+}

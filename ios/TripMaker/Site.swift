@@ -1,0 +1,59 @@
+import Foundation
+import Security
+
+/// The site this app belongs to, and how it is asked.
+enum Site {
+    static let host = "tripmaker.co.il"
+    static let root = URL(string: "https://tripmaker.co.il")!
+    static let agent = "TripMakerApp/1"
+    static func trip(_ code: String) -> URL { root.appending(path: "trip/\(code)") }
+
+    struct Trouble: LocalizedError {
+        var message: String; var status: Int
+        var errorDescription: String? { message }
+        var expired: Bool { status == 401 }
+    }
+
+    static func call(_ path: String, method: String = "GET", body: [String: Any]? = nil, token: String?) async throws -> Data {
+        var r = URLRequest(url: URL(string: path, relativeTo: root)!, timeoutInterval: 25)
+        r.httpMethod = method
+        r.setValue(agent, forHTTPHeaderField: "User-Agent")
+        r.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            r.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        let data: Data, reply: URLResponse
+        do { (data, reply) = try await URLSession.shared.data(for: r) }
+        catch is CancellationError { throw CancellationError() }
+        catch { throw Trouble(message: "אין חיבור לאינטרנט. נסו שוב כשתהיה קליטה", status: 0) }
+        let status = (reply as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            let said = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
+            throw Trouble(message: said ?? "משהו השתבש. נסו שוב", status: status)
+        }
+        return data
+    }
+}
+
+/// The sign-in token, in the phone's keychain and nowhere else.
+enum Keychain {
+    private static let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "tripmaker", kSecAttrAccount as String: "token"]
+    static var token: String? {
+        get {
+            var q = query; q[kSecReturnData as String] = true
+            var out: AnyObject?
+            guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data else { return nil }
+            return String(data: d, encoding: .utf8)
+        }
+        set {
+            SecItemDelete(query as CFDictionary)
+            guard let newValue else { return }
+            var q = query
+            q[kSecValueData as String] = Data(newValue.utf8)
+            q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(q as CFDictionary, nil)
+        }
+    }
+}

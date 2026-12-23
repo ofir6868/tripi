@@ -1,0 +1,122 @@
+import SwiftUI
+
+struct AccountScreen: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.openURL) private var openURL
+    @State private var signIn = false
+    @State private var leaving = false
+    @State private var deleting = false
+    @State private var blocked = false
+    @State private var trouble: String?
+
+    var body: some View {
+        let guest = store.person?.guest ?? true
+        NavigationStack {
+            List {
+                Section {
+                    if guest {
+                        Button("כניסה או פתיחת חשבון") { signIn = true }.font(.headline)
+                    } else if let p = store.person {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(p.name).font(.headline)
+                            if let e = p.email, !e.hasSuffix("privaterelay.appleid.com") { Text(e).font(.subheadline).foregroundStyle(Color.dim) }
+                        }
+                    }
+                }.listRowBackground(Color.card)
+                Section {
+                    Toggle("תזכורות לפני הטיול ובמהלכו", isOn: Binding(get: { store.remindersOn }, set: { on in
+                        Task { await store.setReminders(on); if on && !store.remindersOn { blocked = true } }
+                    }))
+                    if store.person != nil {
+                        Toggle("תכנון עם AI (OpenAI)", isOn: Binding(get: { store.person?.aiOk ?? false }, set: { ok in
+                            Task { do { try await store.setAI(ok) } catch { trouble = error.localizedDescription } }
+                        }))
+                    }
+                }.tint(Color.amberDeep).listRowBackground(Color.card)
+                Section {
+                    Link("מדיניות פרטיות", destination: Site.root.appending(path: "privacy"))
+                    Link("תנאי שימוש", destination: Site.root.appending(path: "terms"))
+                }.foregroundStyle(Color.paper).listRowBackground(Color.card)
+                if store.token != nil {
+                    Section {
+                        if !guest { Button("יציאה") { leaving = true }.foregroundStyle(Color.paper) }
+                        Button(guest ? "מחיקת כל הנתונים שלי" : "מחיקת החשבון", role: .destructive) { deleting = true }.foregroundStyle(.red)
+                    }.listRowBackground(Color.card)
+                }
+            }
+            .scrollContentBackground(.hidden).page().navigationTitle("חשבון")
+            .sheet(isPresented: $signIn) { SignInSheet() }
+            .sheet(isPresented: $deleting) { DeleteSheet() }
+            .confirmationDialog("לצאת מהחשבון? הטיולים יישארו באתר", isPresented: $leaving, titleVisibility: .visible) { Button("יציאה", role: .destructive) { store.signOut() }; Button("ביטול", role: .cancel) {} }
+            .alert("ההתראות כבויות בהגדרות האייפון", isPresented: $blocked) {
+                Button("להגדרות") { openURL(URL(string: UIApplication.openNotificationSettingsURLString)!) }
+                Button("לא עכשיו", role: .cancel) {}
+            }
+            .alert(trouble ?? "", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("אישור") {} }
+        }
+    }
+}
+
+/// The same deletion as on the site (lib/delete-account.js): first what will go, then gone.
+struct DeleteSheet: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    struct Preview: Decodable {
+        struct Passed: Decodable { var title: String?; var to: String? }
+        var trips: Int; var title: String?; var passed: [Passed]; var joined: Int; var has_password: Bool
+    }
+    @State private var preview: Preview?
+    @State private var password = ""
+    @State private var trouble: String?
+    @State private var busy = false
+
+    var body: some View {
+        let guest = store.person?.guest ?? false
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    if let p = preview {
+                        Text("אי אפשר לשחזר אחרי המחיקה").font(.headline)
+                        ForEach(lines(p), id: \.self) { l in Label(l, systemImage: "circle.fill").labelStyle(Dotted()).foregroundStyle(Color.dim) }
+                        if p.has_password { SecureField("סיסמה", text: $password).textContentType(.password).modifier(Boxed()) }
+                        if let trouble { Text(trouble).font(.footnote).foregroundStyle(Color.amber) }
+                        Button { Task { await go() } } label: { if busy { ProgressView() } else { Text("מחיקה לתמיד") } }
+                            .font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 50)
+                            .background(Color.red.opacity(0.85), in: .rect(cornerRadius: 16)).buttonStyle(.plain)
+                            .disabled(busy || (p.has_password && password.isEmpty))
+                    } else if let trouble { Text(trouble) } else { ProgressView().frame(maxWidth: .infinity).padding(.top, 60) }
+                }.padding(20)
+            }
+            .page().navigationTitle(guest ? "למחוק את כל הנתונים?" : "למחוק את החשבון?").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("ביטול") { dismiss() } } }
+        }
+        .interactiveDismissDisabled(busy)
+        .task {
+            do { preview = try JSONDecoder().decode(Preview.self, from: try await Site.call("/api/me/delete", token: store.token)) }
+            catch { trouble = error.localizedDescription }
+        }
+    }
+    private func lines(_ p: Preview) -> [String] {
+        var out: [String] = []
+        if p.trips == 1 { out.append("\"\(p.title ?? "הטיול")\" יימחק") } else if p.trips > 1 { out.append("\(p.trips) הטיולים שלכם יימחקו") }
+        for t in p.passed.prefix(4) { out.append("\"\(t.title ?? "")\" יעבור ל\(t.to ?? "משתתף אחר")") }
+        if p.passed.count > 4 { out.append("ועוד \(p.passed.count - 4) טיולים משותפים יעברו למשתתפים שלהם") }
+        if p.joined > 0 { out.append(p.joined == 1 ? "תצאו מהטיול שהצטרפתם אליו" : "תצאו מ-\(p.joined) טיולים שהצטרפתם אליהם") }
+        if !p.passed.isEmpty || p.joined > 0 { out.append("בהוצאות המשותפות יופיע \"משתתף שעזב\" במקום השם שלכם") }
+        return out
+    }
+    private func go() async {
+        busy = true; trouble = nil
+        defer { busy = false }
+        do {
+            _ = try await Site.call("/api/me/delete", method: "POST", body: ["confirm": true, "password": password], token: store.token)
+            store.signOut()
+            dismiss()
+        } catch { trouble = error.localizedDescription }
+    }
+}
+private struct Dotted: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) { configuration.icon.font(.system(size: 5)).foregroundStyle(Color.amber); configuration.title }
+    }
+}

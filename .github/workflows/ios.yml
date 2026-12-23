@@ -1,0 +1,65 @@
+# The iPhone app (ios/): builds it on GitHub's own Mac, runs its tests and photographs its
+# screens in a simulator. Runs only when ios/ changes on a work branch, or by hand. The
+# pictures go to the branch ios-shots, which holds nothing else. Nothing here is signed.
+name: ios
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: pick a simulator
+        run: |
+          xcodebuild -version
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-26")) | .value[] | select(.name | test("Pro Max"))] | last | .udid')
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$id"
+          xcrun simctl boot "$id"
+      - name: build and test
+        run: |
+          set -o pipefail
+          xcodebuild test -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning: .*swift|Test Case|TEST|failed|\*\*" || { tail -60 build.log; exit 1; }
+      - name: build as it ships
+        run: |
+          set -o pipefail
+          xcodebuild build -project ios/TripMaker.xcodeproj -scheme TripMaker -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ddr CODE_SIGNING_ALLOWED=NO 2>&1 | tee release.log | grep -E "error:|\*\*" || { tail -60 release.log; exit 1; }
+          ls -la ddr/Build/Products/Release-iphoneos/TripMaker.app
+      - name: photograph
+        run: |
+          app=dd/Build/Products/Debug-iphonesimulator/TripMaker.app
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl spawn "$SIM" defaults write -g AppleLanguages -array he
+          xcrun simctl spawn "$SIM" defaults write -g AppleLocale he_IL
+          xcrun simctl shutdown "$SIM"; xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl install "$SIM" "$app"
+          mkdir -p shots
+          for s in today waiting trips trip account new; do
+            xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -demo YES -screen $s
+            sleep $([ $s = new ] && echo 20 || echo 9)
+            xcrun simctl io "$SIM" screenshot shots/$s.png
+          done
+          xcrun simctl uninstall "$SIM" il.co.tripmaker.app
+          xcrun simctl install "$SIM" "$app"
+          xcrun simctl launch "$SIM" il.co.tripmaker.app
+          sleep 8; xcrun simctl io "$SIM" screenshot shots/first.png
+      - name: hand the pictures over
+        if: always()
+        run: |
+          mkdir -p shots; cp build.log release.log shots/ 2>/dev/null || true
+          cd shots
+          git init -q -b ios-shots
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A; git commit -qm "Screens of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-shots

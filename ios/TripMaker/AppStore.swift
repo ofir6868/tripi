@@ -1,0 +1,236 @@
+import SwiftUI
+import Network
+import WebKit
+
+/// Everything the screens show: who is signed in, and their trips as last seen, on disk.
+@MainActor @Observable
+final class AppStore {
+    private(set) var token: String?
+    private(set) var person: Person?
+    private(set) var trips: [TripSummary] = []
+    private(set) var details: [String: TripDetail] = [:]
+    private(set) var online = true
+    private(set) var loading = false
+    var remindersOn = Reminders.isOn
+    var tab: Tab = .today
+    var opened: String?          // a trip asked for from outside: a reminder, a link
+    var incoming: URL?           // a file shared into the app, waiting for its trip
+    /// counts sign-ins and sign-outs made here, so a web page takes each one once (WebScreen.swift)
+    private(set) var epoch = UserDefaults.standard.integer(forKey: "epoch")
+
+    enum Tab: Hashable { case today, trips, new, account }
+
+    let pictures: Pictures
+    private let home: URL
+    private let monitor = NWPathMonitor()
+    private var refreshing: Task<Void, Never>?
+    let isDemo: Bool
+
+    init(demo: Bool = false) {
+        isDemo = demo
+        var base = URL.applicationSupportDirectory.appending(path: demo ? "demo" : "tripmaker")
+        try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        var keepOut = URLResourceValues(); keepOut.isExcludedFromBackup = true // it all comes back from the site
+        try? base.setResourceValues(keepOut)
+        home = base
+        pictures = Pictures(base.appending(path: "covers"))
+        #if DEBUG
+        if demo { Demo.fill(self); return }
+        #endif
+        token = Keychain.token
+        // a keychain outlives a deleted app; a new install starts clean
+        if token != nil, !UserDefaults.standard.bool(forKey: "installed") { token = nil; Keychain.token = nil }
+        UserDefaults.standard.set(true, forKey: "installed")
+        person = read("person.json")
+        trips = read("trips.json") ?? []
+        for t in trips { if let d: TripDetail = read("trip-\(t.shareCode).json") { details[t.shareCode] = d } }
+        monitor.pathUpdateHandler = { path in
+            let up = path.status == .satisfied
+            Task { @MainActor [weak self] in
+                guard let self, self.online != up else { return }
+                self.online = up
+                if up { self.refresh() }
+            }
+        }
+        monitor.start(queue: .global(qos: .utility))
+    }
+
+    func seed(_ person: Person?, _ all: [TripDetail]) {
+        self.person = person
+        trips = all.map(\.trip)
+        details = Dictionary(all.map { ($0.trip.shareCode, $0) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    // MARK: which trip matters now
+
+    func current(on day: Day) -> TripSummary? { trips.first { $0.isUnderWay(on: day) && !($0.isDraft ?? false) } }
+    func next(after day: Day) -> TripSummary? { trips.filter { $0.isAhead(on: day) && !($0.isDraft ?? false) }.min { $0.start! < $1.start! } }
+
+    // MARK: fetching
+
+    func refresh() {
+        guard !isDemo, token != nil, refreshing == nil else { return }
+        refreshing = Task { await load(); refreshing = nil }
+    }
+    func refreshNow() async {
+        refresh()
+        await refreshing?.value
+    }
+
+    private func load() async {
+        loading = trips.isEmpty
+        defer { loading = false }
+        let mine = token
+        do {
+            async let me = Site.call("/api/me", token: mine)
+            async let list = Site.call("/api/my-trips", token: mine)
+            let (meData, listData) = try await (me, list)
+            guard token == mine else { return } // signed out, or in as somebody else, meanwhile
+            let p = try JSONDecoder().decode(Person.self, from: meData)
+            person = p; write(p, "person.json")
+            if let fresh = (try? JSONSerialization.jsonObject(with: meData) as? [String: Any])?["token"] as? String { token = fresh; Keychain.token = fresh }
+            trips = try JSONDecoder().decode([Lenient<TripSummary>].self, from: listData).compactMap(\.value)
+            write(trips, "trips.json")
+        } catch let t as Site.Trouble where t.expired {
+            if token == mine { signOut() }
+            return
+        } catch { return } // what is on the phone stays
+        prune()
+
+        let today = Day.today
+        let wanted = trips.filter { !$0.isBehind(on: today) }.prefix(14).map(\.shareCode)
+        let holder = token
+        await withTaskGroup(of: (String, TripDetail?).self) { group in
+            for code in wanted { group.addTask { (code, try? await Self.fetch(code, holder)) } }
+            for await (code, d) in group where d != nil && token == holder { keep(d!, code) }
+        }
+        guard token == holder else { return }
+        await Reminders.schedule(Array(details.values))
+        for code in wanted {
+            guard let d = details[code] else { continue }
+            _ = await pictures.image(d.trip.coverImage)
+            for t in d.tickets { _ = await ticket(t, code) }
+        }
+    }
+    private nonisolated static func fetch(_ code: String, _ token: String?) async throws -> TripDetail {
+        try JSONDecoder().decode(TripDetail.self, from: try await Site.call("/api/trips/code/\(code)", token: token))
+    }
+    private func keep(_ d: TripDetail, _ code: String) { details[code] = d; write(d, "trip-\(code).json") }
+
+    func loadTrip(_ code: String) async {
+        guard !isDemo, let d = try? await Self.fetch(code, token) else { return }
+        keep(d, code)
+    }
+
+    /// trips that are gone from the account go from the phone too, tickets included
+    private func prune() {
+        let codes = Set(trips.map(\.shareCode))
+        for code in details.keys where !codes.contains(code) {
+            details[code] = nil
+            try? FileManager.default.removeItem(at: home.appending(path: "trip-\(code).json"))
+            try? FileManager.default.removeItem(at: folder(code))
+        }
+    }
+
+    // MARK: tickets
+
+    private func folder(_ code: String) -> URL { home.appending(path: "files/\(code)") }
+
+    /// a ticket the travellers attached on the site, from the phone if it is here
+    func ticket(_ t: TicketRef, _ code: String) async -> URL? {
+        guard let id = t.file else { return nil }
+        let dir = folder(code).appending(path: "site-\(id)")
+        if let kept = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil).first { return kept }
+        guard !isDemo, let data = try? await Site.call("/api/trips/code/\(code)/files/\(id)", token: token) else { return nil }
+        let file = dir.appending(path: Self.safe(t.name, data))
+        do {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            return file
+        } catch { return nil }
+    }
+    private static func safe(_ name: String, _ data: Data) -> String {
+        let clean = name.components(separatedBy: CharacterSet(charactersIn: "/\\:")).joined(separator: "-")
+        if !(clean as NSString).pathExtension.isEmpty { return clean }
+        let head = data.prefix(4)
+        return clean + (head.starts(with: [0x25, 0x50, 0x44, 0x46]) ? ".pdf" : head.starts(with: [0x89, 0x50]) ? ".png" : ".jpg")
+    }
+
+    /// files shared into the app from Mail, Files or Photos: on this phone only
+    func files(_ code: String) -> [URL] {
+        ((try? FileManager.default.contentsOfDirectory(at: folder(code).appending(path: "mine"), includingPropertiesForKeys: nil)) ?? []).sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+    @discardableResult func add(_ file: URL, to code: String) -> Bool {
+        let scoped = file.startAccessingSecurityScopedResource()
+        defer { if scoped { file.stopAccessingSecurityScopedResource() } }
+        let dir = folder(code).appending(path: "mine")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var to = dir.appending(path: file.lastPathComponent)
+        let base = file.deletingPathExtension().lastPathComponent, ext = file.pathExtension
+        var n = 2
+        while FileManager.default.fileExists(atPath: to.path) { to = dir.appending(path: "\(base) \(n).\(ext)"); n += 1 }
+        do { try FileManager.default.copyItem(at: file, to: to) } catch { return false }
+        if file.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: file) }
+        return true
+    }
+    func remove(_ file: URL) { try? FileManager.default.removeItem(at: file) }
+
+    // MARK: who is here
+
+    /// signed in on one of the app's own sheets
+    func signIn(_ token: String, _ user: Person) {
+        setPerson(token, user)
+        bump()
+        refresh()
+    }
+    /// a web page signed somebody in: a guest, on their first trip
+    func adopt(_ token: String?, _ user: Person?) {
+        guard token != self.token else { return }
+        if let token, let user { setPerson(token, user); refresh() } else { forgetDevice() }
+    }
+    private func setPerson(_ token: String, _ user: Person) {
+        if let was = person, was.id != user.id, !was.guest { clearTrips() }
+        refreshing?.cancel(); refreshing = nil
+        self.token = token; Keychain.token = token
+        person = user; write(user, "person.json")
+    }
+    func signOut() { forgetDevice(); bump() }
+
+    private func bump() { epoch += 1; UserDefaults.standard.set(epoch, forKey: "epoch") }
+    private func clearTrips() {
+        trips = []; details = [:]
+        try? FileManager.default.removeItem(at: home)
+        try? FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+    }
+    private func forgetDevice() {
+        refreshing?.cancel(); refreshing = nil
+        token = nil; Keychain.token = nil; person = nil
+        clearTrips()
+        Reminders.turnOff(); remindersOn = false
+        Task { await pictures.forget() }
+    }
+
+    func setReminders(_ on: Bool) async {
+        if on { remindersOn = await Reminders.turnOn(Array(details.values)) } else { Reminders.turnOff(); remindersOn = false }
+    }
+    func setAI(_ ok: Bool) async throws {
+        _ = try await Site.call("/api/me/ai", method: "POST", body: ["ok": ok], token: token)
+        person?.aiOk = ok
+        if let person { write(person, "person.json") }
+    }
+
+    // MARK: disk
+
+    private func read<T: Decodable>(_ name: String) -> T? {
+        (try? Data(contentsOf: home.appending(path: name))).flatMap { try? JSONDecoder().decode(T.self, from: $0) }
+    }
+    private func write<T: Encodable>(_ value: T, _ name: String) {
+        try? JSONEncoder().encode(value).write(to: home.appending(path: name), options: .atomic)
+    }
+}
+
+/// one trip that cannot be read does not cost the others
+struct Lenient<T: Decodable>: Decodable {
+    var value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+}
