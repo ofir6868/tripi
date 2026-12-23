@@ -12,8 +12,13 @@ const kinds = require('../public/js/moment-kinds');
 
 let failed = 0;
 const check = (name, fn) => {
-  try { fn(); console.log(`  ✓ ${name}`); } catch (err) { failed++; console.log(`  ✗ ${name}\n    ${err.message}`); }
+  const bad = (err) => { failed++; console.log(`  ✗ ${name}\n    ${err.message}`); };
+  try {
+    const r = fn();
+    if (r && r.then) waiting.push(r.then(() => console.log(`  ✓ ${name}`), bad)); else console.log(`  ✓ ${name}`);
+  } catch (err) { bad(err); }
 };
+const waiting = [];
 
 // ---- the clock ----
 check('zone: Tokyo 08:30 is 23:30Z the night before', () => {
@@ -140,6 +145,15 @@ check('clock: a leg between two zones leaves on the clock of the place it leaves
   assert.strictEqual(moments.zoneAt(z, trip, '2026-07-10T15:00', 'hotel_checkin'), 'Asia/Makassar');
 });
 
+check('clock: a connecting flight on day 1 leaves on its own airport\'s clock', async () => {
+  const start = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
+  const t = { ...trip, start_date: start, days: 5, destinations: [{ name: 'קולומבו', country: 'סרי לנקה' }] };
+  const leg = (id, time, code) => ({ id, day_number: 1, time_label: time, title: 'טיסה', category: 'נסיעה', transit: { mode: 'flight', from: { code }, to: { code: 'CMB' }, dep: time } });
+  const items = [leg(1, '06:00', 'TLV'), leg(2, '13:00', 'DXB')];
+  const zones = await moments.zonesForTrip(t, items);
+  assert.deepStrictEqual(moments.suggestions(t, { items, zones }).map((s) => s.tz), ['Asia/Jerusalem', 'Asia/Dubai']);
+});
+
 // ---- from the itinerary ----
 check('plan: legs and booked hotels are offered; a metro, a landing, an idea and the past are not', () => {
   const day = 86400000;
@@ -208,5 +222,7 @@ check('routes: the extract schema is strict too, and the gmail query is bounded 
   assert(/-category:promotions/.test(r.gmailQuery({})));
 });
 
+Promise.all(waiting).then(() => {
 console.log(failed ? `${failed} check(s) failed` : 'moments: all checks pass');
 process.exit(failed ? 1 : 0);
+});

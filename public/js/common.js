@@ -253,12 +253,23 @@ const TRIPMAKER = {
     if (was.email) wrap.querySelector('#auth-email').value = was.email;
   },
   logout() {
+    // this phone stops ringing for the person who left it; the browser's own permission stays,
+    // so whoever signs in here next is handed the notifications again (push.js sync)
+    const quiet = this.token ? Promise.race([this.muteHere(this.token), new Promise((r) => setTimeout(r, 1500))]) : null;
     this.token = null; this.user = null;
     localStorage.removeItem('tripmaker_token');
     localStorage.removeItem('tripmaker_user');
     localStorage.removeItem('tripmaker_trips');
     window.TMShell?.drop();
-    Promise.resolve(window.TMMotion?.forgetTrips?.()).catch(() => {}).then(() => { location.href = '/'; });
+    Promise.all([quiet, window.TMMotion?.forgetTrips?.()]).catch(() => {}).then(() => { location.href = '/'; });
+  },
+  async muteHere(token) {
+    try {
+      localStorage.removeItem('tm_push_synced');
+      const reg = await navigator.serviceWorker?.getRegistration();
+      const sub = reg && await reg.pushManager?.getSubscription();
+      if (sub) await fetch('/api/push/unsubscribe', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ endpoint: sub.endpoint }) });
+    } catch { /* no push here, or no signal: the server drops the row when it goes stale */ }
   },
   // A trip's dates are days, not instants. The database writes them "2027-03-10T00:00:00.000Z",
   // and read as an instant that is still March 9 anywhere west of London: in New York the
