@@ -192,6 +192,7 @@ const TRIPMAKER = {
   // browser already is, or a guest minted right now. Rejects only when even that
   // fails, and the caller falls back to the sign-up it used to open.
   async ensureIdentity() {
+    if (!this.user && window.__tmBack) await window.__tmBack.then(takeBack); // the one they were, before a new one
     if (this.user) return this.user;
     const data = await this.api('/api/auth/guest', { method: 'POST' });
     this.saveAuth(data.token, data.user);
@@ -263,7 +264,7 @@ const TRIPMAKER = {
   logout() {
     // this phone stops ringing for the person who left it; the browser's own permission stays,
     // so whoever signs in here next is handed the notifications again (push.js sync)
-    const quiet = this.token ? Promise.race([this.muteHere(this.token), new Promise((r) => setTimeout(r, 1500))]) : null;
+    const quiet = Promise.race([Promise.all([this.token ? this.muteHere(this.token) : null, this.leaveHere()]), new Promise((r) => setTimeout(r, 1500))]);
     this.token = null; this.user = null;
     localStorage.removeItem('tripmaker_token');
     localStorage.removeItem('tripmaker_user');
@@ -309,7 +310,7 @@ const TRIPMAKER = {
   // everything this browser holds about the person who just deleted themselves
   async forgetDevice() {
     const lang = localStorage.getItem('tm_lang');
-    await Promise.race([this.token ? this.muteHere(this.token) : null, new Promise((r) => setTimeout(r, 1500))]);
+    await Promise.race([Promise.all([this.token ? this.muteHere(this.token) : null, this.leaveHere()]), new Promise((r) => setTimeout(r, 1500))]);
     this.token = null; this.user = null;
     try { localStorage.clear(); sessionStorage.clear(); if (lang) localStorage.setItem('tm_lang', lang); } catch { /* blocked */ }
     try { window.posthog?.reset?.(); } catch { /* no analytics here */ }
@@ -322,6 +323,14 @@ const TRIPMAKER = {
     if (!id) return;
     try { localStorage.setItem('tm_hidden_people', JSON.stringify([...new Set([...this.hiddenPeople(), +id])].slice(-200))); } catch { /* full */ }
     paintHiddenPeople();
+  },
+  // the server's own word of who this browser is (lib/way-back.js) goes with the sign-in. The
+  // mark is wiped here first: without it no page asks, even if the request never arrives
+  async leaveHere() {
+    try {
+      document.cookie = 'tm_back=; path=/; max-age=0';
+      await fetch('/api/auth/leave', { method: 'POST', keepalive: true });
+    } catch { /* no signal: the mark is gone */ }
   },
   async muteHere(token) {
     try {
@@ -1336,6 +1345,12 @@ async function consumeGoogleAuthHash() {
   }
 }
 
+// recognized by the server after the phone emptied our storage (page-shell.js), on a page
+// that did not start again for it: from here on it is theirs
+function takeBack(d) {
+  if (d && d.token && !TRIPMAKER.user) { TRIPMAKER.saveAuth(d.token, d.user); TRIPMAKER.noteAi(d.user.ai_ok); renderHeader(); }
+}
+
 function showGoogleAuthError() {
   const q = new URLSearchParams(location.search);
   const err = q.get('google_error');
@@ -1370,6 +1385,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderAuthModal();
   renderSettingsModal();
   showGoogleAuthError();
+  if (window.__tmBack) window.__tmBack.then(takeBack);
   if (!fromGoogle) {
     TRIPMAKER.refreshUser().then((changed) => { if (changed) renderHeader(); });
   }

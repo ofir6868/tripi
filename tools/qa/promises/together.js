@@ -34,6 +34,74 @@ module.exports = [
     },
   },
   {
+    // Safari empties whatever a page stored itself after a week away; the server's cookie
+    // stays (lib/way-back.js). Months pass here by ageing that cookie's own date.
+    name: 'long-away', said: 'אורח מוצא את הטיול שלו באותו טלפון גם אחרי חודשים, בלי לעשות כלום',
+    async run({ BASE, romeTrip, phone, open, expired, must, sleep, person }) {
+      const { read } = require('../../../lib/way-back');
+      const { JWT_SECRET } = require('../../../lib/auth');
+      const jwt = require('jsonwebtoken');
+      const safari = (p) => p.evaluate(async () => {
+        localStorage.clear(); sessionStorage.clear(); localStorage.setItem('tm_analytics_optout', '1');
+        for (const k of await caches.keys()) await caches.delete(k);
+      });
+      const cookie = async (p, name) => (await p.context().cookies()).find((c) => c.name === name);
+      const inside = (p) => p.evaluate(() => (window.TRIPMAKER && TRIPMAKER.user ? TRIPMAKER.user.id : null));
+      const settled = async (p, pathname) => { await p.goto(BASE + pathname); await sleep(2500); };
+
+      const g = await phone(null); await settled(g, '/');
+      const guest = await g.evaluate(async () => { await TRIPMAKER.ensureIdentity(); return { token: TRIPMAKER.token, user: TRIPMAKER.user }; });
+      const trip = await romeTrip(guest, { draft: true, startIn: 200 });
+      const key = await cookie(g, 'tm_key');
+      must(key && key.httpOnly && key.path === '/api/' && key.expires - Date.now() / 1000 > 390 * 86400, 'אין לאורח זיהוי שנשמר יותר משנה');
+      must(!(await g.evaluate(() => document.cookie)).includes('tm_key'), 'קוד בעמוד יכול לקרוא את המפתח של האורח');
+
+      // half a year later, on the same phone
+      const secret = require('crypto').createHmac('sha256', JWT_SECRET).update('tripmaker way back').digest('hex');
+      const age = async (p, days) => {
+        const k = await cookie(p, 'tm_key'); const n = jwt.verify(k.value, secret); const iat = Math.floor(Date.now() / 1000) - days * 86400;
+        await p.context().addCookies([{ ...k, value: jwt.sign({ who: n.who, guest: n.guest, iat, exp: iat + 400 * 86400 }, secret) }]);
+      };
+      await age(g, 180); await safari(g); await settled(g, '/my');
+      must((await g.locator('#my-wrap').innerText()).includes('רומא בבדיקה'), 'אחרי חצי שנה "הטיולים שלי" ריק');
+      must(!(await g.locator('#auth-modal.open').count()), 'אורח שחזר נתקל במסך כניסה');
+      must(read({ headers: { cookie: `tm_key=${(await cookie(g, 'tm_key')).value}` } }).iat > Date.now() / 1000 - 600, 'הביקור לא חידש את הזיהוי');
+      await safari(g); await open(g, trip); await sleep(1200);
+      must(await g.locator('.day-add-stop').count(), 'הטיול עצמו נפתח לאורח שחזר כמו לזר, בלי לערוך');
+      await safari(g); await settled(g, '/');
+      must((await g.locator('#home-trips').innerText()).includes('רומא בבדיקה'), 'דף הבית לא מכיר את האורח שחזר');
+      await safari(g); await settled(g, '/destinations');
+      must(await inside(g) === guest.user.id && await g.locator('.site-header .nav-trips').count(), 'במדריכים אין לאורח שחזר דרך לטיולים');
+      // a new trip after a clean-up joins the old one instead of starting another guest
+      await safari(g); await settled(g, '/plan');
+      must(await g.evaluate(async () => (await TRIPMAKER.ensureIdentity()).id) === guest.user.id, 'טיול שני נפתח על אורח חדש, והראשון אבד');
+
+      // whoever has only the old sign-in, even one that ran out, is kept from the next visit on
+      const old = await (await fetch(`${BASE}/api/auth/guest`, { method: 'POST' })).json(); old.user.is_guest = true;
+      await romeTrip(old, { draft: true });
+      const o = await phone(null); await settled(o, '/');
+      await o.evaluate((a) => { localStorage.setItem('tripmaker_token', a.token); localStorage.setItem('tripmaker_user', JSON.stringify(a.user)); }, expired(old));
+      await settled(o, '/'); await safari(o); await settled(o, '/my');
+      must(await inside(o) === old.user.id, 'אורח ותיק לא זוהה אחרי שהאחסון נמחק');
+
+      // deleting everything leaves nothing to come back with
+      await o.locator('#nav-menu-btn').click(); await o.locator('#nav-settings').click(); await sleep(600);
+      await o.locator('#settings-delete').click(); await o.locator('#delete-account .auth-submit').click(); await sleep(3000);
+      must(!(await cookie(o, 'tm_key')) && !(await cookie(o, 'tm_back')) && await inside(o) === null, 'אחרי מחיקת הנתונים הדפדפן עוד זוכר את האורח');
+
+      // an account: recognized the same way, and signed out for good when it says so
+      const me = await person('נועה לוי'); const a = await phone(null); await settled(a, '/');
+      await a.evaluate((x) => { localStorage.setItem('tripmaker_token', x.token); localStorage.setItem('tripmaker_user', JSON.stringify(x.user)); }, me);
+      await settled(a, '/'); await safari(a); await settled(a, '/my');
+      must(await inside(a) === me.user.id, 'בעל חשבון נזרק החוצה כשהטלפון ניקה את האחסון');
+      await a.locator('#nav-menu-btn').click(); await a.locator('#nav-logout').click(); await sleep(2500);
+      await settled(a, '/my');
+      must(await inside(a) === null && !(await cookie(a, 'tm_key')), 'יציאה מהחשבון לא הוציאה');
+      // and a phone that never planned here is nobody
+      const s = await phone(null); await open(s, trip); must(await inside(s) === null && !(await s.locator('.day-add-stop').count()), 'זר עורך טיול של אורח');
+    },
+  },
+  {
     name: 'guest-login', said: 'אורח שנכנס לחשבון שלו שומר את הכול: פריטים אישיים, מה שסימן ומה ששילם',
     async run({ BASE, api, person, romeTrip, must, db }) {
       const guest = await (await fetch(`${BASE}/api/auth/guest`, { method: 'POST' })).json();

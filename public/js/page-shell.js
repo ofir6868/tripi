@@ -13,12 +13,53 @@
 //              leaves the same way; the tapped trip's card opens into the trip's hero.
 //              It rides on the browser's own cross-page view transitions (style.css,
 //              "from page to page"); a browser without them just changes the page.
+//   recognized the phone emptied this site's storage (Safari does, after a week away), but
+//              the server left word of who this browser is (lib/way-back.js): it is asked
+//              before anything is drawn, so a guest finds their trips and never sees the
+//              page a stranger gets.
 (function () {
   var de = document.documentElement;
   var L = null, S = null;
   try { L = window.localStorage; S = window.sessionStorage; L.getItem('x'); S.getItem('x'); } catch (e) { L = S = null; }
   var get = function (s, k) { try { return s ? s.getItem(k) : null; } catch (e) { return null; } };
   var set = function (s, k, v) { try { if (s) s.setItem(k, v); } catch (e) { /* full: the page draws itself */ } };
+
+  // ---- recognized ----
+  // Only a browser with the server's mark and no sign-in asks; everybody else passes by.
+  // The pages that are about one's own trips wait for the answer unseen and start again with
+  // it; the guides stay as they are and only their header changes (common.js). Not in the
+  // iPhone app, which keeps the sign-in itself, and not on the way back from Google.
+  var inApp = false;
+  try { inApp = !!window.webkit.messageHandlers.tripmaker; } catch (e) { /* a browser */ }
+  if (L && !inApp && !get(L, 'tripmaker_token') && /(?:^|;\s*)tm_back=1/.test(document.cookie) && !/google_token=/.test(location.hash)) {
+    var own = /^\/(?:en\/?)?(?:my|plan|trip\/[^\/]+)?\/?$/.test(location.pathname);
+    var touched = false;
+    var show = function () { de.classList.remove('tm-back'); };
+    if (own) {
+      var hide = document.createElement('style');
+      hide.textContent = 'html.tm-back{background:rgb(var(--ink-rgb,12 14 28))}html.tm-back body{visibility:hidden}';
+      document.head.appendChild(hide);
+      de.classList.add('tm-back');
+      // no signal, or a server in no hurry: the page shows, and is left alone once it was touched
+      setTimeout(show, 3500);
+      addEventListener('pointerdown', function () { touched = true; }, { once: true, capture: true });
+      addEventListener('keydown', function () { touched = true; }, { once: true, capture: true });
+    }
+    window.__tmBack = fetch('/api/auth/back', { method: 'POST', credentials: 'same-origin' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        // somebody signed in, or a guest was made, while we asked
+        if (!d || !d.token || get(L, 'tripmaker_token')) { show(); return null; }
+        set(L, 'tripmaker_token', d.token);
+        set(L, 'tripmaker_user', JSON.stringify(d.user));
+        if (!own || touched || get(L, 'tripmaker_token') !== d.token) { show(); return d; }
+        try { S.removeItem('tm_app_open'); } catch (e) { /* the installed app opens on the trips, as ever */ }
+        location.reload();
+        return new Promise(function () {}); // this page is over
+      })
+      .catch(function () { show(); return null; });
+  }
+
   var now = new Date();
   var who = '';
   try { who = 'u' + JSON.parse(get(L, 'tripmaker_user')).id; } catch (e) { who = (get(L, 'tripmaker_token') || '').slice(-12); }
