@@ -566,6 +566,9 @@
 .map-leg.known::before { content: ''; width: 22px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--paper-dim), transparent); opacity: .5; }
 .map-leg svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
+/* the pins and the cards come in once, when a day comes up (trip-map.js fresh) */
+.map-card:not(.map-fresh) :is(.map-stop.enter, .map-dot, .map-lodge) { animation: none; }
+
 /* the stop panel: the whole stop beside its pin — photo, hour,
    category, note, place, hours, the road before and after, and the two actions.
    A column on the right (RTL start) on a wide screen; a sheet over the strip's

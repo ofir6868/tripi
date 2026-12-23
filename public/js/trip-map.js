@@ -594,6 +594,7 @@ const TripMap = (() => {
       activeId = null;
       pinsSig = null;
       framed = false; // it opens already on its day, no flight from wherever it was left
+      fresh(true);
       holdUntil = performance.now() + (reduced() ? 0 : 380);
       TRIPMAKER.track?.('map_full_open', { code: ctx.trip.share_code, days: ctx.trip.days, from, day: selectedDay });
     }
@@ -604,10 +605,21 @@ const TripMap = (() => {
 
   function onClose() {
     onScreen = false;
+    fresh(false);
     closeLayers();
     stopLocate();
     ctx?.onClose?.(selectedDay, selectedDay !== openedOn);
     openedOn = selectedDay;
+  }
+
+  // The pins drop in and the cards rise when a day comes up, and only then: a page that is
+  // hidden and shown again starts its CSS animations over, so on the way out, and on the way
+  // back from a tab, the strip stood empty for a moment
+  let freshT = 0;
+  function fresh(on) {
+    clearTimeout(freshT);
+    card()?.classList.toggle('map-fresh', on);
+    if (on) freshT = setTimeout(() => fresh(false), 1600);
   }
 
   function draw() {
@@ -726,6 +738,8 @@ const TripMap = (() => {
     // the day's pictures from Drive: a card at the end of the strip, thumbnails on the
     // map — both nothing at all unless Drive is on or the trip already has pictures
     const shots = dayShots();
+    // another day's cards start at the first one (Safari held the old day's place in the row)
+    if (strip.dataset.day !== String(selectedDay)) { strip.dataset.day = selectedDay; stripQuietUntil = performance.now() + 700; requestAnimationFrame(() => { strip.scrollLeft = 0; }); }
     if (!selectedDay) { renderDayCards(strip); return; }
     const items = dayItems(selectedDay);
     const stay = nightHotel(selectedDay);
@@ -1234,11 +1248,9 @@ const TripMap = (() => {
     selectedDay = Math.min(Math.max(day, 0), ctx.trip.days);
     pinsSig = null; // an explicit day pick re-frames the map even if nothing moved
     activeId = null;
+    fresh(true);
     renderDetail();
-    renderDayChips();
-    renderPins();
-    renderStrip();
-    renderPanel();
+    draw();
   }
 
   // ---- the itinerary panel (wide screens) ----

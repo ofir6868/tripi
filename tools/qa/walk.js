@@ -1233,6 +1233,8 @@ async function landsWalk(page, shot) {
   await page.locator('#map-days .map-day[data-day="0"]').click(); await sleep(2500);
   const flags = await page.evaluate(() => [document.querySelectorAll('#map-days .md-land').length, document.querySelectorAll('#map-strip .md-land').length]);
   expect(flags[0] >= 3 && flags[1] >= 10, `flags on the map: ${flags[0]} in the days' row, ${flags[1]} on the cards`);
+  const at = await page.evaluate(() => { const c = document.querySelector('#map-strip .map-daycard').getBoundingClientRect(); return Math.round(innerWidth - c.right); });
+  expect(at >= 0 && at < 30, `the strip of all the days starts at the first (${at}px from the edge)`);
   await shot('map', { check: true });
 
   // one country: no headings and no flags, only the town of each day
@@ -1315,17 +1317,19 @@ async function mapWalk(page, shot) {
   expect(!(await page.locator('#stop-modal.open').count()) && (await mapState(page)).open, 'back from the sheet is the map');
   await page.locator('#map-detail .md-close').click(); await sleep(400);
   // a tab from the map, and back to it
+  const strip = () => page.evaluate(() => [...document.querySelectorAll('#map-strip .map-stop')].map((e) => +getComputedStyle(e).opacity));
   await page.locator('#hotels-btn').click(); await sleep(900);
   expect(await page.locator('#page-hotels').isVisible(), 'a tab opens over the map'); await shot('hotels-over-map');
   await page.goBack(); await sleep(900);
   s = await mapState(page); expect(s.open && s.day === 2, 'back from it is the map, on the same day');
   // מסלול: the itinerary as it was left
-  await page.locator('#itinerary-btn').click(); await sleep(150); await shot('close-150ms'); await gone(page); await sleep(500);
+  await page.locator('#itinerary-btn').click(); const leaving = await strip(); await sleep(150); await shot('close-150ms'); await gone(page);
+  expect(leaving.every((o) => o > .5), `the cards leave with the map: ${leaving}`); await sleep(500);
   s = await mapState(page);
   expect(!s.open && s.listDay === 2 && s.view === 'day' && Math.abs(s.y - was.y) < 3, `back where it was (day ${was.listDay}, ${was.y}px): day ${s.listDay}, ${s.y}px, ${s.view}, "${s.hash}"`);
   // a day picked on the map is the day the itinerary shows
-  await page.evaluate(() => scrollTo({ top: 420, behavior: 'instant' })); await page.locator(MAP_TAB).click(); await sleep(1200);
-  await page.locator('#map-days .map-day[data-day="3"]').click(); await sleep(1500); await shot('day-3');
+  await page.evaluate(() => scrollTo({ top: 420, behavior: 'instant' })); await page.evaluate((q) => document.querySelector(q).click(), MAP_TAB); await sleep(1200);
+  await page.locator('#map-days .map-day[data-day="3"]'.click(); await sleep(1500); await shot('day-3');
   await page.locator('.map-back').click(); await gone(page); await sleep(400);
   s = await mapState(page); expect(!s.open && s.listDay === 3, `day 3 picked on the map: the itinerary is on day ${s.listDay}`);
   expect(await page.evaluate(() => { const r = document.querySelector('.cal-day-strip').getBoundingClientRect(); return r.top > 0 && r.top < 300; }), 'and starts at its head');
