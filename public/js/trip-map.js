@@ -735,6 +735,13 @@ const TripMap = (() => {
         <span class="md-n">כל הימים</span><span class="md-sub md-dots" aria-hidden="true">${DAY_COLORS.slice(0, Math.min(days, 5)).map((c) => `<i style="background:${c}"></i>`).join('')}</span></button>`;
     // on a trip through several countries, its flag where each one begins (TripBases.where)
     const where = ctx.state && typeof TripBases !== 'undefined' ? TripBases.where(ctx.state) : null;
+    // the corner names the day on the map, not the trip's first country: "📍 תאילנד" stood
+    // over a day in Laos (Dec 23)
+    if (where && where.many && $('map-caption')) {
+      const at = where.days[selectedDay];
+      const words = selectedDay ? [at && at.country, at && at.city].filter(Boolean) : [...new Set(where.days.map((x) => x && x.country).filter(Boolean))];
+      if (words.length) $('map-caption').textContent = `📍 ${words.join(' · ')}`;
+    }
     row.innerHTML = all + Array.from({ length: days }, (_, i) => {
       const day = i + 1;
       const land = where && where.many && where.days[day].starts ? COUNTRIES.flagHtml(where.days[day].cc) : '';
