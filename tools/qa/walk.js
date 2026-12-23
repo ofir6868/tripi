@@ -1268,6 +1268,11 @@ async function landsWalk(page, shot) {
   expect(at >= 0 && at < 30, `the strip of all the days starts at the first (${at}px from the edge)`);
   // "הטקסט על המפה": the trip's towns are named in Hebrew, each once, and an arrow says which
   // way it goes from one to the next
+  // (they fade in, and on a busy machine later than the picture above)
+  await page.waitForFunction(() => {
+    const gl = window.__gl && window.__gl.getMaplibreMap();
+    return !gl || new Set(gl.queryRenderedFeatures({ layers: ['trip-towns'] }).map((f) => f.properties.name)).size >= 6;
+  }, null, { timeout: 10_000 }).catch(() => {});
   const named = await page.evaluate(() => {
     const gl = window.__gl && window.__gl.getMaplibreMap(); if (!gl) return null;
     const of = (id) => [...new Set(gl.queryRenderedFeatures({ layers: [id] }).map((f) => f.properties.name))];
