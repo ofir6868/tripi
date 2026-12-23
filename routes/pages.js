@@ -33,9 +33,9 @@ const sendPage = (req, res, file, paths) => {
   let html = readPage(file, i18n.langOf(req), paths);
   // the home page also names the month people plan for now ("לאן לטוס בינואר"): on send,
   // not in the kept copy, which outlives the month
-  if (file === 'index.html') {
+  if (file === 'index.html' && i18n.langOf(req) === 'he') {
     const m = months.nextUp();
-    html = html.replace('<a href="/where-to-fly">לאן לטוס החודש</a>', (a) => `<a href="${m.path}">${m.label}</a>\n      ${a}`);
+    html = html.replace('<nav class="home-kinds" aria-label="לפי סוג טיול">', (a) => `${a}\n      <a href="${m.path}">${m.label}</a>`);
   }
   res.type('html').send(html);
 };
