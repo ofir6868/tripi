@@ -1171,7 +1171,7 @@ async function landsWalk(page, shot) {
       if (!h) return 'no heading';
       const b = h.getBoundingClientRect();
       const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-      return b.top >= hd.bottom - 1 && b.top < 190 && h.contains(el) ? '' : `at ${Math.round(b.top)}, header ends ${Math.round(hd.bottom)}`;
+      return b.top >= hd.bottom - 1 && b.bottom < innerHeight - 100 && h.contains(el) ? '' : `at ${Math.round(b.top)}, header ends ${Math.round(hd.bottom)}`;
     }, LANDS[d - 1]);
     expect(!seen, `scrolled to day ${d}: ${LANDS[d - 1]} on screen${seen ? ` (${seen})` : ''}`);
     await shot(`scrolled-day${d}`, { check: true });

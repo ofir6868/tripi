@@ -6479,7 +6479,7 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
 .dv-land { display: block; margin: 0; padding: 0; }
 .dv-land-days-list { display: flex; flex-direction: column; gap: 8px; }
 .dv-land-head {
-  position: sticky; top: calc(max(10px, env(safe-area-inset-top)) + 66px); z-index: 1;
+  position: sticky; top: calc(max(10px, env(safe-area-inset-top)) + 63px); z-index: 1;
   display: flex; align-items: center; gap: 9px; min-height: 42px; margin: 0 0 8px; padding: 0 14px;
   border-radius: 14px; border: 1px solid var(--glass-border); background: rgb(var(--ink-rgb) / .94);
   font-family: var(--font-body); font-size: 1.05rem; font-weight: 800; line-height: 1.2; color: var(--paper);

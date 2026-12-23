@@ -926,6 +926,8 @@ const TripCalendar = (() => {
           // a row's own height and the gap after it: what the others move by when it passes them
           const step = rects[from].height + 8;
           const mids = rects.map((r) => r.top + r.height / 2);
+          // a country's heading goes up with the first of its days, never left lying over it
+          const heads = rows.map((r) => (r.previousElementSibling ? null : r.closest('.dv-land')?.querySelector('.dv-land-head') || null));
           let to = from;
           lifted = true;
           try { grip.setPointerCapture(pointerId); } catch { /* the finger already left */ }
@@ -933,6 +935,7 @@ const TripCalendar = (() => {
           document.body.classList.add('dragging');
           try { navigator.vibrate?.(8); } catch { /* not on this phone */ }
           rows.forEach((r) => { if (r !== row) r.style.transition = 'transform .18s ease'; });
+          heads.forEach((h) => { if (h) h.style.transition = 'transform .18s ease'; });
           const move = (ev) => {
             const dy = Math.max(rects[0].top - rects[from].top, Math.min(rects[rows.length - 1].top - rects[from].top, ev.clientY - yStart));
             row.style.transform = `translateY(${dy}px) scale(1.02)`;
@@ -945,6 +948,7 @@ const TripCalendar = (() => {
               if (r === row) return;
               const shift = from < to && i > from && i <= to ? -step : from > to && i < from && i >= to ? step : 0;
               r.style.transform = shift ? `translateY(${shift}px)` : '';
+              if (heads[i]) heads[i].style.transform = shift < 0 ? `translateY(${shift}px)` : '';
             });
           };
           const up = (ev) => {
@@ -953,7 +957,7 @@ const TripCalendar = (() => {
             grip.removeEventListener('pointerup', up);
             grip.removeEventListener('pointercancel', up);
             document.body.classList.remove('dragging');
-            rows.forEach((r) => { r.style.transform = ''; r.style.transition = ''; });
+            rows.concat(heads.filter(Boolean)).forEach((r) => { r.style.transform = ''; r.style.transition = ''; });
             setTimeout(() => row.classList.remove('dv-dragging'), 0);
             if (to === from || ev.type === 'pointercancel') return;
             props.clear(); // a proposal hangs on a day number that is about to change
