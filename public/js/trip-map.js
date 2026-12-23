@@ -623,7 +623,8 @@ const TripMap = (() => {
   }
 
   function draw() {
-    renderDayChips(); renderPins(); renderStrip(); renderPanel();
+    renderPanel(); // first: the pins are framed in the room it leaves
+    renderDayChips(); renderPins(); renderStrip();
   }
 
   // ---- my location ----
