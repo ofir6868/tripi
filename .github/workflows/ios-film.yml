@@ -1,0 +1,69 @@
+# A screen recording of the iPhone app, walked through by tools/ios-film/Film.swift in a
+# simulator with the made-up trips of -demo. The film goes to the branches ios-film-<mac>,
+# which hold nothing else. Runs only when the walk changes, or by hand.
+name: ios-film
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['tools/ios-film/**', '.github/workflows/ios-film.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ios-film-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  film:
+    strategy:
+      fail-fast: false
+      matrix: { mac: [macos-26, macos-15] }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
+    env: { APP: il.co.tripmaker.app }
+    steps:
+      - uses: actions/checkout@v4
+      - name: pick a simulator
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS-26")) | .value[] | select(.name | test("Pro Max"))] | last | .udid')
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl list devices | grep "$id"
+          xcrun simctl boot "$id"
+      - name: build
+        run: |
+          python3 tools/ios-film/add_target.py
+          plutil -lint ios/TripMaker.xcodeproj/project.pbxproj
+          mkdir -p film
+          xcodebuild build-for-testing -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > film/build.log 2>&1 || { grep -E 'error:' film/build.log; tail -30 film/build.log; exit 1; }
+      - name: set the phone
+        run: |
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl spawn "$SIM" defaults write -g AppleLanguages -array he
+          xcrun simctl spawn "$SIM" defaults write -g AppleLocale he_IL
+          xcrun simctl shutdown "$SIM"; xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b
+          # no first-use tip over the keyboard
+          xcrun simctl spawn "$SIM" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl install "$SIM" dd/Build/Products/Debug-iphonesimulator/TripMaker.app
+          # the covers, the map and the planning page are fetched before the camera rolls
+          xcrun simctl launch "$SIM" "$APP" -demo YES -screen trip; sleep 25
+          xcrun simctl launch --terminate-running-process "$SIM" "$APP" -demo YES -screen new; sleep 25
+          xcrun simctl terminate "$SIM" "$APP"
+      - name: film
+        run: |
+          xcrun simctl io "$SIM" recordVideo --codec h264 --force film/raw.mp4 & cam=$!
+          sleep 3; echo "FILM start $(date +%s)"
+          xcodebuild test-without-building -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:TripMakerFilm > film/test.log 2>&1; walked=$?
+          kill -INT $cam; wait $cam || true
+          grep -E 'FILM|error:|\*\*' film/test.log || true
+          ls -la film
+          exit $walked
+      - name: hand the film over
+        if: always()
+        run: |
+          mkdir -p film; cd film
+          git init -q -b ios-film
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A; git commit -qm "Film of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:ios-film-${{ matrix.mac }}
