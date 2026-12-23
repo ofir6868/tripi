@@ -614,6 +614,10 @@ async function daysWalk(page, shot) {
   // a stop's picture opens that stop over the list; closing it leaves the list as it was
   const tile = page.locator('.dv-row[data-day="2"] .dv-stop').first();
   if (await tile.count()) {
+    // clear of the undo line and the bottom bar: a covered tile makes the clicker itself scroll
+    await tile.evaluate((t) => t.scrollIntoView({ block: 'center' }));
+    await page.evaluate(() => scrollBy(0, 120));
+    await sleep(500);
     const y = await page.evaluate(() => scrollY);
     await tile.click();
     await page.locator('#stop-modal.open').waitFor({ timeout: 5000 });
@@ -1198,6 +1202,26 @@ async function landsWalk(page, shot) {
     expect(got === want, `after the drag: ${got}`);
     await shot('day-moved', { check: true });
   }
+  // the map says it too: a flag where each country begins, and one on every day's card
+  await page.evaluate(() => TripMap.openFull()).catch(() => {});
+  await sleep(4000);
+  const flags = await page.evaluate(() => [document.querySelectorAll('#map-days .md-land').length, document.querySelectorAll('#map-strip .md-land').length]);
+  expect(flags[0] >= 3 && flags[1] >= 10, `flags on the map: ${flags[0]} in the days' row, ${flags[1]} on the cards`);
+  await shot('map', { check: true });
+
+  // one country: no headings and no flags, only the town of each day
+  const one = await api('/api/trips', { method: 'POST', token: OWN.token, body: { title: 'בדיקה: מדינה אחת', destination: 'תאילנד', country: 'תאילנד', destinations: dests.slice(0, 1), days: 4, draft: true, start_date: iso(40), end_date: iso(43), items: items.filter((it) => it.day_number <= 4) } });
+  extraTrips.push(one.id);
+  await page.goto(`${BASE}/trip/${one.share_code}`, { waitUntil: 'domcontentloaded' });
+  await page.locator('.cal-day-list').first().waitFor({ timeout: 25_000 });
+  await page.locator('#view-toggle button[data-v="days"]').click();
+  await page.locator('.dv-row').first().waitFor({ timeout: 8000 });
+  await sleep(4000);
+  await top(); await sleep(700);
+  rows = await read();
+  expect(!rows.some((r) => r.land) && !(await page.locator('.dv-land-head, .cds-land').count()), 'one country: no country headings');
+  expect(rows.every((r) => r.city), `one country, two towns: ${rows.map((r) => r.city).join(', ')}`);
+  await shot('one-country', { check: true });
   if (bad.length) throw new Error(bad.join(' ; '));
 }
 

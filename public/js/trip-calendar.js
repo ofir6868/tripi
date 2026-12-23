@@ -497,7 +497,8 @@ const TripCalendar = (() => {
           const items = byDay.get(d) || [];
           const n = dayName(ctx, d, items);
           const at = placeWords(where, d);
-          const meta = [shortDate(ctx.dayDate(d)), stopsText(items)].filter(Boolean).join(' · ');
+          // a day of two towns has no room for the count as well: which towns is what it is about
+          const meta = [shortDate(ctx.dayDate(d)), at.includes('←') ? '' : stopsText(items)].filter(Boolean).join(' · ');
           const color = typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(d) : '#ff964a';
           return `
           <div class="dv-row${d === today ? ' now' : ''}" role="listitem" data-day="${d}">
