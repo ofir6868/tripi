@@ -19,26 +19,14 @@ const mask = () => { document.querySelectorAll('[title*="קוד הטיול"]').f
   const globe = async (p) => { await p.waitForSelector('.hero-globe.is-ready', { timeout: 45000 }).catch(() => console.log('no globe')); await p.waitForTimeout(9000); await p.evaluate(mask); };
   const snap = (p, n) => p.screenshot({ path: `${OUT}/${n}.png` });
   await Promise.all([
-    job('greece', async () => { const p = await open('284917'); await globe(p); await snap(p, 'greece'); }),
-    job('thailand', async () => { const p = await open('863054'); await globe(p); await snap(p, 'thailand'); }),
-    job('paris', async () => {
-      const code = (await (await fetch(`${BASE}/itineraries/7/open`, { redirect: 'manual' })).headers.get('location') || '').match(/\d{6}/)[0];
-      const p = await open(code, async (pg) => {
-        await pg.route(/\/api\/trips\/code\/\d{6}$/, async (r) => { const a = await r.fetch(); const j = await a.json(); j.trip.start_date = '2026-12-24'; j.trip.end_date = '2026-12-27'; await r.fulfill({ response: a, json: j }); global.items = j.items; });
-        await pg.route(/\/api\/trips\/code\/\d{6}\/hours/, async (r) => { while (!global.items) await new Promise((x) => setTimeout(x, 100)); const l = global.items.find((i) => /לובר/.test(i.title)); await r.fulfill({ json: { dated: true, summary: {}, stops: { [l.id]: { verdict: 'closed', source: 'osm', tag: 'Dec 25 off', windows: [] } } } }); });
-      });
-      await globe(p); await snap(p, 'paris-1');
-      await p.getByRole('button', { name: /^ו׳/ }).first().click(); await p.waitForTimeout(2500); await p.evaluate(mask); await snap(p, 'paris-2');
-      const c = p.locator('.stop-card.shut').first(); await c.scrollIntoViewIfNeeded(); await p.waitForTimeout(800); await snap(p, 'paris-3'); await c.screenshot({ path: `${OUT}/paris-card.png` });
-    }),
     job('docs', async () => {
-      const p = await open('863054', async (pg) => { await pg.route(/\/api\/trips\/code\/\d{6}$/, async (r) => { const a = await r.fetch(); const j = await a.json(); Object.assign(j, { canEdit: true, isOwner: false }); await r.fulfill({ response: a, json: j }); });
-        await pg.route(/\/api\//, (r) => (r.request().method() === 'GET' ? r.fallback() : r.fulfill({ json: {} }))); });
+      const p = await open('863054', async (pg) => { await pg.addInitScript(() => { localStorage.setItem('tripmaker_token', 'x.' + btoa(JSON.stringify({ id: 1, exp: 2e9 })) + '.x'); localStorage.setItem('tripmaker_user', JSON.stringify({ id: 1, name: 'נועה', email: 'demo@example.test' })); }); await pg.route(/\/api\/trips\/code\/\d{6}$/, async (r) => { const h = { ...r.request().headers() }; delete h.authorization; const a = await r.fetch({ headers: h }); const j = await a.json(); Object.assign(j, { canEdit: true, isOwner: false }); await r.fulfill({ response: a, json: j }); });
+        await pg.route(/\/api\//, (r) => { const q = r.request(); if (q.method() !== 'GET') return r.fulfill({ json: {} }); const h = { ...q.headers() }; delete h.authorization; if (/\/api\/(me|auth|my)/.test(q.url())) return r.fulfill({ json: { id: 1, name: 'נועה', user: { id: 1, name: 'נועה' } } }); return r.fallback({ headers: h }); }); });
       await p.waitForSelector('.stop-card', { timeout: 30000 }); await p.waitForTimeout(2500);
       await p.evaluate(() => { const x = document.getElementById('docs-btn'); x.style.display = ''; x.click(); }); await p.waitForSelector('.docs-empty', { timeout: 15000 }); await p.waitForTimeout(800); await snap(p, 'docs-empty');
       const f = (n) => ({ name: n, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 demo') });
-      await p.setInputFiles('#docs-file', [f('כרטיס טיסה לבנגקוק.pdf'), f('מלון בקוסמוי.pdf'), f('ביטוח נסיעות.pdf'), f('מעבורת לקופנגן.pdf')]);
-      await p.waitForTimeout(6000); await snap(p, 'docs');
+      console.log(await p.evaluate(() => document.querySelector('.tp-body, .docs-empty')?.innerText)); await p.setInputFiles('#docs-file', [f('כרטיס טיסה לבנגקוק.pdf'), f('מלון בקוסמוי.pdf'), f('ביטוח נסיעות.pdf'), f('מעבורת לקופנגן.pdf')]);
+      await p.waitForTimeout(6000); await snap(p, 'docs'); await p.locator('.doc-tile').first().click(); await p.waitForTimeout(1200); await snap(p, 'docs-sheet');
     }),
   ]);
   await b.close();
