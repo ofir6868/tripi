@@ -29,6 +29,7 @@ const DB = opt('db', process.env.DATABASE_URL);
 const PORT = +opt('port', 3950);
 const ONLY = opt('only', '').split(',').map((s) => s.trim()).filter(Boolean);
 const LANES = +opt('lanes', 3);
+const WEBKIT = opt('engine', 'chromium') === 'webkit'; // Safari's engine, for a promise about Safari
 const BASE = `http://localhost:${PORT}`;
 if (!DB) { console.error('need --db or DATABASE_URL'); process.exit(2); }
 let pw; try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
@@ -104,7 +105,7 @@ let browser;
 async function phone(who, S, { zone = 'Asia/Jerusalem' } = {}) {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
-    locale: 'he-IL', timezoneId: zone, colorScheme: 'dark', serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'],
+    locale: 'he-IL', timezoneId: zone, colorScheme: 'dark', serviceWorkers: 'block', ...(WEBKIT ? {} : { permissions: ['clipboard-read', 'clipboard-write'] }),
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
   });
   await ctx.addInitScript((a) => {
@@ -201,7 +202,7 @@ async function boot(work) {
   try {
     db = new Client({ connectionString: DB }); await db.connect();
     // no globe here (software WebGL takes the machine from the scene): the walk watches it
-    browser = await pw.chromium.launch({ executablePath: process.env.QA_CHROME || undefined, args: ['--no-sandbox', '--disable-gpu', '--disable-3d-apis'] });
+    browser = WEBKIT ? await pw.webkit.launch() : await pw.chromium.launch({ executablePath: process.env.QA_CHROME || undefined, args: ['--no-sandbox', '--disable-gpu', '--disable-3d-apis'] });
     return await work({ api, person, phone, plus, OUT, ONLY, BASE });
   } finally {
     if (browser) await browser.close().catch(() => {});

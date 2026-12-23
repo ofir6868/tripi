@@ -44,6 +44,7 @@ const guestLimit = rateLimiter({
 
 // a hash of nothing anyone knows, compared against when the email has no password to check
 const oauthNonce = require('../lib/oauth-nonce');
+const wayBack = require('../lib/way-back');
 const DUMMY_HASH = '$2a$10$CwTycUXWue0Thq9StjUM0uJ8.n7j/5h9yU1PbG7xRzIP0nBq7ZpOa';
 
 const GOOGLE_CLIENT_ID = () => process.env.GOOGLE_CLIENT_ID || '';
@@ -90,12 +91,43 @@ router.post('/api/auth/guest', guestLimit.middleware, async (req, res) => {
     analytics.capture('guest_started', 'user_' + user.id, {});
     // a test's guest stays a test on every later request (lib/test-traffic.js)
     const token = signUserToken(user, testTraffic.isTest() ? { test: true } : {});
+    wayBack.leave(res, user, { test: testTraffic.isTest() });
     res.json({ token, user: { ...publicUser(user), is_guest: true } });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'שגיאת שרת' });
   }
 });
+
+// The same browser, after its storage was emptied under it (lib/way-back.js): the cookie the
+// server left there gets it a sign-in again. Asked by js/page-shell.js before the page shows.
+// Only from our own pages, and only for the person it was left for as they were then: a guest
+// who has become an account since is asked for the account's own sign-in.
+router.post('/api/auth/back', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  if (!/^(same-origin|none)?$/.test(req.get('sec-fetch-site') || '')) return res.status(403).json({ error: 'לא מכאן' });
+  try {
+    const note = wayBack.read(req);
+    const { rows: [me] } = note ? await pool.query(
+      'SELECT id, name, email, is_admin, is_guest, ai_ok, (password_hash IS NOT NULL) AS has_password FROM users WHERE id = $1 AND is_guest = $2',
+      [note.who, note.guest]) : { rows: [] };
+    if (!me) {
+      wayBack.drop(res);
+      return res.status(401).json({ error: 'נדרשת התחברות' });
+    }
+    // how often the storage is emptied under people, and after how long
+    analytics.capture('came_back_recognized', 'user_' + me.id, { guest: me.is_guest, days_away: Math.floor((Date.now() / 1000 - note.iat) / 86400) });
+    const extra = note.test ? { test: true } : {};
+    wayBack.leave(res, me, extra);
+    res.json({ token: signUserToken(me, extra), user: me });
+  } catch (err) {
+    console.error('way back:', err.message);
+    res.status(503).json({ error: 'מסד הנתונים לא זמין כרגע — נסו שוב בעוד רגע' });
+  }
+});
+
+// signing out on this browser: the page forgets its copy, and this the server's
+router.post('/api/auth/leave', (_req, res) => { wayBack.drop(res); res.json({ ok: true }); });
 
 router.post('/api/auth/register', registerLimit.middleware, authOptional, async (req, res) => {
   try {
@@ -118,6 +150,7 @@ router.post('/api/auth/register', registerLimit.middleware, authOptional, async 
     // to an adblocker; joins the person's first_source (set by the client) by id
     analytics.capture('signed_up', 'user_' + user.id, { method: 'email', from_guest: !!guestOf(req) });
     const token = signUserToken(user);
+    wayBack.leave(res, user);
     res.json({ token, user });
   } catch (err) {
     if (err.code === '23505') return res.status(409).json({ error: 'כתובת האימייל כבר רשומה במערכת' });
@@ -148,6 +181,7 @@ router.post('/api/auth/login', authOptional, async (req, res) => {
     // the trips planned as a guest in this browser come along into the account
     if (guestOf(req)) await mergeGuestInto(pool, guestOf(req), user.id);
     const token = signUserToken(user);
+    wayBack.leave(res, user);
     res.json({ token, user: publicUser(user) });
   } catch (err) {
     console.error(err);
@@ -169,7 +203,9 @@ router.get('/api/me', authRequired, async (req, res) => {
     // whoever keeps coming back stays signed in: every page load asks this, and a token
     // more than a day old goes back as a new one. The 30 days are for somebody who stopped.
     // (a guest token whose row has since become an account is not turned into one of those)
-    const stale = Date.now() / 1000 - (req.user.iat || 0) > 86400 && !(req.user.guest && !me.is_guest);
+    const same = !(req.user.guest && !me.is_guest);
+    const stale = Date.now() / 1000 - (req.user.iat || 0) > 86400 && same;
+    if (same) wayBack.renew(req, res, me, { test: !!req.user.test });
     res.json(stale ? { ...me, token: signUserToken(me, req.user.test ? { test: true } : {}) } : me);
   } catch (err) {
     console.error(err);
@@ -276,6 +312,7 @@ router.post('/api/me/delete', authRequired, async (req, res) => {
       }
     }
     const out = await deleteAccount(req.user.id);
+    wayBack.drop(res);
     if (!out) return res.status(401).json({ error: 'המשתמש לא נמצא', expired: true });
     res.json({ ok: true, ...out });
   } catch (err) {
@@ -486,6 +523,7 @@ router.post('/api/auth/code/use', authOptional, async (req, res) => {
       return res.status(401).json({ error: 'הקוד לא נכון או שפג תוקפו. אפשר להוציא קוד חדש באפליקציה' });
     }
     if (guestOf(req)) await mergeGuestInto(pool, guestOf(req), user.id);
+    wayBack.leave(res, user);
     res.json({ token: signUserToken(user), user: publicUser(user) });
   } catch (err) {
     console.error('sign-in code:', err.message);

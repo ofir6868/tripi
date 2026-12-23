@@ -12,6 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       only: { description: 'only scenes whose name contains this (empty = all)', required: false, default: '' }
+      engine: { description: 'chromium, or webkit for Safari''s engine', required: false, default: 'chromium' }
 
 # one at a time: the run under way finishes, and of the pushes behind it the last is checked
 concurrency:
@@ -36,13 +37,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: install the app and the browser (tools/visual's pinned Playwright)
+        env: { ENGINE: "${{ inputs.engine == 'webkit' && 'webkit' || 'chromium' }}" }
         run: |
           npm ci --no-audit --no-fund
           cd tools/visual && npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps "$ENGINE"
       - name: keep every promise
-        env: { NODE_PATH: tools/visual/node_modules, ONLY: '${{ inputs.only }}' }
-        run: node tools/qa/promises/run.js --db postgres://postgres:promises@localhost:5432/promises --out promises-out --only "$ONLY"
+        env: { NODE_PATH: tools/visual/node_modules, ONLY: '${{ inputs.only }}', ENGINE: "${{ inputs.engine == 'webkit' && 'webkit' || 'chromium' }}" }
+        run: node tools/qa/promises/run.js --db postgres://postgres:promises@localhost:5432/promises --out promises-out --only "$ONLY" --engine "$ENGINE"
       - name: the result, in the owner's words
         if: always()
         run: cat promises-out/promises.md >> "$GITHUB_STEP_SUMMARY" || true

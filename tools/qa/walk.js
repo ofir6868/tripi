@@ -156,6 +156,38 @@ async function leaveForGood(page, shot) {
   if (me.status !== 401 || trip.status !== 404) throw new Error(`after deleting: /api/me ${me.status}, the trip ${trip.status}`);
   LIVE.delete(t.id);
 }
+// Safari emptied the site's storage (a week without a visit): the guest is recognized by the
+// server's cookie (lib/way-back.js), sees the trip and can edit it, and on another device its
+// link shows the whole route. The guest is made here, marked as a test, and deletes itself.
+// The pictures: what a returning guest sees, a moment after the page starts and once it stands.
+async function longAway(page, shot) {
+  const g = await page.evaluate(() => fetch('/api/auth/guest', { method: 'POST', headers: { 'x-tripmaker-test': '1' } }).then((r) => r.json()));
+  const t = await api('/api/trips', { method: 'POST', token: g.token, body: { title: 'טיול שחיכה', destination: 'רומא', country: 'איטליה', destinations: [{ name: 'רומא', country: 'איטליה', lat: 41.9, lon: 12.49 }], days: 2, draft: true, start_date: new Date(Date.now() + 120 * 86400e3).toISOString().slice(0, 10), items: [{ day_number: 1, time_label: '10:00', title: 'קולוסיאום', category: 'היסטוריה', lat: 41.8902, lon: 12.4922 }] } });
+  const empty = () => page.evaluate(async () => { localStorage.clear(); sessionStorage.clear(); for (const k of await caches.keys()) await caches.delete(k); });
+  try {
+    const key = (await page.context().cookies(BASE + '/api/me')).find((c) => c.name === 'tm_key');
+    if (!key || !key.httpOnly || !key.secure || key.expires - Date.now() / 1000 < 360 * 86400) throw new Error(`the server's cookie is not there for a year: ${key ? `${key.httpOnly} ${key.secure} ${Math.round((key.expires - Date.now() / 1000) / 86400)}d` : 'none'}`);
+    await empty();
+    await page.goto(BASE + '/my', { waitUntil: 'commit' }); await sleep(350); await shot('first-moment');
+    await page.locator('#my-wrap a[href*="/trip/"]').first().waitFor({ timeout: 12000 }); await sleep(600); await shot('my', { check: true });
+    if (!(await page.locator('#my-wrap').innerText()).includes('טיול שחיכה')) throw new Error('the returning guest does not see the trip');
+    await empty();
+    await page.goto(`${BASE}/trip/${t.share_code}`); await page.locator('.day-add-stop').first().waitFor({ state: 'attached', timeout: 20000 }); await sleep(1500); await shot('trip', { check: true });
+    await empty();
+    await page.goto(BASE + '/'); await page.locator('#home-trips a[href*="/trip/"]').first().waitFor({ timeout: 12000 }); await sleep(600); await shot('home');
+    const other = await page.context().browser().newContext(PHONE);
+    try {
+      const p2 = await other.newPage(); await p2.addInitScript(() => localStorage.setItem('tm_analytics_optout', '1'));
+      await p2.goto(`${BASE}/trip/${t.share_code}`); await p2.getByText('קולוסיאום').first().waitFor({ timeout: 20000 });
+      if (await p2.locator('.day-add-stop').count()) throw new Error('a stranger with the link can edit the guest\'s trip');
+    } finally { await other.close(); }
+  } finally {
+    await api('/api/me/delete', { method: 'POST', token: g.token, body: { confirm: true } }); LIVE.delete(t.id);
+  }
+  // deleted: the cookie opens nothing any more, and goes
+  await empty(); await page.goto(BASE + '/my'); await sleep(2500);
+  if (await page.evaluate(() => localStorage.getItem('tripmaker_token')) || (await page.context().cookies(BASE + '/api/me')).some((c) => c.name === 'tm_key')) throw new Error('the browser still knows a guest who was deleted');
+}
 // the report button on a published trip, up to the question itself (nothing is sent)
 async function reportQuestion(page, shot) {
   const b = page.locator('.te-report'); await b.waitFor({ timeout: 10000 });
@@ -172,6 +204,7 @@ function scenes(own) {
     S('home', '/', { frames: [300, 900, 2000], full: true }),
     S('asks-ai', '/', { fresh: true, steps: [aiQuestion] }),
     S('asks-leave', '/', { fresh: true, steps: [leaveForGood] }),
+    S('long-away', '/', { fresh: true, steps: [longAway] }),
     S('asks-report', `/trip/${SOURCE_TRIP}`, { fresh: true, steps: [reportQuestion] }),
     // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)
     S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),
