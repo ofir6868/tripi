@@ -160,7 +160,8 @@ router.get(daysOff.PATH, (_req, res) => send(res, daysOff.renderDaysOff()));
 router.get(`${daysOff.PATH}/embed`, (_req, res) => {
   res.removeHeader('X-Frame-Options');
   res.set('Content-Security-Policy', "frame-ancestors *; base-uri 'self'; object-src 'none'").set('X-Robots-Tag', 'noindex');
-  send(res, daysOff.renderEmbed());
+  // stamped but not given the site's own header and shell: this is a part of someone else's page
+  edge(res).set('Cache-Control', `public, max-age=${DAY}`).type('html').send(stamp(daysOff.renderEmbed()));
 });
 router.get('/holidays/:slug', (req, res, next) => {
   const h = Object.prototype.hasOwnProperty.call(holidays.HOLIDAYS, req.params.slug) && holidays.HOLIDAYS[req.params.slug];
