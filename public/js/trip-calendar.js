@@ -168,8 +168,9 @@ const TripCalendar = (() => {
   // second is what the day holds, as quiet chips of one size and one style — the
   // weather, the cost, the hotel — data only, nothing to press. Adding a stop is not a
   // header control any more: it is a row at the end of the day's stops (addRowHtml).
-  function dayHeadHtml({ cls = 'day-title', day, date, name = '', w, cost = null, cur, routeUrl, hotelLines = [], note = '' }) {
+  function dayHeadHtml({ cls = 'day-title', day, date, name = '', place = '', w, cost = null, cur, routeUrl, hotelLines = [], note = '' }) {
     const chips = [];
+    if (place) chips.push(place);
     if (w) chips.push(`<span class="day-chip day-weather" title="${esc(GEO.weatherLabel(w.code))}${w.est ? ' · ממוצע היסטורי' : ''}">${GEO.weatherIcon(w.code)} ${w.max}°</span>`);
     if (cost) chips.push(`<span class="day-chip day-cost" title="עלות משוערת של היום (בלי לינה)">${TripModals.fmt(cost, cur)}</span>`);
     for (const l of hotelLines) chips.push(`<span class="day-chip day-hotel ${l.cls}">${l.html}</span>`);
@@ -448,6 +449,21 @@ const TripCalendar = (() => {
     return ride ? stopEmoji(ride) : '🌴';
   }
 
+  const daySpan = (a, b) => (a === b ? `יום ${a}` : `ימים ${a}–${b}`);
+  // the same at the head of one day: "🇱🇦 לאוס · לואנג פרבאנג", or the town alone at home
+  function placeChip(where, d) {
+    const x = where.days[d];
+    if (!x) return '';
+    const words = [where.many ? x.country : '', x.city].filter(Boolean).join(' · ');
+    return words ? `<span class="day-chip day-place">${where.many ? `${COUNTRIES.flagHtml(x.cc)} ` : ''}${esc(words)}</span>` : '';
+  }
+  // the town of a day in a list, "צ'יאנג מאי ← לואנג פרבאנג" on the day that crosses a border
+  function placeWords(where, d) {
+    const x = where.days[d];
+    if (!x) return '';
+    const to = x.city || (x.from ? x.country : '');
+    return x.from && x.from !== to ? `${x.from} ← ${to}` : to;
+  }
   function renderDays(body, ctx) {
     const { trip } = ctx;
     const byDay = itemsByDay(ctx);
@@ -468,11 +484,15 @@ const TripCalendar = (() => {
       ? { d: document.activeElement.dataset.dayName, v: document.activeElement.value, shown: document.activeElement.dataset.shown,
           a: document.activeElement.selectionStart, b: document.activeElement.selectionEnd }
       : null;
-    body.innerHTML = `
-      <div class="dv-list" role="list">
-        ${Array.from({ length: trip.days }, (_, i) => i + 1).map((d) => {
+    // Where each day is (Ofir, Dec 23: "בכל הימים אי אפשר לדעת מה באיזה מדינה"): on a trip
+    // through several countries the days sit under their country, whose heading stays on the
+    // screen while its days pass, and a row's quiet line opens with the town. A trip in one
+    // country has no headings, and one that sleeps in one town has no town either.
+    const where = TripBases.where(ctx.state);
+    const rowsHtml = Array.from({ length: trip.days }, (_, i) => i + 1).map((d) => {
           const items = byDay.get(d) || [];
           const n = dayName(ctx, d, items);
+          const at = placeWords(where, d);
           const meta = [shortDate(ctx.dayDate(d)), stopsText(items)].filter(Boolean).join(' · ');
           const color = typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(d) : '#ff964a';
           return `
@@ -484,12 +504,20 @@ const TripCalendar = (() => {
                 ? `<label class="dv-namebox"><input class="dv-name" data-day-name="${d}" value="${esc(n.text)}" data-shown="${esc(n.text)}" placeholder="שם ליום ${d}"
                     maxlength="40" enterkeyhint="done" autocomplete="off" aria-label="השם של יום ${d}"><span class="dv-pen" aria-hidden="true">${icPen}</span><span class="dv-ok" aria-hidden="true">${icOk}</span></label>`
                 : `<span class="dv-name" data-day-name="${d}">${esc(n.text || `יום ${d}`)}</span>`}
-              <span class="dv-meta">${esc(meta)}</span>
+              <span class="dv-meta">${at && at !== n.text ? `<b class="dv-city">${esc(at)}</b> · ` : ''}${esc(meta)}</span>
             </span>
             <button type="button" class="dv-open" aria-expanded="false" aria-label="התחנות של יום ${d}">${chevDown}</button>
             ${edit ? propHtml(d) : ''}
           </div>`;
-        }).join('')}
+    });
+    const runs = where.many ? where.days.map((x, d) => (x && x.starts ? { cc: x.cc, country: x.country, from: d, to: x.to } : null)).filter(Boolean) : [];
+    body.innerHTML = `
+      <div class="dv-list${runs.length ? ' has-lands' : ''}"${runs.length ? '' : ' role="list"'}>
+        ${runs.length ? runs.map((r) => `
+        <section class="dv-land" aria-label="${esc(r.country)}">
+          <h3 class="dv-land-head"><span class="dv-land-flag" aria-hidden="true">${COUNTRIES.flagHtml(r.cc)}</span><b>${esc(r.country)}</b><span class="dv-land-days">${daySpan(r.from, r.to)}</span></h3>
+          <div class="dv-land-days-list" role="list">${rowsHtml.slice(r.from - 1, r.to).join('')}</div>
+        </section>`).join('') : rowsHtml.join('')}
       </div>
       ${edit ? `<p class="dv-note">${icSpark}<span>אפשר לשנות את המסלול מכאן: כתבו ליום שם חדש, למשל מקום שרוצים להגיע אליו, וצפי יציע איך לבנות אותו.</span></p>` : ''}
       <button type="button" class="dv-copy">${icCopy}להעתיק את הימים כטקסט</button>`;
@@ -646,7 +674,7 @@ const TripCalendar = (() => {
     setTimeout(done, 400);
   }
   function toggleDay(row, d, ctx) {
-    const was = row.parentElement.querySelector('.dv-row.open');
+    const was = row.closest('.dv-list').querySelector('.dv-row.open');
     if (was === row) { collapseDay(row); daysOpen = null; return; }
     if (was) collapseDay(was);
     expandDay(row, d, ctx);
@@ -895,7 +923,9 @@ const TripCalendar = (() => {
           const from = rows.indexOf(row);
           if (from < 0) return;
           const rects = rows.map((r) => r.getBoundingClientRect());
-          const step = rects.length > 1 ? rects[1].top - rects[0].top : rects[0].height;
+          // a row's own height and the gap after it: what the others move by when it passes them
+          const step = rects[from].height + 8;
+          const mids = rects.map((r) => r.top + r.height / 2);
           let to = from;
           lifted = true;
           try { grip.setPointerCapture(pointerId); } catch { /* the finger already left */ }
@@ -906,7 +936,11 @@ const TripCalendar = (() => {
           const move = (ev) => {
             const dy = Math.max(rects[0].top - rects[from].top, Math.min(rects[rows.length - 1].top - rects[from].top, ev.clientY - yStart));
             row.style.transform = `translateY(${dy}px) scale(1.02)`;
-            to = Math.max(0, Math.min(rows.length - 1, from + Math.round(dy / step)));
+            // past the middle of a row is past the row: a country's heading between two days
+            // makes some steps longer than others
+            to = from;
+            while (to < rows.length - 1 && mids[from] + dy > mids[to + 1] - step / 2) to++;
+            while (to > 0 && mids[from] + dy < mids[to - 1] + step / 2) to--;
             rows.forEach((r, i) => {
               if (r === row) return;
               const shift = from < to && i > from && i <= to ? -step : from > to && i < from && i >= to ? step : 0;
@@ -942,10 +976,13 @@ const TripCalendar = (() => {
   function daysText(ctx) {
     const byDay = itemsByDay(ctx);
     const head = ctx.trip.title || '';
+    const where = TripBases.where(ctx.state);
     const lines = Array.from({ length: ctx.trip.days }, (_, i) => i + 1).map((d) => {
       const items = byDay.get(d) || [];
       const n = dayName(ctx, d, items).text;
-      return [`יום ${d}`, shortDate(ctx.dayDate(d)), n || stopsText(items)].filter(Boolean).join(' · ');
+      const at = placeWords(where, d);
+      const land = where.many && where.days[d].starts ? `${d > 1 ? '\n' : ''}${where.days[d].country} (${daySpan(d, where.days[d].to)})\n` : '';
+      return land + [`יום ${d}`, shortDate(ctx.dayDate(d)), at && !(n || '').includes(at) ? at : '', n || stopsText(items)].filter(Boolean).join(' · ');
     });
     return (head ? `${head}\n\n` : '') + lines.join('\n');
   }
@@ -1101,6 +1138,9 @@ const TripCalendar = (() => {
     const routeUrl = TRIPMAKER.mapsRouteUrl(items);
     const d1 = ctx.dayDate(1), dN = ctx.dayDate(trip.days);
     const spansMonths = !!(d1 && dN && (d1.getMonth() !== dN.getMonth() || d1.getFullYear() !== dN.getFullYear()));
+    // the day's own place, once, at its head; a stop repeats its area only on a day that has two
+    const where = TripBases.where(ctx.state);
+    const here = placeChip(where, d);
 
     body.innerHTML = `
       ${fromList ? `<button type="button" class="cal-back">${chevPrev}<span>כל הימים</span></button>` : ''}
@@ -1111,21 +1151,24 @@ const TripCalendar = (() => {
           const prev = n > 1 && ctx.dayDate(n - 1);
           const mon = dt && spansMonths && (n === 1 || (prev && prev.getMonth() !== dt.getMonth()))
             ? dt.toLocaleDateString('he-IL', { month: 'short' }) : '';
+          // and the flag where the trip enters a country, on one that goes through several
+          const land = where.many && where.days[n].starts ? where.days[n] : null;
           return `
-          <button type="button" class="cds-btn${n === d ? ' active' : ''}${n === today ? ' now' : ''}${mon ? ' has-mon' : ''}" data-day="${n}">
+          <button type="button" class="cds-btn${n === d ? ' active' : ''}${n === today ? ' now' : ''}${mon ? ' has-mon' : ''}" data-day="${n}"${land ? ` aria-label="יום ${n} · ${esc(land.country)}"` : ''}>
+            ${land ? `<span class="cds-land" aria-hidden="true">${COUNTRIES.flagHtml(land.cc)}</span>` : where.many ? '<span class="cds-land" aria-hidden="true"></span>' : ''}
             ${mon ? `<span class="cds-mon">${mon}</span>` : ''}
             ${dt ? `<span class="cds-dow">${DOW[dt.getDay()]}</span>` : ''}
             <span class="cds-num">${n}</span>
           </button>`;
         }).join('')}
       </div>
-      ${dayHeadHtml({ cls: 'cal-day-head', day: d, date, name: dayName(ctx, d, items).text, w, cost: dayCost, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(ctx, d) : '' })}
+      ${dayHeadHtml({ cls: 'cal-day-head', day: d, date, name: dayName(ctx, d, items).text, place: here, w, cost: dayCost, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(ctx, d) : '' })}
       <div class="cal-day-list tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(d) : '#ff964a'}">
         ${items.map((it) => stopCardHtml(ctx, it, {
           cls: 'cal-devt',
           attrs: `data-item="${it.id}"${it.category === 'נסיעה' && TripModals.travelIcon ? ` data-ticon="${TripModals.travelIcon(it)}"` : ''}`,
           // the day view is the trip's list now: the votes to cast, the delete, the area
-          votes: ctx.votes?.html(it) || '', del: ctx.canEdit, area: !!ctx.multiDest?.(),
+          votes: ctx.votes?.html(it) || '', del: ctx.canEdit, area: !!ctx.multiDest?.() && !(here && areaOfDay(items)),
         })).join('')}
         ${ctx.canEdit ? addRowHtml(d) : ''}
         ${ctx.canEdit ? TripDayRecs.blockHtml(d) : (items.length ? '' : '<div class="empty-day" style="border-radius:var(--radius-sm)">יום פנוי — זמן לאלתורים 🌴</div>')}

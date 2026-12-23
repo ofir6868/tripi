@@ -95,4 +95,40 @@ assert.deepStrictEqual(trip('רומא', [[LIS]]), []);
 // 7. days still empty in the middle sleep where the trip already is
 assert.deepStrictEqual(show(trip('סיציליה', [[PAL], [], [AGR, AGR2], [], [SYR, SYR2]])), ['1-2 Palermo', '3-4 Agrigento']);
 
+// 9. the country of each day (Ofir, 2026-12-23: "בכל הימים אי אפשר לדעת מה באיזה מדינה")
+{
+  const D = (...names) => names.map((n) => (Array.isArray(n) ? { name: n[0], country: n[1] } : { name: n, country: n }));
+  let id = 0;
+  const S = (day_number, area, q, lat, lon, category = 'תרבות', time_label = null) => ({ id: ++id, day_number, area, place_query: q, lat, lon, category, time_label, title: q || 'x' });
+  const line = (trip, items) => B.countries(trip, items).slice(1).map((x) => `${x.from ? `${x.from}>` : ''}${x.cc}`).join(' ');
+  const three = D('תאילנד', 'לאוס', 'וייטנאם');
+  const asia = [
+    S(1, 'תאילנד', 'Wat Pho, Bangkok, Thailand', 13.75, 100.49), S(2, 'תאילנד', 'Doi Suthep, Chiang Mai, Thailand', 18.8, 98.92),
+    S(4, 'לאוס', null, null, null, 'נסיעה', '08:00'), S(4, 'לאוס', 'Night Market, Luang Prabang, Laos', 19.89, 102.13, 'תרבות', '18:00'),
+    S(5, 'לאוס', 'Kuang Si, Luang Prabang, Laos', 19.75, 101.99),
+    S(6, 'וייטנאם', null, null, null, 'נסיעה', '09:00'), S(6, 'וייטנאם', 'Hoan Kiem Lake, Hanoi, Vietnam', 21.03, 105.85, 'תרבות', '16:00')];
+  // a free day stays where the trip is; a flight day belongs to where it lands and says where from
+  assert.strictEqual(line({ days: 7, destinations: three }, asia), 'th th th th>la la la>vn vn');
+  // days moved by hand: the list says what is true now
+  assert.strictEqual(line({ days: 3, destinations: three }, [S(1, 'תאילנד', 'A, Bangkok, Thailand', 1, 1), S(2, 'לאוס', 'B, Vientiane, Laos', 2, 2), S(3, 'תאילנד', 'C, Bangkok, Thailand', 1, 1)]), 'th la th');
+  // cities as destinations, an area no destination names, and a trip saved with no country at all
+  assert.strictEqual(line({ days: 3, destinations: D(['מינכן', 'גרמניה'], ['ציריך', 'שווייץ']) }, [S(1, 'מינכן', null, 1, 1), S(3, 'ציריך', null, 2, 2)]), 'de de ch');
+  assert.strictEqual(line({ days: 2, destinations: [] }, [S(1, null, 'Old Town, Prague, Czech Republic', 50, 14), S(2, null, 'Schonbrunn, Vienna, Austria', 48, 16)]), 'cz at');
+  // the bus day has its morning stop over the border
+  assert.strictEqual(line({ days: 2, destinations: D('בוליביה', "צ'ילה") }, [S(1, 'בוליביה', 'Salar, Uyuni, Bolivia', -20, -67), S(2, "צ'ילה", 'Terminal, Uyuni, Bolivia', -20, -67, 'תרבות', '07:00'), S(2, "צ'ילה", 'Plaza, San Pedro de Atacama, Chile', -22.9, -68.2, 'תרבות', '19:00')]), 'bo bo>cl');
+  // a wrong map name doesn't move a day abroad; a whole day over the border does
+  assert.strictEqual(line({ days: 2, destinations: D(['ניס', 'צרפת']) }, [S(1, 'ניס', 'Promenade, Savannah, Georgia', 43.7, 7.2), S(1, 'ניס', 'Old Town, Nice, France', 43.7, 7.2), S(2, 'ניס', 'Casino, Monte Carlo, Monaco', 43.74, 7.43), S(2, 'ניס', 'Palace, Monaco-Ville, Monaco', 43.73, 7.42)]), 'fr mc');
+  assert.strictEqual(line({ days: 2, destinations: D('יפן') }, []), 'null null');
+  // what a list of days reads
+  const st = { trip: { days: 7, destinations: three }, items: asia };
+  B.seed({ 'Bangkok|13.8,100.5': 'בנגקוק', 'Chiang Mai|18.8,98.9': "צ'יאנג מאי", 'Luang Prabang|19.9,102.1': 'לואנג פרבאנג', 'Hanoi|21.0,105.8': 'האנוי' });
+  const w = B.where(st);
+  assert.strictEqual(w.many, true);
+  assert.deepStrictEqual(w.days.filter((x) => x && x.starts).map((x) => `${x.country}-${x.to}`), ['תאילנד-3', 'לאוס-5', 'וייטנאם-7']);
+  assert.strictEqual(w.days[4].from, "צ'יאנג מאי");
+  assert.deepStrictEqual(w.days.slice(1).map((x) => x.city), ['בנגקוק', "צ'יאנג מאי", "צ'יאנג מאי", 'לואנג פרבאנג', 'לואנג פרבאנג', 'האנוי', 'האנוי']);
+  const one = B.where({ trip: { days: 2, destinations: D(['ליסבון', 'פורטוגל']) }, items: [S(1, 'ליסבון', ...LIS), S(2, 'ליסבון', ...LIS)] });
+  assert.deepStrictEqual([one.many, one.cities, one.days[1].city], [false, false, '']);
+}
+
 console.log('trip-bases: nights follow the route, day trips keep their bed, towns are read off the map names');

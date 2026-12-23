@@ -733,13 +733,16 @@ const TripMap = (() => {
     const all = `<button type="button" class="map-day map-day-all${selectedDay === 0 ? ' active' : ''}" data-day="0"
         aria-pressed="${selectedDay === 0}" title="כל התחנות של הטיול, כל יום בצבע שלו">
         <span class="md-n">כל הימים</span><span class="md-sub md-dots" aria-hidden="true">${DAY_COLORS.slice(0, Math.min(days, 5)).map((c) => `<i style="background:${c}"></i>`).join('')}</span></button>`;
+    // on a trip through several countries, its flag where each one begins (TripBases.where)
+    const where = ctx.state && typeof TripBases !== 'undefined' ? TripBases.where(ctx.state) : null;
     row.innerHTML = all + Array.from({ length: days }, (_, i) => {
       const day = i + 1;
+      const land = where && where.many && where.days[day].starts ? COUNTRIES.flagHtml(where.days[day].cc) : '';
       const n = dayStops(day).length;
       const sub = day === today ? 'היום' : dayLabel(day);
       return `<button type="button" class="map-day${day === selectedDay ? ' active' : ''}${n ? '' : ' no-pins'}${day === today ? ' is-today' : ''}"
         data-day="${day}" aria-pressed="${day === selectedDay}" style="--day:${dayColor(day)}" title="${n ? `${n} תחנות עם מיקום` : 'אין תחנות עם מיקום'}">
-        <span class="md-n"><i class="md-dot" aria-hidden="true"></i>יום ${day}</span>${sub ? `<span class="md-sub">${sub}</span>` : ''}</button>`;
+        <span class="md-n"><i class="md-dot" aria-hidden="true"></i>${land ? `<span class="md-land" aria-hidden="true">${land}</span>` : ''}<span>יום ${day}</span></span>${sub ? `<span class="md-sub">${sub}</span>` : ''}</button>`;
     }).join('');
     row.querySelectorAll('.map-day').forEach((b) => {
       b.onclick = () => selectDay(+b.dataset.day);
@@ -852,7 +855,10 @@ const TripMap = (() => {
   function renderDayCards(strip) {
     const days = Array.from({ length: ctx.trip.days }, (_, i) => i + 1).filter((d) => dayItems(d).length);
     strip.hidden = !days.length;
+    const where = ctx.state && typeof TripBases !== 'undefined' ? TripBases.where(ctx.state) : null;
     strip.innerHTML = days.map((d, i) => {
+      const at = where && where.days[d];
+      const land = where && where.many && at.cc ? COUNTRIES.flagHtml(at.cc) : '';
       const its = dayItems(d);
       const first = its[0];
       const last = its[its.length - 1];
@@ -860,7 +866,7 @@ const TripMap = (() => {
       return `<button type="button" class="map-stop map-daycard enter" data-day="${d}" style="--day:${dayColor(d)};animation-delay:${i * 40}ms">
           <span class="ms-num">${d}</span>
           <span class="ms-body">
-            <span class="ms-top"><span class="ms-dayname">יום ${d}${sub ? ` · ${sub}` : ''}</span><span class="ms-count">${its.length} תחנות</span></span>
+            <span class="ms-top">${land ? `<span class="md-land" title="${esc(at.country)}">${land}</span>` : ''}<span class="ms-dayname">יום ${d}${sub ? ` · ${sub}` : ''}</span><span class="ms-count">${its.length} תחנות</span></span>
             <span class="ms-title">${esc(first.title)}${its.length > 1 ? ` ← ${esc(last.title)}` : ''}</span>
           </span>
         </button>`;

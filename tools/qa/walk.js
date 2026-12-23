@@ -154,6 +154,8 @@ function scenes(own) {
     // each day wears the forecast of the town it is spent in: the real forecast, on trips of the
     // walk's own from tomorrow (Palermo → Rome → Milan, as one destination and as three)
     S('weather-towns', '/my', { owner: true, steps: [weatherTowns] }),
+    // a trip through three countries: every list of days says which day is where
+    S('lands', '/my', { owner: true, steps: [landsWalk] }),
     S('trip-owner-add-stop', T, { owner: true, steps: [openAddStop] }),
     // how the day moves under a finger (public/js/motion.js): a stop opening out of its card,
     // the sheet pulled down, a delete and its undo, a later day tapped, a day swiped
@@ -1109,6 +1111,94 @@ async function weatherTowns(page, shot) {
     console.log(`  ${sh.tag}: strip ${strip}`);
   }
   if (wrong.length) throw new Error(wrong.join(' ; '));
+}
+
+// "בכל הימים אי אפשר לדעת מה באיזה מדינה" (Ofir, Dec 23 2026): on a trip of the walk's own
+// through Thailand, Laos and Vietnam, each day of "כל הימים" sits under its country and names
+// its town, the heading stays while its days pass, and a day moved by hand is counted again.
+async function landsWalk(page, shot) {
+  const iso = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10);
+  const P = {
+    bkk: ['תאילנד', [['וואט פו', 'Wat Pho, Bangkok, Thailand', 13.7465, 100.493], ['שוק צ׳אטוצ׳אק', 'Chatuchak Weekend Market, Bangkok, Thailand', 13.7999, 100.5506]]],
+    cnx: ['תאילנד', [['דוי סוטפ', 'Wat Phra That Doi Suthep, Chiang Mai, Thailand', 18.8049, 98.9217], ['העיר העתיקה', 'Wat Chedi Luang, Chiang Mai, Thailand', 18.787, 98.9866]]],
+    lpq: ['לאוס', [['מפלי קואנג סי', 'Kuang Si Waterfall, Luang Prabang, Laos', 19.7493, 101.9921], ['הר פוסי', 'Mount Phousi, Luang Prabang, Laos', 19.8903, 102.137]]],
+    vte: ['לאוס', [['פה תאט לואנג', 'Pha That Luang, Vientiane, Laos', 17.9766, 102.6365], ['פאטוסאי', 'Patuxai, Vientiane, Laos', 17.9706, 102.6187]]],
+    han: ['וייטנאם', [['אגם הואן קיאם', 'Hoan Kiem Lake, Hanoi, Vietnam', 21.0288, 105.8522], ['מקדש הספרות', 'Temple of Literature, Hanoi, Vietnam', 21.0293, 105.8355]]],
+    hoi: ['וייטנאם', [['הגשר היפני', 'Japanese Covered Bridge, Hoi An, Vietnam', 15.8771, 108.326], ['חוף אן באנג', 'An Bang Beach, Hoi An, Vietnam', 15.9139, 108.3405]]],
+  };
+  // day 5 is free; 6 and 9 cross a border
+  const plan = ['bkk', 'bkk', 'cnx', 'cnx', null, 'lpq', 'lpq', 'vte', 'han', 'han', 'hoi', 'hoi'];
+  const LANDS = ['תאילנד', 'תאילנד', 'תאילנד', 'תאילנד', 'תאילנד', 'לאוס', 'לאוס', 'לאוס', 'וייטנאם', 'וייטנאם', 'וייטנאם', 'וייטנאם'];
+  const items = [];
+  plan.forEach((k, i) => {
+    const day = i + 1;
+    if (day === 6) items.push({ day_number: 6, time_label: '08:00', title: 'טיסה מצ׳יאנג מאי ללואנג פרבאנג', category: 'נסיעה', area: 'לאוס' });
+    if (day === 9) items.push({ day_number: 9, time_label: '08:00', title: 'טיסה מוויינטיאן להאנוי', category: 'נסיעה', area: 'וייטנאם' });
+    if (k) P[k][1].forEach(([title, place_query, lat, lon], j) => items.push({ day_number: day, time_label: j ? '17:00' : '13:00', title, category: j ? 'תרבות' : 'אטרקציה', area: P[k][0], place_query, lat, lon }));
+  });
+  const dests = [['תאילנד', 'Thailand', 15.49, 101.41], ['לאוס', 'Laos', 19.6, 102.56], ['וייטנאם', 'Vietnam', 16.5, 107.6]].map(([name, query, lat, lon]) => ({ name, country: name, query, lat, lon }));
+  const trip = await api('/api/trips', { method: 'POST', token: OWN.token, body: { title: 'בדיקה: שלוש מדינות', destination: 'תאילנד · לאוס · וייטנאם', country: 'תאילנד, לאוס, וייטנאם', destinations: dests, days: plan.length, draft: true, start_date: iso(40), end_date: iso(39 + plan.length), items } });
+  extraTrips.push(trip.id);
+  const bad = [];
+  const expect = (ok, what) => { console.log(`  ${ok ? 'ok   ' : 'WRONG'} ${what}`); if (!ok) bad.push(what); };
+  await page.goto(`${BASE}/trip/${trip.share_code}`, { waitUntil: 'domcontentloaded' });
+  await page.locator('.cal-day-list').first().waitFor({ timeout: 25_000 });
+  await sleep(5000); // the towns' names, the photos
+  await shot('day-1', { check: true });
+  const chip = () => page.evaluate(() => document.querySelector('.day-place')?.textContent.replace(/\s+/g, ' ').trim() || '');
+  expect(/תאילנד/.test(await chip()), `day 1 head: ${await chip()}`);
+  await page.locator('.cds-btn[data-day="6"]').click(); await sleep(1200);
+  expect(/לאוס/.test(await chip()), `day 6 head: ${await chip()}`);
+  await shot('day-6', { check: true });
+
+  await page.locator('#view-toggle button[data-v="days"]').click();
+  await page.locator('.dv-row').first().waitFor({ timeout: 8000 });
+  await sleep(2500);
+  const top = (y = 150) => page.evaluate((yy) => { const l = document.querySelector('.dv-list'); scrollBy(0, l.getBoundingClientRect().top - yy); }, y);
+  await top(); await sleep(700);
+  await shot('list', { check: true });
+  const read = () => page.$$eval('.dv-row', (rs) => rs.map((r) => ({ d: +r.dataset.day, land: r.closest('.dv-land')?.querySelector('b')?.textContent || '', line: r.querySelector('.dv-meta').textContent, city: r.querySelector('.dv-city')?.textContent || '' })));
+  let rows = await read();
+  rows.forEach((r, i) => expect(r.land === LANDS[i] && !!r.city && !/[A-Za-z]/.test(r.city), `day ${r.d} (${LANDS[i]}): under "${r.land}", ${r.line}`));
+  expect((await page.locator('.dv-land').count()) === 3, 'three countries, three headings');
+  // the heading stays, under the header, while its days pass
+  for (const d of [4, 7, 11]) {
+    await page.evaluate((n) => { const r = document.querySelector(`.dv-row[data-day="${n}"]`); scrollBy(0, r.getBoundingClientRect().top - 190); }, d);
+    await sleep(600);
+    const seen = await page.evaluate((want) => {
+      const hd = document.querySelector('.site-header').getBoundingClientRect();
+      const h = [...document.querySelectorAll('.dv-land-head')].find((x) => x.querySelector('b').textContent === want);
+      if (!h) return 'no heading';
+      const b = h.getBoundingClientRect();
+      const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return b.top >= hd.bottom - 1 && b.top < 190 && h.contains(el) ? '' : `at ${Math.round(b.top)}, header ends ${Math.round(hd.bottom)}`;
+    }, LANDS[d - 1]);
+    expect(!seen, `scrolled to day ${d}: ${LANDS[d - 1]} on screen${seen ? ` (${seen})` : ''}`);
+    await shot(`scrolled-day${d}`, { check: true });
+  }
+  // an open day keeps its place
+  await page.locator('.dv-row[data-day="7"] .dv-open').click(); await sleep(900);
+  await page.locator('.dv-row[data-day="10"] .dv-open').click(); await sleep(900);
+  expect((await page.locator('.dv-row.open').count()) === 1, 'one open day at a time, across countries');
+  await shot('open-day', { check: true });
+  await page.locator('.dv-row[data-day="10"] .dv-open').click(); await sleep(600);
+  // a day dragged over the border: day 8 (Vientiane) goes in between the days in Hanoi
+  await page.evaluate(() => { const r = document.querySelector('.dv-row[data-day="8"]'); scrollBy(0, r.getBoundingClientRect().top - 200); }); await sleep(500);
+  const g = await page.locator('.dv-row[data-day="8"] .dv-grip').boundingBox();
+  const t = await page.locator('.dv-row[data-day="9"]').boundingBox();
+  if (g && t) {
+    const x = g.x + g.width / 2, y = g.y + g.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await sleep(400);
+    for (let i = 1; i <= 12; i++) { await page.mouse.move(x, y + (t.y + t.height / 2 - y) * i / 12); await sleep(25); }
+    await shot('dragging');
+    await page.mouse.up(); await sleep(1500);
+    rows = await read();
+    const got = rows.map((r) => r.land).join(' ');
+    const want = [...LANDS.slice(0, 7), 'וייטנאם', 'לאוס', 'וייטנאם', 'וייטנאם', 'וייטנאם'].join(' ');
+    expect(got === want, `after the drag: ${got}`);
+    await shot('day-moved', { check: true });
+  }
+  if (bad.length) throw new Error(bad.join(' ; '));
 }
 
 async function openLeg(page, shot) {

@@ -1,6 +1,7 @@
 name: walk-one
 
-# One or two named scenes of tools/qa/walk.js against the live site, right now: nothing is
+# One or two named scenes of tools/qa/walk.js, right now, against the live site; with
+# [walk-local: name] this branch's page and scripts over the live data, before it ships. Nothing is
 # published to qa-reports, so it needs no turn in qa-walk's queue (a waiting run there is
 # dropped when a newer one arrives). The answer is in the job's log, the pictures in the
 # run's artifact.
@@ -15,12 +16,14 @@ on:
   push:
     branches: ['claude/**']
 
+# the pictures also go to the branch qa-one (this run only, rewritten each time), where a
+# session that can't download artifacts reads them
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   walk:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[walk:')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[walk:') || contains(github.event.head_commit.message, '[walk-local:')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -36,12 +39,21 @@ jobs:
           NODE_PATH: tools/visual/node_modules
           ONLY: ${{ inputs.only }}
           MESSAGE: ${{ github.event.head_commit.message }}
+          LOCAL_ASSETS: ${{ contains(github.event.head_commit.message, '[walk-local:') && '1' || '' }}
         run: |
-          only="${ONLY:-$(printf '%s' "$MESSAGE" | sed -n 's/.*\[walk:[[:space:]]*\([a-z0-9, -]*\)\].*/\1/p' | head -1)}"
+          only="${ONLY:-$(printf '%s' "$MESSAGE" | sed -n 's/.*\[walk\(-local\)\{0,1\}:[[:space:]]*\([a-z0-9, -]*\)\].*/\2/p' | head -1)}"
           [ -n "$only" ] || { echo "no scene named"; exit 1; }
           node tools/qa/walk.js --out qa-out --engine chromium --only "$only"
           cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY"
           node -e 'const r=require("./qa-out/report.json"); const bad=r.results.filter((x)=>x.error||x.broken.length); if(!r.results.length||bad.length){console.error(r.results.length?bad.map((x)=>x.scene+": "+(x.error||x.broken.join(" | "))).join("\n"):"no such scene");process.exit(1)}'
+      - name: pictures to qa-one
+        if: always()
+        run: |
+          [ -d qa-out/shots ] || exit 0
+          mkdir pub && cp -r qa-out/shots qa-out/report.md qa-out/report.json pub/ 2>/dev/null || true
+          cd pub && git init -q -b qa-one && git config user.name qa-walk && git config user.email qa-walk@users.noreply.github.com
+          git add -A && git commit -qm "walk-one ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-one
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: walk-one, path: qa-out, retention-days: 7 }

@@ -39,6 +39,76 @@ const TripBases = (() => {
     return 12742 * Math.asin(Math.sqrt(h));
   };
 
+  // ---- countries (2026-12-23, Ofir on a trip through three of them: "בכל הימים אי אפשר
+  // לדעת מה באיזה מדינה") ----
+  // The country was always in the data, under three names: the area ("לאוס", "ציריך" whose
+  // destination says שווייץ) and the end of the map name (Laos). All of them come to one
+  // code here. countries.js is the page's own global, and a require on the server.
+  const lands = () => (typeof COUNTRIES !== 'undefined' ? COUNTRIES : typeof require !== 'undefined' ? require('./countries.js') : null);
+  const flat = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\([^)]*\)/g, '').replace(/&/g, 'and').replace(/[.'’]/g, '').replace(/^the /i, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  let english2cc = null;
+  function englishTable() {
+    if (english2cc) return english2cc;
+    english2cc = new Map();
+    try {
+      const names = new Intl.DisplayNames(['en'], { type: 'region' });
+      for (let i = 65; i < 91; i++) for (let j = 65; j < 91; j++) {
+        const cc = String.fromCharCode(i, j).toLowerCase();
+        if (lands().nameByCc(cc)) english2cc.set(flat(names.of(cc.toUpperCase())), cc);
+      }
+    } catch { /* a very old browser: the names below, and Hebrew */ }
+    for (const [n, cc] of Object.entries({
+      usa: 'us', us: 'us', 'united states of america': 'us', uk: 'gb', 'great britain': 'gb', england: 'gb', scotland: 'gb', wales: 'gb', 'northern ireland': 'gb',
+      'czech republic': 'cz', czechia: 'cz', turkey: 'tr', turkiye: 'tr', korea: 'kr', 'republic of korea': 'kr', uae: 'ae', 'lao pdr': 'la', 'viet nam': 'vn',
+      'hong kong': 'hk', macau: 'mo', macao: 'mo', burma: 'mm', 'ivory coast': 'ci', 'bosnia-herzegovina': 'ba', macedonia: 'mk', vatican: 'va', holland: 'nl', 'cape verde': 'cv', 'russian federation': 'ru',
+    })) if (lands().nameByCc(cc)) english2cc.set(n, cc);
+    return english2cc;
+  }
+  const ccMemo = new Map();
+  function ccOf(name) {
+    if (!name || !lands()) return null;
+    if (!ccMemo.has(name)) ccMemo.set(name, lands().ccByName(name) || englishTable().get(flat(name)) || null);
+    return ccMemo.get(name);
+  }
+
+  // which country each day belongs to: the one its last stop is in, the way a night belongs
+  // to the town the day ends in. → [ , { cc, from }] by day; `from` is the country the
+  // traveller woke in, on a day that crosses a border. A day with nothing on it is still in
+  // the country of the day before (the trip hasn't moved), and the first days take the next's.
+  function countries(trip, items) {
+    const days = Math.max(parseInt(trip && trip.days, 10) || 1, 1);
+    const dests = Array.isArray(trip && trip.destinations) ? trip.destinations.filter((d) => d && d.name) : [];
+    const areaCc = new Map(dests.map((d) => [d.name, d.cc || ccOf(d.country) || ccOf(d.name)]));
+    const declared = new Set([...areaCc.values()].filter(Boolean));
+    const ofArea = (it) => (it.area ? areaCc.get(it.area) || ccOf(it.area) : null);
+    const byDay = new Map();
+    for (const it of items || []) { if (!byDay.has(it.day_number)) byDay.set(it.day_number, []); byDay.get(it.day_number).push(it); }
+    const hour = (it) => { const m = /(\d{1,2}):(\d{2})/.exec(String(it.time_label || '')); return m ? +m[1] * 60 + +m[2] : null; };
+    const out = [];
+    for (let d = 1; d <= days; d++) {
+      const list = (byDay.get(d) || []).slice();
+      if (list.some((it) => hour(it) != null)) list.sort((a, b) => (hour(a) ?? 1e4) - (hour(b) ?? 1e4));
+      const stops = list.filter((it) => it.category !== TRAVEL);
+      const named = stops.map((it) => ccOf(partsOf(it.place_query).country));
+      // a map name may send a stop to a country the trip never mentions: a day in Monaco,
+      // or a mistake ("Savannah, Georgia"). It counts when the whole day agrees on it
+      const whole = named.length > 1 && named[0] && named.every((c) => c === named[0]);
+      const at1 = (it, i) => (named[i] && (!declared.size || declared.has(named[i]) || whole) ? named[i] : null) || ofArea(it) || null;
+      const ccs = stops.map(at1).filter(Boolean);
+      const rides = list.filter((it) => it.category === TRAVEL);
+      const cc = ccs[ccs.length - 1] || rides.map(ofArea).filter(Boolean).pop() || null;
+      out[d] = { cc, seen: new Set(ccs), ride: rides.length > 0, from: null };
+    }
+    let next = null;
+    for (let d = days; d >= 1; d--) { if (out[d].cc) next = out[d].cc; else if (!out.slice(1, d).some((x) => x && x.cc)) out[d].cc = next; }
+    for (let d = 2; d <= days; d++) {
+      const prev = out[d - 1].cc;
+      if (!out[d].cc) out[d].cc = prev;
+      if (prev && out[d].cc && out[d].cc !== prev && (out[d].ride || out[d].seen.has(prev))) out[d].from = prev;
+    }
+    return out.map((x) => x && { cc: x.cc, from: x.from });
+  }
+
   // the parts of a map name after the place itself and before the country
   function partsOf(query) {
     const p = String(query || '').split(',').map((x) => x.replace(/\b\d{4,}\b/g, '').trim()).filter(Boolean);
@@ -126,7 +196,9 @@ const TripBases = (() => {
     for (const b of merged) {
       // the area's name is enough when the area is one place: one base, no stop far from it
       b.one = merged.filter((x) => x.area === b.area).every((x) => x === b || (x.town && x.town === b.town))
-        && !(b.lat != null && (items || []).some((it) => it.area === b.area && it.category !== TRAVEL && at(it) && km(at(it), b) > STAY_KM));
+        && !(b.lat != null && (items || []).some((it) => it.area === b.area && it.category !== TRAVEL && at(it) && km(at(it), b) > STAY_KM))
+        // "לאוס" says nothing about where in Laos the bed is, even when it is the only one there
+        && !(b.town && ccOf(b.area) && ccOf(b.town) !== ccOf(b.area));
       delete b.stop;
     }
     return merged;
@@ -242,9 +314,50 @@ const TripBases = (() => {
     memo.set(state, { sig, bases });
     return bases;
   }
+  // the countries of the trip on the page, day by day (countries() above), kept the same way
+  const landMemo = new WeakMap();
+  function landsOf(state) {
+    const t = state.trip;
+    const sig = `${t.days}|${(t.destinations || []).map((d) => d && `${d.name}/${d.country}`).join()}|${(state.items || []).map((it) => `${it.day_number}:${it.time_label || ''}:${it.area || ''}:${it.category || ''}:${it.place_query || ''}`).join(',')}`;
+    const hit = landMemo.get(state);
+    if (hit && hit.sig === sig) return hit.v;
+    const v = countries(t, state.items || []);
+    landMemo.set(state, { sig, v });
+    return v;
+  }
   const ofNight = (state, n) => of(state).find((b) => n >= b.from && n <= b.to) || null;
   // the base a day is spent from: the bed it ends in, and on the last day the one it woke in
   const ofDay = (state, d) => ofNight(state, d) || of(state).slice(-1)[0] || null;
+
+  // what a list of days says about where each one is:
+  // { many: more than one country, days: [ , { cc, country, city, from, starts, to }] }
+  // `starts`: the first day of a run in one country, with `to` its last. `city`: the town the
+  // day is spent from, '' when it isn't known or the whole trip stays in one. `from`: on a
+  // day that crosses, where it set out from (its town, or its country's name).
+  function where(state) {
+    const byDay = landsOf(state);
+    const n = byDay.length - 1;
+    const many = new Set(byDay.filter(Boolean).map((x) => x.cc).filter(Boolean)).size > 1;
+    const nameOf = (cc) => (cc && lands() && lands().nameByCc(cc)) || '';
+    const town = (d) => {
+      const b = ofDay(state, d);
+      if (!b) return '';
+      const land = ccOf(b.country);
+      if (land && byDay[d].cc && land !== byDay[d].cc) return ''; // the bed is over the border
+      const l = label(b);
+      return l && !ccOf(l) ? l : ''; // a country's name is the heading's to say
+    };
+    const towns = byDay.map((x, d) => (x ? town(d) : ''));
+    const cities = new Set(towns.filter(Boolean)).size > 1;
+    const out = byDay.map((x, d) => x && { cc: x.cc, country: nameOf(x.cc), city: cities || many ? towns[d] : '', from: '', starts: false, to: d });
+    let run = null;
+    for (let d = 1; d <= n; d++) {
+      if (!run || out[d].cc !== run.cc) { run = out[d]; run.starts = true; }
+      run.to = d;
+      if (byDay[d].from) out[d].from = towns[d - 1] || nameOf(byDay[d].from);
+    }
+    return { many, cities, days: out };
+  }
 
   // ask for the Hebrew names this trip still misses, once; `done` runs only if some came
   let asking = null;
@@ -255,26 +368,31 @@ const TripBases = (() => {
     // two screens may wait for the same answer (the itinerary, and the hotels page over it)
     if (!want.length) return asking ? asking.then((got) => { if (got && done) done(); return got; }) : Promise.resolve(false);
     want.forEach((b) => askedFor.add(keyOf(b)));
-    const q = [...new Map(want.map((b) => [keyOf(b), b])).entries()].slice(0, 20);
-    asking = fetch(`/api/towns?q=${encodeURIComponent(q.map(([, b]) => `${b.town.replace(/[|;]/g, ' ')}|${(+b.lat).toFixed(1)}|${(+b.lon).toFixed(1)}`).join(';'))}`)
+    // twenty to a question (routes/towns.js): a two-month trip sleeps in more towns than that,
+    // and the ones past the twentieth were marked as asked and never were
+    const all = [...new Map(want.map((b) => [keyOf(b), b])).entries()].slice(0, 80);
+    const parts = [];
+    for (let i = 0; i < all.length; i += 20) parts.push(all.slice(i, i + 20));
+    asking = Promise.all(parts.map((q) => fetch(`/api/towns?q=${encodeURIComponent(q.map(([, b]) => `${b.town.replace(/[|;]/g, ' ')}|${(+b.lat).toFixed(1)}|${(+b.lon).toFixed(1)}`).join(';'))}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!data || !Array.isArray(data.names)) return false;
         let got = false;
         q.forEach(([k], i) => { if (data.names[i] !== undefined && data.names[i] !== false) { known()[k] = data.names[i]; got = true; } });
-        try {
-          const all = Object.entries(known());
-          localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(all.slice(-300))));
-        } catch { /* full or private: they hold for this visit */ }
+        return got;
+      })
+      .catch(() => false)))
+      .then((gots) => {
+        const got = gots.some(Boolean);
+        try { localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(Object.entries(known()).slice(-300)))); } catch { /* full or private: they hold for this visit */ }
         if (got && done) done();
         return got;
       })
-      .catch(() => false)
       .finally(() => { asking = null; });
     return asking;
   }
 
-  return { compute, regions, keyOf, seed, of, ofNight, ofDay, label, query, load, km, partsOf };
+  return { compute, regions, countries, ccOf, where, keyOf, seed, of, ofNight, ofDay, label, query, load, km, partsOf };
 })();
 
 if (typeof module !== 'undefined') module.exports = TripBases;

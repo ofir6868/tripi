@@ -6471,6 +6471,31 @@ input.dv-name:focus { background: rgb(0 0 0 / .25); border-color: rgb(var(--acce
 .dv-namebox input.dv-name:focus { border-radius: 8px; border-bottom-style: solid; }
 @supports not (field-sizing: content) { .dv-namebox .dv-name { width: 100%; } }
 .dv-list { padding-bottom: 8px; }
+/* a trip through several countries (Ofir, Dec 23: "בכל הימים אי אפשר לדעת מה באיזה מדינה"):
+   the days stand under their country, and its heading waits under the page's header while
+   they pass, so a list of sixty days always says where it is. The rows slide beneath it:
+   the ground is the page's own ink, not see-through glass over a photo. */
+.dv-list.has-lands { gap: 18px; }
+.dv-land { display: block; margin: 0; padding: 0; }
+.dv-land-days-list { display: flex; flex-direction: column; gap: 8px; }
+.dv-land-head {
+  position: sticky; top: calc(max(10px, env(safe-area-inset-top)) + 66px); z-index: 1;
+  display: flex; align-items: center; gap: 9px; min-height: 42px; margin: 0 0 8px; padding: 0 14px;
+  border-radius: 14px; border: 1px solid var(--glass-border); background: rgb(var(--ink-rgb) / .94);
+  font-family: var(--font-body); font-size: 1.05rem; font-weight: 800; line-height: 1.2; color: var(--paper);
+}
+.dv-land-head b { font-weight: inherit; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-land-flag { flex: none; font-size: 1.25rem; line-height: 1; }
+.dv-land-flag .flag-img { display: block; width: 24px; height: 17px; }
+.dv-land-days { margin-inline-start: auto; flex: none; font-size: .8rem; font-weight: 600; color: var(--paper-dim); font-variant-numeric: tabular-nums; }
+.dv-city { font-weight: 700; color: rgb(var(--paper-rgb) / .92); }
+/* the same in the day strip and the map's: a flag where the country begins */
+.cds-land { height: 14px; font-size: .85rem; line-height: 14px; }
+.cds-land .flag-img, .md-land .flag-img { display: block; width: 18px; height: 13px; border-radius: 2px; }
+.md-land { flex: none; line-height: 1; }
+.day-info .day-place { color: var(--paper); font-weight: 600; }
+.day-info .day-place .flag-img { width: 17px; height: 12px; border-radius: 2px; }
+@media print { .dv-land-head { position: static; background: none; color: #111; border-color: #ccc; } .dv-land { break-inside: auto; } .dv-city { color: #111; } }
 .dv-note {
   display: flex; align-items: flex-start; gap: 8px; margin: 16px 4px 0; font-size: .86rem; line-height: 1.45; color: var(--paper-dim);
 }
