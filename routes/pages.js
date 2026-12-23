@@ -7,6 +7,7 @@ const i18n = require('../lib/i18n');
 const buildBoot = require('../lib/build-boot');
 const pageShell = require('../lib/page-shell');
 const { codeMiss } = require('../lib/rate-limit');
+const months = require('../lib/seo-months');
 
 const router = express.Router();
 
@@ -29,7 +30,14 @@ function readPage(file, lang = 'he', paths = {}) {
 // the same address answers in two languages, so no shared cache may keep one for both
 const sendPage = (req, res, file, paths) => {
   res.set('Vary', 'Cookie, Accept-Language');
-  res.type('html').send(readPage(file, i18n.langOf(req), paths));
+  let html = readPage(file, i18n.langOf(req), paths);
+  // the home page also names the month people plan for now ("לאן לטוס בינואר"): on send,
+  // not in the kept copy, which outlives the month
+  if (file === 'index.html') {
+    const m = months.nextUp();
+    html = html.replace('<a href="/where-to-fly">לאן לטוס החודש</a>', (a) => `<a href="${m.path}">${m.label}</a>\n      ${a}`);
+  }
+  res.type('html').send(html);
 };
 
 // pretty routes — /trip/:code gets Open Graph tags injected so WhatsApp/social previews

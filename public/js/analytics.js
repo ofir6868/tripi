@@ -100,6 +100,15 @@
     // The load's pageview, sent here and not by the SDK so it carries visit_source.
     posthog.capture('$pageview');
 
+    // The team and our own test browser are not visitors: PostHog's cohort "Internal / Test
+    // users" is whoever carries this property, and nobody did until 2026-12-23, so every
+    // count "without the team" had the team in it. A yes on the person, no details.
+    const markOurs = () => {
+      if (/Claude-Agent/.test(navigator.userAgent) || (TRIPMAKER.user && TRIPMAKER.user.is_admin === true)) {
+        posthog.setPersonProperties({ $internal_or_test_user: true });
+      }
+    };
+
     const identify = () => {
       if (TRIPMAKER.user && TRIPMAKER.user.id != null) {
         posthog.identify('user_' + TRIPMAKER.user.id);
@@ -114,6 +123,7 @@
           });
         }
       }
+      markOurs();
     };
     identify();
 
