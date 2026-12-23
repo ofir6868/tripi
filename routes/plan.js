@@ -202,12 +202,47 @@ async function addMessage(client, tripId, userId, role, text, payload = {}) {
   );
   return rows[0];
 }
-async function saveState(client, tripId, state) {
-  await client.query('UPDATE trips SET plan_state = $1 WHERE id = $2', [JSON.stringify(state), tripId]);
+// A turn holds the state it read for as long as the model thinks, and a co-planner's turn,
+// or the flights card, may have saved in the meantime: written whole, the slower turn put
+// the older state back — a fact forgotten, a second set of flights laid beside the first
+// (reproduced 2026-12-23). So a save writes what this request changed, over what is there now.
+const readAs = new WeakMap(); // state object → the state as it was read
+const remember = (state) => { readAs.set(state, JSON.parse(JSON.stringify(state))); return state; };
+function mergeState(was, state, now) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const out = { ...now };
+  for (const k of new Set([...Object.keys(was), ...Object.keys(state)])) {
+    if (same(was[k], state[k])) continue;
+    if (k === 'facts') {
+      const [before, mine, theirs] = [was, state, now].map((x) => x.facts || []);
+      out.facts = [...theirs.filter((f) => mine.includes(f) || !before.includes(f)), ...mine.filter((f) => !before.includes(f) && !theirs.includes(f))].slice(-24);
+    } else if (state[k] === undefined) delete out[k];
+    else out[k] = state[k];
+  }
+  return out;
+}
+async function saveState(client, tripId, state, { built = false } = {}) {
+  const was = readAs.get(state);
+  let claim = null; // a build running right now keeps its hold on the trip (building_at)
+  if (was) {
+    const { rows } = await client.query('SELECT plan_state FROM trips WHERE id = $1 FOR UPDATE', [tripId]);
+    if (rows[0]) {
+      claim = (rows[0].plan_state || {}).building_at || null;
+      const merged = mergeState(was, state, cleanPlanState(rows[0].plan_state));
+      for (const k of Object.keys(state)) if (!(k in merged)) delete state[k];
+      Object.assign(state, merged);
+      remember(state);
+    }
+  }
+  await client.query('UPDATE trips SET plan_state = $1 WHERE id = $2',
+    [JSON.stringify(claim && !built ? { ...state, building_at: claim } : state), tripId]);
 }
 const loadItems = (client, tripId) => client.query(
   'SELECT * FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id', [tripId]
 ).then((r) => r.rows);
+
+// a write that found no trip to land on: it was deleted while the model was answering
+const tripGone = (err) => !!err && err.code === '23503' && /trip_id/.test(String(err.constraint || err.detail || ''));
 
 // a draft with edit rights, or nothing (the response is already written)
 async function draftWithAuth(req, res) {
@@ -217,7 +252,7 @@ async function draftWithAuth(req, res) {
     res.status(409).json({ error: 'הטיול כבר נשמר — עורכים אותו בדף הטיול, וההמלצות ממשיכות בטאב ההמלצות' });
     return null;
   }
-  trip.plan_state = cleanPlanState(trip.plan_state);
+  trip.plan_state = remember(cleanPlanState(trip.plan_state));
   trip.dests = Array.isArray(trip.destinations) ? trip.destinations.filter((d) => d && d.name) : [];
   return trip;
 }
@@ -226,7 +261,7 @@ async function draftWithAuth(req, res) {
 async function longTripWithAuth(req, res) {
   const trip = await tripWithEditAuth(req, res);
   if (!trip) return null;
-  trip.plan_state = cleanPlanState(trip.plan_state);
+  trip.plan_state = remember(cleanPlanState(trip.plan_state));
   if (!trip.is_draft && !(trip.days > BUILD_WHOLE_MAX && trip.plan_state.stage === 'done')) {
     res.status(409).json({ error: 'הטיול כבר נשמר — עורכים אותו בדף הטיול, וההמלצות ממשיכות בטאב ההמלצות' });
     return null;
@@ -864,7 +899,7 @@ async function writeProposal(client, trip, items, payload, state = null, built =
     calendar: a.calendar,
     patch: {
       decision: changed || (a.already && !a.skipped.length) ? 'applied' : 'rejected',
-      undo: r.added + r.updated + r.removed > 0 ? r.undoOps : null,
+      undo: r.added + r.updated + r.removed > 0 || r.moved ? r.undoOps : null,
       undoActions: a.count ? a.undo : null,
       applied: { added: r.added, updated: r.updated, removed: r.removed, actions: a.count, already: a.already },
       ...(built && state ? { undoAreas: oldAreas } : {}),
@@ -1085,11 +1120,13 @@ router.post('/api/trips/code/:code/plan/flights', authRequired, async (req, res)
     // what the traveller added to those legs by hand (a ticket, a seat, the booking code)
     // survives the rewrite: same airports, same details
     const handAdded = new Map();
+    const wasLeg = new Map(); // and a reminder made from the old row belongs to the new one
+    const reminders = previous.length ? await moments.retire(client, trip.id, { items: previous }) : [];
     if (previous.length) {
-      const { rows } = await client.query('SELECT transit FROM trip_items WHERE trip_id = $1 AND id = ANY($2::int[]) AND transit IS NOT NULL', [trip.id, previous]);
+      const { rows } = await client.query('SELECT id, transit FROM trip_items WHERE trip_id = $1 AND id = ANY($2::int[]) AND transit IS NOT NULL', [trip.id, previous]);
       for (const r of rows) {
         const t = r.transit || {};
-        if (t.from && t.to) handAdded.set(`${t.from.code}>${t.to.code}`, t);
+        if (t.from && t.to) { handAdded.set(`${t.from.code}>${t.to.code}`, t); wasLeg.set(r.id, `${t.from.code}>${t.to.code}`); }
       }
     }
     if (previous.length) {
@@ -1104,6 +1141,8 @@ router.post('/api/trips/code/:code/plan/flights', authRequired, async (req, res)
         [trip.id, row.day_number, row.time_label, row.title, row.note, row.category, row.area, legWithKept(row.transit, handAdded)]
       );
       written.push(rows[0].id);
+      const leg = row.transit && row.transit.from && row.transit.to ? `${row.transit.from.code}>${row.transit.to.code}` : null;
+      await moments.revive(client, trip.id, reminders.filter((m) => leg && wasLeg.get(m.item_id) === leg).map((m) => ({ id: m.id, item_id: rows[0].id })));
     }
     state.flights = { legs, confirmed: true, items: written };
     if (advancing) state.stage = 'days';
@@ -1121,6 +1160,7 @@ router.post('/api/trips/code/:code/plan/flights', authRequired, async (req, res)
     // hours that arrive after the days were planned move the stops they land after
     // (lib/arrival-fit.js) — the one rule the build and the page use too
     if (legs.length) await arrivalFit.fitTrip(pool, trip.id).catch((e) => console.error('arrival fit:', e.message));
+    if (reminders.length) await moments.follow(trip.id).catch((e) => console.error('moments follow:', e.message));
     const items = await loadItems(pool, trip.id);
     // reopened from the days stage, the answer is not a judgement — it is a receipt, and
     // a model turn for it would cost a message from the day's allowance to say so
@@ -1288,6 +1328,7 @@ router.post('/api/trips/code/:code/plan', authRequired, async (req, res) => {
     });
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
+    if (tripGone(err)) return res.status(404).json({ error: 'הטיול הזה נמחק', gone: true });
     console.error(err);
     const reached = client || dbReached;
     res.status(reached ? 500 : 503).json({ error: reached ? 'שגיאת שרת' : 'מסד הנתונים לא זמין כרגע — נסו שוב בעוד רגע' });
@@ -1339,7 +1380,10 @@ router.post('/api/trips/code/:code/plan/decide', authRequired, async (req, res) 
         const u = await actions.undoActions(client, trip, p.undoActions);
         sideTouched = true;
         // the area split and the flights card move back with the days
-        if (u.calendar) { moveCalendar(trip.plan_state, u.calendar); await saveState(client, trip.id, trip.plan_state); }
+        if (u.calendar) {
+          moveCalendar(trip.plan_state, u.calendar);
+          if (u.calendar.areas) trip.plan_state.areas = u.calendar.areas; // the split as it was, not a stretched one
+          await saveState(client, trip.id, trip.plan_state); }
       }
       if (p.undoAreas) { trip.plan_state.areas = p.undoAreas; await saveState(client, trip.id, trip.plan_state); }
       patch.decision = 'undone';
@@ -1398,6 +1442,7 @@ router.post('/api/trips/code/:code/plan/decide', authRequired, async (req, res) 
     res.json({ message: upd[0], items: answer.fresh || items, side: answer.side || side, said, follow: answer.row, milestone: answer.milestone, state, approved_message_id: answer.approvedId, remaining: quota.remaining });
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
+    if (err instanceof actions.CannotUndo) return res.status(409).json({ error: err.message });
     console.error(err);
     res.status(client ? 500 : 503).json({ error: client ? 'שגיאת שרת' : 'מסד הנתונים לא זמין כרגע — נסו שוב בעוד רגע' });
   } finally {
@@ -1414,6 +1459,7 @@ const BUILD_WEEK = 7;
 // days land sooner; the rest is built from the route itself, behind what is being read
 // (public/js/trip.js buildRest).
 const BUILD_FIRST = 5;
+const BUILD_CLAIM_MS = 5 * 60e3; // the platform ends a request at 300 s
 const partBuiltText = (part, n, days, fill) => {
   const span = part.from === part.to ? `יום ${part.from}` : `ימים ${part.from}–${part.to}`;
   const head = fill
@@ -1431,6 +1477,7 @@ const partBuiltText = (part, n, days, fill) => {
 // answers, written straight into the trip. Costs a build from the daily build quota.
 router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) => {
   let client = null;
+  let claimed = null; // this request holds the trip's automatic build
   let phase = 'read'; // read → build → write: which of them failed decides what the traveller is told
   try {
     if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'בניית AI לא זמינה כרגע' });
@@ -1459,6 +1506,20 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     // times the days were deleted (see autobuildDue, public/js/trip-plan.js).
     if (req.body && req.body.auto && !fill && items.length && state.stage === 'done') {
       return res.status(409).json({ error: 'המסלול כבר בנוי — הוא מחכה בדף הטיול', already: true });
+    }
+    // One automatic build at a time. A second page of the same draft (the tab closed
+    // mid-build and the trip opened again from "הטיולים שלי", or a co-planner's phone) saw
+    // the same empty trip, asked for its own build, and every stop came out twice
+    // (reproduced 2026-12-23). The first one in takes the trip; the second is told that it
+    // is being built and waits for that route. A claim left by a build that died expires.
+    if (req.body && req.body.auto && !fill) {
+      const { rowCount } = await pool.query(
+        `UPDATE trips SET plan_state = jsonb_set(COALESCE(plan_state, '{}'::jsonb), '{building_at}', to_jsonb($2::bigint))
+          WHERE id = $1 AND COALESCE((plan_state->>'building_at')::bigint, 0) < $2::bigint - $3::bigint`,
+        [trip.id, Date.now(), BUILD_CLAIM_MS]
+      );
+      if (!rowCount) return res.status(409).json({ error: 'המסלול כבר נבנה', building: true });
+      claimed = trip.id;
     }
     phase = 'build';
     // A long trip is written a week at a time. On 2026-11-20 a 30-day trip asked for all
@@ -1517,7 +1578,7 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
       landmarks: outline,
       ph,
     });
-    if (!built.items.length) return res.status(503).json({ error: 'ה-AI החזיר מסלול ריק — נסו שוב' });
+    if (!built.items.length) throw Object.assign(new Error('empty build'), { empty: true });
     spend();
 
     // The connection is taken only now, for the write. It used to be checked out before
@@ -1532,8 +1593,19 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     // each was told days 16-22, and three weeks of the trip came out with every stop
     // twice. So a week of a long trip is written under the trip's lock, and only into
     // days that are still as empty as they were when the build was asked for.
+    await client.query('SELECT pg_advisory_xact_lock($1)', [trip.id]);
+    // the same for a first build: the trip was empty when it was asked for, so if there is
+    // a route by now somebody else wrote it, and that one stays
+    if (!fill && !items.length) {
+      const { rows: now } = await client.query('SELECT COUNT(*)::int AS n FROM trip_items WHERE trip_id = $1', [trip.id]);
+      if (now[0].n) {
+        await client.query('ROLLBACK');
+        client.release(); client = null;
+        console.log(`plan build: trip ${trip.id} was built by another page meanwhile; nothing added`);
+        return res.json({ items: await loadItems(pool, trip.id), raced: true, timing: built.timing || null });
+      }
+    }
     if (only && fill) {
-      await client.query('SELECT pg_advisory_xact_lock($1)', [trip.id]);
       const { rows: now } = await client.query(
         'SELECT day_number, COUNT(*)::int AS n FROM trip_items WHERE trip_id = $1 AND day_number BETWEEN $2 AND $3 GROUP BY day_number',
         [trip.id, only.from, only.to]
@@ -1621,7 +1693,7 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
       : fill ? `השלמתי את שאר הימים — נוספו ${n} תחנות סביב מה שכבר קבענו. עברו על המסלול, וכל מה שלא מתאים אפשר לשנות כאן או ידנית.`
         : `בניתי את הטיול — ${n} תחנות על פני ${trip.days} ימים. עברו על המסלול; מכאן אפשר להמשיך לשנות איתי כל דבר, או לערוך ידנית.`,
       { built: part ? { count: n, fill, ...part } : { count: n, fill }, invite, suggestions: edits });
-    await saveState(client, trip.id, state);
+    await saveState(client, trip.id, state, { built: true });
     await client.query('COMMIT');
     // written: the connection goes back before the reads that follow ask the pool again
     client.release();
@@ -1631,14 +1703,16 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     res.json({ items: fresh, plan: built.plan, message: row, state, trip: t[0], part, timing: built.timing || null });
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
+    if (claimed) await pool.query("UPDATE trips SET plan_state = plan_state - 'building_at' WHERE id = $1", [claimed]).catch(() => {});
     // The trip was deleted while its build ran (a build is half a minute of model and
     // geocoder; on 2026-12-15..20 eleven writes landed on trips already gone — mostly the
     // nightly QA walk deleting its test trip while the page's "next week" fill was still
     // building). Nothing to write to and nothing wrong: the trip is gone, say so.
-    if (err && err.code === '23503' && /trip_id/.test(String(err.constraint || err.detail || ''))) {
+    if (tripGone(err)) {
       console.log(`plan build: the trip was deleted while its build ran (${err.detail || err.constraint}); nothing written`);
       return res.status(404).json({ error: 'הטיול הזה נמחק', gone: true });
     }
+    if (err && err.empty) return res.status(503).json({ error: 'ה-AI החזיר מסלול ריק — נסו שוב' });
     console.error(err);
     const dbDown = phase === 'read' || (phase === 'write' && !client);
     res.status(dbDown ? 503 : 500).json({ error: dbDown ? 'מסד הנתונים לא זמין כרגע — נסו שוב בעוד רגע' : ai.buildErrorMessage(err) });
@@ -1649,4 +1723,5 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
 
 module.exports = router;
 module.exports.turnPrompt = turnPrompt;
+module.exports.mergeState = mergeState; // tools/plan-state-check.js
 module.exports.openingMessage = openingMessage; // tools / checks

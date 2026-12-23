@@ -72,6 +72,8 @@ async function person(name) {
   // lib/auth.js signs with this secret when JWT_SECRET is unset, as it is here
   return { user: { ...u, is_admin: false }, token: jwt.sign({ id: u.id, name, is_admin: false }, 'tripmaker-dev-secret-change-me', { expiresIn: '1d' }) };
 }
+// the same person a month and a day later: the sign-in on this phone ran out
+const expired = (who) => ({ user: who.user, token: jwt.sign({ id: who.user.id, name: who.user.name, is_admin: false, ...(who.user.is_guest ? { guest: true } : {}) }, 'tripmaker-dev-secret-change-me', { expiresIn: -10 }) });
 async function api(who, pathname, { method = 'GET', body } = {}) {
   const r = await fetch(BASE + pathname, { method, headers: { 'content-type': 'application/json', ...(who ? { authorization: `Bearer ${who.token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const text = await r.text();
@@ -99,10 +101,10 @@ async function romeTrip(who, { draft = false, startIn = 30, plan_state } = {}) {
 
 let browser;
 // a phone in someone's hand (who: null = nobody signed in)
-async function phone(who, S) {
+async function phone(who, S, { zone = 'Asia/Jerusalem' } = {}) {
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
-    locale: 'he-IL', timezoneId: 'Asia/Jerusalem', colorScheme: 'dark', serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'],
+    locale: 'he-IL', timezoneId: zone, colorScheme: 'dark', serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'],
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
   });
   await ctx.addInitScript((a) => {
@@ -168,7 +170,7 @@ async function keep(p) {
   const t0 = Date.now();
   const res = { name: p.name, said: p.said, ok: true };
   try {
-    await p.run({ S, api, person, romeTrip, phone: (who) => phone(who, S), open, route, has, onDay, ask, says, must, sleep, plus, RECS, TURN, OP, BASE, db, pushes: () => fs.readFileSync(PUSHES, 'utf8').trim().split('\n').filter(Boolean) });
+    await p.run({ S, api, person, romeTrip, phone: (who, o) => phone(who, S, o), open, route, has, onDay, expired, ask, says, must, sleep, plus, RECS, TURN, OP, BASE, db, pushes: () => fs.readFileSync(PUSHES, 'utf8').trim().split('\n').filter(Boolean) });
   } catch (e) {
     res.ok = false;
     // a step that could not be taken is a broken promise too: a person would be stuck there
@@ -211,7 +213,7 @@ module.exports = { boot };
 
 if (require.main === module) {
   boot(async () => {
-    const todo = require('./promises').filter((p) => !ONLY.length || ONLY.some((o) => p.name.startsWith(o)));
+    const todo = [...require('./promises'), ...require('./together')].filter((p) => !ONLY.length || ONLY.some((o) => p.name.startsWith(o)));
     const done = [];
     // the slow ones first, and never more phones at once than the machine can draw
     const queue = [...todo].sort((a, b) => (b.slow || 0) - (a.slow || 0));

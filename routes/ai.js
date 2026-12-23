@@ -36,7 +36,7 @@ const webSearch = require('../lib/web-search');
 const connectors = require('../lib/connectors');
 
 const i18n = require('../lib/i18n');
-const { cleanTransit } = require('../lib/transit');
+const { cleanTransit, retimed } = require('../lib/transit');
 const router = express.Router();
 
 // two tiers, named by capability rather than any one vendor's model family — swapping
@@ -2604,7 +2604,7 @@ async function applyEditOps(client, trip, items, ops, { area = null, from = 1, t
   for (const op of ops) {
     if (op.action === 'delete' && byId.has(op.id)) {
       if (!inScope(byId.get(op.id).day_number)) continue;
-      undoOps.deleted.push(byId.get(op.id));
+      undoOps.deleted.push({ ...byId.get(op.id), links: await unlinkItem(client, trip.id, op.id) });
       await client.query('DELETE FROM trip_items WHERE id = $1 AND trip_id = $2', [op.id, trip.id]);
       removed++;
     } else if (op.action === 'update' && byId.has(op.id)) {
@@ -2618,7 +2618,13 @@ async function applyEditOps(client, trip, items, ops, { area = null, from = 1, t
       const pre = {}; // the touched columns' pre-edit values, for the undo
       const add = (col, val) => { vals.push(val); sets.push(`${col} = $${vals.length}`); pre[col] = target[col]; };
       if (newDay != null) add('day_number', newDay);
-      if (op.time_label != null) add('time_label', cleanTime(op.time_label));
+      if (op.time_label != null) {
+        const at = cleanTime(op.time_label);
+        add('time_label', at);
+        // a flight's hour is its takeoff: moving the row alone left the card saying 18:00
+        const leg = retimed(target.transit, at);
+        if (leg) add('transit', leg);
+      }
       if (op.title != null && String(op.title).trim()) add('title', String(op.title).slice(0, 200).trim());
       if (op.note != null) add('note', String(op.note).slice(0, 300) || null);
       if (op.place_query != null) {
@@ -2668,6 +2674,29 @@ async function applyEditOps(client, trip, items, ops, { area = null, from = 1, t
   return { added, updated, removed, undoOps };
 }
 
+// what hangs on a stop, let go of before it is deleted — and handed back by the undo, which
+// puts the stop back under its own id: its expenses, its votes, the reminder made from it
+async function unlinkItem(client, tripId, id) {
+  const { rows: ex } = await client.query('SELECT id FROM trip_expenses WHERE trip_id = $1 AND item_id = $2', [tripId, id]);
+  const { rows: votes } = await client.query('SELECT user_id, vote FROM trip_stop_votes WHERE item_id = $1', [id]);
+  const reminders = await moments.retire(client, tripId, { items: [id] });
+  return { expenses: ex.map((e) => e.id), votes: votes.map((v) => [v.user_id, v.vote]), moments: reminders };
+}
+async function relinkItem(client, tripId, id, links) {
+  if (!links || typeof links !== 'object') return;
+  const ids = (Array.isArray(links.expenses) ? links.expenses : []).map(Number).filter(Number.isInteger);
+  if (ids.length) await client.query('UPDATE trip_expenses SET item_id = $1 WHERE trip_id = $2 AND id = ANY($3::int[]) AND item_id IS NULL', [id, tripId, ids]);
+  for (const [uid, vote] of (Array.isArray(links.votes) ? links.votes : []).slice(0, 50).filter(Array.isArray)) {
+    // only a vote of somebody who is on this trip (the undo record can come from a browser)
+    if (!Number.isInteger(uid) || ![1, -1].includes(vote)) continue;
+    await client.query(
+      `INSERT INTO trip_stop_votes (item_id, user_id, vote) SELECT $1, $2, $3
+        WHERE EXISTS (SELECT 1 FROM trips WHERE id = $4 AND owner_id = $2) OR EXISTS (SELECT 1 FROM trip_participants WHERE trip_id = $4 AND user_id = $2)
+       ON CONFLICT DO NOTHING`, [id, uid, vote, tripId]);
+  }
+  await moments.revive(client, tripId, (Array.isArray(links.moments) ? links.moments : []).filter((m) => m && Number.isInteger(m.id)).map((m) => ({ id: m.id, item_id: id })));
+}
+
 // the exact inverse applyEditOps recorded, replayed: added rows go, updated columns
 // return to their pre-edit values, deleted rows come back in their old slot
 async function undoApplied(client, trip, undo) {
@@ -2684,13 +2713,18 @@ async function undoApplied(client, trip, undo) {
     );
   }
   for (const it of undo.deleted || []) {
-    await client.query(
-      `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, transit, sort_order)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+    // under its own id, which its expense, votes and reminder still know it by — an id this
+    // table has handed out and nobody holds now; anything else gets a new one
+    const { rows: [back] } = await client.query(
+      `INSERT INTO trip_items (id, trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, transit, sort_order)
+       VALUES (CASE WHEN $17::int <= (SELECT last_value FROM trip_items_id_seq) AND NOT EXISTS (SELECT 1 FROM trip_items WHERE id = $17::int)
+                    THEN $17::int ELSE nextval('trip_items_id_seq') END,
+               $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,
       // transit: a flight comes back with its number, hours and seat, not as a bare title
       [trip.id, it.day_number, it.time_label, it.title, it.note, it.place_query, it.category, it.area,
-       it.lat, it.lon, it.google_place_id, it.osm_type ?? null, it.osm_id ?? null, it.cost, cleanTransit(it.transit), it.sort_order ?? 0]
+       it.lat, it.lon, it.google_place_id, it.osm_type ?? null, it.osm_id ?? null, it.cost, cleanTransit(it.transit), it.sort_order ?? 0, Number.isInteger(it.id) && it.id > 0 ? it.id : null]
     );
+    await relinkItem(client, trip.id, back.id, it.links);
   }
 }
 
@@ -2704,12 +2738,25 @@ async function undoApplied(client, trip, undo) {
 // then the actions'. `trip.days` is updated in place by applyActions.
 async function applyOpsAndActions(client, trip, items, ops, acts) {
   const a = acts && acts.length
-    ? await actions.applyActions(client, trip, acts)
+    ? await actions.applyActions(client, trip, acts, ops || [])
     : { count: 0, undo: [], already: 0, skipped: [], calendar: null };
   const base = a.calendar
     ? (await client.query('SELECT * FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id', [trip.id])).rows
     : items;
   const r = ops && ops.length ? await applyEditOps(client, trip, base, ops) : { added: 0, updated: 0, removed: 0, undoOps: null };
+  // a flight the chat added or moved takes the stops it lands after along, as one typed by
+  // hand does (lib/arrival-fit.js); the undo knows the hours they had
+  const legTouched = (acts || []).some((x) => x.kind === 'leg_set')
+    || (ops || []).some((op) => op.action !== 'delete' && (op.category === 'נסיעה' || (base.find((it) => it.id === op.id) || {}).category === 'נסיעה'));
+  if (legTouched && r.added + r.updated + a.count > 0) {
+    const moved = await arrivalFit.fitTrip(client, trip.id);
+    if (moved.length) {
+      r.undoOps = r.undoOps || { added: [], updated: [], deleted: [] };
+      const fresh = new Set(r.undoOps.added);
+      r.undoOps.updated.unshift(...moved.filter((m) => !fresh.has(m.id)).map((m) => ({ id: m.id, fields: { time_label: m.from } })));
+      r.moved = moved.length;
+    }
+  }
   return { r, a };
 }
 
@@ -3071,7 +3118,7 @@ async function applyClientOps(req, res, mode) {
       result = {
         applied: { added: r.added, updated: r.updated, removed: r.removed, actions: a.count, already: a.already },
         skipped: a.skipped.length ? a.skipped : undefined,
-        undo: changed ? r.undoOps : null,
+        undo: changed || r.moved ? r.undoOps : null,
         undo_actions: a.count ? a.undo : null,
       };
     } else {
@@ -3085,8 +3132,10 @@ async function applyClientOps(req, res, mode) {
         added: (Array.isArray(u.added) ? u.added : []).map((id) => parseInt(id, 10)).filter(Number.isInteger),
         updated: (Array.isArray(u.updated) ? u.updated : []).filter((x) => x && Number.isInteger(+x.id) && x.fields && typeof x.fields === 'object')
           .map((x) => ({ id: +x.id, fields: Object.fromEntries(Object.entries(x.fields)
-            .filter(([k]) => ['day_number', 'time_label', 'title', 'note', 'place_query', 'category', 'area', 'lat', 'lon', 'google_place_id', 'osm_type', 'osm_id', 'cost'].includes(k))) })),
+            .filter(([k]) => ['day_number', 'time_label', 'title', 'note', 'place_query', 'category', 'area', 'lat', 'lon', 'google_place_id', 'osm_type', 'osm_id', 'cost', 'transit'].includes(k))
+            .map(([k, v]) => [k, k === 'transit' ? cleanTransit(v) : v])) })),
         deleted: (Array.isArray(u.deleted) ? u.deleted : []).filter((it) => it && it.title).slice(0, 20).map((it) => ({
+          id: parseInt(it.id, 10) || null, links: it.links && typeof it.links === 'object' ? it.links : null,
           day_number: clampDay(it.day_number, trip.days), time_label: cleanTime(it.time_label), title: String(it.title).slice(0, 200),
           note: it.note ? String(it.note).slice(0, 500) : null, place_query: cleanPlaceQuery(it.place_query), category: it.category ? String(it.category).slice(0, 40) : null,
           area: it.area ? String(it.area).slice(0, 80) : null, lat: Number.isFinite(+it.lat) && it.lat !== null ? +it.lat : null,
@@ -3107,6 +3156,7 @@ async function applyClientOps(req, res, mode) {
     res.json({ ...result, items: fresh.rows, side });
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
+    if (err instanceof actions.CannotUndo) return res.status(409).json({ error: err.message });
     console.error(err);
     res.status(client ? 500 : 503).json({ error: client ? 'שגיאת שרת' : 'מסד הנתונים לא זמין כרגע — נסו שוב בעוד רגע' });
   } finally {

@@ -1,5 +1,9 @@
 // Shared: auth state, header rendering, auth modal, small helpers.
 
+// smart TVs and phones of 2019-2021 (Chrome 79 on an LG set, Dec 2026) lack this one, and the
+// map library calls it: without it the page's map never draws
+if (!Object.hasOwn) Object.hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
 // The storage prefix moved with the rename (tripi_* → tripmaker_*). Carry over
 // whatever a browser still holds so an open session keeps its login, likes and
 // drafts instead of silently starting from scratch. Runs before anything reads a
@@ -168,10 +172,10 @@ const TRIPMAKER = {
         for (const t of next) {
           const key = '/kept/' + t.share_code;
           const k = await cache.match(key).then((r) => (r ? r.json() : null)).catch(() => null);
-          if (k && k.who === token.slice(-12) && Date.now() - k.at < 13 * 864e5) continue;
+          if (k && k.who === this.who() && Date.now() - k.at < 13 * 864e5) continue;
           if (document.visibilityState !== 'visible' || this.token !== token) return;
           const d = await this.api('/api/trips/code/' + encodeURIComponent(t.share_code));
-          if (d && d.trip && !d.trip.is_draft && this.token === token) await cache.put(key, new Response(JSON.stringify({ at: Date.now(), who: token.slice(-12), data: d }), { headers: { 'Content-Type': 'application/json' } }));
+          if (d && d.trip && !d.trip.is_draft && this.token === token) await cache.put(key, new Response(JSON.stringify({ at: Date.now(), who: this.who(), data: d }), { headers: { 'Content-Type': 'application/json' } }));
         }
       } catch { /* the trip opens from the network, as before */ }
     }, 900);
@@ -214,12 +218,39 @@ const TRIPMAKER = {
       const me = await this.api('/api/me');
       const changed = !this.user || this.user.is_admin !== me.is_admin || this.user.name !== me.name
         || !!this.user.is_guest !== !!me.is_guest;
+      this.takeToken(me);
       this.user = me;
       localStorage.setItem('tripmaker_user', JSON.stringify(me));
       return changed;
     } catch {
-      return false; // expired token / offline — every other call handles that on its own
+      return false; // offline, or an expired token — api() has already dealt with that one
     }
+  },
+  // the server hands a fresh token to whoever comes back (routes/auth.js /api/me)
+  takeToken(me) {
+    if (!me || !me.token) return;
+    this.token = me.token;
+    localStorage.setItem('tripmaker_token', me.token);
+    delete me.token;
+  },
+  // The sign-in ran out (a month without a visit). It used to stay on the phone as a dead
+  // key: the header still said "signed in", the person's own trip opened as a stranger's,
+  // and every button answered "ההתחברות פגה" with nowhere to log in. Now the dead key goes
+  // and, on the pages that are about their own trips, the login opens and then goes on.
+  signInAgain() {
+    if (!this.token) return;
+    const was = this.user;
+    this.token = null; this.user = null;
+    localStorage.removeItem('tripmaker_token');
+    localStorage.removeItem('tripmaker_user');
+    renderHeader();
+    if (!was || was.is_guest || !/^\/(trip\/|my|plan|friends|admin)/.test(location.pathname)) return;
+    openAuthModal(() => location.reload(), 'login', 'expired');
+    const wrap = document.getElementById('auth-modal');
+    if (!wrap) return;
+    wrap.querySelector('#auth-title').textContent = 'מתחברים שוב';
+    wrap.querySelector('#auth-sub').textContent = 'עבר זמן מאז הפעם הקודמת. אחרי הכניסה הכול כאן, כמו שהשארתם.';
+    if (was.email) wrap.querySelector('#auth-email').value = was.email;
   },
   logout() {
     this.token = null; this.user = null;
@@ -229,11 +260,48 @@ const TRIPMAKER = {
     window.TMShell?.drop();
     Promise.resolve(window.TMMotion?.forgetTrips?.()).catch(() => {}).then(() => { location.href = '/'; });
   },
+  // A trip's dates are days, not instants. The database writes them "2027-03-10T00:00:00.000Z",
+  // and read as an instant that is still March 9 anywhere west of London: in New York the
+  // whole trip stood a day early, and saving its dates moved them for good (found 2026-12-23).
+  // So every answer of the server gets them as midnight here, the day everybody means.
+  async readJson(res) {
+    return JSON.parse((await res.text()).replace(/"(start_date|end_date)":"(\d{4}-\d{2}-\d{2})(?:T00:00:00\.000Z)?"/g, '"$1":"$2T00:00:00"'));
+  },
+  // which day of the trip today is, by the calendar here: 1 on the first day, 0 and less
+  // before it. Counted between midnights — "24 hours since the start" said yesterday until
+  // two in the morning, and a clock change made it say so for longer.
+  tripDay(start) {
+    const mid = (v) => { const d = new Date(v); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+    return start ? Math.round((mid(Date.now()) - mid(start)) / 864e5) + 1 : null;
+  },
+  // whose copy of a trip this phone kept: the person, not the token, which is renewed
+  who() { return this.user && this.user.id ? 'u' + this.user.id : (this.token || '').slice(-12); },
+  // What a form changed, against what it was opened on. Sending the whole form wrote back
+  // the fields nobody touched as they stood when the page was opened, so a note added by one
+  // traveller undid the hour another had just moved. `groups`: fields that go together.
+  changes(next, was, groups = []) {
+    const norm = (v) => {
+      if (v === undefined || v === null || v === '') return null;
+      if (typeof v === 'object') return JSON.stringify(v);
+      const t = /^(\d{1,2}:\d{2}):\d{2}$/.exec(String(v));
+      if (t) return t[1].padStart(5, '0');
+      return typeof v === 'number' || /^-?\d+(\.\d+)?$/.test(String(v)) ? String(+v) : String(v);
+    };
+    const hit = new Set(Object.keys(next).filter((k) => norm(next[k]) !== norm(was[k])));
+    for (const g of groups) if (g.some((k) => hit.has(k))) g.forEach((k) => { if (k in next) hit.add(k); });
+    return Object.fromEntries(Object.entries(next).filter(([k]) => hit.has(k)));
+  },
   async api(path, opts = {}) {
     const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
-    if (this.token) headers.Authorization = 'Bearer ' + this.token;
-    const res = await fetch(path, { ...opts, headers });
-    const data = await res.json().catch(() => ({}));
+    const sent = this.token;
+    if (sent) headers.Authorization = 'Bearer ' + sent;
+    const res = await fetch(path, { ...opts, headers }).catch((e) => {
+      if (e && e.name === 'AbortError') throw e;
+      // the browser's own words ("Failed to fetch", "Load failed") used to reach the screen
+      throw Object.assign(new Error('אין חיבור לרשת. נסו שוב כשתהיה קליטה'), { offline: true, cause: e });
+    });
+    const data = await this.readJson(res).catch(() => ({}));
+    if (res.status === 401 && data.expired && sent && sent === this.token) this.signInAgain();
     // a platform error page (502/504 from the proxy, a body the parser refused) carries
     // no JSON — say the status, so the message points at the server and not at the app
     if (!res.ok) {
@@ -243,6 +311,7 @@ const TRIPMAKER = {
       // 100 s, a proxy's 502), not from the route — which may still be finishing
       err.relayed = !data.error;
       err.quota = data.quota || null; // an AI meter saying "not today" — the chats show a gentler card for it
+      err.building = !!data.building; // another page is building this very trip
       err.guest = !!data.guest;       // a door only an account can pass — the page opens the sign-up, not an error
       err.until = data.until || null; // a paid source closed until this instant — the page can name the hour
       throw err;
@@ -905,6 +974,7 @@ function renderSettingsModal() {
     submitBtn.disabled = true;
     try {
       const user = await TRIPMAKER.api('/api/me', { method: 'PATCH', body: JSON.stringify({ name }) });
+      TRIPMAKER.takeToken(user);
       TRIPMAKER.user = { ...TRIPMAKER.user, ...user };
       localStorage.setItem('tripmaker_user', JSON.stringify(TRIPMAKER.user));
       renderHeader();
@@ -959,6 +1029,7 @@ async function openSettingsModal() {
   wrap.classList.add('open');
   try {
     const me = await TRIPMAKER.api('/api/me');
+    TRIPMAKER.takeToken(me);
     TRIPMAKER.user = me;
     localStorage.setItem('tripmaker_user', JSON.stringify(me));
     wrap.querySelector('#settings-name').value = me.name || '';

@@ -1435,6 +1435,15 @@ const TripPlan = (() => {
         building = false;
         document.removeEventListener('visibilitychange', onHide);
         TRIPMAKER.track?.('plan_build_failed', { code: ctx.trip.share_code, fill, auto, seconds: overlay.seconds(), status: (err && err.status) || 0, quota: !!(err && err.quota) });
+        // another page of this trip is building it right now (409, building): wait for that one
+        if (err && err.building) {
+          autoMark(true);
+          const wait = showOverlay('את הטיול');
+          if (await awaitBuilt(null)) { landOnRoute(); return true; }
+          wait.remove();
+          paint();
+          return false;
+        }
         // the server found a route already standing (409): nothing failed — go and read it
         if (err && err.status === 409 && auto) { landOnRoute(); return true; }
         if (err && err.quota) { outOfQuota(err.quota); return false; }

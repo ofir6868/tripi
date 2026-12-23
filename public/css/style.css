@@ -238,7 +238,10 @@ body {
    mouse-driven window narrower than the desktop rail below got white scrollbars, and
    unstyled native bits (date pickers, spin buttons) came up white on the dark glass. */
 :root { color-scheme: dark; }
-@media print { :root { color-scheme: light; } }
+@media print {
+  /* light text printed on white: on paper every text colour is a dark one */
+  :root:root { color-scheme: light; --paper-rgb: 22 22 28; --paper-dim-rgb: 78 80 96; --mint-rgb: 12 104 90; }
+}
 
 /* ---------- desktop scrollbar: slim amber glass rail (mouse pointers only) ----------
    Touch devices keep their native overlay scrollbar; elements that opt out of a

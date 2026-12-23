@@ -15,6 +15,12 @@ const json = (status, body) => new Response(JSON.stringify(body), { status, head
 
 globalThis.fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input.url;
+  // the day's exchange rates, the same every day: 1 € = ₪4, 1 $ = ₪3
+  const fx = /^https:\/\/open\.er-api\.com\/v6\/latest\/(\w+)/.exec(url);
+  if (fx) {
+    const ils = { ILS: 1, EUR: 4, USD: 3 }; const base = ils[fx[1]];
+    return json(200, { result: 'success', rates: Object.fromEntries(Object.entries(ils).map(([c, v]) => [c, base / v])) });
+  }
   if (!/^https:\/\/api\.openai\.com\//.test(url)) return offline(input, init);
   const body = JSON.parse((init && init.body) || '{}');
   const name = (body.text && body.text.format && body.text.format.name)

@@ -488,7 +488,7 @@ const TripChecklist = (() => {
         if (snap) syncer().seed(snap);
         else { try { await syncer().read(() => TRIPMAKER.api(base())); } catch (e) { body.innerHTML = `<div class="tp-inner"><div class="docs-empty glass"><div class="de-icons">🙈</div><h3>לא הצלחנו לטעון את הרשימה</h3><p>${esc(e.message || '')}</p></div></div>`; return; } }
         if (!data) return;
-      } else paintPage();
+      } else { paintPage(); reload(); } // what a friend added since is on its way
       ensureTop();
       await ensureList();
     })();
@@ -790,8 +790,9 @@ const TripChecklist = (() => {
       body.querySelectorAll('.cl-snooze').forEach((b) => {
         b.onclick = async () => {
           const it = items().find((x) => x.id === +b.dataset.id); if (!it) return;
-          const tags = isSnoozed(it) ? it.tags.filter((k) => k !== 'later') : [...it.tags, 'later'];
-          if (await patch(it, { tags })) TripPages.toast(isSnoozed(it) ? '⏳ נדחה להמשך' : 'חזר לרשימה', 'ok');
+          const later = !isSnoozed(it);
+          const tags = later ? [...it.tags, 'later'] : it.tags.filter((k) => k !== 'later');
+          if (await patch(it, { tags })) TripPages.toast(later ? '⏳ נדחה להמשך' : 'חזר לרשימה', 'ok');
         };
       });
       body.querySelectorAll('.cl-sec-toggle:not(.static)').forEach((b) => {
@@ -823,8 +824,12 @@ const TripChecklist = (() => {
           if (!title) return;
           const scope = f.dataset.scope;
           const section = sel && sel.value && sel.value !== '__new' ? sel.value : (scope === 'personal' ? 'שלי' : 'שונות');
+          const typed = input.value;
           input.value = '';
-          if (await add({ title, tags, scope, section })) {
+          const ok = await add({ title, tags, scope, section });
+          // not saved: the words are theirs, they go back where they were typed
+          if (!ok) { const again = body.querySelector(`.cl-add[data-scope="${scope}"] input`) || input; if (!again.value) again.value = typed; }
+          if (ok) {
             TripPages.toast(`נוסף${tags.length ? ` עם ${tags.map((k) => T.byKey[k].emoji).join('')}` : ''} ✓`, 'ok');
             TRIPMAKER.track?.('checklist_add', { code: ctx.trip.share_code, scope, tags });
           }

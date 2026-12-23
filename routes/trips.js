@@ -4,10 +4,13 @@ const arrivalFit = require('../lib/arrival-fit');
 const { keepAlive } = require('../lib/background');
 const { pool, readTogether, lit } = require('../lib/db');
 const { authRequired, authOptional, isAdmin } = require('../lib/auth');
+const { tripNames } = require('../lib/people-names');
+const { inTransaction } = require('../lib/guest');
+const { setBudget, NoRate } = require('../lib/trip-currency');
 const {
   uniqueShareCode, tripFields, newInviteToken, isParticipant, tripWithEditAuth,
   viewerSafeItems, viewerSafeHotels, numOrNull, moneyOrNull, cleanDestinations, cleanPlanState,
-  isJunkStopTitle, JUNK_STOP_ERROR,
+  isJunkStopTitle, JUNK_STOP_ERROR, areasCoverTrip,
 } = require('../lib/trips');
 const { rateLimiter, codeMissLimit, codeMiss, CODE_MISS_ERROR } = require('../lib/rate-limit');
 const { notifyTripAsync } = require('../lib/push');
@@ -17,7 +20,8 @@ const planActions = require('../lib/plan-actions');
 const fx = require('../lib/fx');
 const FX = require('../public/js/fx-currencies');
 
-const { cleanTransit } = require('../lib/transit');
+const { cleanTransit, retimed } = require('../lib/transit');
+const moments = require('../lib/moments');
 // an hour is kept as HH:MM: "09:00:00" loses its seconds, a word ("בערב") stays a word
 const hour = (v) => (v ? String(v).trim().replace(/^(\d{1,2}:\d{2}):\d{2}(\.\d+)?$/, '$1').slice(0, 40) || null : null);
 // a trip's emoji: 1–8 code points, none of them ASCII (so no <, >, quotes or &)
@@ -100,14 +104,15 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
         me: `SELECT is_admin, EXISTS (SELECT 1 FROM trip_participants WHERE trip_id = ${T} AND user_id = ${uid}) AS joined FROM users WHERE id = ${uid}`,
         budget: `SELECT total, currency, travelers FROM trip_budgets WHERE trip_id = ${T}`,
         expenses: `SELECT ${EXPENSE_COLS} FROM trip_expenses WHERE trip_id = ${T} ORDER BY created_at DESC, id DESC`,
-        participants: `SELECT u.id, u.name, (u.id = COALESCE(t.owner_id, -1)) AS is_owner
+        participants: `SELECT u.id, u.name, (u.id = COALESCE(t.owner_id, -1)) AS is_owner,
+            (SELECT p.joined_at FROM trip_participants p WHERE p.trip_id = t.id AND p.user_id = u.id) AS joined_at
           FROM trips t JOIN users u ON u.id = t.owner_id OR u.id IN (SELECT user_id FROM trip_participants WHERE trip_id = t.id)
           WHERE t.share_code = ${code}
           ORDER BY (u.id = COALESCE(t.owner_id, -1)) DESC, u.name`,
         settlements: `SELECT id, expense_id, debtor_key, debtor_name, created_at FROM trip_expense_settlements WHERE trip_id = ${T}`,
         // the moments (lib/moments.js) ride along for participants, so the sheet a push
         // opens has them even when the page came back from the service worker's cache
-        moments: `SELECT * FROM trip_moments WHERE trip_id = ${T} ORDER BY starts_at, id`,
+        moments: `SELECT * FROM trip_moments WHERE trip_id = ${T} AND status <> 'gone' ORDER BY starts_at, id`,
         // the stops this traveller asked to be warned about (lib/weather-watch.js) — theirs
         // alone, so it is per person, not per trip
         watched: `SELECT w.item_id FROM weather_watches w JOIN trip_items i ON i.id = w.item_id
@@ -140,6 +145,7 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
     const forEditors = (name) => ({ rows: canEdit ? got[name] || [] : [] });
     const items = { rows: got.items }, hotels = { rows: got.hotels };
     const budget = forEditors('budget'), expenses = forEditors('expenses'), participants = forEditors('participants');
+    const names = tripNames(participants.rows); // two דנה on one trip are told apart (lib/people-names.js)
     const settlements = forEditors('settlements'), momentRows = forEditors('moments');
     const weatherWatch = forEditors('watched').rows.map((r) => r.item_id);
     // a participant opening the trip is a clock too: a moment whose window is open and
@@ -170,7 +176,7 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
       budget: canEdit ? (budget.rows[0] || null) : null,
       expenses: canEdit ? expenses.rows : [],
       settlements: canEdit ? settlements.rows : [],
-      participants: participants.rows,
+      participants: participants.rows.map(({ joined_at, ...p }) => ({ ...p, name: names.get(p.id) })),
       moments: canEdit ? momentRows.rows : [],
       weatherWatch,
       towns,
@@ -534,6 +540,13 @@ router.patch('/api/trips/code/:code/items/:itemId', authOptional, async (req, re
     if ('lon' in body) add('lon', numOrNull(body.lon));
     if ('cost' in body) add('cost', moneyOrNull(body.cost));
     if ('transit' in body) add('transit', cleanTransit(body.transit));
+    // a flight's hour is its takeoff: an hour typed or dragged onto the row alone left the
+    // card, the reminder and the landing on the old one
+    else if (body.time_label) {
+      const { rows: [leg] } = await pool.query('SELECT transit FROM trip_items WHERE id = $1 AND trip_id = $2 AND transit IS NOT NULL', [req.params.itemId, trip.id]);
+      const next = leg && retimed(leg.transit, hour(body.time_label));
+      if (next) add('transit', next);
+    }
     // arrange-mode swaps trade sort_order between stops — it breaks ties among
     // same-day stops that share a time label (or have none)
     if ('sort_order' in body) add('sort_order', Math.max(parseInt(body.sort_order, 10) || 0, 0));
@@ -561,6 +574,7 @@ router.delete('/api/trips/code/:code/items/:itemId', authOptional, async (req, r
   try {
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
+    await moments.retire(pool, trip.id, { items: [parseInt(req.params.itemId, 10) || 0] });
     await pool.query('DELETE FROM trip_items WHERE id = $1 AND trip_id = $2', [req.params.itemId, trip.id]);
     pingEdit(req, trip);
     res.json({ ok: true });
@@ -691,16 +705,20 @@ router.put('/api/trips/code/:code/items/:itemId/vote', authOptional, async (req,
 // calendar export. The hero badge on the trip page posts here to fill them in.
 // end_date is never sent: it follows from the trip's own day count, so the two
 // can't drift apart, and clearing the start clears both.
+// the shape alone isn't enough — 2026-02-31 parses into March and would store a
+// date nobody picked, so the round trip has to come back the same string
+const realDay = (s) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(+d) && d.toISOString().slice(0, 10) === s;
+};
 router.put('/api/trips/code/:code/dates', authOptional, async (req, res) => {
   try {
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
     const raw = (req.body || {}).start_date;
     const start = raw === null || raw === undefined || raw === '' ? null : String(raw).slice(0, 10);
-    // the shape alone isn't enough — 2026-02-31 parses into March and would store a
-    // date nobody picked, so the round trip has to come back the same string
-    if (start && (!/^\d{4}-\d{2}-\d{2}$/.test(start)
-      || new Date(start + 'T00:00:00Z').toISOString().slice(0, 10) !== start)) {
+    if (start && !realDay(start)) {
       return res.status(400).json({ error: 'תאריך לא תקין' });
     }
     const { rows } = await pool.query(
@@ -849,7 +867,7 @@ router.put('/api/trips/code/:code/days/order', authOptional, async (req, res) =>
     await remap('trip_items');
     await remap('trip_expenses');
     await remap('trip_day_recs');
-    const { rows } = await client.query('SELECT day_titles, day_names FROM trips WHERE id = $1', [trip.id]);
+    const { rows } = await client.query("SELECT day_titles, day_names, plan_state->'areas' AS areas FROM trips WHERE id = $1", [trip.id]);
     const move = (old) => {
       const out = {};
       order.forEach((from, i) => { if (old && old[from]) out[i + 1] = old[from]; });
@@ -858,6 +876,18 @@ router.put('/api/trips/code/:code/days/order', authOptional, async (req, res) =>
     const titles = move(rows[0] && rows[0].day_titles);
     const names = move(rows[0] && rows[0].day_names);
     await client.query('UPDATE trips SET day_titles = $2, day_names = $3 WHERE id = $1', [trip.id, titles, names]);
+    // and each day keeps the area it is in: the split is what the free-day picks read
+    const split = rows[0] && rows[0].areas;
+    if (areasCoverTrip(split, n)) {
+      const moved = [];
+      order.forEach((from, i) => {
+        const a = split.find((x) => from >= x.from && from <= x.to);
+        const last = moved[moved.length - 1];
+        if (last && last.area === a.area) last.to = i + 1;
+        else moved.push({ ...a, from: i + 1, to: i + 1 });
+      });
+      if (moved.length <= 12) await client.query("UPDATE trips SET plan_state = jsonb_set(plan_state, '{areas}', $2::jsonb) WHERE id = $1", [trip.id, JSON.stringify(moved)]);
+    }
     await client.query('COMMIT');
     res.json({ ok: true, moved: pairs.length, day_titles: titles || {}, day_names: names || {} });
     pingEdit(req, trip);
@@ -884,27 +914,29 @@ router.put('/api/trips/code/:code/budget', authOptional, async (req, res) => {
     const total = Number.isFinite(+b.total) && +b.total > 0 ? Math.min(+b.total, 999999999) : null;
     const currency = BUDGET_CURRENCIES.includes(b.currency) ? b.currency : 'ILS';
     const travelers = Math.min(Math.max(parseInt(b.travelers, 10) || 1, 1), 50);
-    const { rows } = await pool.query(
-      `INSERT INTO trip_budgets (trip_id, total, currency, travelers)
-       VALUES ($1,$2,$3,$4)
-       ON CONFLICT (trip_id) DO UPDATE SET total = $2, currency = $3, travelers = $4, updated_at = now()
-       RETURNING total, currency, travelers`,
-      [trip.id, total, currency, travelers]
-    );
-    res.json(rows[0]);
+    const r = await inTransaction(pool, (client) => setBudget(client, trip.id, { total, currency, travelers }));
+    if (!r.converted) return res.json(r.row);
+    // another currency: every sum on the trip was converted with it (lib/trip-currency.js)
+    const [e, h, i] = await Promise.all([
+      pool.query(`SELECT ${EXPENSE_COLS} FROM trip_expenses WHERE trip_id = $1 ORDER BY created_at DESC, id DESC`, [trip.id]),
+      pool.query('SELECT * FROM trip_hotels WHERE trip_id = $1 ORDER BY night_start, id', [trip.id]),
+      pool.query('SELECT id, cost FROM trip_items WHERE trip_id = $1', [trip.id]),
+    ]);
+    res.json({ ...r.row, converted: { expenses: e.rows, hotels: h.rows, costs: i.rows } });
   } catch (err) {
+    if (err instanceof NoRate) return res.status(502).json({ error: err.message });
     console.error(err);
     res.status(500).json({ error: 'שגיאת שרת' });
   }
 });
 
-// resetting the budget removes only the frame (cap, currency, travelers) —
-// stop estimates and the expense log belong to the itinerary and stay put
+// resetting the budget removes only the cap — the currency stays, since every sum on the
+// trip is written in it; stop estimates and the expense log stay put too
 router.delete('/api/trips/code/:code/budget', authOptional, async (req, res) => {
   try {
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
-    await pool.query('DELETE FROM trip_budgets WHERE trip_id = $1', [trip.id]);
+    await pool.query('UPDATE trip_budgets SET total = NULL, updated_at = now() WHERE trip_id = $1', [trip.id]);
     res.json({ ok: true });
   } catch (err) {
     console.error(err);
@@ -962,7 +994,9 @@ router.put('/api/trips/code/:code/hotels/:hotelId', authOptional, async (req, re
   try {
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
-    const h = cleanHotel(req.body || {}, trip);
+    const { rows: was } = await pool.query('SELECT * FROM trip_hotels WHERE id = $1 AND trip_id = $2', [req.params.hotelId, trip.id]);
+    if (!was[0]) return res.status(404).json({ error: 'המלון לא נמצא' });
+    const h = cleanHotel({ ...was[0], ...(req.body || {}) }, trip); // partial, like the expense above
     if (!h.name) return res.status(400).json({ error: 'חסר שם למלון' });
     const { rows } = await pool.query(
       `UPDATE trip_hotels SET name=$1, night_start=$2, night_end=$3, status=$4, stars=$5,
@@ -972,6 +1006,7 @@ router.put('/api/trips/code/:code/hotels/:hotelId', authOptional, async (req, re
        h.photo, h.ref, req.params.hotelId, trip.id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'המלון לא נמצא' });
+    if (h.night_start !== was[0].night_start || h.night_end !== was[0].night_end) await moments.follow(trip.id);
     res.json(rows[0]);
   } catch (err) {
     console.error(err);
@@ -983,6 +1018,7 @@ router.delete('/api/trips/code/:code/hotels/:hotelId', authOptional, async (req,
   try {
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
+    await moments.retire(pool, trip.id, { hotels: [parseInt(req.params.hotelId, 10) || 0] });
     await pool.query('DELETE FROM trip_hotels WHERE id = $1 AND trip_id = $2', [req.params.hotelId, trip.id]);
     res.json({ ok: true });
   } catch (err) {
@@ -1091,7 +1127,12 @@ router.put('/api/trips/code/:code/expenses/:expenseId', authOptional, async (req
   try {
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
-    const e = cleanExpense(req.body || {}, trip, req.user);
+    // only what the form changed is sent; the rest stays as it is now, not as it was when
+    // this page was opened. A friend's corrected amount used to go back to the old one
+    // when somebody fixed the title from a page that had been open a while.
+    const { rows: was } = await pool.query(`SELECT ${EXPENSE_COLS} FROM trip_expenses WHERE id = $1 AND trip_id = $2`, [req.params.expenseId, trip.id]);
+    if (!was[0]) return res.status(404).json({ error: 'ההוצאה לא נמצאה' });
+    const e = cleanExpense({ ...was[0], ...(req.body || {}) }, trip, req.user);
     const bad = expenseError(e);
     if (bad) return res.status(400).json({ error: bad });
     const { rows } = await pool.query(
@@ -1206,10 +1247,10 @@ router.post('/api/trips/code/:code/clone', authRequired, async (req, res) => {
     await client.query('BEGIN');
     const code = await uniqueShareCode(client);
     const t = await client.query(
-      `INSERT INTO trips (owner_id, title, destination, country, description, cover_image, start_date, end_date, days, share_code, emoji, destinations, invite_token)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING ${tripFields}`,
+      `INSERT INTO trips (owner_id, title, destination, country, description, cover_image, start_date, end_date, days, share_code, emoji, destinations, invite_token, day_titles)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING ${tripFields}`,
       [req.user.id, src.title, src.destination, src.country, src.description, src.cover_image,
-       startDate, endDate, src.days, code, src.emoji, JSON.stringify(src.destinations || []), newInviteToken()]
+       startDate, endDate, src.days, code, src.emoji, JSON.stringify(src.destinations || []), newInviteToken(), src.day_titles]
     );
     await client.query(
       `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, transit, sort_order)
@@ -1367,7 +1408,9 @@ router.post('/api/trips', authRequired, async (req, res) => {
   let client = null;
   try {
     client = await pool.connect();
-    const { title, destination, country, description, start_date, end_date, days, items, destinations, draft, plan_state } = req.body || {};
+    const { title, destination, country, description, days, items, destinations, draft, plan_state } = req.body || {};
+    const start = (req.body || {}).start_date ? String(req.body.start_date).slice(0, 10) : null;
+    if (start && !realDay(start)) return res.status(400).json({ error: 'תאריך לא תקין' });
     // emoji and cover reach other people's screens (the home search, the admin list, the
     // trip page): an emoji is up to 8 non-ASCII code points — no markup can survive that —
     // and a cover is an https address with nothing that could break out of an attribute or
@@ -1387,10 +1430,11 @@ router.post('/api/trips', authRequired, async (req, res) => {
     const planState = plan_state ? cleanPlanState(plan_state) : null;
     const { rows } = await client.query(
       `INSERT INTO trips (owner_id, title, destination, country, description, cover_image, start_date, end_date, days, share_code, emoji, destinations, invite_token, is_draft, plan_state)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) RETURNING ${tripFields}, invite_token`,
+       VALUES ($1,$2,$3,$4,$5,$6,$7::date,$7::date + ($8::int - 1),$8,$9,$10,$11,$12,$13,$14) RETURNING ${tripFields}, invite_token`,
       [req.user.id, String(title).trim().slice(0, 200), destText.slice(0, 160), countryText ? String(countryText).slice(0, 200) : null,
        description ? String(description).slice(0, 4000) : null,
-       cover_image || null, start_date || null, end_date || null, nDays, code, emoji || null,
+       // the way back follows from the length, as it does everywhere else (PUT /dates)
+       cover_image || null, start, nDays, code, emoji || null,
        JSON.stringify(dests), newInviteToken(), !!draft, JSON.stringify(planState || {})]
     );
     const trip = rows[0];

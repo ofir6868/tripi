@@ -90,6 +90,8 @@ const CHECKS = [
   'tools/ui-build-check.js',
   'tools/checklist-sync-check.js',
   'tools/shadow-check.js',
+  'tools/guest-merge-check.js',
+  'tools/plan-state-check.js',
 ];
 for (const script of CHECKS) {
   const r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DATABASE_URL: '' } });

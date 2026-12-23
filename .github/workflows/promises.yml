@@ -1,6 +1,6 @@
 name: promises
 
-# Did the tap do what it said? 25 things the app promises in words ("נוסף", "נשמר", "נזכיר"),
+# Did the tap do what it said? 35 things the app promises in words ("נוסף", "נשמר", "נזכיר"),
 # tapped on a phone-sized browser and looked for where a person would look: after a reload, on
 # the friend's phone, on the lock screen (tools/qa/promises/run.js, docs/ux-rules.md "ההבטחה
 # קוימה"). This checkout, an empty Postgres, a script in place of the AI: free, and the same

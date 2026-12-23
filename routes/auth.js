@@ -3,11 +3,12 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../lib/db');
-const { JWT_SECRET, authRequired, authOptional } = require('../lib/auth');
+const { JWT_SECRET, readToken, authRequired, authOptional } = require('../lib/auth');
 const { rateLimiter } = require('../lib/rate-limit');
 const analytics = require('../lib/posthog');
 const testTraffic = require('../lib/test-traffic');
-const { createGuest, claimGuest, mergeGuestInto } = require('../lib/guest');
+const { createGuest, claimGuest, mergeGuestInto, inTransaction } = require('../lib/guest');
+const { keepingMoney } = require('../lib/people-names');
 const { ORIGIN, isLocalHost } = require('../lib/canonical-origin');
 
 const router = express.Router();
@@ -159,8 +160,13 @@ router.get('/api/me', authRequired, async (req, res) => {
       'SELECT id, name, email, is_admin, is_guest, (password_hash IS NOT NULL) AS has_password FROM users WHERE id = $1',
       [req.user.id]
     );
-    if (!rows[0]) return res.status(401).json({ error: 'המשתמש לא נמצא' });
-    res.json(rows[0]);
+    const me = rows[0];
+    if (!me) return res.status(401).json({ error: 'המשתמש לא נמצא', expired: true });
+    // whoever keeps coming back stays signed in: every page load asks this, and a token
+    // more than a day old goes back as a new one. The 30 days are for somebody who stopped.
+    // (a guest token whose row has since become an account is not turned into one of those)
+    const stale = Date.now() / 1000 - (req.user.iat || 0) > 86400 && !(req.user.guest && !me.is_guest);
+    res.json(stale ? { ...me, token: signUserToken(me, req.user.test ? { test: true } : {}) } : me);
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'שגיאת שרת' });
@@ -175,13 +181,15 @@ router.patch('/api/me', authRequired, async (req, res) => {
     const name = String((req.body && req.body.name) || '').trim();
     if (!name) return res.status(400).json({ error: 'נא למלא שם' });
     if (name.length > 80) return res.status(400).json({ error: 'השם ארוך מדי' });
-    const { rows } = await pool.query(
+    // what they paid and owe is written by name: it changes with them (lib/people-names.js)
+    const rows = await inTransaction(pool, (client) => keepingMoney(client, [req.user.id], async () => (await client.query(
       `UPDATE users SET name = $1 WHERE id = $2
-       RETURNING id, name, email, is_admin, (password_hash IS NOT NULL) AS has_password`,
+       RETURNING id, name, email, is_admin, is_guest, (password_hash IS NOT NULL) AS has_password`,
       [name, req.user.id]
-    );
+    )).rows));
     if (!rows[0]) return res.status(401).json({ error: 'המשתמש לא נמצא' });
-    res.json(rows[0]);
+    // the token carries the name too, and the server signs edits and payments with it
+    res.json(req.user.guest && !rows[0].is_guest ? rows[0] : { ...rows[0], token: signUserToken(rows[0], req.user.test ? { test: true } : {}) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'שגיאת שרת' });
@@ -304,7 +312,7 @@ router.get('/api/auth/providers', (_req, res) => {
   res.json({ google: googleConfigured() });
 });
 
-router.get('/api/auth/google', googleLimit.middleware, (req, res) => {
+router.get('/api/auth/google', googleLimit.middleware, async (req, res) => {
   if (!googleConfigured()) {
     return res.status(503).json({ error: 'התחברות עם Google לא מוגדרת כרגע' });
   }
@@ -322,7 +330,7 @@ router.get('/api/auth/google', googleLimit.middleware, (req, res) => {
   // signed state, so the callback can fold the guest into whoever Google says this is
   let guest = null;
   try {
-    const g = req.query.guest ? jwt.verify(String(req.query.guest), JWT_SECRET) : null;
+    const g = req.query.guest ? await readToken(String(req.query.guest)) : null;
     if (g && g.guest) guest = g.id;
   } catch { /* an expired or forged guest token is simply no guest */ }
   const state = jwt.sign(

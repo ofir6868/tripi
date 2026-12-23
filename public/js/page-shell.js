@@ -20,7 +20,9 @@
   var get = function (s, k) { try { return s ? s.getItem(k) : null; } catch (e) { return null; } };
   var set = function (s, k, v) { try { if (s) s.setItem(k, v); } catch (e) { /* full: the page draws itself */ } };
   var now = new Date();
-  var stamp = ['__V__', de.lang, (get(L, 'tripmaker_token') || '').slice(-12), now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate()].join('|');
+  var who = '';
+  try { who = 'u' + JSON.parse(get(L, 'tripmaker_user')).id; } catch (e) { who = (get(L, 'tripmaker_token') || '').slice(-12); }
+  var stamp = ['__V__', de.lang, who, now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate()].join('|');
   var PRE = 'tm_snap_';
 
   function came() {
