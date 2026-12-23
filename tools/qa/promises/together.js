@@ -36,7 +36,7 @@ module.exports = [
   {
     // Safari empties whatever a page stored itself after a week away; the server's cookie
     // stays (lib/way-back.js). Months pass here by ageing that cookie's own date.
-    name: 'long-away', said: 'אורח מוצא את הטיול שלו באותו טלפון גם אחרי חודשים, בלי לעשות כלום',
+    name: 'long-away', slow: 45, said: 'אורח מוצא את הטיול שלו באותו טלפון גם אחרי חודשים, בלי לעשות כלום',
     async run({ BASE, romeTrip, phone, open, expired, must, sleep, person }) {
       const { read } = require('../../../lib/way-back');
       const { JWT_SECRET } = require('../../../lib/auth');
