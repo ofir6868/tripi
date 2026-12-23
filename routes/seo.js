@@ -153,6 +153,15 @@ router.get('/itineraries/:id/open', async (req, res, next) => {
 
 // Israeli-holiday pages (lib/seo-holidays.js): /holidays and /holidays/pesach and so on.
 router.get('/holidays', (_req, res) => send(res, holidays.renderHolidayHub()));
+const daysOff = require('../lib/seo-days-off');
+router.get(daysOff.PATH, (_req, res) => send(res, daysOff.renderDaysOff()));
+// the one page another site may put in a frame: it holds no session and nothing to press by
+// mistake (server.js keeps every other page out of foreign frames)
+router.get(`${daysOff.PATH}/embed`, (_req, res) => {
+  res.removeHeader('X-Frame-Options');
+  res.set('Content-Security-Policy', "frame-ancestors *; base-uri 'self'; object-src 'none'").set('X-Robots-Tag', 'noindex');
+  send(res, daysOff.renderEmbed());
+});
 router.get('/holidays/:slug', (req, res, next) => {
   const h = Object.prototype.hasOwnProperty.call(holidays.HOLIDAYS, req.params.slug) && holidays.HOLIDAYS[req.params.slug];
   if (!h) return next();

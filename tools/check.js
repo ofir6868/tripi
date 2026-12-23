@@ -79,6 +79,7 @@ const CHECKS = [
   'tools/i18n-check.js',
   'tools/ltr-check.js',
   'tools/holidays-check.js',
+  'tools/days-off-check.js',
   'tools/months-check.js',
   'tools/flight-rights-check.js',
   'tools/stop-cost-check.js',

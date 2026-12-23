@@ -783,7 +783,7 @@
     const q = raw.slice(0, 60);
     const cc = (params.get('cc') || '').trim().toLowerCase().slice(0, 2);
     const country = (params.get('country') || '').trim().slice(0, 60);
-    if (!q) return;
+    if (!q && !params.get('start')) return;
     history.replaceState(null, '', '/plan'); // one-shot: a reload shouldn't re-add it
     if (destinations.length) return;
     // a whole sentence ("5 ימים בהונג קונג לזוג…") is a request, not a place name: it
@@ -800,6 +800,7 @@
     if (days >= 1 && days <= DATEPICKER.MAX_DAYS) daysSel.value = days;
     if (/^\d{4}-\d{2}-\d{2}$/.test(start) && start >= TRIPMAKER.isoDate(new Date())) tripStart = start;
     if (days || tripStart) { clampDays(); userTouched = true; scheduleSave(); }
+    if (!q) return; // /days-off knows when, not where
     if (cc && /^[a-z]{2}$/.test(cc)) {
       // the country name comes from the same index that produced the code, so it is
       // only trusted when the two actually agree — a hand-edited URL falls back to

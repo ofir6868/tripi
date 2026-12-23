@@ -25,11 +25,12 @@ check('no place wears another place\'s landmark', () => {
   assert(P.find({ name: 'קוסקו', country: 'פרו' }));
 });
 
-check('a Pexels photo in the table is the guide\'s own first photo', () => {
+check('a Pexels photo in the table is one the guide itself shows', () => {
   for (const d of DESTINATIONS) {
     const id = P.byName[d.dest];
     if (!id || !id.startsWith('px:')) continue;
-    assert(GUIDE[d.slug][0].src.includes(`/photos/${id.slice(3)}/`), `${d.dest}: ${id}`);
+    // the guide's first photo, or the page's own hero (Georgia since 2026-12-23)
+    assert(`${GUIDE[d.slug][0].src} ${d.image || ''}`.includes(`/photos/${id.slice(3)}/`), `${d.dest}: ${id}`);
     assert(P.img(id, 900).startsWith('https://images.pexels.com/photos/' + id.slice(3)));
   }
 });
