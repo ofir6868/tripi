@@ -128,7 +128,7 @@ struct DeleteSheet: View {
                         Button { Task { await go() } } label: { if busy { ProgressView() } else { Text("מחיקה לתמיד") } }
                             .font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 50)
                             .background(Color.red.opacity(0.85), in: .rect(cornerRadius: 16)).buttonStyle(.plain)
-                            .disabled(busy || (p.has_password && password.isEmpty))
+                            .disabled(busy || (p.has_password && password.isEmpty)).opacity(p.has_password && password.isEmpty ? 0.45 : 1)
                     } else if let trouble { Text(trouble) } else { ProgressView().frame(maxWidth: .infinity).padding(.top, 60) }
                 }.padding(20)
             }

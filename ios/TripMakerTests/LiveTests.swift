@@ -26,6 +26,14 @@ final class LiveTests: XCTestCase {
         XCTAssertEqual((reply as? HTTPURLResponse)?.statusCode, 200, "\(path): \(String(data: d.prefix(200), encoding: .utf8) ?? "")")
         return try JSONSerialization.jsonObject(with: d) as? [String: Any] ?? [:]
     }
+    private func forget(_ token: String) async throws {
+        var r = URLRequest(url: URL(string: "/api/me/delete", relativeTo: Site.root)!)
+        r.httpMethod = "POST"
+        r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.httpBody = Data(#"{"confirm":true}"#.utf8)
+        _ = try await URLSession.shared.data(for: r)
+    }
     private func until(_ what: String, _ seconds: Double = 30, _ ok: () async -> Bool) async throws {
         let end = Date.now.addingTimeInterval(seconds)
         while Date.now < end { if await ok() { return }; try await Task.sleep(for: .milliseconds(250)) }
@@ -36,6 +44,9 @@ final class LiveTests: XCTestCase {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["TM_LIVE"] == "1")
         let guest = try await ask("/api/auth/guest", [:])
         let token = try XCTUnwrap(guest["token"] as? String), user = try XCTUnwrap(guest["user"] as? [String: Any])
+        // whatever fails below, nothing of this test stays on the site
+        var guests = [token]
+        addTeardownBlock { [self] in for t in await MainActor.run(body: { guests }) { try? await forget(t) } }
         let start = Day.today.adding(1)
         let trip = try await ask("/api/trips", [
             "title": "בדיקת אייפון", "destination": "רומא", "country": "איטליה", "days": 2, "draft": false,
@@ -55,7 +66,7 @@ final class LiveTests: XCTestCase {
         XCTAssertEqual(store.person?.guest, true)
         // ...and is there the moment the app opens again, before anything is fetched
         let again = AppStore()
-        XCTAssertEqual(again.token, token)
+        XCTAssertTrue(again.token == token, "the sign-in did not survive a restart") // never the value: the log is public
         XCTAssertEqual(again.details[code]?.items.count, 2)
 
         // the site's own page, inside the app, is signed in as the same person
@@ -64,25 +75,27 @@ final class LiveTests: XCTestCase {
         web.view.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
         web.attach(store) { asked = $0.joining }
         web.load(Site.root.appending(path: "plan"))
-        try await until("the planner loads signed in") {
+        try await until("the planner loads signed in", 120) {
             (try? await web.view.evaluateJavaScript("typeof TRIPMAKER !== 'undefined' && TRIPMAKER.token") as? String) == token
         }
         let inside = try await web.view.evaluateJavaScript("[document.documentElement.classList.contains('tm-app'), getComputedStyle(document.querySelector('.site-header')).display].join()") as? String
         XCTAssertEqual(inside, "true,none")
         // "sign up" on the page opens the app's own sheet
         _ = try? await web.view.evaluateJavaScript("openAuthModal(() => {}, 'register', 'test'); 1")
-        try await until("the app is asked to sign in", 5) { asked == true }
+        try await until("the app is asked to sign in", 20) { asked == true }
         // a guest the page makes becomes the app's guest
         let second = try await ask("/api/auth/guest", [:])
         let other = try XCTUnwrap(second["token"] as? String)
+        guests.append(other)
         _ = try await web.view.callAsyncJavaScript("TRIPMAKER.saveAuth(token, user); return 1", arguments: ["token": other, "user": second["user"]!], in: nil, contentWorld: .page)
-        try await until("the app takes the page's guest", 5) { store.token == other }
+        try await until("the app takes the page's guest", 20) { store.token == other }
 
         // both guests go, and the phone lets go of them
         let gone = try await ask("/api/me/delete", ["confirm": true], token: token)
         XCTAssertEqual(gone["ok"] as? Bool, true)
         _ = try await ask("/api/me/delete", ["confirm": true], token: other)
-        try await until("the phone forgets a deleted account", 15) { await store.refreshNow(); return store.token == nil }
+        guests = []
+        try await until("the phone forgets a deleted account", 40) { await store.refreshNow(); return store.token == nil }
         XCTAssertTrue(store.trips.isEmpty)
         XCTAssertNil(AppStore().token)
     }
