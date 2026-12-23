@@ -748,9 +748,9 @@ const TripMap = (() => {
       const leg = has && i < items.length - 1 && located(items[i + 1])
         ? `<span class="map-leg" data-from="${it.id}" aria-hidden="true"></span>` : '';
       const ph = photoOf(it);
-      return `<button type="button" class="map-stop enter${has ? '' : ' unplaced'}${it.id === activeId ? ' active' : ''}" data-id="${it.id}"
-          style="animation-delay:${i * 40}ms;--day:${dayColor(selectedDay)}" title="${has ? 'לחיצה מסמנת במפה, לחיצה נוספת פותחת את התחנה' : 'לתחנה הזו אין עדיין מיקום'}">
-          <span class="ms-photo${ph ? ' has-photo' : ''}" aria-hidden="true"><span class="ms-emoji">${stopEmoji(it)}</span>${ph ? `<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(ph.url)}" onerror="this.parentNode.classList.remove('has-photo');this.remove()">` : ''}<span class="ms-num">${num == null ? '·' : num}</span></span>
+      return `<button type="button" class="map-stop enter${has ? '' : isLeg(it) ? ' is-leg' : ' unplaced'}${it.id === activeId ? ' active' : ''}" data-id="${it.id}"
+          style="animation-delay:${i * 40}ms;--day:${dayColor(selectedDay)}" title="${has ? 'לחיצה מסמנת במפה, לחיצה נוספת פותחת את התחנה' : isLeg(it) ? esc(it.title) : 'לתחנה הזו אין עדיין מיקום'}">
+          <span class="ms-photo${ph ? ' has-photo' : ''}" aria-hidden="true"><span class="ms-emoji">${stopEmoji(it)}</span>${ph ? `<img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${esc(ph.url)}" onerror="this.parentNode.classList.remove('has-photo');this.remove()">` : ''}${isLeg(it) ? '' : `<span class="ms-num">${num == null ? '·' : num}</span>`}</span>
           <span class="ms-body">
             ${it.time_label ? `<span class="ms-time">${esc(it.time_label)}</span>` : ''}
             <span class="ms-title">${esc(it.title)}</span>
@@ -801,7 +801,7 @@ const TripMap = (() => {
         const box = strip.getBoundingClientRect();
         let best = null;
         let bestD = Infinity;
-        strip.querySelectorAll('.map-stop:not(.unplaced):not(.map-lodge-card):not(.map-photos)').forEach((c) => {
+        strip.querySelectorAll('.map-stop:not(.unplaced):not(.is-leg):not(.map-lodge-card):not(.map-photos)').forEach((c) => {
           const r = c.getBoundingClientRect();
           const d = Math.abs(r.right - (box.right - 12)); // RTL: the start is the right edge
           if (d < bestD) { bestD = d; best = c; }
