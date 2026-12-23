@@ -173,6 +173,7 @@ function scenes(own) {
     S('trip-owner-map', T, { owner: true, steps: [mapWalk] }),
     S('web-map', T, { owner: true, notch: 'web', steps: [mapLook] }),
     S('map-visitor', `/trip/${VISITOR_TRIP}`, { steps: [mapLook] }),
+    S('map-wide', T, { owner: true, steps: [mapWide] }), // a computer: only that it holds together
     S('map-odd', '/my', { owner: true, steps: [mapOdd] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
     // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
@@ -1346,6 +1347,12 @@ async function mapLook(page, shot) {
   await page.locator('.map-back').click(); await gone(page); await sleep(400);
   expect(!(await mapState(page)).open, 'closed');
   end();
+}
+
+async function mapWide(page, shot) {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload({ waitUntil: 'load' });
+  await mapLook(page, shot);
 }
 
 // the trips a map finds hard: none of the stops has a place, no stops at all, one day; and

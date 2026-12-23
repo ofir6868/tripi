@@ -3346,8 +3346,11 @@
             onClose: (day, picked) => {
               markView(viewMode, true);
               if (!picked || !day || !TripCalendar.goDay(day)) return;
-              const top = container.getBoundingClientRect().top + window.scrollY - 96;
-              if (window.scrollY > top) window.scrollTo(0, Math.max(0, top));
+              const top = Math.max(0, container.getBoundingClientRect().top + window.scrollY - 96);
+              const toHead = () => { if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' }); };
+              toHead();
+              // "back" puts the page where it stood on the other day; that comes after us
+              requestAnimationFrame(toHead);
             },
             // the overnight point on the map opens that night's hotel card (editors —
             // the hotels page is theirs; a viewer sees the bed and its name)
