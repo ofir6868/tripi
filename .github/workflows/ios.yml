@@ -30,8 +30,16 @@ jobs:
           echo "SIM=$id" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$id"
           xcrun simctl boot "$id"
+      # "[only new edit]" in the commit message: just those screens, with no tests
+      - name: build for the pictures alone
+        if: contains(github.event.head_commit.message, '[only ')
+        env: { MSG: "${{ github.event.head_commit.message }}" }
+        run: |
+          echo "SCREENS=$(printf '%s' "$MSG" | sed -nE 's/.*\[only ([a-z ]+)\].*/\1/p' | head -1)" >> "$GITHUB_ENV"
+          xcodebuild build -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > build.log 2>&1 || { tail -40 build.log; exit 1; }
       # what ships is built beside the tests: neither waits for the other
       - name: build and test
+        if: ${{ !contains(github.event.head_commit.message, '[only ') }}
         run: |
           set +e
           curl -s -o /dev/null -w 'the site from this Mac: %{http_code} in %{time_total}s\n' https://tripmaker.co.il/api/auth/providers
@@ -53,11 +61,12 @@ jobs:
           xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           xcrun simctl install "$SIM" "$app"
           mkdir -p shots
-          for s in today waiting trips trip account signin delete code new edit; do
+          for s in ${SCREENS:-today waiting trips trip account signin delete code new edit}; do
             xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -demo YES -screen $s
             case $s in new|edit) sleep 16;; *) sleep 9;; esac; [ "$(uname -m)" = arm64 ] || sleep 20
             xcrun simctl io "$SIM" screenshot shots/$s.png
           done
+          [ -z "$SCREENS" ] || exit 0
           xcrun simctl uninstall "$SIM" il.co.tripmaker.app
           xcrun simctl install "$SIM" "$app"
           xcrun simctl launch "$SIM" il.co.tripmaker.app
