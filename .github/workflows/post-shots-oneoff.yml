@@ -1,0 +1,24 @@
+# One-off (Instagram posts 24-29 Dec 2026): phone screens of the live site, committed back
+# to this branch. Lives on this branch only; never merged to main.
+name: post-shots-oneoff
+on:
+  push:
+    branches: ['claude/project-thread-0uo062']
+    paths: ['tools/social/oneoff/**']
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd tools/visual && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - run: NODE_PATH=tools/visual/node_modules node tools/social/oneoff/shots.js post-shots
+      - if: always()
+        run: |
+          [ -d post-shots ] || exit 0
+          git config user.name post-shots && git config user.email post-shots@users.noreply.github.com
+          git add post-shots && git commit -qm "post shots [skip ci]" && git push -q origin HEAD:${{ github.ref_name }}
