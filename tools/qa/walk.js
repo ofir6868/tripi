@@ -1160,6 +1160,7 @@ async function landsWalk(page, shot) {
   await sleep(2500);
   const top = (y = 150) => page.evaluate((yy) => { const l = document.querySelector('.dv-list'); scrollBy(0, l.getBoundingClientRect().top - yy); }, y);
   await top(); await sleep(700);
+  console.log('  page', await page.evaluate(() => JSON.stringify({ y: scrollY, head: document.querySelector('.site-header').getBoundingClientRect().top, vv: visualViewport.offsetTop, t: [document.documentElement, document.body, document.querySelector('main')].map((e) => getComputedStyle(e).transform), h: innerHeight, sh: document.documentElement.scrollHeight })));
   await shot('list', { check: true });
   const read = () => page.$$eval('.dv-row', (rs) => rs.map((r) => ({ d: +r.dataset.day, land: r.closest('.dv-land')?.querySelector('b')?.textContent || '', line: r.querySelector('.dv-meta').textContent, city: r.querySelector('.dv-city')?.textContent || '' })));
   let rows = await read();
@@ -1203,7 +1204,10 @@ async function landsWalk(page, shot) {
     await shot('day-moved', { check: true });
   }
   // the map says it too: a flag where each country begins, and one on every day's card
-  await page.evaluate(() => TripMap.openFull()).catch(() => {});
+  await page.evaluate(() => scrollTo(0, 0)); await sleep(400);
+  await page.getByRole('button', { name: 'מפה', exact: true }).or(page.getByRole('tab', { name: 'מפה', exact: true })).first().click();
+  await sleep(2500);
+  await page.evaluate(() => TripMap.openFull());
   await sleep(4000);
   const flags = await page.evaluate(() => [document.querySelectorAll('#map-days .md-land').length, document.querySelectorAll('#map-strip .md-land').length]);
   expect(flags[0] >= 3 && flags[1] >= 10, `flags on the map: ${flags[0]} in the days' row, ${flags[1]} on the cards`);
