@@ -6,9 +6,9 @@
 // A shot spec:
 //   { url: '/plan' | 'trip:<words>',   'trip:' = a published gallery trip whose title or
 //                                        destination holds one of the words (any if none)
-//     steps: [{ click: '#map-open-btn' }, { scroll: 600 }, { scrollTo: '.map-card', offset: 80 }, { wait: 1500 },
+//     steps: [{ click: '#view-toggle button[data-v="map"]' }, { scroll: 600 }, { scrollTo: '.tt-foldall', offset: 80 }, { wait: 1500 },
 //             { type: { into: '.pc-compose input', text: '…' } }],
-//     storage: { tm_tt_panels: { map: true } },   localStorage before the page loads
+//     storage: { tm_tt_panels: { weather: true } },   localStorage before the page loads
 //     hide: ['.cookie', ...] }          elements to hide before the picture
 //
 // Only public pages are opened: the home page, the planner, and trips their owners
@@ -128,11 +128,11 @@ async function discover(browser, dir) {
     const buttons = await pg.evaluate(() => [...document.querySelectorAll('button, a')]
       .filter((b) => b.offsetParent).map((b) => `${b.id ? '#' + b.id : b.className.split(' ')[0]}\t${(b.textContent || b.title || '').trim().replace(/\s+/g, ' ').slice(0, 50)}`));
     fs.writeFileSync(path.join(dir, `trip-${c.id}-buttons.txt`), buttons.join('\n') + '\n');
-    for (const sel of ['#map-open-btn', '#recs-btn']) {
+    for (const sel of ['#view-toggle button[data-v="map"]', '#recs-btn']) {
       const b = pg.locator(sel).first();
       if (await b.isVisible().catch(() => false)) {
         await b.click().catch(() => {}); await settle(pg, 2500);
-        await take(`trip-${c.id}-${sel.slice(1)}`, false);
+        await take(`trip-${c.id}-${sel.replace(/\W+/g, '-')}`, false);
         await pg.goto(`${SITE}/itineraries/${c.id}/open`, { waitUntil: 'domcontentloaded' }); await settle(pg, 2000);
       }
     }

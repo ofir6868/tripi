@@ -623,6 +623,10 @@
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
             לוח שנה
           </button>
+          <button type="button" data-v="map">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>
+            מפה
+          </button>
         </div>`;
       viewToggle.style.display = '';
       // The highlight is one thumb that slides between the choices, as on an iPhone's
@@ -676,12 +680,17 @@
         ro.observe(viewSeg);
         viewSeg.querySelectorAll('button').forEach((x) => ro.observe(x));
       }
+      // the map lies over the days as a page of its own (trip-map.js) and is not a view the
+      // trip remembers: while it is up the switch says so, and on the way back the thumb
+      // slides home to the view that waited under it
+      const shownView = () => (TripPages.current() === 'map' ? 'map' : viewMode);
       let pressing = null;
       viewSeg.addEventListener('pointerdown', (e) => {
         const b = e.target.closest('button[data-v]');
         if (!b || (e.pointerType === 'mouse' && e.button !== 0)) return;
         thumb.classList.add('pressed');
         if (b.dataset.v === viewMode) return;
+        if (b.dataset.v === 'map' && typeof TripMap !== 'undefined') TripMap.warm();
         pressing = b;
         markView(b.dataset.v, true);
       });
@@ -692,7 +701,7 @@
         if (!b) return;
         // the click that follows a lift commits the choice; with none (a scroll took the
         // finger, or it slid off), the thumb goes back to what is shown
-        setTimeout(() => { if (b.dataset.v !== viewMode) markView(viewMode, true); }, cancel ? 0 : 90);
+        setTimeout(() => { if (b.dataset.v !== shownView()) markView(shownView(), true); }, cancel ? 0 : 90);
       };
       viewSeg.addEventListener('pointerup', () => letGo(false));
       viewSeg.addEventListener('pointercancel', () => letGo(true));
@@ -708,6 +717,7 @@
       viewToggle.onclick = (e) => {
         const b = e.target.closest('button[data-v]');
         if (!b || b.dataset.v === viewMode) return;
+        if (b.dataset.v === 'map') { markView('map', true); TripMap.open('switch'); return; }
         const prevView = viewMode;
         viewMode = b.dataset.v;
         markView(viewMode, true);
@@ -2300,8 +2310,8 @@
       if (askShaped) askCta.classList.add('ask-shaped');
       askCta.onclick = () => openAgent(null, 'ask-pill');
       // The pill floats over whatever is under it, and on the first screen that was the
-      // row of tabs (לפני הטיול · מזג אוויר · מפה) — it hid "מזג אוויר" whole (QA walk,
-      // Dec 15). So it rests tucked away until that row has scrolled up past it, and
+      // row of tabs (לפני הטיול · מזג אוויר) — it hid "מזג אוויר" whole (QA walk, Dec 15).
+      // So it rests tucked away until the switch under that row has scrolled up past it, and
       // slides in once the itinerary is what's under the finger. One threshold, crossed
       // once each way, so it never blinks while scrolling. Starts tucked: no flash of a
       // pill over the row before the first measure.
@@ -2315,7 +2325,7 @@
       let askRaf = 0;
       const placeAsk = () => {
         askRaf = 0;
-        const row = document.querySelector('.tt-tabset');
+        const row = document.getElementById('tt-foldbar') || document.querySelector('.tt-tabset');
         // in the days view the pill floating over a line hid it (Ofir's screenshot, Dec 15:
         // it covered day 6) and its open and drag handles, so it stays tucked there
         let tuck = !!document.querySelector('#view-toggle button[data-v="days"].active');
@@ -2756,6 +2766,12 @@
     const nearbyOn = canEdit && !trip.is_draft;
     if (nearbyOn) lateRun(() => TripNearby.init(pageCtx));
     else document.getElementById('nearby-banner')?.remove();
+    // the map: a view of the itinerary, so "מסלול" stays lit under it
+    {
+      const el = document.getElementById('page-map');
+      el.querySelector('.map-back').onclick = () => TripPages.close();
+      TripPages.register('map', { title: 'מפה', el, under: '', render: () => TripMap.onOpen(), onClose: () => TripMap.onClose() });
+    }
     TripPages.initDock({
       onItinerary: () => {
         const top = document.getElementById('days-container').getBoundingClientRect().top + window.scrollY - 96;
@@ -3315,13 +3331,6 @@
       });
     }());
 
-    // the trip day "today" falls on, else day 1 — where the map opens
-    const liveTripDay = () => {
-      if (!trip.start_date) return 1;
-      const n = TRIPMAKER.tripDay(trip.start_date);
-      return n >= 1 && n <= trip.days ? n : 1;
-    };
-
     let currentDest = dests[0];
     let tripMapReady = false;
 
@@ -3347,21 +3356,32 @@
       if (TripMap.available() && (tripMapReady || anythingLocated)) {
         if (!tripMapReady) {
           mapWaiting = null;
-          document.getElementById('trip-map').innerHTML = ''; // may hold the iframe fallback
+          document.querySelector('#trip-map > iframe')?.remove(); // the fallback, if it was up
           tripMapReady = TripMap.init({
             trip,
             items: () => tripItems,
             currentDest: () => currentDest,
             openStop: (id) => TripCalendar.openStop(calCtx, id),
             dayDate,
-            state, canEdit: editMode, // the full-screen stop panel shows the stop's cost, as the sheet does
-            initialDay: liveTripDay(),
+            state, canEdit: editMode, // the stop panel shows the stop's cost, as the sheet does
+            // it opens on the day being read; from the all-days views, on every day at once
+            dayAt: () => (trip.days > 1 ? TripCalendar.dayAt() : 1),
+            // and the itinerary comes back as it was left, on the day the map was left on
+            onClose: (day, picked) => {
+              markView(viewMode, true);
+              if (!picked || !day || !TripCalendar.goDay(day)) return;
+              const top = Math.max(0, container.getBoundingClientRect().top + window.scrollY - 96);
+              const toHead = () => { if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' }); };
+              toHead();
+              // "back" puts the page where it stood on the other day; that comes after us
+              requestAnimationFrame(toHead);
+            },
             // the overnight point on the map opens that night's hotel card (editors —
             // the hotels page is theirs; a viewer sees the bed and its name)
             openHotel: canEdit && trip.days >= 2 ? (night) => TripModals.openHotels(modalCtx, { focusNight: night }) : null,
           });
         } else {
-          TripMap.showDest(d);
+          TripMap.refresh();
         }
       } else {
         // Leaflet didn't load (stale cache, blocked vendor file) or there are no

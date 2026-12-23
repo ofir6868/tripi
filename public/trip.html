@@ -212,7 +212,7 @@
         <span class="ab-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg></span>
         <span class="ab-label">מסמכים</span>
       </button>
-      <!-- the full-page map (trip-map.js shows it once the map is up) -->
+      <!-- the map, on the classic toolbar (trip-map.js shows it once there is one) -->
       <button class="action-btn secondary" id="map-open-btn" style="display:none" title="מפת הטיול — כל התחנות במסך מלא, יום אחרי יום">
         <span class="ab-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg></span>
         <span class="ab-label">מפה</span>
@@ -269,7 +269,7 @@
            and the model's pick for this destination) — trip-checklist.js fills it for
            participants; everyone else never sees the slot -->
       <section class="cl-widget glass" id="checklist-widget" aria-label="צ'קליסט לטיול" hidden></section>
-      <!-- list / calendar switch — short trips only; a long trip is calendar-only -->
+      <!-- the views of the itinerary: a day, all of them, the month (a long dated trip), the map -->
       <div class="view-toggle" id="view-toggle" style="display:none"></div>
       <!-- itinerary placeholder: the real day / timeline / stop shapes, so the
            first days land in place instead of pushing the page around -->
@@ -406,47 +406,41 @@
         <div class="weather-sub" id="weather-sub" hidden></div>
         <div class="weather-row" id="weather-row"></div>
       </div>
-      <!-- the trip map (trip-map.js): a quiet vector basemap edge to edge (map-style.js).
-           Compact, the card is a preview — day chips on top, one full-screen button,
-           tap anywhere to open; full screen adds the control stack on the left and the
-           day's stops as a strip of cards under the canvas. The overlays stay hidden (CSS, .map-live) until Leaflet is up:
-           trip.js swaps a Google embed iframe into #trip-map when Leaflet is unavailable
-           (stale SW cache) or when nothing in the trip has coordinates yet. -->
-      <div class="map-card glass" aria-label="מפת הטיול">
-        <div class="map-canvas">
-          <div id="trip-map"></div>
-          <div class="map-days" id="map-days" role="group" aria-label="יום במפה" hidden></div>
-          <div class="map-ctl" role="group" aria-label="פקדי מפה">
-            <button type="button" class="map-btn" id="map-btn-full" title="מסך מלא" aria-label="מסך מלא"><svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
-            <div class="map-btn-group map-zoom">
-              <button type="button" class="map-btn" id="map-btn-in" title="הגדלה" aria-label="הגדלה"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-              <button type="button" class="map-btn" id="map-btn-out" title="הקטנה" aria-label="הקטנה"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
-            </div>
-            <div class="map-btn-group">
-              <button type="button" class="map-btn" id="map-btn-fit" title="מרכוז על תחנות היום" aria-label="מרכוז על תחנות היום"><svg viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
-              <button type="button" class="map-btn" id="map-btn-locate" title="המיקום שלי" aria-label="המיקום שלי" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
-            </div>
-            <button type="button" class="map-btn" id="map-btn-layers" title="סגנון המפה" aria-label="סגנון המפה" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></button>
-            <!-- the flyover on a phone (the full page's panel holds it on a wide screen) -->
-            <button type="button" class="map-btn map-btn-fly" id="map-btn-fly" title="סרטון טיסה מעל הטיול" aria-label="סרטון טיסה מעל הטיול" hidden><svg viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg></button>
-          </div>
-          <!-- the full page's itinerary, beside the map (trip-map.js renderPanel; wide screens) -->
-          <div class="map-panel" id="map-panel" role="region" aria-label="המסלול לצד המפה" hidden></div>
-          <!-- the preview's way out: the full map, and (a trip that has started) its 3D film -->
-          <div class="map-pills">
-            <button type="button" class="map-open-pill" id="map-open-pill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>פתיחת המפה המלאה</button>
-            <button type="button" class="map-open-pill map-fly-pill" id="map-fly-pill" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg>לעוף מעל הטיול</button>
-          </div>
-          <div class="map-layers" id="map-layers" role="menu" aria-label="סגנון המפה" hidden></div>
-          <div class="map-note" id="map-note" role="status" hidden></div>
-          <div class="map-detail" id="map-detail" role="region" aria-label="פרטי התחנה שנבחרה" hidden></div>
-          <div class="map-caption" id="map-caption"></div>
-        </div>
-        <div class="map-strip" id="map-strip" aria-label="תחנות היום במפה" hidden></div>
-      </div>
       <div id="nudge-slot"></div>
     </aside>
   </div>
+
+  <!-- the trip map (trip-map.js): a view of the itinerary, opened by the switch over the days
+       and moved by the page system (trip-pages.js), so it lives beside the page and not in
+       it. Its overlays stay hidden (CSS, .map-live) until Leaflet is up: trip.js puts a Google
+       embed in #trip-map when Leaflet is unavailable or nothing in the trip has coordinates yet. -->
+  <section class="trip-page map-card" id="page-map" aria-label="מפת הטיול" hidden>
+    <div class="map-canvas">
+      <div id="trip-map"></div>
+      <button type="button" class="map-btn map-back" aria-label="חזרה למסלול"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+      <div class="map-days" id="map-days" role="group" aria-label="יום במפה" hidden></div>
+      <div class="map-ctl" role="group" aria-label="פקדי מפה">
+        <div class="map-btn-group map-zoom">
+          <button type="button" class="map-btn" id="map-btn-in" title="הגדלה" aria-label="הגדלה"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button type="button" class="map-btn" id="map-btn-out" title="הקטנה" aria-label="הקטנה"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        </div>
+        <div class="map-btn-group">
+          <button type="button" class="map-btn" id="map-btn-fit" title="מרכוז על תחנות היום" aria-label="מרכוז על תחנות היום"><svg viewBox="0 0 24 24"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+          <button type="button" class="map-btn" id="map-btn-locate" title="המיקום שלי" aria-label="המיקום שלי" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+        </div>
+        <button type="button" class="map-btn" id="map-btn-layers" title="סגנון המפה" aria-label="סגנון המפה" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg></button>
+        <!-- the flyover on a phone (the panel holds it on a wide screen) -->
+        <button type="button" class="map-btn map-btn-fly" id="map-btn-fly" title="סרטון טיסה מעל הטיול" aria-label="סרטון טיסה מעל הטיול" hidden><svg viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg></button>
+      </div>
+      <!-- the itinerary beside the map (trip-map.js renderPanel; wide screens) -->
+      <div class="map-panel" id="map-panel" role="region" aria-label="המסלול לצד המפה" hidden></div>
+      <div class="map-layers" id="map-layers" role="menu" aria-label="סגנון המפה" hidden></div>
+      <div class="map-note" id="map-note" role="status" hidden></div>
+      <div class="map-detail" id="map-detail" role="region" aria-label="פרטי התחנה שנבחרה" hidden></div>
+      <div class="map-caption" id="map-caption"></div>
+    </div>
+    <div class="map-strip" id="map-strip" aria-label="תחנות היום במפה" hidden></div>
+  </section>
 
   <div class="page-shell" id="not-found" style="display:none">
     <div class="empty-state glass" style="border-radius:var(--radius)">

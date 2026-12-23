@@ -1808,7 +1808,6 @@ a:focus-visible, button:focus-visible, [role="button"]:focus-visible, [tabindex]
      covers the screen carries its own colour 240px up, or the trip's title shows there */
   .trip-page { box-shadow: 0 -240px 0 0 var(--ink-2); }
   .trip-page.tp-top { box-shadow: 0 -240px 0 0 var(--ink-2), 0 0 48px rgba(0, 0, 0, .55); }
-  .map-card.map-full, .tt-wrap .tt-body > .map-card.map-full { box-shadow: 0 -240px 0 0 var(--ink); }
   .cal-wrap.cal-full { box-shadow: 0 -240px 0 0 rgb(var(--ink-3-rgb)); }
   .dp-viewer { box-shadow: 0 -240px 0 0 #030706; }
   .tp-tools .btn span { display: none; }

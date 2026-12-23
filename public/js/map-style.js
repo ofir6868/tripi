@@ -97,12 +97,15 @@ const MapStyle = (() => {
       paint: { 'text-color': color, ...halo },
     });
     return [
-      {
-        id: 'water-name', type: 'symbol', source: src, 'source-layer': 'water_name', minzoom: 4,
-        filter: ['match', ['geometry-type'], ['Point', 'MultiPoint'], true, false],
+      // close in, the tiles name every fountain as a lake: a day in Rome was a map of
+      // "Fontana di…" with the route under it. So lakes are named down to the town, the sea
+      // all the way
+      ...[['water-name', 24, ['!', cls('lake')]], ['lake-name', 14, cls('lake')]].map(([id, maxzoom, which]) => ({
+        id, type: 'symbol', source: src, 'source-layer': 'water_name', minzoom: 4, maxzoom,
+        filter: ['all', ['match', ['geometry-type'], ['Point', 'MultiPoint'], true, false], which],
         layout: { 'text-field': NAME, 'text-font': ['Noto Sans Italic'], 'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 10, 13], 'text-letter-spacing': .12, 'text-max-width': 6 },
         paint: { 'text-color': p.waterText, ...halo },
-      },
+      })),
       ...[['road-name', 14, cls('motorway', 'trunk', 'primary', 'secondary')], ['road-name-minor', 16, cls('tertiary', 'minor')]].map(([id, minzoom, filter]) => ({
         id, type: 'symbol', source: src, 'source-layer': 'transportation_name', minzoom,
         filter: ['all', isLine, filter],

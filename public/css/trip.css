@@ -190,14 +190,22 @@
 }
 .trip-side { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 20px; }
 /* ---------- the trip map (trip-map.js) ----------
-   Laid out like a map app, not like a card: the tiles fill the canvas, and
-   everything else floats on them in glass — the day strip along the top, the
-   control stack on the left, the destination chip bottom-right, the attribution
-   tucked bottom-left. Under the canvas, the day's stops as a strip of cards.
+   A page of its own over the itinerary (.trip-page: trip-pages.js opens and slides it),
+   laid out like a map app: the tiles fill the canvas, and everything else floats on them
+   in glass — the way back and the day strip along the top, the control stack on the left,
+   the destination chip bottom-right, the attribution tucked bottom-left. Under the canvas,
+   the day's stops as a strip of cards, and under that, on a phone, the dock.
    Overlays sit above Leaflet's own stack (its panes end at 700, its controls at
    1000) — the canvas is a stacking context of its own so none of this leaks out. */
-.map-card { overflow: hidden; padding: 0; display: flex; flex-direction: column; }
-.map-canvas { position: relative; height: 380px; background: var(--ink-2); isolation: isolate; }
+.trip-page.map-card { --ground: #161a2f; overflow: hidden; background: var(--ink); }
+.map-card[data-style="light"] { --ground: #f3f2ee; }
+.map-card[data-style="satellite"] { --ground: #1a1e22; }
+@media (max-width: 640px) {
+  /* the strip of screen above the page (Safari, under the clock) is the map's ground too */
+  .trip-page.map-card { box-shadow: 0 -240px 0 0 var(--ground); }
+  .trip-page.map-card.tp-top { box-shadow: 0 -240px 0 0 var(--ground), 0 0 48px rgba(0, 0, 0, .55); }
+}
+.map-canvas { position: relative; flex: 1; min-height: 0; background: var(--ink-2); isolation: isolate; }
 .map-card #trip-map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: var(--ink-2); }
 .map-card #trip-map iframe { width: 100%; height: 100%; border: 0; display: block; filter: saturate(.85) contrast(1.05); }
 .leaflet-container { font-family: inherit; }
@@ -209,9 +217,7 @@
 .map-card:not(.map-live) .map-layers { display: none; }
 /* the canvas wears the style's own ground colour (map-style.js PAL), so the moment
    before the first tile — and the edges of a fast pan — never flash grey */
-.map-card[data-style="night"] .map-canvas, .map-card[data-style="night"] #trip-map { background: #161a2f; }
-.map-card[data-style="light"] .map-canvas, .map-card[data-style="light"] #trip-map { background: #f3f2ee; }
-.map-card[data-style="satellite"] .map-canvas, .map-card[data-style="satellite"] #trip-map { background: #1a1e22; }
+.map-card .map-canvas, .map-card #trip-map { background: var(--ground); }
 .item-mini-map.leaflet-container[data-style="night"] { background: #161a2f; }
 .item-mini-map.leaflet-container[data-style="light"] { background: #f3f2ee; }
 /* the MapLibre canvas under Leaflet: no pointer of its own (the pins and Leaflet
@@ -219,22 +225,16 @@
 .leaflet-gl-layer { pointer-events: none; }
 .leaflet-gl-layer .maplibregl-ctrl, .leaflet-gl-layer .maplibregl-ctrl-attrib { display: none; }
 
-/* The preview (2026-12, "crowded even when minimal"): the card is a picture of the
-   day — the route, its numbered dots and the day chips. Everything else waits on the
-   full map: the control stack is down to the one way out, the bottom pills and the
-   destination chip are gone, the chips lose their weekday line. A tap on the map
-   opens it (trip-map.js syncInteract). */
-.map-card.map-tap-open #trip-map { cursor: pointer; }
-.map-card:not(.map-full) .map-ctl > :not(#map-btn-full) { display: none; }
-.map-card:not(.map-full) .map-canvas .map-ctl { top: auto; bottom: 10px; left: auto; right: 10px; }
-.map-card:not(.map-full) .map-days { top: 8px; inset-inline: 8px; padding: 3px; }
-.map-card:not(.map-full) .map-day { min-height: 28px; padding: 2px 11px; font-size: .78rem; }
-.map-card:not(.map-full) .map-day .md-sub { display: none; }
-.map-card:not(.map-full) .map-day-all .md-dots { display: none; }
-
+/* the way back to the itinerary, in the corner every page here has it */
+.map-btn.map-back {
+  position: absolute; z-index: 1100; width: 44px; height: 44px; border-radius: 50%;
+  top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right));
+}
+.map-btn.map-back svg { width: 20px; height: 20px; }
 /* the day strip: one glass rail across the top, a segmented control inside it */
 .map-days {
-  position: absolute; top: 10px; inset-inline: 10px; z-index: 1100;
+  position: absolute; z-index: 1100; top: calc(10px + env(safe-area-inset-top));
+  right: calc(62px + env(safe-area-inset-right)); left: calc(10px + env(safe-area-inset-left));
   display: flex; gap: 4px; padding: 4px; overflow-x: auto; scrollbar-width: none;
   border-radius: 999px; border: 1px solid var(--glass-border);
   background: rgb(var(--ink-rgb) / .66);
@@ -265,8 +265,8 @@
 .map-day:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
 
 /* the control stack: full screen · zoom · fit + my location · style */
-.map-ctl { position: absolute; top: 58px; left: 10px; z-index: 1100; display: flex; flex-direction: column; gap: 8px; }
-.map-days[hidden] ~ .map-ctl, .map-days[hidden] ~ .map-layers { top: 10px; }
+.map-ctl { position: absolute; top: calc(64px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); z-index: 1100; display: flex; flex-direction: column; gap: 8px; }
+.map-days[hidden] ~ .map-ctl, .map-days[hidden] ~ .map-layers { top: calc(10px + env(safe-area-inset-top)); }
 .map-btn {
   width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center;
   border: 1px solid var(--glass-border); color: var(--paper); cursor: pointer;
@@ -291,7 +291,7 @@
 
 /* the style picker: a 2×2 of real tiles of this trip's streets, one per style */
 .map-layers {
-  position: absolute; top: 58px; left: 54px; z-index: 1200;
+  position: absolute; top: calc(64px + env(safe-area-inset-top)); left: calc(54px + env(safe-area-inset-left)); z-index: 1200;
   display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px;
   border-radius: 16px; border: 1px solid var(--glass-border);
   background: rgb(var(--ink-rgb) / .88);
@@ -322,7 +322,7 @@
   max-width: calc(100% - 110px); padding: 9px 14px; border-radius: 12px;
   border: 1px solid var(--glass-border); background: rgb(var(--ink-rgb) / .84);
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-  color: var(--paper); font-size: .84rem; font-weight: 600; line-height: 1.4; text-align: center;
+  color: var(--paper); font-size: .84rem; font-weight: 600; line-height: 1.4; text-align: center; text-wrap: balance;
   pointer-events: none;
 }
 .map-note[hidden] { display: none; }
@@ -330,7 +330,7 @@
 
 /* the destination, bottom-right (trip.js writes it) */
 .map-caption {
-  position: absolute; right: 10px; bottom: 10px; z-index: 1100;
+  position: absolute; right: calc(10px + env(safe-area-inset-right)); bottom: 10px; z-index: 1100;
   max-width: calc(100% - 130px); padding: 6px 12px; border-radius: 999px;
   border: 1px solid var(--glass-border); background: rgb(var(--ink-rgb) / .72);
   -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%);
@@ -445,9 +445,9 @@
 .map-dot-wrap:focus-visible .map-dot { outline: 2px solid var(--mint); outline-offset: 2px; }
 .map-dot-wrap.is-active .map-dot { transform: scale(1.3); box-shadow: 0 0 0 4px color-mix(in srgb, var(--pin) 35%, transparent), 0 3px 10px rgba(0, 0, 0, .4); }
 .map-dot-wrap.is-hover .map-dot, .map-dot-wrap:hover .map-dot { transform: scale(1.15); }
-.map-card.map-full .map-dot-wrap.is-active .mdot-label,
-.map-card.map-full .map-dot-wrap.is-hover .mdot-label,
-.map-card.map-full .map-dot-wrap:hover .mdot-label { opacity: 1; transform: translate(0, -50%); }
+.map-card .map-dot-wrap.is-active .mdot-label,
+.map-card .map-dot-wrap.is-hover .mdot-label,
+.map-card .map-dot-wrap:hover .mdot-label { opacity: 1; transform: translate(0, -50%); }
 @keyframes map-dot-pop { from { opacity: 0; transform: scale(.3); } }
 
 /* the overnight point (trip-map.js drawLodging): where the day ends — the night's
@@ -512,7 +512,7 @@
    on the right, so the row reads in walking order. */
 .map-strip {
   display: flex; align-items: stretch; gap: 6px; padding: 10px 12px 12px;
-  overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+  overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 12px; scrollbar-width: none;
   border-top: 1px solid var(--glass-border);
 }
 .map-strip::-webkit-scrollbar { display: none; }
@@ -566,38 +566,10 @@
 .map-leg.known::before { content: ''; width: 22px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--paper-dim), transparent); opacity: .5; }
 .map-leg svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-/* full screen: the card takes the viewport, the strip rides its bottom edge.
-   Below the stop sheet (350) and above the header and the dock (≤120). The
-   sidebar is sticky, which makes it a stacking context of its own — so it has to
-   be lifted too (trip-map.js sets .has-map-full), or the header paints over the map. */
-.trip-side.has-map-full { z-index: 300; }
-/* every ancestor of the open full map (trip-map.js) — so position:fixed means the
-   viewport again, whatever panel the card sits in */
-.map-full-host {
-  transform: none !important; filter: none !important; animation: none !important;
-  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  overflow: visible !important; contain: none !important; clip-path: none !important;
-}
-.map-full-host:not(:root) { z-index: 300; }
-/* the second selector outranks ".tt-wrap .tt-body > .glass" (background: none), the
-   rule that lets a card melt into its phone panel — without it the open map had no
-   fill and the calendar showed through under the stop strip */
-.map-card.map-full, .tt-wrap .tt-body > .map-card.map-full {
-  position: fixed; inset: 0; z-index: 300; margin: 0;
-  border-radius: 0; border: 0; background: var(--ink);
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-}
-.map-card.map-full .map-canvas { flex: 1; height: auto; min-height: 0; }
-.map-card.map-full .map-days { top: calc(10px + env(safe-area-inset-top)); inset-inline: calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-left)); }
-.map-card.map-full .map-ctl { top: calc(58px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); }
-.map-card.map-full .map-layers { top: calc(58px + env(safe-area-inset-top)); left: calc(54px + env(safe-area-inset-left)); }
-.map-card.map-full .map-days[hidden] ~ .map-ctl, .map-card.map-full .map-days[hidden] ~ .map-layers { top: calc(10px + env(safe-area-inset-top)); }
-.map-card.map-full .map-caption { right: calc(10px + env(safe-area-inset-right)); }
-.map-card.map-full .map-strip { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
-.map-card.map-full .map-stop { width: 236px; }
-html.map-full-open, html.map-full-open body { overflow: hidden; }
+/* the pins and the cards come in once, when a day comes up (trip-map.js fresh) */
+.map-card:not(.map-fresh) :is(.map-stop.enter, .map-dot, .map-lodge) { animation: none; }
 
-/* the stop panel (full screen only): the whole stop beside its pin — photo, hour,
+/* the stop panel: the whole stop beside its pin — photo, hour,
    category, note, place, hours, the road before and after, and the two actions.
    A column on the right (RTL start) on a wide screen; a sheet over the strip's
    place on a phone. The panel is a grid: media / body / nav, the body scrolls. */
@@ -681,7 +653,7 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
 @media (max-width: 640px) {
   /* a sheet over the strip's place: media as a tile beside the body, nav on top */
   .map-detail {
-    top: auto; right: 10px; left: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+    top: auto; right: 10px; left: 10px; bottom: 8px;
     width: auto; max-height: 62%;
     grid-template-columns: 96px 1fr; grid-template-rows: auto minmax(0, 1fr);
     animation-name: detail-up;
@@ -693,37 +665,14 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
   .map-detail .md-body { grid-row: 2; padding: 10px 12px 12px; }
   .map-detail .md-title { font-size: 1.1rem; margin-top: 6px; }
   .md-close { top: 7px; left: 8px; width: 30px; height: 30px; }
-  .map-card.map-full.has-detail .map-strip,
-  .map-card.map-full.has-detail .map-caption { display: none; }
+  .map-card.has-detail .map-strip, .map-card.has-detail .map-caption { display: none; }
+  .map-card.has-detail .map-dot-wrap .mdot-label { display: none; } /* the panel says the name */
 }
 
-/* ---------- the full page (trip-map.js renderPanel) ----------
-   The card in the sidebar is the preview; the pill opens the full page (#map).
-   On a wide screen the itinerary sits in a glass panel on the right (RTL start),
-   the day strip shrinks to the space beside it, and the stop panel moves next to
-   the controls on the left. A phone keeps the strip and the bottom sheet. */
-.map-pills {
-  position: absolute; z-index: 1100; left: 50%; bottom: 12px; transform: translateX(-50%);
-  display: flex; gap: 8px; max-width: calc(100% - 24px);
-}
-.map-open-pill {
-  display: inline-flex; align-items: center; gap: 7px; padding: 8px 15px; border-radius: 999px;
-  border: 1px solid rgb(var(--accent-rgb) / .45); background: rgb(var(--ink-rgb) / .82); color: var(--paper);
-  -webkit-backdrop-filter: blur(12px) saturate(140%); backdrop-filter: blur(12px) saturate(140%);
-  font-family: var(--font-body); font-size: .82rem; font-weight: 700; cursor: pointer; white-space: nowrap;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .35); transition: background-color .15s ease, transform .15s ease;
-}
-.map-open-pill svg { width: 15px; height: 15px; fill: none; stroke: var(--amber); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.map-open-pill:hover { background: rgb(var(--ink-rgb) / .95); }
-.map-open-pill[hidden] { display: none; }
-/* the 3D film: the warm one of the two, so it reads as the treat */
-.map-fly-pill { background: linear-gradient(135deg, rgb(var(--accent-rgb) / .95), rgba(240, 140, 70, .95)); color: var(--on-accent); border-color: transparent; }
-.map-fly-pill svg { stroke: var(--on-accent); }
-.map-fly-pill:hover { background: linear-gradient(135deg, var(--amber), var(--amber-deep)); }
-.map-open-pill:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
-.map-pills { display: none !important; } /* the preview's old way out — a tap on the map and the corner button do it now */
-/* the pill takes the bottom centre — the destination chip moves out of its way */
-.map-card.map-live:not(.map-full) .map-caption { display: none; }
+/* ---------- the itinerary beside the map (trip-map.js renderPanel) ----------
+   On a wide screen the itinerary sits in a glass panel on the right (RTL start), the way
+   back and the day strip take the space beside it, and the stop panel moves next to the
+   controls on the left. A phone keeps the strip and the bottom panel. */
 .map-btn-fly { color: var(--amber); border-color: rgb(var(--accent-rgb) / .45); }
 .map-btn-fly[hidden] { display: none; }
 
@@ -738,7 +687,8 @@ html.map-full-open, html.map-full-open body { overflow: hidden; }
   animation: detail-in .4s cubic-bezier(.2, .8, .2, 1) backwards;
 }
 .map-panel[hidden] { display: none; }
-.map-card.has-panel .map-days { inset-inline-start: calc(min(370px, 36vw) + 22px + env(safe-area-inset-right)); }
+.map-card.has-panel .map-back { right: calc(min(370px, 36vw) + 22px + env(safe-area-inset-right)); }
+.map-card.has-panel .map-days { right: calc(min(370px, 36vw) + 74px + env(safe-area-inset-right)); }
 .map-card.has-panel .map-strip, .map-card.has-panel .map-caption { display: none; }
 .map-card.has-panel .map-detail {
   right: auto; left: calc(58px + env(safe-area-inset-left));
@@ -1564,7 +1514,6 @@ body:has(.join-banner) { padding-bottom: 92px; }@media print {
   .day-weather { margin-inline-start: 0; }
   .timeline { padding-right: 20px; }
   .item-mini-map { height: 180px; }
-  .map-canvas { height: 320px; }
   .map-strip { padding: 8px 10px 10px; }
   .map-stop { width: 212px; }
 }
@@ -5325,7 +5274,6 @@ body.tt-on .trip-hero .crumb { display: inline-block; max-width: calc(100% - 46p
 }
 .tt-wrap .tt-body > .cl-widget .clw-head,
 .tt-wrap .tt-body > #weather-card .weather-head .side-card-title { display: none; }
-.tt-wrap .tt-body > .map-card { border-radius: 16px; overflow: hidden; border: 1px solid var(--glass-border); }
 .tt-rail > .draft-card { margin: 0; }
 
 /* the days fold: a chevron on the header, the stops (and the hotel lines) fold away
@@ -5391,13 +5339,6 @@ body.tt-on .day-block.tt-folded { padding-bottom: 6px; }
 @media print {
   .tt-gear, .tt-foldbar, .tt-dayfold, .tt-daysum { display: none !important; }
   .day-block.tt-folded > .timeline, .day-block.tt-folded > .day-hotels { display: block !important; }
-}
-/* the folded map keeps its size off to the side: Leaflet fitting the day's pins into a
-   box of 0×0 has no answer (NaN) — it stays laid out, invisible, and simply unfolds */
-.tt-panel[data-panel="map"] { position: relative; }
-.tt-panel[data-panel="map"]:not(.is-open) > .tt-body {
-  display: block; position: absolute; top: 0; inset-inline: 14px; height: 0; padding: 0;
-  overflow: hidden; visibility: hidden; pointer-events: none;
 }
 /* the day's fold button sits in the header's far corner, on the badge's line */
 /* the day's header, compact: one bar — badge, short date, cost, chevron — that folds the
@@ -5725,7 +5666,7 @@ body:has(#budget-page:not([hidden]) .mx-fab:not([hidden])) .tm-toast { bottom: 8
 body.route-building #days-container, body.route-building #tt-foldbar, body.route-building #view-toggle { display: none !important; }
 /* a map with no stop on it is a street map of the destination's middle: for Sicily, a field.
    It and the footer wait for the route too, so the wait itself is what the screen shows */
-body.route-building .map-card, body.route-building .tt-tabset, body.route-building footer { display: none !important; }
+body.route-building .tt-tabset, body.route-building footer { display: none !important; }
 .next-week-bar.is-building p { margin-bottom: 10px; }
 .nw-progress { height: 6px; border-radius: 999px; background: rgb(var(--paper-rgb) / .12); overflow: hidden; }
 .nw-progress span {
@@ -6062,10 +6003,11 @@ body.share-ask-up .ai-ask-cta { opacity: 0; pointer-events: none; }
    slides in from the side it came from. A second tap on the chosen tab folds the card.
    The panels are display:contents: each lends its head to the track, its body to the card. */
 .tt-tabset {
-  --tabs: 3; --i: 0; --dir: 1; --spring: cubic-bezier(.32, .72, 0, 1);
+  --tabs: 2; --i: 0; --dir: 1; --spring: cubic-bezier(.32, .72, 0, 1);
   position: relative; display: grid; grid-template-columns: repeat(var(--tabs), minmax(0, 1fr));
   column-gap: 0; row-gap: 10px;
 }
+.tt-tabset[hidden] { display: none; }
 .tt-tabset > .tt-track {
   grid-row: 1; grid-column: 1 / -1; border-radius: 16px;
   background: rgb(255 255 255 / .055); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .05);
@@ -6113,11 +6055,6 @@ html[dir="ltr"] .tt-tabset > .tt-pill { transform: translateX(calc(var(--i) * 10
   .tt-tabset > .tt-pill, .tt-tabset > .tt-panel > .tt-head { transition: none; }
   .tt-tabset > .tt-panel.is-open > .tt-body { animation: none; }
 }
-/* the folded map keeps its size off to the side (see the rule above), out of the card */
-.tt-tabset > .tt-panel[data-panel="map"]:not(.is-open) > .tt-body {
-  grid-row: 2; position: absolute; top: 0; inset-inline: 0; height: 0; padding: 0; border: 0;
-}
-
 /* the day view's "יום N" is the same small pill as the list's, not a bare orange box */
 .cal-day-head .day-badge {
   font-family: var(--font-body); font-size: .85rem; font-weight: 800; line-height: 1.2;
@@ -6552,6 +6489,11 @@ body.tt-on .tt-foldbar .view-seg .seg-thumb {
   background: var(--glass-strong); box-shadow: inset 0 0 0 1px var(--glass-border);
 }
 @media (prefers-reduced-motion: reduce) { .seg-thumb { transition: none; } }
+/* a long dated trip has four views; on the narrowest phones their icons give way to the words */
+@media (max-width: 374px) {
+  body.tt-on .tt-foldbar .view-seg button { padding-inline: 9px; }
+  body.tt-on .tt-foldbar .view-seg button .ic { display: none; }
+}
 
 /* ===================================================================
    "כל הימים": a day opened in place (trip-calendar.js expandDay) — the

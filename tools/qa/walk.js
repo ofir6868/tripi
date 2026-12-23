@@ -168,6 +168,13 @@ function scenes(own) {
     S('trip-owner-dayask', T, { owner: true, steps: [dayAskWalk] }),
     S('trip-owner-rename', T, { owner: true, ai: true, steps: [renameWalk] }),
     S('trip-owner-toggle', T, { owner: true, steps: [toggleWalk] }),
+    // the map as a view of the itinerary: one tap from the switch, on the day being read, and
+    // back to the same day at the same place (Ofir, Dec 23: "צריך אולי מסך מפה")
+    S('trip-owner-map', T, { owner: true, steps: [mapWalk] }),
+    S('web-map', T, { owner: true, notch: 'web', steps: [mapLook] }),
+    S('map-visitor', `/trip/${VISITOR_TRIP}`, { steps: [mapLook] }),
+    S('map-wide', T, { owner: true, steps: [mapWide] }), // a computer: only that it holds together
+    S('map-odd', '/my', { owner: true, steps: [mapOdd] }),
     S('trip-owner-share', T, { owner: true, steps: [openShare] }),
     // taps the moment the itinerary shows, before the tab screens' code has loaded (trip.html TripLate)
     S('trip-owner-fast-recs', T, { owner: true, early: true, steps: [fastTab(/✨|צפי|המלצ|תכנון/)] }),
@@ -1225,10 +1232,8 @@ async function landsWalk(page, shot) {
   }
   // the map says it too: a flag where each country begins, and one on every day's card
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await sleep(400);
-  await page.getByRole('button', { name: 'מפה', exact: true }).or(page.getByRole('tab', { name: 'מפה', exact: true })).first().click();
-  await sleep(2500);
-  await page.evaluate(() => TripMap.openFull());
-  await sleep(4000);
+  await page.locator('#view-toggle button[data-v="map"]').click();
+  await sleep(5000);
   await page.locator('#map-days .map-day[data-day="7"]').click(); await sleep(1500);
   const corner = () => page.evaluate(() => document.getElementById('map-caption').textContent);
   expect(/לאוס/.test(await corner()), `the map on day 7 says: ${await corner()}`);
@@ -1236,6 +1241,8 @@ async function landsWalk(page, shot) {
   await page.locator('#map-days .map-day[data-day="0"]').click(); await sleep(2500);
   const flags = await page.evaluate(() => [document.querySelectorAll('#map-days .md-land').length, document.querySelectorAll('#map-strip .md-land').length]);
   expect(flags[0] >= 3 && flags[1] >= 10, `flags on the map: ${flags[0]} in the days' row, ${flags[1]} on the cards`);
+  const at = await page.evaluate(() => { const c = document.querySelector('#map-strip .map-daycard').getBoundingClientRect(); return Math.round(innerWidth - c.right); });
+  expect(at >= 0 && at < 30, `the strip of all the days starts at the first (${at}px from the edge)`);
   await shot('map', { check: true });
 
   // one country: no headings and no flags, only the town of each day
@@ -1252,6 +1259,157 @@ async function landsWalk(page, shot) {
   expect(rows.every((r) => r.city), `one country, two towns: ${rows.map((r) => r.city).join(', ')}`);
   await shot('one-country', { check: true });
   if (bad.length) throw new Error(bad.join(' ; '));
+}
+
+const MAP_TAB = '#view-toggle button[data-v="map"]';
+// what a person can see and touch on the map: every control and card in view is on top where
+// it stands, and the dock covers none of them
+const mapState = (page) => page.evaluate(() => {
+  const m = document.getElementById('page-map');
+  const vis = (e) => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const covered = [];
+  if (vis(m)) {
+    for (const e of m.querySelectorAll('.map-back, .map-day, .map-ctl .map-btn, .map-stop, .map-detail .btn, .map-detail .md-step')) {
+      if (!vis(e)) continue;
+      const b = e.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2;
+      const row = e.closest('.map-days, .map-strip'); const rb = row && row.getBoundingClientRect();
+      if (x < 4 || x > innerWidth - 4 || (rb && (x < rb.left + 2 || x > rb.right - 2))) continue; // scrolled off its own row
+      const at = document.elementFromPoint(x, y);
+      if (!at || !(e.contains(at) || (e.closest('.map-days, .map-strip') || e).contains(at))) covered.push(`${e.className}@${Math.round(x)},${Math.round(y)} under ${at ? at.id || at.className : 'nothing'}`);
+    }
+  }
+  const strip = document.getElementById('map-strip'), dock = document.getElementById('action-bar');
+  return {
+    open: !!vis(m), day: +(document.querySelector('#map-days .map-day.active') || { dataset: { day: -1 } }).dataset.day,
+    pins: document.querySelectorAll('#trip-map .map-dot').length, covered,
+    gap: vis(strip) && vis(dock) ? Math.round(dock.getBoundingClientRect().top - strip.getBoundingClientRect().bottom) : null,
+    base: m.dataset.base || '', listDay: +(document.querySelector('.cds-btn.active') || { dataset: { day: 0 } }).dataset.day,
+    view: (document.querySelector('#view-toggle button.active') || { dataset: {} }).dataset.v, y: Math.round(scrollY), hash: location.hash,
+    tab: (document.querySelector('.action-bar .is-active') || {}).id || '',
+  };
+});
+const judge = () => { const bad = []; return { bad, expect: (ok, what) => { console.log(`  ${ok ? 'ok   ' : 'WRONG'} ${what}`); if (!ok) bad.push(what); }, end: () => { if (bad.length) throw new Error(bad.join(' ; ')); } }; };
+
+// the runner draws the map in software and answers late: wait for it, and say how long it took
+const gone = async (page, sel = '#page-map') => { const t = Date.now(); await page.locator(sel).first().waitFor({ state: 'hidden', timeout: 12_000 }).catch(() => {}); console.log(`  ${sel} gone after ${Date.now() - t}ms`); };
+
+async function mapWalk(page, shot) {
+  const { expect, end } = judge();
+  const early = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /leaflet-maplibre-gl|map-style\.js|tiles\.openfreemap/.test(n)).length);
+  expect(!early, `nothing of the map is fetched before the tap (${early} files)`);
+  await page.locator('.cal-day-list').first().waitFor({ timeout: 20_000 });
+  const first = await page.evaluate(() => { const c = document.querySelector('.cal-devt'), d = document.getElementById('action-bar'), s = document.querySelector('#view-toggle .view-seg'); return { stop: Math.round(c.getBoundingClientRect().top), dock: Math.round(d.getBoundingClientRect().top), seg: Math.round(s.getBoundingClientRect().width), over: s.scrollWidth - s.clientWidth }; });
+  expect(first.stop < first.dock - 20, `the first stop starts on the first screen: ${JSON.stringify(first)}`);
+  await shot('first-screen', { check: true });
+  // day 2, read half way down
+  await page.locator('.cds-btn[data-day="2"]').click(); await sleep(900);
+  await page.evaluate(() => scrollTo({ top: 420, behavior: 'instant' })); await sleep(500);
+  const was = await mapState(page);
+  await page.evaluate((q) => { const b = document.querySelector(q); const o = { bubbles: true, pointerType: 'touch', isPrimary: true }; b.dispatchEvent(new PointerEvent('pointerdown', o)); b.dispatchEvent(new PointerEvent('pointerup', o)); b.click(); }, MAP_TAB);
+  await sleep(60); await shot('open-60ms'); await sleep(90); await shot('open-150ms');
+  await sleep(4500);
+  let s = await mapState(page);
+  expect(s.open && s.day === 2 && s.pins > 0, `one tap: the map is up on day 2 with ${s.pins} pins: ${JSON.stringify(s)}`);
+  expect(!s.covered.length, `nothing covered: ${s.covered.join(' | ')}`);
+  expect(s.gap >= 0, `the strip ends ${s.gap}px above the dock`);
+  expect(s.tab === 'itinerary-btn', `the dock says ${s.tab}`);
+  await shot('map', { check: true });
+  // a pin → its panel → the stop's sheet → the map again
+  await page.locator('#trip-map .map-dot-wrap').first().click(); await sleep(900);
+  s = await mapState(page);
+  expect(await page.locator('#map-detail').isVisible(), 'a pin brings up its stop'); expect(!s.covered.length, `nothing covered over the stop: ${s.covered.join(' | ')}`);
+  await shot('stop', { check: true });
+  await page.locator('#map-detail .md-open').click(); await sleep(900);
+  expect(await page.locator('#stop-modal.open').isVisible(), 'and its sheet'); await shot('sheet');
+  await page.goBack(); await gone(page, '#stop-modal.open');
+  expect(!(await page.locator('#stop-modal.open').count()) && (await mapState(page)).open, 'back from the sheet is the map');
+  await page.locator('#map-detail .md-close').click(); await sleep(400);
+  // a tab from the map, and back to it
+  const strip = () => page.evaluate(() => [...document.querySelectorAll('#map-strip .map-stop')].map((e) => +getComputedStyle(e).opacity));
+  await page.locator('#hotels-btn').click(); await sleep(900);
+  expect(await page.locator('#page-hotels').isVisible(), 'a tab opens over the map'); await shot('hotels-over-map');
+  await page.goBack(); await sleep(900);
+  s = await mapState(page); expect(s.open && s.day === 2, 'back from it is the map, on the same day');
+  // מסלול: the itinerary as it was left
+  await page.locator('#itinerary-btn').click(); const leaving = await strip(); await sleep(150); await shot('close-150ms'); await gone(page);
+  expect(leaving.every((o) => o > .5), `the cards leave with the map: ${leaving}`); await sleep(500);
+  s = await mapState(page);
+  expect(!s.open && s.listDay === 2 && s.view === 'day' && Math.abs(s.y - was.y) < 3, `back where it was (day ${was.listDay}, ${was.y}px): day ${s.listDay}, ${s.y}px, ${s.view}, "${s.hash}"`);
+  // a day picked on the map is the day the itinerary shows
+  await page.evaluate(() => scrollTo({ top: 420, behavior: 'instant' })); await page.evaluate((q) => document.querySelector(q).click(), MAP_TAB); await sleep(1200);
+  await page.locator('#map-days .map-day[data-day="3"]').click(); await sleep(1500); await shot('day-3');
+  await page.locator('.map-back').click(); await gone(page); await sleep(400);
+  s = await mapState(page); expect(!s.open && s.listDay === 3, `day 3 picked on the map: the itinerary is on day ${s.listDay}`);
+  expect(await page.evaluate(() => { const r = document.querySelector('.cal-day-strip').getBoundingClientRect(); return r.top > 0 && r.top < 300; }), 'and starts at its head');
+  await shot('back-on-day-3', { check: true });
+  // from all the days: all of them
+  await page.locator('#view-toggle button[data-v="days"]').click(); await sleep(900);
+  await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' })); await sleep(300);
+  const y = await page.evaluate(() => Math.round(scrollY));
+  await page.locator(MAP_TAB).click(); await sleep(3000);
+  s = await mapState(page); expect(s.day === 0, `from כל הימים the whole trip: day ${s.day}`); await shot('all-days', { check: true });
+  await page.goBack(); await gone(page); await sleep(500);
+  s = await mapState(page); expect(!s.open && s.view === 'days' && Math.abs(s.y - y) < 3, `back to כל הימים at ${y}px: ${s.view} at ${s.y}px`);
+  // a reload on the map lands on the map
+  await page.locator(MAP_TAB).click(); await sleep(800); await page.reload({ waitUntil: 'load' }); await sleep(5000);
+  s = await mapState(page); expect(s.open && s.pins > 0, `a reload on #map: ${JSON.stringify(s)}`);
+  await page.locator('.map-back').click(); await gone(page); await sleep(400);
+  expect(!(await mapState(page)).open, 'and its way back works');
+  end();
+}
+
+// one look at the map as anyone has it: open, uncovered, and closed again
+async function mapLook(page, shot) {
+  const { expect, end } = judge();
+  await page.locator('.cal-day-list, .dv-list').first().waitFor({ timeout: 20_000 });
+  await shot('first-screen', { check: true });
+  await page.locator(MAP_TAB).click(); await sleep(6000);
+  const s = await mapState(page);
+  expect(s.open && s.pins > 0 && !s.covered.length, JSON.stringify(s));
+  await shot('map', { check: true });
+  await page.locator('#trip-map .map-dot-wrap').first().click(); await sleep(900); await shot('stop');
+  await page.locator('.map-back').click(); await gone(page); await sleep(400);
+  expect(!(await mapState(page)).open, 'closed');
+  end();
+}
+
+async function mapWide(page, shot) {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.reload({ waitUntil: 'load' });
+  await mapLook(page, shot);
+}
+
+// the trips a map finds hard: none of the stops has a place, no stops at all, one day; and
+// the switch with all its four views on the narrowest phone
+async function mapOdd(page, shot) {
+  const { expect, end } = judge();
+  const iso = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10);
+  const rome = [{ name: 'רומא', country: 'איטליה', query: 'Rome', lat: 41.9, lon: 12.49 }];
+  const stop = (day_number, title, x = {}) => ({ day_number, time_label: '10:00', title, category: 'אוכל', ...x });
+  const make = async (title, body) => { const t = await api('/api/trips', { method: 'POST', token: OWN.token, body: { title, destination: 'רומא', country: 'איטליה', destinations: rome, draft: true, ...body } }); extraTrips.push(t.id); return t.share_code; };
+  const cases = [
+    ['unplaced', await make('בדיקה: בלי מיקום', { days: 2, items: [stop(1, 'ארוחת בוקר נחמדה'), stop(1, 'זמן חופשי'), stop(2, 'קפה של בוקר')] })],
+    ['empty', await make('בדיקה: בלי תחנות', { days: 3, items: [] })],
+    ['one-day', await make('בדיקה: יום אחד', { days: 1, items: [stop(1, 'קולוסיאום', { category: 'תרבות', place_query: 'Colosseum, Rome', lat: 41.8902, lon: 12.4922 }), stop(1, 'צהריים')] })],
+    ['long', await make('בדיקה: תשעה ימים', { days: 9, start_date: iso(40), end_date: iso(48), items: [stop(1, 'קולוסיאום', { category: 'תרבות', place_query: 'Colosseum, Rome', lat: 41.8902, lon: 12.4922 })] })],
+  ];
+  for (const [tag, code] of cases) {
+    await page.goto(`${BASE}/trip/${code}`, { waitUntil: 'load' });
+    await page.locator('.cal-day-list').first().waitFor({ timeout: 25_000 }); await sleep(1500);
+    if (tag === 'long') for (const w of ENGINE === 'webkit' ? [390] : [390, 360, 320]) { // resizing takes the runner's WebKit down
+      if (w !== 390) { await page.setViewportSize({ width: w, height: 844 }); await sleep(600); }
+      const m = await page.evaluate(() => { const b = [...document.querySelectorAll('#view-toggle button')].filter((x) => x.offsetWidth); return { n: b.length, left: Math.round(Math.min(...b.map((x) => x.getBoundingClientRect().left))), right: Math.round(Math.max(...b.map((x) => x.getBoundingClientRect().right))), lines: Math.max(...b.map((x) => x.offsetHeight)) }; });
+      expect(m.n === 4 && m.left >= 8 && m.right <= w - 8 && m.lines < 40, `four views at ${w}px: ${JSON.stringify(m)}`);
+      await shot(`four-views-${w}`);
+    }
+    await page.locator(MAP_TAB).click(); await sleep(3500);
+    const s = await mapState(page);
+    expect(s.open && !s.covered.length, `${tag}: ${JSON.stringify(s)}`);
+    await shot(tag, { check: tag !== 'long' });
+    await page.locator('.map-back').click(); await gone(page); await sleep(400);
+    expect(!(await mapState(page)).open, `${tag}: closed`);
+  }
+  end();
 }
 
 async function openLeg(page, shot) {

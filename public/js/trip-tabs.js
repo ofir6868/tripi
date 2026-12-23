@@ -5,8 +5,8 @@
 // scroll with a toolbar of fourteen actions.
 //
 //   מסלול    the itinerary itself. What used to be loose widgets above and beside it
-//            (the pre-flight checklist, the weather, the map) are panels that fold to
-//            one summary line, and every day folds the same way under one compact bar.
+//            (the pre-flight checklist, the weather) are panels that fold to one summary
+//            line, the map is a view on the switch over the days (trip-map.js), and every day folds the same way under one compact bar.
 //   חברים    who is coming, the money between them — who owes whom, Splitwise-style,
 //            with an optional budget — and the invite. Money lives with the people it is split
 //            between, not in a tab of its own.
@@ -57,7 +57,6 @@ const TripTabs = (() => {
     share: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></svg>',
     check: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
     sun: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
-    map: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Z"/><path d="M9 4v14M15 6v14"/></svg>',
     globe: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg>',
   };
 
@@ -112,6 +111,7 @@ const TripTabs = (() => {
   // side the new content comes in from (the way the pill travelled)
   function syncTabset(set) {
     const tabs = [...set.querySelectorAll(':scope > .tt-panel')].filter((p) => getComputedStyle(p).display !== 'none');
+    set.hidden = !tabs.length; // a visitor to an undated trip has neither tab
     set.style.setProperty('--tabs', Math.max(tabs.length, 1));
     // each head gets its own column: the track spans row 1, so auto-placement would push the heads into new columns
     tabs.forEach((p, k) => { const h = p.querySelector(':scope > .tt-head'); if (h) h.style.gridColumn = String(k + 1); });
@@ -297,7 +297,7 @@ const TripTabs = (() => {
     // screen used to hold three invites (the card, the hero chip, the sheet) before day 1
     const send = document.getElementById('draft-share-btn');
     if (send && send.closest('.draft-card')) days.after(send);
-    // the three of them are one row of tabs (Dec 14, Ofir): a tab opens its content in the
+    // the two of them are one row of tabs (Dec 14, Ofir): a tab opens its content in the
     // box joined under it, the next tab swaps it in, a second tap folds the box away
     let tabset = rail.querySelector(':scope > .tt-tabset');
     if (!tabset) {
@@ -320,8 +320,6 @@ const TripTabs = (() => {
     // a visitor can't set the dates, so an undated trip's "set dates for a forecast" is a dead end for them
     if (wx && !ctx.privileged && !ctx.state.trip.start_date) wx.style.display = 'none';
     else if (wx) wrapExisting(wx, { id: 'weather', ic: IC.sun, title: 'מזג אוויר', sum: '' }, slot());
-    const map = document.querySelector('.map-card');
-    if (map) wrapExisting(map, { id: 'map', ic: IC.map, title: 'מפה', sum: 'כל התחנות' }, slot());
     rail.querySelectorAll('.tt-rail > i, .tt-tabset > i').forEach((i) => i.remove());
     // a tab is a small icon beside its name, the count under it
     tabset.querySelectorAll(':scope > .tt-panel > .tt-head').forEach((h) => {
@@ -434,12 +432,6 @@ const TripTabs = (() => {
       // ("קריר", "חם וגשום"), or what the forecast waits for
       set('weather', weatherWords(wx) || (ctx.state.trip.start_date ? 'תחזית לכל יום' : 'אחרי קביעת תאריכים'));
     }
-    // a stop the AI could not pin to one real place ("קפה בפיאצה דל פופולו") stays off the
-    // map; say so, or the map's count and the planner's count disagree with no reason given
-    const all = ctx.state.items.length;
-    const pins = ctx.state.items.filter((it) => it.lat != null).length || all;
-    const what = pins === 1 ? 'תחנה אחת' : `${pins} תחנות`;
-    set('map', !pins ? 'עוד אין תחנות' : pins < all ? `${pins}/${all} על המפה` : what);
     paintReady();
   }
 
