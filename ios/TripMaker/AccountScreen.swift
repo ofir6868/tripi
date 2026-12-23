@@ -53,7 +53,7 @@ struct AccountScreen: View {
             .sheet(isPresented: $signIn) { SignInSheet() }
             .sheet(isPresented: $deleting) { DeleteSheet { appleLeft = true } }
             .sheet(isPresented: $coding) { CodeSheet().presentationDetents([.medium]) }
-            .alert("החשבון נמחק", isPresented: $appleLeft) { Button("אישור") {} } message: { Text("כדי לנתק גם את Apple: הגדרות, השם שלכם, כניסה עם Apple, TripMaker") }
+            .alert("החשבון נמחק", isPresented: $appleLeft) { Button("אישור") {} } message: { Text("כדי לנתק גם את Apple: הגדרות, השם שלכם, כניסה עם Apple, טריפ מייקר") }
             #if DEBUG
             .onAppear { if store.isDemo { signIn = Demo.screen == "signin"; deleting = Demo.screen == "delete"; coding = Demo.screen == "code" } }
             #endif
