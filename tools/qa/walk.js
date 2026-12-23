@@ -631,8 +631,13 @@ async function daysWalk(page, shot) {
     await tile.evaluate((t) => t.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await page.evaluate(() => scrollBy({ top: 120, behavior: 'instant' }));
     await sleep(500);
-    const y = await page.evaluate(() => scrollY);
+    // where the page is when the finger lands: a clicker that finds the tile covered for a
+    // moment scrolls the page itself before it presses, and that is not the page's doing
+    await page.evaluate(() => addEventListener('pointerdown', () => { window.qaY = scrollY; }, { once: true, capture: true }));
+    const y0 = await page.evaluate(() => scrollY);
     await tile.click();
+    const y = await page.evaluate(() => window.qaY ?? scrollY);
+    if (y !== y0) console.log(`  the clicker scrolled ${y0} → ${y} before the press`);
     await page.locator('#stop-modal.open').waitFor({ timeout: 5000 });
     await sleep(700);
     await shot('stop-over-list', { check: true });
