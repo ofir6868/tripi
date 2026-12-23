@@ -1110,9 +1110,11 @@ const TripMap = (() => {
         paddingBottomRight: [($('map-panel').offsetWidth || 360) + 40, 36],
       };
     }
+    // the whole trip: a town at the edge has its name beside it, and the name needs the room
+    const side = !selectedDay && tripTowns().length ? 70 : 24;
     return {
-      paddingTopLeft: [58 + BUBBLE / 2, (ctx.trip.days > 1 ? 62 : 24) + BUBBLE],
-      paddingBottomRight: [(detail && !narrow() ? 410 : 24) + BUBBLE / 2, detail && narrow() ? 260 : 52],
+      paddingTopLeft: [Math.max(58, side) + BUBBLE / 2, (ctx.trip.days > 1 ? 62 : 24) + BUBBLE],
+      paddingBottomRight: [(detail && !narrow() ? 410 : side) + BUBBLE / 2, detail && narrow() ? 260 : 52],
     };
   };
 
@@ -1149,7 +1151,7 @@ const TripMap = (() => {
         const line = stops.slice(1).map((s, i) => [stops[i], s]).find(([p, q]) => p.day_number === q.day_number && near([p.lat, p.lon], A) && near([q.lat, q.lon], B));
         if (line) { pts = arcPoints([line[0].lat, line[0].lon], [line[1].lat, line[1].lon], 0); tint = dayColor(line[0].day_number); } else {
           pts = arcPoints(A, B, .13);
-          for (let i = 8; i <= 24; i += 4) hopRoom.push({ lat: pts[i][0], lon: pts[i][1], size: 4 });
+          for (const i of [12, 16, 20]) hopRoom.push({ lat: pts[i][0], lon: pts[i][1], size: i === 16 ? 12 : 4 }); // its middle: beside the pin a name may touch it
           routeLayer.addLayer(L.polyline(pts, { className: 'map-hop', weight: 1.75, opacity: .7, lineCap: 'round', interactive: false }));
         }
       }

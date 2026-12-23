@@ -1232,7 +1232,7 @@ async function landsWalk(page, shot) {
   }
   // the map says it too: a flag where each country begins, and one on every day's card
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await sleep(400);
-  await page.evaluate(() => { let make; Object.defineProperty(L, 'maplibreGL', { configurable: true, get: () => make, set: (v) => { make = (o) => (window.__gl = v(o)); } }); });
+  await tapGL(page);
   await page.locator('#view-toggle button[data-v="map"]').click();
   await sleep(5000);
   await page.locator('#map-days .map-day[data-day="7"]').click(); await sleep(1500);
@@ -1276,6 +1276,9 @@ async function landsWalk(page, shot) {
   await shot('one-country', { check: true });
   if (bad.length) throw new Error(bad.join(' ; '));
 }
+
+// the map under the pins, kept where a scene can ask it what it names
+const tapGL = (page) => page.evaluate(() => { let make; Object.defineProperty(L, 'maplibreGL', { configurable: true, get: () => make, set: (v) => { make = (o) => (window.__gl = v(o)); } }); });
 
 const MAP_TAB = '#view-toggle button[data-v="map"]';
 // what a person can see and touch on the map: every control and card in view is on top where
@@ -1434,10 +1437,14 @@ async function mapOdd(page, shot) {
       expect(m.n === 4 && m.left >= 8 && m.right <= w - 8 && m.lines < 40, `four views at ${w}px: ${JSON.stringify(m)}`);
       await shot(`four-views-${w}`);
     }
-    if (tag === 'towns') { await page.locator('#view-toggle button[data-v="days"]').click(); await sleep(2500); }
+    if (tag === 'towns') { await page.locator('#view-toggle button[data-v="days"]').click(); await sleep(2500); await tapGL(page); }
     await page.locator(MAP_TAB).click(); await sleep(tag === 'towns' ? 6000 : 3500);
     const s = await mapState(page);
     expect(s.open && !s.covered.length, `${tag}: ${JSON.stringify(s)}`);
+    if (tag === 'towns') {
+      const names = await page.evaluate(() => window.__gl ? [...new Set(window.__gl.getMaplibreMap().queryRenderedFeatures({ layers: ['trip-towns'] }).map((f) => f.properties.name))] : []);
+      expect(names.length === 7 && names.every((n) => /[\u05d0-\u05ea]/.test(n)), `seven towns named in Hebrew: ${names}`);
+    }
     await shot(tag, { check: tag !== 'long' });
     await page.locator('.map-back').click(); await gone(page); await sleep(400);
     expect(!(await mapState(page)).open, `${tag}: closed`);
