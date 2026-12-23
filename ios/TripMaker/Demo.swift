@@ -6,19 +6,21 @@ import Foundation
 enum Demo {
     static var wanted: Bool { ProcessInfo.processInfo.arguments.contains("-demo") }
 
+    static var screen: String { UserDefaults.standard.string(forKey: "screen") ?? "today" }
+
     @MainActor static func open(_ s: AppStore) {
         guard wanted else { return }
-        switch UserDefaults.standard.string(forKey: "screen") ?? "today" {
+        switch screen {
         case "trips": s.tab = .trips
-        case "trip": s.tab = .trips; s.opened = "731502"
-        case "account": s.tab = .account
+        case "trip", "edit": s.tab = .trips; s.opened = "731502"
+        case "account", "signin", "delete", "code": s.tab = .account
         case "new": s.tab = .new
         default: s.tab = .today
         }
     }
 
     @MainActor static func fill(_ s: AppStore) {
-        let ahead = UserDefaults.standard.string(forKey: "screen") == "waiting"
+        let ahead = screen == "waiting"
         let start = Day.today.adding(ahead ? 12 : -1)
         func stop(_ id: Int, _ day: Int, _ time: String, _ title: String, _ note: String?, _ cat: String, _ lat: Double?, _ lon: Double?, _ way: Transit? = nil) -> Stop {
             Stop(id: id, dayNumber: day, timeLabel: time, title: title, note: note, category: cat, area: nil, placeQuery: nil, lat: lat, lon: lon, transit: way)

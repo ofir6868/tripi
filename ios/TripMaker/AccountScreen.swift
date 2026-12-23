@@ -6,7 +6,9 @@ struct AccountScreen: View {
     @State private var signIn = false
     @State private var leaving = false
     @State private var deleting = false
+    @State private var coding = false
     @State private var blocked = false
+    @State private var appleLeft = false
     @State private var trouble: String?
 
     var body: some View {
@@ -23,6 +25,9 @@ struct AccountScreen: View {
                         }
                     }
                 }.listRowBackground(Color.card)
+                if !guest {
+                    Section { Button("כניסה לאתר במחשב") { coding = true }.foregroundStyle(Color.paper) }.listRowBackground(Color.card)
+                }
                 Section {
                     Toggle("תזכורות לפני הטיול ובמהלכו", isOn: Binding(get: { store.remindersOn }, set: { on in
                         Task { await store.setReminders(on); if on && !store.remindersOn { blocked = true } }
@@ -37,7 +42,7 @@ struct AccountScreen: View {
                     Link("מדיניות פרטיות", destination: Site.root.appending(path: "privacy"))
                     Link("תנאי שימוש", destination: Site.root.appending(path: "terms"))
                 }.foregroundStyle(Color.paper).listRowBackground(Color.card)
-                if store.token != nil {
+                if store.person != nil {
                     Section {
                         if !guest { Button("יציאה") { leaving = true }.foregroundStyle(Color.paper) }
                         Button(guest ? "מחיקת כל הנתונים שלי" : "מחיקת החשבון", role: .destructive) { deleting = true }.foregroundStyle(.red)
@@ -46,7 +51,12 @@ struct AccountScreen: View {
             }
             .scrollContentBackground(.hidden).page().navigationTitle("חשבון")
             .sheet(isPresented: $signIn) { SignInSheet() }
-            .sheet(isPresented: $deleting) { DeleteSheet() }
+            .sheet(isPresented: $deleting) { DeleteSheet { appleLeft = true } }
+            .sheet(isPresented: $coding) { CodeSheet().presentationDetents([.medium]) }
+            .alert("החשבון נמחק", isPresented: $appleLeft) { Button("אישור") {} } message: { Text("כדי לנתק גם את Apple: הגדרות, השם שלכם, כניסה עם Apple, TripMaker") }
+            #if DEBUG
+            .onAppear { if store.isDemo { signIn = Demo.screen == "signin"; deleting = Demo.screen == "delete"; coding = Demo.screen == "code" } }
+            #endif
             .confirmationDialog("לצאת מהחשבון? הטיולים יישארו באתר", isPresented: $leaving, titleVisibility: .visible) { Button("יציאה", role: .destructive) { store.signOut() }; Button("ביטול", role: .cancel) {} }
             .alert("ההתראות כבויות בהגדרות האייפון", isPresented: $blocked) {
                 Button("להגדרות") { openURL(URL(string: UIApplication.openNotificationSettingsURLString)!) }
@@ -57,10 +67,45 @@ struct AccountScreen: View {
     }
 }
 
+/// The way to the same trips on a computer, whatever this person signed in with: a phone
+/// sign-in with Apple leaves no password to type there (routes/auth.js /api/auth/code).
+struct CodeSheet: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var code: String?
+    @State private var trouble: String?
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 18) {
+                if let code {
+                    Text(code).font(.system(size: 44, weight: .bold, design: .monospaced)).minimumScaleFactor(0.6).lineLimit(1)
+                        .foregroundStyle(Color.amber).textSelection(.enabled).environment(\.layoutDirection, .leftToRight)
+                        .accessibilityLabel(code.map(String.init).joined(separator: " "))
+                    Text("ב-tripmaker.co.il לוחצים על התחברות, ואז על \"כניסה עם קוד מהאפליקציה\"").multilineTextAlignment(.center)
+                    Text("הקוד טוב לעשר דקות").font(.subheadline).foregroundStyle(Color.dim)
+                } else if let trouble { Text(trouble).multilineTextAlignment(.center) } else { ProgressView() }
+            }
+            .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity).page()
+            .navigationTitle("כניסה לאתר במחשב").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } } }
+        }
+        .task {
+            #if DEBUG
+            if store.isDemo { code = "K7MR-4WXD"; return }
+            #endif
+            struct Answer: Decodable { var code: String }
+            do { code = try JSONDecoder().decode(Answer.self, from: try await Site.call("/api/auth/code", method: "POST", token: store.token)).code }
+            catch { trouble = error.localizedDescription }
+        }
+    }
+}
+
 /// The same deletion as on the site (lib/delete-account.js): first what will go, then gone.
 struct DeleteSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    var appleLeft: () -> Void = {}
     struct Preview: Decodable {
         struct Passed: Decodable { var title: String?; var to: String? }
         var trips: Int; var title: String?; var passed: [Passed]; var joined: Int; var has_password: Bool
@@ -92,6 +137,9 @@ struct DeleteSheet: View {
         }
         .interactiveDismissDisabled(busy)
         .task {
+            #if DEBUG
+            if store.isDemo { preview = Preview(trips: 3, title: nil, passed: [.init(title: "יוון עם החברים", to: "דנה")], joined: 1, has_password: true); return }
+            #endif
             do { preview = try JSONDecoder().decode(Preview.self, from: try await Site.call("/api/me/delete", token: store.token)) }
             catch { trouble = error.localizedDescription }
         }
@@ -109,9 +157,11 @@ struct DeleteSheet: View {
         busy = true; trouble = nil
         defer { busy = false }
         do {
-            _ = try await Site.call("/api/me/delete", method: "POST", body: ["confirm": true, "password": password], token: store.token)
+            let said = try await Site.call("/api/me/delete", method: "POST", body: ["confirm": true, "password": password], token: store.token)
+            let left = (try? JSONSerialization.jsonObject(with: said) as? [String: Any])?["apple_left"] as? Bool ?? false
             store.signOut()
             dismiss()
+            if left { try? await Task.sleep(for: .milliseconds(600)); appleLeft() }
         } catch { trouble = error.localizedDescription }
     }
 }

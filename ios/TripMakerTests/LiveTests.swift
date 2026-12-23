@@ -1,0 +1,84 @@
+import XCTest
+import WebKit
+@testable import TripMaker
+
+/// The app against the real site, with a guest and a trip made for it and deleted at the
+/// end. Runs only when asked (TM_LIVE=1), and says it is a test (lib/test-traffic.js).
+@MainActor
+final class LiveTests: XCTestCase {
+    private func ask(_ path: String, _ body: [String: Any]? = nil, token: String? = nil) async throws -> [String: Any] {
+        var r = URLRequest(url: URL(string: path, relativeTo: Site.root)!)
+        r.setValue("1", forHTTPHeaderField: "x-tripmaker-test")
+        r.setValue("tripmaker-ios-test", forHTTPHeaderField: "User-Agent")
+        if let token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            r.httpMethod = "POST"
+            r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            r.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        let (d, reply) = try await URLSession.shared.data(for: r)
+        XCTAssertEqual((reply as? HTTPURLResponse)?.statusCode, 200, "\(path): \(String(data: d.prefix(200), encoding: .utf8) ?? "")")
+        return try JSONSerialization.jsonObject(with: d) as? [String: Any] ?? [:]
+    }
+    private func until(_ what: String, _ seconds: Double = 30, _ ok: () async -> Bool) async throws {
+        let end = Date.now.addingTimeInterval(seconds)
+        while Date.now < end { if await ok() { return }; try await Task.sleep(for: .milliseconds(250)) }
+        XCTFail("never happened: \(what)")
+    }
+
+    func testAGuestsTripFromTheSiteToThePhoneAndGone() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["TM_LIVE"] == "1")
+        let guest = try await ask("/api/auth/guest", [:])
+        let token = try XCTUnwrap(guest["token"] as? String), user = try XCTUnwrap(guest["user"] as? [String: Any])
+        let start = Day.today.adding(1)
+        let trip = try await ask("/api/trips", [
+            "title": "בדיקת אייפון", "destination": "רומא", "country": "איטליה", "days": 2, "draft": false,
+            "destinations": [["name": "רומא", "country": "איטליה", "lat": 41.9, "lon": 12.49]],
+            "start_date": String(format: "%04d-%02d-%02d", start.y, start.m, start.d),
+            "items": [["day_number": 1, "time_label": "12:00", "title": "הפנתאון"], ["day_number": 1, "time_label": "09:00", "title": "הקולוסיאום"]],
+        ], token: token)
+        let code = try XCTUnwrap(trip["share_code"] as? String)
+
+        // the site's trip reaches the phone...
+        let store = AppStore()
+        store.signIn(token, try JSONDecoder().decode(Person.self, from: JSONSerialization.data(withJSONObject: user)))
+        await store.refreshNow()
+        XCTAssertEqual(store.trips.map(\.shareCode), [code])
+        XCTAssertEqual(store.trips.first?.start, start)
+        XCTAssertEqual(store.details[code]?.stops(day: 1).map(\.title), ["הקולוסיאום", "הפנתאון"])
+        XCTAssertEqual(store.person?.guest, true)
+        // ...and is there the moment the app opens again, before anything is fetched
+        let again = AppStore()
+        XCTAssertEqual(again.token, token)
+        XCTAssertEqual(again.details[code]?.items.count, 2)
+
+        // the site's own page, inside the app, is signed in as the same person
+        var asked: Bool?
+        let web = WebModel()
+        web.view.frame = CGRect(x: 0, y: 0, width: 400, height: 800)
+        web.attach(store) { asked = $0.joining }
+        web.load(Site.root.appending(path: "plan"))
+        try await until("the planner loads signed in") {
+            (try? await web.view.evaluateJavaScript("typeof TRIPMAKER !== 'undefined' && TRIPMAKER.token") as? String) == token
+        }
+        let inside = try await web.view.evaluateJavaScript("[document.documentElement.classList.contains('tm-app'), getComputedStyle(document.querySelector('.site-header')).display].join()") as? String
+        XCTAssertEqual(inside, "true,none")
+        // "sign up" on the page opens the app's own sheet
+        _ = try? await web.view.evaluateJavaScript("openAuthModal(() => {}, 'register', 'test'); 1")
+        try await until("the app is asked to sign in", 5) { asked == true }
+        // a guest the page makes becomes the app's guest
+        let second = try await ask("/api/auth/guest", [:])
+        let other = try XCTUnwrap(second["token"] as? String)
+        _ = try await web.view.callAsyncJavaScript("TRIPMAKER.saveAuth(token, user); return 1", arguments: ["token": other, "user": second["user"]!], in: nil, contentWorld: .page)
+        try await until("the app takes the page's guest", 5) { store.token == other }
+
+        // both guests go, and the phone lets go of them
+        let gone = try await ask("/api/me/delete", ["confirm": true], token: token)
+        XCTAssertEqual(gone["ok"] as? Bool, true)
+        _ = try await ask("/api/me/delete", ["confirm": true], token: other)
+        await store.refreshNow()
+        try await until("the phone forgets a deleted account", 10) { store.token == nil }
+        XCTAssertTrue(store.trips.isEmpty)
+        XCTAssertNil(AppStore().token)
+    }
+}

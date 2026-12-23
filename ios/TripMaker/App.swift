@@ -1,5 +1,6 @@
 import SwiftUI
 import UserNotifications
+import AuthenticationServices
 
 @main
 struct TripMakerApp: App {
@@ -54,17 +55,10 @@ struct Root: View {
             WebScreen(url: Site.root.appending(path: "plan"), planning: true).tabItem { Label("טיול חדש", systemImage: "plus.circle.fill") }.tag(AppStore.Tab.new)
             AccountScreen().tabItem { Label("חשבון", systemImage: "person.crop.circle.fill") }.tag(AppStore.Tab.account)
         }
-        .onChange(of: phase, initial: true) { if phase == .active { store.refresh() } }
-        .onOpenURL { u in
-            if u.isFileURL { store.incoming = u } else { open(u) }
-        }
-        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { if let u = $0.webpageURL { open(u) } }
+        .onChange(of: phase, initial: true) { if phase == .active { store.refresh(); Task { await store.checkApple() } } }
+        .onOpenURL { u in if u.isFileURL { store.incoming = u } }
+        .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in Task { await store.checkApple() } }
         .sheet(isPresented: Binding(get: { store.incoming != nil }, set: { if !$0 { store.incoming = nil } })) { IncomingFile().presentationDetents([.medium, .large]) }
-    }
-    private func open(_ u: URL) {
-        let p = u.pathComponents
-        guard u.host() == Site.host, p.count >= 3, p[1] == "trip" else { return }
-        store.tab = .trips; store.opened = p[2]
     }
 }
 

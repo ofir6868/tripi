@@ -1,6 +1,6 @@
 import SwiftUI
 import Network
-import WebKit
+import AuthenticationServices
 
 /// Everything the screens show: who is signed in, and their trips as last seen, on disk.
 @MainActor @Observable
@@ -53,6 +53,11 @@ final class AppStore {
             }
         }
         monitor.start(queue: .global(qos: .utility))
+    }
+
+    /// the moment the screens speak of; a demo's is always the same quarter of a morning
+    func now(_ real: Date) -> Date {
+        isDemo ? Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: real) ?? real : real
     }
 
     func seed(_ person: Person?, _ all: [TripDetail]) {
@@ -196,6 +201,12 @@ final class AppStore {
     }
     func signOut() { forgetDevice(); bump() }
 
+    /// whoever took Apple's sign-in back in the phone's settings is signed out here too
+    func checkApple() async {
+        guard !isDemo, token != nil, let id = UserDefaults.standard.string(forKey: "apple_user") else { return }
+        if (try? await ASAuthorizationAppleIDProvider().credentialState(forUserID: id)) == .revoked { signOut() }
+    }
+
     private func bump() { epoch += 1; UserDefaults.standard.set(epoch, forKey: "epoch") }
     private func clearTrips() {
         trips = []; details = [:]
@@ -205,6 +216,7 @@ final class AppStore {
     private func forgetDevice() {
         refreshing?.cancel(); refreshing = nil
         token = nil; Keychain.token = nil; person = nil
+        UserDefaults.standard.removeObject(forKey: "apple_user")
         clearTrips()
         Reminders.turnOff(); remindersOn = false
         Task { await pictures.forget() }

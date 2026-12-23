@@ -30,9 +30,9 @@ jobs:
         run: |
           set +e
           xcodebuild build -project ios/TripMaker.xcodeproj -scheme TripMaker -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ddr CODE_SIGNING_ALLOWED=NO > release.log 2>&1 & release=$!
-          xcodebuild test -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.log 2>&1; tested=$?
+          TEST_RUNNER_TM_LIVE=1 xcodebuild test -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd CODE_SIGNING_ALLOWED=NO > build.log 2>&1; tested=$?
           wait $release; shipped=$?
-          grep -hE "error:|swift:[0-9]+:[0-9]+: warning|Test Case|\*\*" build.log release.log | sort -u
+          grep -hE "error:|swift:[0-9]+:[0-9]+: warning|LiveTests|Test Case|\*\*" build.log release.log | sort -u
           ls -la ddr/Build/Products/Release-iphoneos/TripMaker.app
           exit $((tested + shipped))
       - name: photograph
@@ -45,9 +45,9 @@ jobs:
           xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           xcrun simctl install "$SIM" "$app"
           mkdir -p shots
-          for s in today waiting trips trip account new; do
+          for s in today waiting trips trip account signin delete code new edit; do
             xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -demo YES -screen $s
-            sleep $([ $s = new ] && echo 20 || echo 9)
+            case $s in new|edit) sleep 16;; *) sleep 7;; esac
             xcrun simctl io "$SIM" screenshot shots/$s.png
           done
           xcrun simctl uninstall "$SIM" il.co.tripmaker.app

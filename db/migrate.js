@@ -599,6 +599,14 @@ async function migrate(pool, log = console.log) {
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS apple_client TEXT`);
   await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_apple_sub ON users (apple_sub) WHERE apple_sub IS NOT NULL`);
 
+  log('Migration 42: a code from the app that signs in on the site...');
+  // routes/auth.js /api/auth/code. Only the code's hash is kept, for ten minutes and one use
+  await pool.query(`CREATE TABLE IF NOT EXISTS sign_in_codes (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    code_hash TEXT NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL
+  )`);
+
   log('Done.');
 }
 

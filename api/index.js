@@ -31,7 +31,7 @@ const NO_DB = new Set([
   ...[...Object.values(AUDIENCES), AI_PAGE].map((a) => `/${a.slug}`),
   '/api/analytics/config',
   // answered from the environment alone (routes/push.js, routes/auth.js)
-  '/api/push/key', '/api/auth/providers', '/.well-known/apple-app-site-association',
+  '/api/push/key', '/api/auth/providers',
   // (the flight routes used to be here; they now count every LiteAPI call in api_usage
   // and keep the answers in api_cache — lib/liteapi.js — so they wait for the boot)
 ]);
