@@ -550,7 +550,7 @@ const TripCalendar = (() => {
     } else daysOpen = null;
     if (keep) {
       const r = body.querySelector(`.dv-row[data-day="${keep.d}"]`);
-      if (r) { const dy = r.getBoundingClientRect().top - keep.t; if (Math.abs(dy) > 2) window.scrollBy(0, dy); }
+      if (r) { const dy = r.getBoundingClientRect().top - keep.t; if (Math.abs(dy) > 2) window.scrollBy({ top: dy, behavior: 'instant' }); } // the page's own scroll glides, and a second redraw would measure it half way
     }
     body.querySelector('.dv-copy')?.addEventListener('click', async () => {
       try {
@@ -677,7 +677,7 @@ const TripCalendar = (() => {
     if (!more) return;
     const r = more.getBoundingClientRect();
     // a card scrolled away above the screen closes at once, and the page keeps still
-    if (r.bottom <= 0) { more.remove(); window.scrollBy(0, -r.height); return; }
+    if (r.bottom <= 0) { more.remove(); window.scrollBy({ top: -r.height, behavior: 'instant' }); return; }
     if (!animate || calmMotion() || !more.animate) { more.remove(); return; }
     more.classList.add('closing');
     const a = more.animate([{ height: `${r.height}px`, opacity: 1 }, { height: '0px', opacity: 0 }],
@@ -709,7 +709,7 @@ const TripCalendar = (() => {
     render(lastContainer, lastCtx);
     // the day starts at its top: the long list left the page scrolled far below it
     const top = lastContainer.getBoundingClientRect().top + window.scrollY - 96;
-    if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top) });
+    if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
   }
   function backToList(viaHistory) {
     if (!fromList) return;
@@ -719,7 +719,7 @@ const TripCalendar = (() => {
     view.mode = 'days';
     lastCtx?.onMode?.('days');
     render(lastContainer, lastCtx);
-    window.scrollTo({ top: was.y });
+    window.scrollTo({ top: was.y, behavior: 'instant' });
     const row = lastContainer.querySelector(`.dv-row[data-day="${was.d}"]`);
     if (row && typeof TMMotion !== 'undefined' && !TMMotion.reduced()) {
       TMMotion.run(row, [{ boxShadow: '0 0 0 2px rgb(var(--accent-rgb) / .55)' }, { boxShadow: '0 0 0 2px rgb(var(--accent-rgb) / 0)' }], { duration: 900 });
@@ -917,7 +917,13 @@ const TripCalendar = (() => {
         if (e.pointerType === 'mouse') { e.preventDefault(); begin(e.clientY, e.pointerId); return; }
         holdDay(row);
         const x0 = e.clientX, y0 = e.clientY;
-        const timer = setTimeout(() => { off(); begin(y0, e.pointerId); }, HOLD_MS);
+        // a busy phone fires this late, with the finger's own moves still waiting in line behind
+        // it: a scroll then lifted the day. Late → one more moment, for those moves to be heard
+        const t0 = performance.now();
+        let timer = setTimeout(() => {
+          const lift = () => { off(); begin(y0, e.pointerId); };
+          if (performance.now() - t0 > HOLD_MS + 60) timer = setTimeout(lift, 90); else lift();
+        }, HOLD_MS);
         const drift = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > DRIFT_PX) quit(); };
         const quit = () => { clearTimeout(timer); off(); dropDay()?.(); };
         function off() {
