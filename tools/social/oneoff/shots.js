@@ -8,6 +8,7 @@ const mask = () => { document.querySelectorAll('[title*="קוד הטיול"]').f
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
   const open = async (code, patch) => {
+    if (code === 'PARIS') code = ((await fetch(`${BASE}/itineraries/7/open`, { redirect: 'manual' })).headers.get('location') || '').match(/\d{6}/)[0];
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: UA, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', colorScheme: 'dark', serviceWorkers: 'block' });
     await ctx.addInitScript(() => { try { localStorage.setItem('tm_trips_seen', JSON.stringify(Array(5).fill(location.pathname))); localStorage.setItem('tm_analytics_optout', '1'); } catch {} });
     const p = await ctx.newPage(); p.on('pageerror', (e) => console.log('pageerror', e.message.slice(0, 200)));
@@ -19,14 +20,15 @@ const mask = () => { document.querySelectorAll('[title*="קוד הטיול"]').f
   const globe = async (p) => { await p.waitForSelector('.hero-globe.is-ready', { timeout: 45000 }).catch(() => console.log('no globe')); await p.waitForTimeout(9000); await p.evaluate(mask); };
   const snap = (p, n) => p.screenshot({ path: `${OUT}/${n}.png` });
   await Promise.all([
-    job('docs', async () => {
-      const p = await open('863054', async (pg) => { await pg.addInitScript(() => { localStorage.setItem('tripmaker_token', 'x.' + btoa(JSON.stringify({ id: 1, exp: 2e9 })) + '.x'); localStorage.setItem('tripmaker_user', JSON.stringify({ id: 1, name: 'נועה', email: 'demo@example.test' })); }); await pg.route(/\/api\/trips\/code\/\d{6}$/, async (r) => { const h = { ...r.request().headers() }; delete h.authorization; const a = await r.fetch({ headers: h }); const j = await a.json(); Object.assign(j, { canEdit: true, isOwner: false }); await r.fulfill({ response: a, json: j }); });
-        await pg.route(/\/api\//, (r) => { const q = r.request(); if (q.method() !== 'GET') return r.fulfill({ json: {} }); const h = { ...q.headers() }; delete h.authorization; if (/\/api\/(me|auth|my)/.test(q.url())) return r.fulfill({ json: { id: 1, name: 'נועה', user: { id: 1, name: 'נועה' } } }); return r.fallback({ headers: h }); }); });
-      await p.waitForSelector('.stop-card', { timeout: 30000 }); await p.waitForTimeout(2500);
-      await p.evaluate(() => { const x = document.getElementById('docs-btn'); x.style.display = ''; x.click(); }); await p.waitForSelector('.docs-empty', { timeout: 15000 }); await p.waitForTimeout(800); await snap(p, 'docs-empty');
-      const f = (n) => ({ name: n, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 demo') });
-      console.log(await p.evaluate(() => document.querySelector('.tp-body, .docs-empty')?.innerText)); await p.setInputFiles('#docs-file', [f('כרטיס טיסה לבנגקוק.pdf'), f('מלון בקוסמוי.pdf'), f('ביטוח נסיעות.pdf'), f('מעבורת לקופנגן.pdf')]);
-      await p.waitForTimeout(6000); await snap(p, 'docs'); await p.locator('.doc-tile').first().click(); await p.waitForTimeout(1200); await snap(p, 'docs-sheet');
+    job('paris', async () => {
+      let items = null;
+      const p = await open('PARIS', async (pg) => {
+        await pg.route(/\/api\/trips\/code\/\d{6}$/, async (r) => { const a = await r.fetch(); const j = await a.json(); j.trip.start_date = '2026-12-24'; j.trip.end_date = '2026-12-27'; await r.fulfill({ response: a, json: j }); items = j.items; });
+        await pg.route(/\/api\/trips\/code\/\d{6}\/hours/, async (r) => { while (!items) await new Promise((x) => setTimeout(x, 100)); const l = items.find((i) => /לובר/.test(i.title)); await r.fulfill({ json: { dated: true, summary: {}, stops: { [l.id]: { verdict: 'closed', source: 'osm', tag: 'Dec 25 off', windows: [] } } } }); });
+      });
+      await globe(p); await p.getByRole('button', { name: /^ו׳/ }).first().click(); await p.waitForTimeout(2500); await p.evaluate(mask);
+      await p.addStyleTag({ content: '#trip-actions,.action-bar,nav[aria-label="פעולות הטיול"],.trip-actions,.actions-bar{display:none!important}' });
+      const c = p.locator('.stop-card.shut').first(); await c.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 260)); await p.waitForTimeout(1500); await snap(p, 'paris-4'); await c.screenshot({ path: `${OUT}/paris-card.png` });
     }),
   ]);
   await b.close();
