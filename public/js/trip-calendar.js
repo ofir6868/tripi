@@ -254,6 +254,7 @@ const TripCalendar = (() => {
   function render(container, ctx) {
     lastContainer = container;
     lastCtx = ctx;
+    if (dayHeld && view.mode === 'days' && container.contains(dayHeld)) { heldRedraw = () => render(lastContainer, lastCtx); return; }
     if (!view.anchor) view.anchor = currentTripDay(ctx) || 1;
     view.anchor = Math.min(Math.max(view.anchor, 1), ctx.trip.days);
     if (view.mode !== 'month' && view.mode !== 'days') view.mode = 'day';
@@ -464,11 +465,18 @@ const TripCalendar = (() => {
     const to = x.city || (x.from ? x.country : '');
     return x.from && x.from !== to ? `${x.from} ← ${to}` : to;
   }
-  let dayHeld = false, heldRedraw = null;
+  // a day in the hand, from the finger's touch on its grip to the drop: a redraw then (the
+  // trip's data landing, a teammate's change) would take the row from under the finger and
+  // the move would be lost, so render() waits with it for the drop
+  let dayHeld = null, heldRedraw = null;
+  function holdDay(row) { dayHeld = row; }
+  function dropDay() {
+    dayHeld = null;
+    const redraw = heldRedraw;
+    heldRedraw = null;
+    return redraw;
+  }
   function renderDays(body, ctx) {
-    // a day in the hand: a redraw now (a proposal that landed, a teammate's change) would
-    // take the row from under the finger and the move would be lost; it waits for the drop
-    if (dayHeld && body.querySelector('.dv-dragging')) { heldRedraw = () => renderDays(body, ctx); return; }
     const { trip } = ctx;
     const byDay = itemsByDay(ctx);
     const today = currentTripDay(ctx);
@@ -907,10 +915,11 @@ const TripCalendar = (() => {
         if (e.button !== 0) return;
         const row = grip.closest('.dv-row');
         if (e.pointerType === 'mouse') { e.preventDefault(); begin(e.clientY, e.pointerId); return; }
+        holdDay(row);
         const x0 = e.clientX, y0 = e.clientY;
         const timer = setTimeout(() => { off(); begin(y0, e.pointerId); }, HOLD_MS);
         const drift = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > DRIFT_PX) quit(); };
-        const quit = () => { clearTimeout(timer); off(); };
+        const quit = () => { clearTimeout(timer); off(); dropDay()?.(); };
         function off() {
           grip.removeEventListener('pointermove', drift);
           grip.removeEventListener('pointerup', quit);
@@ -926,7 +935,7 @@ const TripCalendar = (() => {
           daysOpen = null;
           const rows = [...list.querySelectorAll('.dv-row')];
           const from = rows.indexOf(row);
-          if (from < 0) return;
+          if (from < 0) { dropDay()?.(); return; }
           const rects = rows.map((r) => r.getBoundingClientRect());
           // a row's own height and the gap after it: what the others move by when it passes them
           const step = rects[from].height + 8;
@@ -935,7 +944,7 @@ const TripCalendar = (() => {
           const heads = rows.map((r) => (r.previousElementSibling ? null : r.closest('.dv-land')?.querySelector('.dv-land-head') || null));
           let to = from;
           lifted = true;
-          dayHeld = true;
+          holdDay(row);
           try { grip.setPointerCapture(pointerId); } catch { /* the finger already left */ }
           row.classList.add('dv-dragging');
           document.body.classList.add('dragging');
@@ -959,9 +968,7 @@ const TripCalendar = (() => {
           };
           const up = (ev) => {
             lifted = false;
-            dayHeld = false;
-            const redraw = heldRedraw;
-            heldRedraw = null;
+            const redraw = dropDay();
             grip.removeEventListener('pointermove', move);
             grip.removeEventListener('pointerup', up);
             grip.removeEventListener('pointercancel', up);
