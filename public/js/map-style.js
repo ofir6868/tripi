@@ -88,7 +88,9 @@ const MapStyle = (() => {
     // the pale map draws roads white on a thin casing (how a printed map reads); the
     // night map draws them as plain strokes — a casing in the dark is only noise
     if (p.casing) {
-      const plus = (w) => ['+', w, 1.4];
+      // added to each width inside the expression: MapLibre takes the zoom only at its top, and
+      // ['+', width, 1.4] made it refuse the whole pale style (it fell back to raster tiles)
+      const plus = (w) => w.map((v, i) => (i >= 4 && i % 2 === 0 ? v + 1.4 : v));
       road('minor-case', ['all', cls('minor', 'service')], p.casing, plus(minorW), 13);
       road('sec-case', ['all', cls('secondary', 'tertiary')], p.casing, plus(secW), 10);
       road('pri-case', ['all', cls('primary', 'trunk')], p.casing, plus(priW), 8);
@@ -196,7 +198,9 @@ const MapStyle = (() => {
     const spots = { type: 'MultiPoint', coordinates: towns.map((x) => [x.lon, x.lat]) };
     for (const [id, classes] of Object.entries(PLACE_CLASS)) {
       const own = cls(...classes);
-      gl.setFilter(id, towns.length ? ['all', own, ['any', ['>=', ['zoom'], TOWNS_TILL], ['>', ['distance', spots], NEAR_M]]] : own);
+      // around the trip's towns only the big cities are named, to say where in the world it is
+      const around = ['all', ['any', ['==', ['get', 'capital'], 2], ['<=', ['coalesce', ['get', 'rank'], 99], 4]], ['>', ['distance', spots], NEAR_M]];
+      gl.setFilter(id, towns.length ? ['all', own, ['any', ['>=', ['zoom'], TOWNS_TILL], around]] : own);
       const color = id === 'city' ? p.city : p.town;
       gl.setPaintProperty(id, 'text-color', towns.length ? ['step', ['zoom'], p.suburb, TOWNS_TILL, color] : color);
     }

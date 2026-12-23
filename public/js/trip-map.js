@@ -400,6 +400,7 @@ const TripMap = (() => {
       const at = l.getLatLng();
       pins.push({ lat: at.lat, lon: at.lng, size: icon.options.iconSize[0] + 2 });
     }
+    if (!selectedDay) pins.push(...hopRoom);
     const towns = selectedDay ? [] : tripTowns();
     const sig = JSON.stringify([mapStyle, pins, towns]);
     if (sig === base.dressed) return;
@@ -1135,8 +1136,9 @@ const TripMap = (() => {
   // small arrow on it. No day's colour: the colours say "day". Where the day's own line or a
   // flight's arc already goes that way, it gets the arrow and nothing is drawn twice.
   let hopArrows = [];
+  let hopRoom = []; // a town's name keeps off the lines too (dress)
   function drawHops(stops, legs) {
-    hopArrows = [];
+    hopArrows = []; hopRoom = [];
     if (selectedDay) return;
     const near = (p, q) => kmApart({ lat: p[0], lon: p[1] }, { lat: q[0], lon: q[1] }) < 40;
     for (const [a, b] of hops()) {
@@ -1146,7 +1148,8 @@ const TripMap = (() => {
       if (leg) { pts = arcPoints(...leg.ends); at = 23; tint = dayColor(leg.it.day_number); } else {
         const line = stops.slice(1).map((s, i) => [stops[i], s]).find(([p, q]) => p.day_number === q.day_number && near([p.lat, p.lon], A) && near([q.lat, q.lon], B));
         if (line) { pts = arcPoints([line[0].lat, line[0].lon], [line[1].lat, line[1].lon], 0); tint = dayColor(line[0].day_number); } else {
-          pts = arcPoints(A, B, .1);
+          pts = arcPoints(A, B, .13);
+          for (let i = 8; i <= 24; i += 4) hopRoom.push({ lat: pts[i][0], lon: pts[i][1], size: 4 });
           routeLayer.addLayer(L.polyline(pts, { className: 'map-hop', weight: 1.75, opacity: .7, lineCap: 'round', interactive: false }));
         }
       }

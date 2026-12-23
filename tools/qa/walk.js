@@ -1247,10 +1247,10 @@ async function landsWalk(page, shot) {
   console.log(`  names: ${JSON.stringify(named)}`);
   expect(named && named.towns.length === 6 && named.towns.every((n) => /[\u05d0-\u05ea]/.test(n)), `the six towns are named in Hebrew: ${named && named.towns}`);
   const ways = await page.evaluate(() => [...document.querySelectorAll('#trip-map .map-hop-wrap')].filter((e) => e.style.display !== 'none').length);
-  expect(ways === 5, `five ways between six towns: ${ways}`);
+  expect(ways === 6, `the way from town to town, six of them once day 8 was moved: ${ways}`);
   console.log(`  glyphs: ${await page.evaluate(() => Promise.all(['Noto Sans Bold', 'Noto Sans Regular'].map((f) => fetch(`https://tiles.openfreemap.org/fonts/${f}/1280-1535.pbf`).then((r) => r.arrayBuffer()).then((b) => `${f} ${b.byteLength}`))).then(String))}`);
   await shot('map', { check: true });
-  for (const st of ['light', 'satellite']) { await page.evaluate((x) => { localStorage.setItem('tripmaker_basemap', x); }, st); await page.locator('#map-btn-layers').click().catch(() => {}); await sleep(400); await page.locator(`[data-style="${st}"]:is(button)`).first().click().catch(() => {}); await sleep(4000); await shot(`map-${st}`); }
+  for (const st of ['light', 'satellite']) { await page.locator('#map-btn-layers').click().catch(() => {}); await sleep(400); await page.locator(`[data-style="${st}"]:is(button)`).first().click().catch(() => {}); await sleep(4000); await shot(`map-${st}`); expect(await page.evaluate(() => document.getElementById('page-map').dataset.base) === 'vector', `the ${st} map is drawn, not the fallback`); }
   await page.locator('#map-btn-layers').click().catch(() => {}); await sleep(400); await page.locator('[data-style="night"]:is(button)').first().click().catch(() => {}); await sleep(1500);
 
   // one country: no headings and no flags, only the town of each day
@@ -1413,6 +1413,10 @@ async function mapOdd(page, shot) {
     ['one-day', await make('בדיקה: יום אחד', { days: 1, items: [stop(1, 'קולוסיאום', { category: 'תרבות', place_query: 'Colosseum, Rome', lat: 41.8902, lon: 12.4922 }), stop(1, 'צהריים')] })],
     ['long', await make('בדיקה: תשעה ימים', { days: 9, start_date: iso(40), end_date: iso(48), items: [stop(1, 'קולוסיאום', { category: 'תרבות', place_query: 'Colosseum, Rome', lat: 41.8902, lon: 12.4922 })] })],
   ];
+  // seven towns close together, and back to the first: every one is named, none over another
+  const S = [['Palermo', 38.1157, 13.3615], ['Cefalù', 38.0387, 14.0229], ['Agrigento', 37.2906, 13.5868], ['Ragusa', 36.9269, 14.7255], ['Syracuse', 37.0594, 15.2933], ['Catania', 37.5023, 15.0873], ['Taormina', 37.8516, 15.2853], ['Palermo', 38.1157, 13.3615]];
+  const sicily = { destination: 'סיציליה', country: 'איטליה', destinations: [{ name: 'סיציליה', country: 'איטליה', query: 'Sicily', lat: 37.6, lon: 14.1 }] };
+  cases.push(['towns', await make('בדיקה: שבע ערים', { ...sicily, days: 9, start_date: iso(40), end_date: iso(48), items: [...S, S[0]].map(([n, lat, lon], i) => stop(i + 1, 'סיור בעיר העתיקה', { category: 'תרבות', area: 'סיציליה', place_query: `Old Town, ${n}, Sicily, Italy`, lat, lon })) })]);
   for (const [tag, code] of cases) {
     await page.goto(`${BASE}/trip/${code}`, { waitUntil: 'load' });
     await page.locator('.cal-day-list').first().waitFor({ timeout: 25_000 }); await sleep(1500);
@@ -1422,7 +1426,8 @@ async function mapOdd(page, shot) {
       expect(m.n === 4 && m.left >= 8 && m.right <= w - 8 && m.lines < 40, `four views at ${w}px: ${JSON.stringify(m)}`);
       await shot(`four-views-${w}`);
     }
-    await page.locator(MAP_TAB).click(); await sleep(3500);
+    if (tag === 'towns') { await page.locator('#view-toggle button[data-v="days"]').click(); await sleep(2500); }
+    await page.locator(MAP_TAB).click(); await sleep(tag === 'towns' ? 6000 : 3500);
     const s = await mapState(page);
     expect(s.open && !s.covered.length, `${tag}: ${JSON.stringify(s)}`);
     await shot(tag, { check: tag !== 'long' });
