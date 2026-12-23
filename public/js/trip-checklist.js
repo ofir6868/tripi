@@ -712,7 +712,7 @@ const TripChecklist = (() => {
       for (const it of live) for (const k of it.tags) counts[k] = (counts[k] || 0) + (it.done ? 0 : 1);
       const urgentN = live.filter(isUrgent).length;
       const shown = applyFilters(live);
-      const stats = T.TAGS.filter((t) => t.key !== 'later' && counts[t.key]).map((t) => `<span class="cl-stat" style="--c:${t.color}">${t.emoji} ${counts[t.key]} ${esc(t.label)}</span>`).join('');
+      const stats = T.TAGS.filter((t) => t.key !== 'later' && counts[t.key]).map((t) => `<span class="cl-stat" style="--c:${t.color}">${counts[t.key]} ${esc(t.label)}</span>`).join('');
       return `
         ${quickAddHtml('shared')}
         <div class="cl-pro-bar glass">
@@ -722,7 +722,7 @@ const TripChecklist = (() => {
             <button type="button" class="cl-filter${filterMine ? ' on' : ''}" data-f="mine">${ICON.user} שלי</button>
             ${T.TAGS.filter((t) => t.key !== 'later').map((t) => {
               const n = t.key === 'urgent' ? urgentN : (counts[t.key] || 0);
-              return `<button type="button" class="cl-filter tag${filterTags.has(t.key) ? ' on' : ''}" data-tag="${t.key}" style="--c:${t.color}">${t.emoji} ${esc(t.label)}${n ? `<b>${n}</b>` : ''}</button>`;
+              return `<button type="button" class="cl-filter tag${filterTags.has(t.key) ? ' on' : ''}" data-tag="${t.key}" style="--c:${t.color}">${esc(t.label)}${n ? `<b>${n}</b>` : ''}</button>`;
             }).join('')}
             <select class="cl-filter-sec" aria-label="סינון לפי סעיף"><option value="">כל הסעיפים</option>${allSectionNames().map((s) => `<option value="${esc(s)}"${filterSection === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
           </div>
@@ -870,7 +870,7 @@ const TripChecklist = (() => {
           <form id="cl-item-form" autocomplete="off">
             ${core ? '' : `<div class="cl-f"><span>כותרת</span><div class="cl-title-row"><input name="title" value="${esc(it.title)}" maxlength="120" required><button type="button" class="cl-star${it.priority ? ' on' : ''}" aria-pressed="${!!it.priority}" aria-label="חשוב" title="חשוב">${it.priority === 2 ? '★★' : '★'}</button></div></div>`}
             <label class="cl-f"><span>הערה</span><textarea name="note" rows="1" maxlength="300" placeholder="איפה, כמה, למה…">${esc(it.note || '')}</textarea></label>
-            <div class="cl-f"><span>מה צריך לעשות</span><div class="cl-tagpick">${T.TAGS.filter((t) => t.key !== 'later').map((t) => `<button type="button" class="cl-tagbtn${it.tags.includes(t.key) ? ' on' : ''}" data-tag="${t.key}" style="--c:${t.color}" title="${esc(t.hint)}">${t.emoji} ${esc(t.label)}</button>`).join('')}</div></div>
+            <div class="cl-f"><span>מה צריך לעשות</span><div class="cl-tagpick">${T.TAGS.filter((t) => t.key !== 'later').map((t) => `<button type="button" class="cl-tagbtn${it.tags.includes(t.key) ? ' on' : ''}" data-tag="${t.key}" style="--c:${t.color}" title="${esc(t.hint)}">${esc(t.label)}</button>`).join('')}</div></div>
             <label class="cl-f"><span>עד מתי</span><select name="due_days">${T.DUE_OPTIONS.map((o) => `<option value="${o.days === null ? '' : o.days}"${it.due_days === o.days ? ' selected' : ''}>${esc(o.label)}${o.days !== null && it.due_days === o.days && due && due.cls !== 'nodate' ? ` · ${esc(due.text)}` : ''}</option>`).join('')}</select></label>
             <details class="cl-more-opts">
               <summary>עוד אפשרויות</summary>

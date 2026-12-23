@@ -677,7 +677,7 @@ const TripPlan = (() => {
   }
 
   const flTime = (label, cls, val, i, k) =>
-    `<label class="fl-time"><span>${label}</span><input type="time" class="${cls}" data-i="${i}"${k != null ? ` data-k="${k}"` : ''} value="${esc(val || '')}" autocomplete="off"></label>`;
+    `<label class="fl-time"><span>${label}</span><input type="time" step="60" class="${cls}" data-i="${i}"${k != null ? ` data-k="${k}"` : ''} value="${esc(val || '')}" autocomplete="off"></label>`;
 
   // the id is the leg and the side it belongs to, so every field on the card carries a
   // label a tap or a screen reader can reach it by

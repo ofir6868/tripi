@@ -10,6 +10,9 @@
 // Keys are the exact text as it reaches the page, trimmed. {0}, {1} stand for the parts a
 // script fills in (`${n} ימים` → "{0} ימים"); each filled part is translated too.
 const I18N_EN = {
+  "צ'ק-אין · {0}": "Check-in · {0}",
+  "צ'ק-אאוט · {0}": "Check-out · {0}",
+  "רק רעיון": "Just an idea",
   "טיסות, רכבות ונסיעות, עם הכרטיסים": "Flights, trains and rides, with the tickets",
   "מה כבר הוזמן ומה עוד פתוח": "What's booked and what's still open",
   "שאלו את צפי על המקומות והאזור": "Ask Tzafi about the places and the area",

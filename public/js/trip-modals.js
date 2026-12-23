@@ -744,8 +744,8 @@ const TripModals = (() => {
         <p class="he-range">${rangeText()}</p>
         <div class="he-l">סטטוס</div>
         <div class="seg seg-quiet hf-status">
-          <button type="button" data-v="booked" class="${!h || h.status === 'booked' ? 'active' : ''}">✅ הוזמן</button>
-          <button type="button" data-v="idea" class="${h && h.status === 'idea' ? 'active' : ''}">💡 רק רעיון</button>
+          <button type="button" data-v="booked" class="${!h || h.status === 'booked' ? 'active' : ''}">הוזמן</button>
+          <button type="button" data-v="idea" class="${h && h.status === 'idea' ? 'active' : ''}">רק רעיון</button>
         </div>
         <div class="he-row">
           <div><label class="he-l" for="he-price">מחיר כולל <small>${sym(cur)}, לא חובה</small></label>
@@ -2184,11 +2184,11 @@ const TripModals = (() => {
   function dayHotelLines(state, day) {
     const lines = [];
     for (const h of bookedHotels(state)) {
-      if (h.night_end === day - 1) lines.push({ cls: 'checkout', html: `🧳 צ'ק-אאוט · ${esc(h.name)}` });
+      if (h.night_end === day - 1) lines.push({ cls: 'checkout', html: `צ'ק-אאוט · ${esc(h.name)}` });
     }
     for (const h of bookedHotels(state)) {
       // a middle night needs no header line: the overnight point under the day says it
-      if (h.night_start === day) lines.push({ cls: 'checkin', html: `🏨 צ'ק-אין · ${esc(h.name)}`, link: h.link });
+      if (h.night_start === day) lines.push({ cls: 'checkin', html: `צ'ק-אין · ${esc(h.name)}`, link: h.link });
     }
     return lines;
   }

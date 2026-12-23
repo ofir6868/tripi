@@ -1565,7 +1565,7 @@ const TripCalendar = (() => {
         <div class="field"><label for="se-time">שעה <small>(לא חובה)</small></label>
           <div class="se-time-wrap${it.time_label ? ' has-time' : ''}">
             ${timePicker
-              ? `<input id="se-time" class="se-time" type="time" value="${esc(it.time_label || '')}" autocomplete="off">`
+              ? `<input id="se-time" class="se-time" type="time" step="60" value="${esc(it.time_label || '')}" autocomplete="off">`
               : `<input id="se-time" class="se-time" type="text" maxlength="20" value="${esc(it.time_label || '')}" placeholder="למשל 09:00" autocomplete="off">`}
             <button type="button" class="se-time-clear" aria-label="ללא שעה" title="ללא שעה">${icX}</button>
           </div></div>`;
@@ -1679,6 +1679,7 @@ const TripCalendar = (() => {
       neu.type = timeInput.type;
       neu.autocomplete = 'off';
       neu.value = '';
+      if (timeInput.type === 'time') neu.step = '60';
       if (timeInput.type === 'text') {
         neu.maxLength = 20;
         neu.placeholder = 'למשל 09:00';
