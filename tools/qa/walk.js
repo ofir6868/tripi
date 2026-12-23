@@ -1232,6 +1232,7 @@ async function landsWalk(page, shot) {
   }
   // the map says it too: a flag where each country begins, and one on every day's card
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await sleep(400);
+  await tapGL(page);
   await page.locator('#view-toggle button[data-v="map"]').click();
   await sleep(5000);
   await page.locator('#map-days .map-day[data-day="7"]').click(); await sleep(1500);
@@ -1243,7 +1244,22 @@ async function landsWalk(page, shot) {
   expect(flags[0] >= 3 && flags[1] >= 10, `flags on the map: ${flags[0]} in the days' row, ${flags[1]} on the cards`);
   const at = await page.evaluate(() => { const c = document.querySelector('#map-strip .map-daycard').getBoundingClientRect(); return Math.round(innerWidth - c.right); });
   expect(at >= 0 && at < 30, `the strip of all the days starts at the first (${at}px from the edge)`);
+  // "הטקסט על המפה": the trip's towns are named in Hebrew, each once, and an arrow says which
+  // way it goes from one to the next
+  const named = await page.evaluate(() => {
+    const gl = window.__gl && window.__gl.getMaplibreMap(); if (!gl) return null;
+    const of = (id) => [...new Set(gl.queryRenderedFeatures({ layers: [id] }).map((f) => f.properties.name))];
+    const src = gl.querySourceFeatures('omt', { sourceLayer: 'place' });
+    return { towns: of('trip-towns'), rtl: maplibregl.getRTLTextPluginStatus(), zoom: +gl.getZoom().toFixed(1), he: `${new Set(src.filter((f) => f.properties['name:he']).map((f) => f.id || f.properties.name)).size}/${new Set(src.map((f) => f.id || f.properties.name)).size}`, others: gl.queryRenderedFeatures({ layers: ['city', 'country'] }).map((f) => f.properties['name:he'] || `(${f.properties.name})`).join(', ') };
+  });
+  console.log(`  names: ${JSON.stringify(named)}`);
+  expect(named && named.towns.length === 6 && named.towns.every((n) => /[\u05d0-\u05ea]/.test(n)), `the six towns are named in Hebrew: ${named && named.towns}`);
+  const ways = await page.evaluate(() => [...document.querySelectorAll('#trip-map .map-hop-wrap')].filter((e) => e.style.display !== 'none').length);
+  expect(ways === 6, `the way from town to town, six of them once day 8 was moved: ${ways}`);
+  console.log(`  glyphs: ${await page.evaluate(() => Promise.all(['Noto Sans Bold', 'Noto Sans Regular'].map((f) => fetch(`https://tiles.openfreemap.org/fonts/${f}/1280-1535.pbf`).then((r) => r.arrayBuffer()).then((b) => `${f} ${b.byteLength}`))).then(String))}`);
   await shot('map', { check: true });
+  for (const st of ['light', 'satellite']) { await page.locator('#map-btn-layers').click().catch(() => {}); await sleep(400); await page.locator(`[data-style="${st}"]:is(button)`).first().click().catch(() => {}); await sleep(4000); await shot(`map-${st}`); expect(await page.evaluate(() => document.getElementById('page-map').dataset.base) === 'vector', `the ${st} map is drawn, not the fallback`); }
+  await page.locator('#map-btn-layers').click().catch(() => {}); await sleep(400); await page.locator('[data-style="night"]:is(button)').first().click().catch(() => {}); await sleep(1500);
 
   // one country: no headings and no flags, only the town of each day
   const one = await api('/api/trips', { method: 'POST', token: OWN.token, body: { title: 'בדיקה: מדינה אחת', destination: 'תאילנד', country: 'תאילנד', destinations: dests.slice(0, 1), days: 4, draft: true, start_date: iso(40), end_date: iso(43), items: items.filter((it) => it.day_number <= 4) } });
@@ -1260,6 +1276,9 @@ async function landsWalk(page, shot) {
   await shot('one-country', { check: true });
   if (bad.length) throw new Error(bad.join(' ; '));
 }
+
+// the map under the pins, kept where a scene can ask it what it names
+const tapGL = (page) => page.evaluate(() => { let make; Object.defineProperty(L, 'maplibreGL', { configurable: true, get: () => make, set: (v) => { make = (o) => (window.__gl = v(o)); } }); });
 
 const MAP_TAB = '#view-toggle button[data-v="map"]';
 // what a person can see and touch on the map: every control and card in view is on top where
@@ -1405,6 +1424,10 @@ async function mapOdd(page, shot) {
     ['one-day', await make('בדיקה: יום אחד', { days: 1, items: [stop(1, 'קולוסיאום', { category: 'תרבות', place_query: 'Colosseum, Rome', lat: 41.8902, lon: 12.4922 }), stop(1, 'צהריים')] })],
     ['long', await make('בדיקה: תשעה ימים', { days: 9, start_date: iso(40), end_date: iso(48), items: [stop(1, 'קולוסיאום', { category: 'תרבות', place_query: 'Colosseum, Rome', lat: 41.8902, lon: 12.4922 })] })],
   ];
+  // seven towns close together, and back to the first: every one is named, none over another
+  const S = [['Palermo', 38.1157, 13.3615], ['Cefalù', 38.0387, 14.0229], ['Agrigento', 37.2906, 13.5868], ['Ragusa', 36.9269, 14.7255], ['Syracuse', 37.0594, 15.2933], ['Catania', 37.5023, 15.0873], ['Taormina', 37.8516, 15.2853], ['Palermo', 38.1157, 13.3615]];
+  const sicily = { destination: 'סיציליה', country: 'איטליה', destinations: [{ name: 'סיציליה', country: 'איטליה', query: 'Sicily', lat: 37.6, lon: 14.1 }] };
+  cases.push(['towns', await make('בדיקה: שבע ערים', { ...sicily, days: 9, start_date: iso(40), end_date: iso(48), items: [...S, S[0]].map(([n, lat, lon], i) => stop(i + 1, 'סיור בעיר העתיקה', { category: 'תרבות', area: 'סיציליה', place_query: `Old Town, ${n}, Sicily, Italy`, lat, lon })) })]);
   for (const [tag, code] of cases) {
     await page.goto(`${BASE}/trip/${code}`, { waitUntil: 'load' });
     await page.locator('.cal-day-list').first().waitFor({ timeout: 25_000 }); await sleep(1500);
@@ -1414,9 +1437,14 @@ async function mapOdd(page, shot) {
       expect(m.n === 4 && m.left >= 8 && m.right <= w - 8 && m.lines < 40, `four views at ${w}px: ${JSON.stringify(m)}`);
       await shot(`four-views-${w}`);
     }
-    await page.locator(MAP_TAB).click(); await sleep(3500);
+    if (tag === 'towns') { await page.locator('#view-toggle button[data-v="days"]').click(); await sleep(2500); await tapGL(page); }
+    await page.locator(MAP_TAB).click(); await sleep(tag === 'towns' ? 6000 : 3500);
     const s = await mapState(page);
     expect(s.open && !s.covered.length, `${tag}: ${JSON.stringify(s)}`);
+    if (tag === 'towns') {
+      const names = await page.evaluate(() => window.__gl ? [...new Set(window.__gl.getMaplibreMap().queryRenderedFeatures({ layers: ['trip-towns'] }).map((f) => f.properties.name))] : []);
+      expect(names.length === 7 && names.every((n) => /[\u05d0-\u05ea]/.test(n)), `seven towns named in Hebrew: ${names}`);
+    }
     await shot(tag, { check: tag !== 'long' });
     await page.locator('.map-back').click(); await gone(page); await sleep(400);
     expect(!(await mapState(page)).open, `${tag}: closed`);

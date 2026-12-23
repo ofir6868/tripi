@@ -7,7 +7,7 @@
 //   { url: '/plan' | 'trip:<words>',   'trip:' = a published gallery trip whose title or
 //                                        destination holds one of the words (any if none)
 //     steps: [{ click: '#view-toggle button[data-v="map"]' }, { scroll: 600 }, { scrollTo: '.tt-foldall', offset: 80 }, { wait: 1500 },
-//             { type: { into: '.pc-compose input', text: '…' } }],
+//             { type: { into: '#f-dest-search', text: '…' } }],
 //     storage: { tm_tt_panels: { weather: true } },   localStorage before the page loads
 //     hide: ['.cookie', ...] }          elements to hide before the picture
 //

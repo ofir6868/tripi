@@ -331,11 +331,9 @@ const PlanChat = (() => {
     nudge.timer = setTimeout(() => {
       if (id !== askId || current !== 'launch' || document.hidden || !C.ai || C.ai.disabled) return;
       nudge.shown = true;
+      // the glow alone: צפי already said "אפשר לבנות" just above, a line under the
+      // button would only say it again (ux-rules R16)
       C.ai.classList.add('is-nudge');
-      const line = document.createElement('p');
-      line.className = 'pc-nudge';
-      line.textContent = 'הכול מוכן. לחיצה אחת ואני מתחיל לבנות.';
-      C.ai.insertAdjacentElement('afterend', line);
       TRIPMAKER.track?.('build_nudge_shown', { days: PlanWizard.snapshot().days });
     }, NUDGE_MS);
   }
@@ -467,6 +465,10 @@ const PlanChat = (() => {
   function ask(phase, { lead = [], again = false } = {}) {
     dropWidget();
     current = phase;
+    // one box to type in at a time: while "לאן טסים?" is open, its own box (places as
+    // you type, a sentence goes to צפי, js/plan.js) is it, and the composer waits for
+    // the next question (weak-screens 1: two boxes asked for the destination at once)
+    chat.classList.toggle('pc-ask-dest', phase === 'dest');
     const id = ++askId;
     const step = STEP_OF[phase];
     // what's already picked is set aside BEFORE the step changes: goStep announces the
@@ -862,6 +864,14 @@ const PlanChat = (() => {
     }
     return got;
   }
+
+  // a sentence typed in the destination box is said here, as if typed in the composer
+  document.addEventListener('plan:say', (e) => {
+    const text = String(e.detail?.text || '').trim();
+    if (!text || busy) return;
+    input.value = text;
+    form.requestSubmit();
+  });
 
   let busy = false;
   form.addEventListener('submit', async (e) => {

@@ -800,7 +800,7 @@ const PlanMagic = (() => {
         </div>
         <div class="mg-head">
           <h2 class="mg-title"><span class="mg-ghost">הטיול הבא שלכם</span></h2>
-          <div class="mg-meta"><span class="mg-meta-hint">בחרו יעד, והטיול יתחיל להיבנות כאן</span></div>
+          <div class="mg-meta"></div>
         </div>
         <div class="mg-body">
           <section class="mg-sec mg-sec-route">
@@ -1079,7 +1079,7 @@ const PlanMagic = (() => {
     const se = season(s);
     P.meta.innerHTML = bits.length
       ? `${bits.map(esc).join(' · ')}${se ? ` <span class="mg-season">${se}</span>` : ''}`
-      : (s.destinations.length ? '<span class="mg-meta-hint">כמה זמן? בשלב הבא</span>' : '<span class="mg-meta-hint">בחרו יעד, והטיול יתחיל להיבנות כאן</span>');
+      : ''; // no line that explains the card (ux-rules R16): the globe and "לאן טסים?" say it
 
     renderRoute(s);
     renderDays(s);

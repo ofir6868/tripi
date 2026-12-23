@@ -419,6 +419,13 @@
    ring that holds on every ground. They pop in in walking order. On the full page the
    selected (or hovered) one grows and its hour and name come out beside it. */
 .map-dot-wrap { background: none; border: 0; }
+/* from town to town on the whole trip: which way it goes (trip-map.js drawHops) */
+.map-card { --hop: #aab0cf; }
+.map-card[data-style="light"] { --hop: #6d7183; }
+.map-card[data-style="satellite"] { --hop: #fff; }
+.map-hop { stroke: var(--hop); }
+.map-hop-wrap { background: none; border: 0; }
+.map-hop-wrap svg { display: block; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1.5px rgb(0 0 0 / .55)); }
 /* a leg on the map: its sign sits on the top of the arc (trip-map.js drawLegs) */
 .map-leg-wrap { background: none; border: 0; }
 .map-leg-sign { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 13px; line-height: 1;

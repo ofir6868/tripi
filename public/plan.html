@@ -78,7 +78,7 @@
          the composer paint with the page itself, so /plan never opens on an empty or
          loading chat. js/plan-chat.js adopts this section as it is, records these lines
          as said, and only adds the destination search under the question. -->
-    <section class="pc-chat" data-static aria-label="תכנון הטיול בשיחה עם צפי">
+    <section class="pc-chat pc-ask-dest" data-static aria-label="תכנון הטיול בשיחה עם צפי">
       <header class="pc-head">
         <span class="pc-av-wrap"><img class="pc-av" src="/img/tzafi/friend-face-2ffff6f0.webp" alt="" width="46" height="46"></span>
         <span class="pc-who"><b>צפי</b><small>מטייל ותיק, מתכנן איתכם</small></span>
@@ -109,7 +109,7 @@
           <div class="dest-chips" id="dest-chips"></div>
           <div class="autocomplete-wrap dest-search">
             <svg class="ic dest-search-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input id="f-dest-search" type="text" maxlength="60" placeholder="למשל: רומא, יוון, טוקיו" autocomplete="off">
+            <input id="f-dest-search" type="text" maxlength="300" enterkeyhint="go" placeholder="למשל: שבוע ביוון עם הילדים" autocomplete="off" aria-label="לאן טסים? עיר, מדינה או כמה מילים לצפי">
             <div class="autocomplete-list glass" id="dest-suggestions"></div>
           </div>
         </div>
@@ -188,7 +188,7 @@
       <div class="ai-status" id="ai-status"></div>
       <div class="wizard-nav">
         <span></span>
-        <button class="btn btn-amber btn-lg" id="ai-full">✨ לבנות את הטיול</button>
+        <button class="btn btn-amber btn-lg" id="ai-full">לבנות את הטיול</button>
       </div>
       <button type="button" class="manual-link" id="go-manual">או טיול ריק שבונים לבד ›</button>
     </div>
