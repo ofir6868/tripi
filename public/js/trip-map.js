@@ -168,7 +168,6 @@ const TripMap = (() => {
     locate: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
     layers: '<svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>',
     film: '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg>',
-    expand: '<svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>',
     collapse: '<svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6l12 12"/></svg>',
     car: '<svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>',
   };
@@ -711,7 +710,12 @@ const TripMap = (() => {
     // keep the active chip in view on a 22-day trip — scroll the ROW only;
     // scrollIntoView would also scroll the page to the map on every repaint
     const active = row.querySelector('.map-day.active');
-    if (active) row.scrollTo({ left: active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2, behavior: reduced() ? 'auto' : 'smooth' });
+    if (!active) return;
+    // a day near the start leaves the row at its start, "כל הימים" whole and not cut
+    const mid = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
+    const rtl = getComputedStyle(row).direction === 'rtl';
+    const reach = rtl ? row.clientWidth - active.offsetLeft : active.offsetLeft + active.offsetWidth;
+    row.scrollTo({ left: reach <= row.clientWidth - 24 ? 0 : mid, behavior: reduced() || !framed ? 'auto' : 'smooth' });
   }
 
   // ---- stop strip (under the canvas) ----

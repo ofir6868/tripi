@@ -1249,7 +1249,8 @@ const mapState = (page) => page.evaluate(() => {
     for (const e of m.querySelectorAll('.map-back, .map-day, .map-ctl .map-btn, .map-stop, .map-detail .btn, .map-detail .md-step')) {
       if (!vis(e)) continue;
       const b = e.getBoundingClientRect(); const x = b.left + b.width / 2, y = b.top + b.height / 2;
-      if (x < 4 || x > innerWidth - 4) continue; // scrolled off its own row
+      const row = e.closest('.map-days, .map-strip'); const rb = row && row.getBoundingClientRect();
+      if (x < 4 || x > innerWidth - 4 || (rb && (x < rb.left + 2 || x > rb.right - 2))) continue; // scrolled off its own row
       const at = document.elementFromPoint(x, y);
       if (!at || !(e.contains(at) || (e.closest('.map-days, .map-strip') || e).contains(at))) covered.push(`${e.className}@${Math.round(x)},${Math.round(y)} under ${at ? at.id || at.className : 'nothing'}`);
     }
@@ -1266,6 +1267,9 @@ const mapState = (page) => page.evaluate(() => {
 });
 const judge = () => { const bad = []; return { bad, expect: (ok, what) => { console.log(`  ${ok ? 'ok   ' : 'WRONG'} ${what}`); if (!ok) bad.push(what); }, end: () => { if (bad.length) throw new Error(bad.join(' ; ')); } }; };
 
+// the runner draws the map in software and answers late: wait for it, and say how long it took
+const gone = async (page, sel = '#page-map') => { const t = Date.now(); await page.locator(sel).first().waitFor({ state: 'hidden', timeout: 12_000 }).catch(() => {}); console.log(`  ${sel} gone after ${Date.now() - t}ms`); };
+
 async function mapWalk(page, shot) {
   const { expect, end } = judge();
   const early = await page.evaluate(() => performance.getEntriesByType('resource').map((r) => r.name).filter((n) => /leaflet-maplibre-gl|map-style\.js|tiles\.openfreemap/.test(n)).length);
@@ -1276,7 +1280,7 @@ async function mapWalk(page, shot) {
   await shot('first-screen', { check: true });
   // day 2, read half way down
   await page.locator('.cds-btn[data-day="2"]').click(); await sleep(900);
-  await page.evaluate(() => scrollTo(0, 420)); await sleep(500);
+  await page.evaluate(() => scrollTo({ top: 420, behavior: 'instant' })); await sleep(500);
   const was = await mapState(page);
   await page.evaluate((q) => { const b = document.querySelector(q); const o = { bubbles: true, pointerType: 'touch', isPrimary: true }; b.dispatchEvent(new PointerEvent('pointerdown', o)); b.dispatchEvent(new PointerEvent('pointerup', o)); b.click(); }, MAP_TAB);
   await sleep(60); await shot('open-60ms'); await sleep(90); await shot('open-150ms');
@@ -1294,7 +1298,7 @@ async function mapWalk(page, shot) {
   await shot('stop', { check: true });
   await page.locator('#map-detail .md-open').click(); await sleep(900);
   expect(await page.locator('#stop-modal.open').isVisible(), 'and its sheet'); await shot('sheet');
-  await page.goBack(); await sleep(900);
+  await page.goBack(); await gone(page, '#stop-modal.open');
   expect(!(await page.locator('#stop-modal.open').count()) && (await mapState(page)).open, 'back from the sheet is the map');
   await page.locator('#map-detail .md-close').click(); await sleep(400);
   // a tab from the map, and back to it
@@ -1303,28 +1307,28 @@ async function mapWalk(page, shot) {
   await page.goBack(); await sleep(900);
   s = await mapState(page); expect(s.open && s.day === 2, 'back from it is the map, on the same day');
   // מסלול: the itinerary as it was left
-  await page.locator('#itinerary-btn').click(); await sleep(150); await shot('close-150ms'); await sleep(900);
+  await page.locator('#itinerary-btn').click(); await sleep(150); await shot('close-150ms'); await gone(page); await sleep(500);
   s = await mapState(page);
   expect(!s.open && s.listDay === 2 && s.view === 'day' && Math.abs(s.y - was.y) < 3, `back where it was (day ${was.listDay}, ${was.y}px): day ${s.listDay}, ${s.y}px, ${s.view}, "${s.hash}"`);
   // a day picked on the map is the day the itinerary shows
-  await page.evaluate(() => scrollTo(0, 420)); await page.locator(MAP_TAB).click(); await sleep(1200);
+  await page.evaluate(() => scrollTo({ top: 420, behavior: 'instant' })); await page.locator(MAP_TAB).click(); await sleep(1200);
   await page.locator('#map-days .map-day[data-day="3"]').click(); await sleep(1500); await shot('day-3');
-  await page.locator('.map-back').click(); await sleep(1000);
+  await page.locator('.map-back').click(); await gone(page); await sleep(400);
   s = await mapState(page); expect(!s.open && s.listDay === 3, `day 3 picked on the map: the itinerary is on day ${s.listDay}`);
   expect(await page.evaluate(() => { const r = document.querySelector('.cal-day-strip').getBoundingClientRect(); return r.top > 0 && r.top < 300; }), 'and starts at its head');
   await shot('back-on-day-3', { check: true });
   // from all the days: all of them
   await page.locator('#view-toggle button[data-v="days"]').click(); await sleep(900);
-  await page.evaluate(() => scrollTo(0, 300)); await sleep(300);
+  await page.evaluate(() => scrollTo({ top: 300, behavior: 'instant' })); await sleep(300);
   const y = await page.evaluate(() => Math.round(scrollY));
   await page.locator(MAP_TAB).click(); await sleep(3000);
   s = await mapState(page); expect(s.day === 0, `from כל הימים the whole trip: day ${s.day}`); await shot('all-days', { check: true });
-  await page.goBack(); await sleep(900);
+  await page.goBack(); await gone(page); await sleep(500);
   s = await mapState(page); expect(!s.open && s.view === 'days' && Math.abs(s.y - y) < 3, `back to כל הימים at ${y}px: ${s.view} at ${s.y}px`);
   // a reload on the map lands on the map
   await page.locator(MAP_TAB).click(); await sleep(800); await page.reload({ waitUntil: 'load' }); await sleep(5000);
   s = await mapState(page); expect(s.open && s.pins > 0, `a reload on #map: ${JSON.stringify(s)}`);
-  await page.locator('.map-back').click(); await sleep(900);
+  await page.locator('.map-back').click(); await gone(page); await sleep(400);
   expect(!(await mapState(page)).open, 'and its way back works');
   end();
 }
@@ -1339,7 +1343,7 @@ async function mapLook(page, shot) {
   expect(s.open && s.pins > 0 && !s.covered.length, JSON.stringify(s));
   await shot('map', { check: true });
   await page.locator('#trip-map .map-dot-wrap').first().click(); await sleep(900); await shot('stop');
-  await page.locator('.map-back').click(); await sleep(900);
+  await page.locator('.map-back').click(); await gone(page); await sleep(400);
   expect(!(await mapState(page)).open, 'closed');
   end();
 }
@@ -1371,7 +1375,7 @@ async function mapOdd(page, shot) {
     const s = await mapState(page);
     expect(s.open && !s.covered.length, `${tag}: ${JSON.stringify(s)}`);
     await shot(tag, { check: tag !== 'long' });
-    await page.locator('.map-back').click(); await sleep(800);
+    await page.locator('.map-back').click(); await gone(page); await sleep(400);
     expect(!(await mapState(page)).open, `${tag}: closed`);
   }
   end();
