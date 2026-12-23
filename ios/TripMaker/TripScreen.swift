@@ -23,7 +23,12 @@ struct TripScreen: View {
         }
         .page()
         .task { await store.loadTrip(code); looked = true }
-        .onAppear { files = store.files(code) }
+        .onAppear {
+            files = store.files(code)
+            #if DEBUG
+            if store.isDemo, Demo.screen == "edit", !placed { editing = true }
+            #endif
+        }
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 ShareLink(item: Site.trip(code)) { Image(systemName: "square.and.arrow.up") }.accessibilityLabel("שיתוף הטיול")
@@ -129,16 +134,19 @@ struct DayMap: View {
         if store.online, !pins.isEmpty {
             Map(initialPosition: region(pins), interactionModes: [.pan, .zoom]) {
                 ForEach(Array(pins.enumerated()), id: \.element.id) { i, s in
-                    Marker(s.title, monogram: Text("\(i + 1)"), coordinate: CLLocationCoordinate2D(latitude: s.lat!, longitude: s.lon!)).tint(Color.amberDeep)
+                    Annotation(s.title, coordinate: CLLocationCoordinate2D(latitude: s.lat!, longitude: s.lon!)) {
+                        Text("\(i + 1)").font(.footnote.bold()).foregroundStyle(Color.onAmber).frame(width: 28, height: 28)
+                            .background(Color.amber, in: .circle).overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 2))
+                    }.annotationTitles(.hidden)
                 }
             }
             .mapStyle(.standard(pointsOfInterest: .excludingAll))
-            .frame(height: 190).clipShape(.rect(cornerRadius: 20))
+            .frame(height: 210).clipShape(.rect(cornerRadius: 20))
         }
     }
     private func region(_ pins: [Stop]) -> MapCameraPosition {
         let a = pins.map { $0.lat! }, o = pins.map { $0.lon! }
         return .region(MKCoordinateRegion(center: .init(latitude: (a.min()! + a.max()!) / 2, longitude: (o.min()! + o.max()!) / 2),
-                                          span: .init(latitudeDelta: max((a.max()! - a.min()!) * 1.6, 0.008), longitudeDelta: max((o.max()! - o.min()!) * 1.6, 0.008))))
+                                          span: .init(latitudeDelta: max((a.max()! - a.min()!) * 1.9, 0.01), longitudeDelta: max((o.max()! - o.min()!) * 1.7, 0.01))))
     }
 }

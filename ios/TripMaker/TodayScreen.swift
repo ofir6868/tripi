@@ -8,11 +8,11 @@ struct TodayScreen: View {
     var body: some View {
         NavigationStack(path: $path) {
             TimelineView(.everyMinute) { clock in
-                let day = Day(clock.date)
+                let now = store.now(clock.date), day = Day(now)
                 ScrollView {
-                    if let t = store.current(on: day) { underWay(t, day, clock.date) }
+                    if let t = store.current(on: day) { underWay(t, day, now) }
                     else if let t = store.next(after: day) { waiting(t, day) }
-                    else { NoTrips(signIn: $signIn).padding(.top, 80) }
+                    else { NoTrips(signIn: $signIn).containerRelativeFrame(.vertical) { h, _ in h * 0.9 } }
                 }.refreshable { await store.refreshNow() }
             }
             .page()

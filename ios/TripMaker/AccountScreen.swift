@@ -37,7 +37,7 @@ struct AccountScreen: View {
                     Link("מדיניות פרטיות", destination: Site.root.appending(path: "privacy"))
                     Link("תנאי שימוש", destination: Site.root.appending(path: "terms"))
                 }.foregroundStyle(Color.paper).listRowBackground(Color.card)
-                if store.token != nil {
+                if store.person != nil {
                     Section {
                         if !guest { Button("יציאה") { leaving = true }.foregroundStyle(Color.paper) }
                         Button(guest ? "מחיקת כל הנתונים שלי" : "מחיקת החשבון", role: .destructive) { deleting = true }.foregroundStyle(.red)
@@ -47,6 +47,9 @@ struct AccountScreen: View {
             .scrollContentBackground(.hidden).page().navigationTitle("חשבון")
             .sheet(isPresented: $signIn) { SignInSheet() }
             .sheet(isPresented: $deleting) { DeleteSheet() }
+            #if DEBUG
+            .onAppear { if store.isDemo { signIn = Demo.screen == "signin"; deleting = Demo.screen == "delete" } }
+            #endif
             .confirmationDialog("לצאת מהחשבון? הטיולים יישארו באתר", isPresented: $leaving, titleVisibility: .visible) { Button("יציאה", role: .destructive) { store.signOut() }; Button("ביטול", role: .cancel) {} }
             .alert("ההתראות כבויות בהגדרות האייפון", isPresented: $blocked) {
                 Button("להגדרות") { openURL(URL(string: UIApplication.openNotificationSettingsURLString)!) }
@@ -92,6 +95,9 @@ struct DeleteSheet: View {
         }
         .interactiveDismissDisabled(busy)
         .task {
+            #if DEBUG
+            if store.isDemo { preview = Preview(trips: 3, title: nil, passed: [.init(title: "יוון עם החברים", to: "דנה")], joined: 1, has_password: true); return }
+            #endif
             do { preview = try JSONDecoder().decode(Preview.self, from: try await Site.call("/api/me/delete", token: store.token)) }
             catch { trouble = error.localizedDescription }
         }

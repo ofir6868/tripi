@@ -27,14 +27,14 @@ struct StopRow: View {
                     Spacer(minLength: 0)
                 }
                 if let line = Self.travel(stop) { Text(line).font(.subheadline).foregroundStyle(Color.paper) }
-                if let n = stop.note, !n.isEmpty { Text(n).font(.subheadline).foregroundStyle(Color.dim).lineLimit(4) }
+                if !isPast, let n = stop.note, !n.isEmpty { Text(n).font(.subheadline).foregroundStyle(Color.dim).lineLimit(4) }
                 HStack(spacing: 8) {
                     ForEach(stop.transit?.tickets ?? [], id: \.self) { t in
                         if t.file != nil {
                             Button { Task { shown = await store.ticket(t, code) } } label: { Label(t.name, systemImage: "ticket.fill").lineLimit(1) }.buttonStyle(Pill())
                         }
                     }
-                    if !stop.isTravel, let u = directions { Button { openURL(u) } label: { Label("ניווט", systemImage: "arrow.triangle.turn.up.right.diamond.fill") }.buttonStyle(Pill()) }
+                    if !isPast, !stop.isTravel, let u = directions { Button { openURL(u) } label: { Label("ניווט", systemImage: "arrow.triangle.turn.up.right.diamond.fill") }.buttonStyle(Pill()) }
                 }.padding(.top, 2)
             }.padding(.bottom, isLast ? 0 : 20)
         }

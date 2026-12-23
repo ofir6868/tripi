@@ -19,7 +19,7 @@ struct TripsScreen: View {
                     }
                     if store.trips.isEmpty {
                         if store.loading { ProgressView().frame(maxWidth: .infinity).padding(.top, 120) }
-                        else { NoTrips(signIn: $signIn).padding(.top, 60) }
+                        else { NoTrips(signIn: $signIn).containerRelativeFrame(.vertical) { h, _ in h * 0.8 } }
                     }
                 }.padding(16)
             }
@@ -76,6 +76,6 @@ struct TripCard: View {
     static func line(_ t: TripSummary) -> String {
         guard let a = t.start, let b = t.end else { return Say.days(t.length) }
         if a == b { return a.text("dMMMM") }
-        return a.m == b.m && a.y == b.y ? "\(a.d)–\(b.text("dMMMM"))" : "\(a.text("dMMMM")) – \(b.text("dMMMM"))"
+        return a.m == b.m && a.y == b.y ? "\u{2066}\(a.d)–\(b.d)\u{2069} \(b.text("MMMM"))" : "\(a.text("dMMMM")) – \(b.text("dMMMM"))"
     }
 }

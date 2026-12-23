@@ -55,6 +55,11 @@ final class AppStore {
         monitor.start(queue: .global(qos: .utility))
     }
 
+    /// the moment the screens speak of; a demo's is always the same quarter of a morning
+    func now(_ real: Date) -> Date {
+        isDemo ? Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: real) ?? real : real
+    }
+
     func seed(_ person: Person?, _ all: [TripDetail]) {
         self.person = person
         trips = all.map(\.trip)
