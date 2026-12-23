@@ -153,7 +153,9 @@ html.pc-on .interest-chip.pc-hide { display: none !important; }
 .pc-launch-more .pc-skip, .pc-w .pc-launch-more #go-manual { margin: 0; }
 
 /* ---------------------------------------------------------------- the composer
-   always at hand at the foot of the chat, and of the screen while the chat scrolls past */
+   at hand at the foot of the chat, and of the screen while the chat scrolls past; not
+   while "לאן טסים?" is open: its own box is the one place to type then */
+.pc-chat.pc-ask-dest .pc-compose { display: none; }
 .pc-compose {
   position: sticky; bottom: 0; z-index: 3; display: flex; gap: 8px; align-items: center;
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
@@ -172,6 +174,11 @@ html.pc-on .interest-chip.pc-hide { display: none !important; }
   flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; border: 0;
   background: linear-gradient(135deg, rgb(var(--accent-rgb)), rgb(var(--accent-deep-rgb))); color: var(--on-accent);
   box-shadow: 0 10px 24px -10px rgb(var(--accent-deep-rgb) / .9);
+}
+/* one orange on screen: an empty composer's send is quiet, so "לבנות את הטיול" above it
+   is the one thing that glows; it lights up once there is something to send */
+.pc-compose:has(input:placeholder-shown) .pc-send {
+  background: rgba(255, 255, 255, .08); color: rgb(var(--paper-rgb) / .7); box-shadow: none;
 }
 .pc-send .ic { width: 21px; height: 21px; transform: scaleX(-1); }
 html[dir="ltr"] .pc-send .ic { transform: none; }

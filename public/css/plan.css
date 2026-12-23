@@ -215,3 +215,7 @@ body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100
    row's end, and the empty spacer before it no longer steals a gap on a phone */
 .wizard-nav > span:empty { display: none; }
 .wizard-nav { justify-content: flex-end; }
+
+/* "שולחים לצפי": a sentence typed in the destination box goes to the chat (js/plan.js) */
+.autocomplete-item.say-item .ac-icon { color: var(--amber); display: inline-grid; place-items: center; }
+.autocomplete-item .ac-icon > .ic { width: 20px; height: 20px; }

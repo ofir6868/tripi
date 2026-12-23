@@ -467,6 +467,10 @@ const PlanChat = (() => {
   function ask(phase, { lead = [], again = false } = {}) {
     dropWidget();
     current = phase;
+    // one box to type in at a time: while "לאן טסים?" is open, its own box (places as
+    // you type, a sentence goes to צפי, js/plan.js) is it, and the composer waits for
+    // the next question (weak-screens 1: two boxes asked for the destination at once)
+    chat.classList.toggle('pc-ask-dest', phase === 'dest');
     const id = ++askId;
     const step = STEP_OF[phase];
     // what's already picked is set aside BEFORE the step changes: goStep announces the
@@ -862,6 +866,14 @@ const PlanChat = (() => {
     }
     return got;
   }
+
+  // a sentence typed in the destination box is said here, as if typed in the composer
+  document.addEventListener('plan:say', (e) => {
+    const text = String(e.detail?.text || '').trim();
+    if (!text || busy) return;
+    input.value = text;
+    form.requestSubmit();
+  });
 
   let busy = false;
   form.addEventListener('submit', async (e) => {

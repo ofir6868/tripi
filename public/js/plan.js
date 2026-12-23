@@ -42,7 +42,7 @@
     // once something is picked, the input invites the next stop instead of the first
     destInput.placeholder = destinations.length
       ? 'מוסיפים עוד יעד? עיר או מדינה נוספת…'
-      : 'למשל: רומא, יוון, טוקיו';
+      : 'למשל: שבוע ביוון עם הילדים';
     renderTitleFlags();
     renderDestContext();
   }
@@ -155,15 +155,40 @@
     });
   }
 
+  const PIN_SVG = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
   const FREE_TEXT_ITEM = (q) => `
     <button type="button" class="autocomplete-item free-text" data-free="1">
-      <span class="ac-icon">✏️</span>
+      <span class="ac-icon">${PIN_SVG}</span>
       <span class="ac-name">להוסיף "${TRIPMAKER.esc(q)}" כמו שהוא</span>
     </button>`;
+
+  // On /plan the destination box is the one place to type while צפי asks "לאן טסים?"
+  // (the chat's own composer waits until a place is in, js/plan-chat.js): a sentence
+  // typed here ("שבוע ביוון עם הילדים", "לאן חם בפברואר?") is a message to צפי, not
+  // a place to look up. Before, it found nothing, or Enter picked a stray geocoder hit.
+  const CHAT_ON = () => document.documentElement.classList.contains('pc-on');
+  const isMessage = (q) => CHAT_ON() && (window.PlanText.isSentence(q) || /[?？]$/.test(q));
+  const SAY_SVG = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 3 10.5l7 2.5 2.5 7z"/><path d="m21 3-11 10"/></svg>';
+  function sayToChat(q) {
+    destInput.value = '';
+    suggBox.classList.remove('open');
+    destInput.blur();
+    document.dispatchEvent(new CustomEvent('plan:say', { detail: { text: q } }));
+  }
+  function showSay(q) {
+    suggBox.innerHTML = `
+      <button type="button" class="autocomplete-item say-item">
+        <span class="ac-icon">${SAY_SVG}</span>
+        <span class="ac-name">שולחים לצפי</span>
+      </button>`;
+    suggBox.classList.add('open');
+    suggBox.querySelector('.say-item').onclick = () => sayToChat(q);
+  }
 
   async function searchDestinations() {
     const q = destInput.value.trim();
     if (q.length < 2) { suggBox.classList.remove('open'); return; }
+    if (isMessage(q)) { showSay(q); return; }
     const hits = DESTINATIONS.search(q, 4);
     const places = await GEO.searchPlaces(q).catch(() => []);
     if (destInput.value.trim() !== q) return; // stale response — user kept typing
@@ -174,7 +199,7 @@
       const cc = p.isCountry ? COUNTRIES.ccByName(p.name) : null;
       return `
       <button type="button" class="autocomplete-item" data-i="${i}">
-        <span class="ac-icon">${cc ? COUNTRIES.flagHtml(cc) : (p.isCountry ? '🌍' : '📍')}</span>
+        <span class="ac-icon">${cc ? COUNTRIES.flagHtml(cc) : PIN_SVG}</span>
         <span class="ac-name">${TRIPMAKER.esc(p.name)}</span>
         <span class="ac-meta">${p.isCountry ? 'מדינה' : TRIPMAKER.esc([p.admin, p.country].filter(Boolean).join(', '))}</span>
       </button>`;
@@ -200,6 +225,7 @@
     clearTimeout(debounceTimer);
     const q = destInput.value.trim();
     if (q.length < 2) { suggBox.classList.remove('open'); return; }
+    if (isMessage(q)) { showSay(q); return; }
     showLocalSuggestions(q);
     debounceTimer = setTimeout(searchDestinations, 280);
   });
@@ -210,6 +236,8 @@
       if (open) { e.preventDefault(); TRIPMAKER.acMove(suggBox, e.key === 'ArrowDown' ? 1 : -1); }
     } else if (e.key === 'Enter') {
       e.preventDefault();
+      const q = destInput.value.trim();
+      if (q && isMessage(q)) { clearTimeout(debounceTimer); sayToChat(q); return; }
       if (open) {
         (suggBox.querySelector('.autocomplete-item.active') || suggBox.querySelector('.autocomplete-item'))?.click();
       } else {
