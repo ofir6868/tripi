@@ -21,6 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const done = () => wrap.removeAttribute('aria-busy');
 
   // signed out: the page says what it is for, instead of a blank under the modal
+  if (!TRIPMAKER.user && window.__tmBack) await window.__tmBack; // the server may know them (page-shell.js)
   if (!TRIPMAKER.user) {
     done();
     wrap.innerHTML = `

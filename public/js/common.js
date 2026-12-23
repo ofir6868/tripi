@@ -758,6 +758,7 @@ let authMode = 'login';
 let authOnSuccess = null;
 
 function renderAuthModal() {
+  if (document.getElementById('auth-modal')) return;
   const wrap = document.createElement('div');
   wrap.className = 'modal-backdrop auth-backdrop';
   wrap.id = 'auth-modal';
@@ -992,6 +993,7 @@ function openAuthModal(onSuccess, mode = 'login', reason = 'unspecified') {
   authOnSuccess = onSuccess || null;
   authWall = { reason, mode, at: Date.now() };
   TRIPMAKER.track('signup_wall_shown', { reason, mode, guest: TRIPMAKER.isGuest() });
+  renderAuthModal(); // a page may ask before ours is ready: in Safari /my did, and no sheet opened (2026-12-23)
   window.setAuthMode?.(mode);
   const wrap = document.getElementById('auth-modal');
   // the guest tapped "שמירת הטיול": the sheet answers that tap instead of a generic

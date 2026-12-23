@@ -97,6 +97,7 @@ module.exports = [
       await a.locator('#nav-menu-btn').click(); await a.locator('#nav-logout').click(); await sleep(2500);
       await settled(a, '/my');
       must(await inside(a) === null && !(await cookie(a, 'tm_key')), 'יציאה מהחשבון לא הוציאה');
+      must(await a.locator('#auth-modal.open').count(), 'מי שיצא ופתח את "הטיולים שלי" לא קיבל מסך כניסה');
       // and a phone that never planned here is nobody
       const s = await phone(null); await open(s, trip); must(await inside(s) === null && !(await s.locator('.day-add-stop').count()), 'זר עורך טיול של אורח');
     },
