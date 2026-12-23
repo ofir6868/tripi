@@ -16,7 +16,13 @@ final class LiveTests: XCTestCase {
             r.setValue("application/json", forHTTPHeaderField: "Content-Type")
             r.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
-        let (d, reply) = try await URLSession.shared.data(for: r)
+        // a simulator that has just started refuses its first secure connections
+        var got: (Data, URLResponse)?
+        for turn in 1...5 where got == nil {
+            do { got = try await URLSession.shared.data(for: r) }
+            catch let e as URLError where e.code == .secureConnectionFailed && turn < 5 { print("LiveTests: refused, turn \(turn)"); try await Task.sleep(for: .seconds(6)) }
+        }
+        let (d, reply) = try XCTUnwrap(got)
         XCTAssertEqual((reply as? HTTPURLResponse)?.statusCode, 200, "\(path): \(String(data: d.prefix(200), encoding: .utf8) ?? "")")
         return try JSONSerialization.jsonObject(with: d) as? [String: Any] ?? [:]
     }
