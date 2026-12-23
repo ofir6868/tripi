@@ -7,8 +7,10 @@
 // the local script with the Latin under it (Bangkok's streets came out in Thai). On a
 // trip page the map has one job: to be a quiet ground under the day's route. So these
 // draw land, water, parks, the road network by importance, faint buildings close in,
-// and a few names — places and main roads only, in Latin letters, the way street
-// signs abroad are read. No POI icons at all: the stops are the points of interest.
+// and a few names — places and main roads only. Countries, cities, quarters and seas are
+// named in the reader's own language (2026-12-23: a Hebrew app with "Vientiane" and "Thành phố
+// Hồ Chí Minh" on its map); streets in Latin letters, the way the signs abroad are read.
+// No POI icons at all: the stops are the points of interest.
 //
 // Tiles and fonts: OpenFreeMap (OpenMapTiles schema) — free, no key, no request
 // limits, the planet in vector. Satellite stays Esri's imagery (also keyless), with
@@ -43,6 +45,21 @@ const MapStyle = (() => {
   };
 
   const NAME = ['coalesce', ['get', 'name:latin'], ['get', 'name_en'], ['get', 'name']];
+  const hebrew = typeof document === 'undefined' || document.documentElement.lang !== 'en';
+  const PLACE = hebrew ? ['coalesce', ['get', 'name:he'], ...NAME.slice(1)] : NAME;
+  // Hebrew is drawn from the right by map-rtl.js, fetched by the map's workers the first time
+  // a name needs it. The globe shares the library, so it may be registered already.
+  if (hebrew && typeof maplibregl !== 'undefined' && maplibregl.getRTLTextPluginStatus() === 'unavailable') {
+    maplibregl.setRTLTextPlugin('/js/map-rtl.js', true).catch((e) => console.warn(`map-style: names in Hebrew may read backwards (${e && e.message})`));
+  }
+
+  // What the map holds of the trip itself (dress(), below): where its pins stand, so that no
+  // name is drawn under one, and in the view of the whole trip the names of its own towns.
+  const PINS = 'trip-pins', TOWNS = 'trip-towns';
+  const NEAR_M = 25000;      // a name this close to one of the trip's towns is that town again
+  const TOWNS_TILL = 9;      // closer in, the map's own names take over
+  const empty = () => ({ type: 'FeatureCollection', features: [] });
+  const PLACE_CLASS = { village: ['village'], town: ['town'], city: ['city'] };
   const REG = ['Noto Sans Regular'];
   const BOLD = ['Noto Sans Bold'];
   const isLine = ['match', ['geometry-type'], ['LineString', 'MultiLineString'], true, false];
@@ -91,7 +108,9 @@ const MapStyle = (() => {
     const place = (id, filter, minzoom, maxzoom, size, color, font, extra = {}) => ({
       id, type: 'symbol', source: src, 'source-layer': 'place', minzoom, maxzoom, filter,
       layout: {
-        'text-field': NAME, 'text-font': font, 'text-size': size, 'text-max-width': 8,
+        'text-field': PLACE, 'text-font': font, 'text-size': size, 'text-max-width': 8,
+        // on its spot, or beside it when a pin is standing there
+        'text-variable-anchor': ['center', 'top', 'bottom', 'right', 'left'], 'text-radial-offset': .9,
         'symbol-sort-key': ['coalesce', ['get', 'rank'], 99], ...extra,
       },
       paint: { 'text-color': color, ...halo },
@@ -103,7 +122,7 @@ const MapStyle = (() => {
       ...[['water-name', 24, ['!', cls('lake')]], ['lake-name', 14, cls('lake')]].map(([id, maxzoom, which]) => ({
         id, type: 'symbol', source: src, 'source-layer': 'water_name', minzoom: 4, maxzoom,
         filter: ['all', ['match', ['geometry-type'], ['Point', 'MultiPoint'], true, false], which],
-        layout: { 'text-field': NAME, 'text-font': ['Noto Sans Italic'], 'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 10, 13], 'text-letter-spacing': .12, 'text-max-width': 6 },
+        layout: { 'text-field': PLACE, 'text-font': [hebrew ? 'Noto Sans Regular' : 'Noto Sans Italic'], 'text-size': ['interpolate', ['linear'], ['zoom'], 4, 10, 10, 13], 'text-letter-spacing': .12, 'text-max-width': 6 },
         paint: { 'text-color': p.waterText, ...halo },
       })),
       ...[['road-name', 14, cls('motorway', 'trunk', 'primary', 'secondary')], ['road-name-minor', 16, cls('tertiary', 'minor')]].map(([id, minzoom, filter]) => ({
@@ -118,7 +137,21 @@ const MapStyle = (() => {
       place('town', cls('town'), 8, 24, ['interpolate', ['linear'], ['zoom'], 8, 10.5, 14, 15], p.town, REG),
       place('city', cls('city'), 4, 24, ['interpolate', ['linear'], ['zoom'], 4, 11, 8, 14, 12, 18], p.city, BOLD),
       place('country', cls('country'), 1, 7, ['interpolate', ['linear'], ['zoom'], 2, 10, 6, 14], p.suburb, BOLD,
-        { 'text-transform': 'uppercase', 'text-letter-spacing': .14 }),
+        { 'text-transform': 'uppercase', 'text-letter-spacing': hebrew ? .06 : .14 }),
+      // the last ones are placed first: the pins' room, then the trip's own towns, then the rest
+      {
+        id: TOWNS, type: 'symbol', source: TOWNS, maxzoom: TOWNS_TILL,
+        layout: {
+          'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': 14, 'text-max-width': 9,
+          'text-variable-anchor': ['top', 'bottom', 'right', 'left', 'top-right', 'top-left', 'bottom-right', 'bottom-left'],
+          'text-radial-offset': .75, 'text-padding': 1, 'symbol-sort-key': ['get', 'n'],
+        },
+        paint: { 'text-color': p.city, ...halo, 'text-halo-width': 1.8 },
+      },
+      {
+        id: PINS, type: 'symbol', source: PINS,
+        layout: { 'icon-image': 'hold', 'icon-size': ['/', ['get', 'size'], 24], 'icon-allow-overlap': true, 'icon-padding': 1 },
+      },
     ];
   }
 
@@ -140,7 +173,7 @@ const MapStyle = (() => {
   }
 
   function build(name) {
-    const sources = { [src]: { type: 'vector', url: `${OFM}/planet`, attribution: ATTR } };
+    const sources = { [src]: { type: 'vector', url: `${OFM}/planet`, attribution: ATTR }, [PINS]: { type: 'geojson', data: empty() }, [TOWNS]: { type: 'geojson', data: empty() } };
     let layers;
     if (name === 'satellite') {
       sources.img = { type: 'raster', tiles: [ESRI_IMG], tileSize: 256, maxzoom: 19, attribution: 'Imagery &copy; Esri' };
@@ -153,5 +186,21 @@ const MapStyle = (() => {
     return { version: 8, glyphs: `${OFM}/fonts/{fontstack}/{range}.pbf`, sources, layers };
   }
 
-  return { build, ATTR, PAL };
+  // lay the trip on a map that has loaded: pins [{ lat, lon, size }], towns [{ name, lat, lon }]
+  function dress(gl, name, { pins = [], towns = [] }) {
+    const point = (x, properties) => ({ type: 'Feature', properties, geometry: { type: 'Point', coordinates: [x.lon, x.lat] } });
+    if (!gl.hasImage('hold')) gl.addImage('hold', { width: 24, height: 24, data: new Uint8Array(24 * 24 * 4) }); // clear: it only takes the room
+    gl.getSource(PINS).setData({ type: 'FeatureCollection', features: pins.map((x) => point(x, { size: x.size })) });
+    gl.getSource(TOWNS).setData({ type: 'FeatureCollection', features: towns.map((x, n) => point(x, { name: x.name, n })) });
+    const p = PAL[name] || PAL.night;
+    const spots = { type: 'MultiPoint', coordinates: towns.map((x) => [x.lon, x.lat]) };
+    for (const [id, classes] of Object.entries(PLACE_CLASS)) {
+      const own = cls(...classes);
+      gl.setFilter(id, towns.length ? ['all', own, ['any', ['>=', ['zoom'], TOWNS_TILL], ['>', ['distance', spots], NEAR_M]]] : own);
+      const color = id === 'city' ? p.city : p.town;
+      gl.setPaintProperty(id, 'text-color', towns.length ? ['step', ['zoom'], p.suburb, TOWNS_TILL, color] : color);
+    }
+  }
+
+  return { build, dress, ATTR, PAL };
 })();

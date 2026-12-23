@@ -217,6 +217,36 @@ const TripMap = (() => {
     const d = Math.round((t - s) / 86400000) + 1;
     return d >= 1 && d <= ctx.trip.days ? d : 0;
   };
+  // ---- the way between the towns ----
+  //
+  // The whole trip was dots with no order between them (2026-12-23): which town comes first,
+  // and where to from there? The towns are the ones the nights are spent in (TripBases), so
+  // a day out of Lisbon draws nothing. A trip that stays in one town has none.
+  const bases = () => (ctx.state && typeof TripBases !== 'undefined' ? TripBases.of(ctx.state).filter((b) => b.lat != null) : []);
+  const HOP_KM = 25;
+  function hops() {
+    const out = [];
+    const list = bases().map((b) => ({ lat: b.lat, lon: b.lon, from: b.from, to: b.to }));
+    // the last day has no night: it counts when it ends somewhere else
+    const end = dayStops(ctx.trip.days).pop();
+    if (end && list.length) list.push({ lat: +end.lat, lon: +end.lon, from: ctx.trip.days, to: ctx.trip.days, last: true });
+    for (let i = 1; i < list.length; i++) {
+      const a = list[i - 1], b = list[i];
+      if (kmApart(a, b) > (b.last ? 60 : HOP_KM)) out.push([a, b]);
+    }
+    return out;
+  }
+  // the towns' names, each once, where the trip first sleeps in it. One the page has no
+  // Hebrew for is left to the map
+  function tripTowns() {
+    const seen = new Map();
+    for (const b of bases()) {
+      const name = TripBases.label(b);
+      const own = b.one || !b.town || name !== b.area;
+      if (name && own && !TripBases.ccOf(name) && !seen.has(name)) seen.set(name, { name, lat: b.lat, lon: b.lon });
+    }
+    return seen.size > 1 ? [...seen.values()] : [];
+  }
   const numInDay = (it) => dayStops(it.day_number).findIndex((s) => s.id === it.id) + 1;
 
   // ---- the overnight point ----
@@ -305,6 +335,7 @@ const TripMap = (() => {
     (holder.tiles || []).forEach((l) => m.removeLayer(l));
     holder.tiles = [];
     if (holder.gl) { try { m.removeLayer(holder.gl); } catch { /* already gone */ } holder.gl = null; }
+    holder.dressed = null; // set once the next one has loaded
     clearTimeout(holder.wait);
   }
   function mountRaster(m, name, holder) {
@@ -351,11 +382,30 @@ const TripMap = (() => {
     };
     const t = setTimeout(() => giveUp('did not draw within 12s'), 12000);
     gl.once('load', () => { loaded = true; clearTimeout(t); });
+    // before its first name is placed, so none has to move
+    if (holder === base) gl.once('style.load', () => { if (holder.gl === layer) { base.dressed = ''; dress(); } });
     gl.on('error', (e) => {
       if (loaded) return; // a stray tile later on is not worth a whole other map
       if (++errors >= 3) giveUp(`keeps failing (${e && e.error && e.error.message})`);
     });
   }
+  // what the vector map is told of the trip (MapStyle.dress): where the pins stand, so its
+  // names keep clear of them, and on the whole trip the names of the towns it goes through
+  function dress() {
+    if (!base || !base.gl || base.dressed == null || !ctx) return;
+    const pins = [];
+    if (pinLayer) for (const l of [...pinLayer.getLayers(), ...lodgeLayer.getLayers()]) {
+      const icon = l.getLatLng && l.options.icon;
+      if (!icon) continue;
+      const at = l.getLatLng();
+      pins.push({ lat: at.lat, lon: at.lng, size: icon.options.iconSize[0] + 2 });
+    }
+    const towns = selectedDay ? [] : tripTowns();
+    const sig = JSON.stringify([mapStyle, pins, towns]);
+    if (sig === base.dressed) return;
+    try { MapStyle.dress(base.gl.getMaplibreMap(), base.mounted, { pins, towns }); base.dressed = sig; } catch (e) { console.warn(`trip-map: the names stay as they are (${e && e.message})`); }
+  }
+
   function mountBase(m, name, holder) {
     holder.want = name;
     if (vectorDown || glState === 'failed') { mountRaster(m, name, holder); return; }
@@ -519,6 +569,7 @@ const TripMap = (() => {
     shotLayer = L.featureGroup().addTo(map);
     map.on('click', closeLayers);
     map.on('dragstart', closeLayers);
+    map.on('zoomend', fitArrows);
     wireControls();
     // Leaflet measures itself once: again whenever the canvas changes (the strip comes and
     // goes, the phone turns), but not while the page is closed and the canvas is nothing
@@ -1069,10 +1120,9 @@ const TripMap = (() => {
   // A leg as an arc: a soft bow between its two ends (a straight line across a map reads
   // as a road), thin, in its day's colour, with the mode's sign at the top of the bow —
   // the sign opens the leg's own sheet, like the row in the itinerary does.
-  function arcPoints(a, b) {
+  function arcPoints(a, b, bow = 0.18) {
     const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const dx = b[1] - a[1], dy = b[0] - a[0];
-    const bow = 0.18;
     const c = [mid[0] + dx * bow, mid[1] - dy * bow];
     const pts = [];
     for (let i = 0; i <= 32; i++) {
@@ -1081,6 +1131,45 @@ const TripMap = (() => {
     }
     return pts;
   }
+  // From town to town: a thin quiet line, bowed so that there and back are two lines, with a
+  // small arrow on it. No day's colour: the colours say "day". Where the day's own line or a
+  // flight's arc already goes that way, it gets the arrow and nothing is drawn twice.
+  let hopArrows = [];
+  function drawHops(stops, legs) {
+    hopArrows = [];
+    if (selectedDay) return;
+    const near = (p, q) => kmApart({ lat: p[0], lon: p[1] }, { lat: q[0], lon: q[1] }) < 40;
+    for (const [a, b] of hops()) {
+      const A = [a.lat, a.lon], B = [b.lat, b.lon];
+      const leg = legs.map((it) => ({ it, ends: legEnds(it) })).find(({ ends }) => near(ends[0], A) && near(ends[1], B));
+      let pts, at = 16, tint = 'var(--hop)';
+      if (leg) { pts = arcPoints(...leg.ends); at = 23; tint = dayColor(leg.it.day_number); } else {
+        const line = stops.slice(1).map((s, i) => [stops[i], s]).find(([p, q]) => p.day_number === q.day_number && near([p.lat, p.lon], A) && near([q.lat, q.lon], B));
+        if (line) { pts = arcPoints([line[0].lat, line[0].lon], [line[1].lat, line[1].lon], 0); tint = dayColor(line[0].day_number); } else {
+          pts = arcPoints(A, B, .1);
+          routeLayer.addLayer(L.polyline(pts, { className: 'map-hop', weight: 1.75, opacity: .7, lineCap: 'round', interactive: false }));
+        }
+      }
+      const p = map.project(pts[at - 1], 10), q = map.project(pts[at + 1], 10);
+      const turn = Math.round(Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI);
+      const arrow = L.marker(pts[at], {
+        interactive: false, keyboard: false, zIndexOffset: -500,
+        icon: L.divIcon({ className: 'map-hop-wrap', iconSize: [14, 14], iconAnchor: [7, 7], html: `<svg viewBox="0 0 14 14" style="color:${tint};transform:rotate(${turn}deg)" aria-hidden="true"><path d="M4 2.5 9.5 7 4 11.5"/></svg>` }),
+      });
+      hopArrows.push([arrow, pts[0], pts[pts.length - 1]]);
+      routeLayer.addLayer(arrow);
+    }
+    fitArrows();
+  }
+  // an arrow needs a line to sit on: between two towns that touch on the screen it is a blot
+  function fitArrows() {
+    if (!map || !map._loaded) return;
+    for (const [m, a, b] of hopArrows) {
+      const el = m.getElement();
+      if (el) el.style.display = map.latLngToLayerPoint(a).distanceTo(map.latLngToLayerPoint(b)) < 40 ? 'none' : '';
+    }
+  }
+
   function drawLegs(legs) {
     const ends = [];
     for (const it of legs) {
@@ -1100,6 +1189,13 @@ const TripMap = (() => {
   }
 
   function renderPins() {
+    paintPins();
+    dress();
+    // the towns' Hebrew names, when this is the first screen to need them
+    if (!selectedDay && ctx.state && typeof TripBases !== 'undefined') TripBases.load(ctx.state, dress);
+  }
+
+  function paintPins() {
     ensureMap();
     const stops = curStops();
     const legs = curLegs();
@@ -1149,6 +1245,7 @@ const TripMap = (() => {
     // router call per day of a three-week trip is not worth a glance at the whole)
     const days = [...new Set(stops.map((s) => s.day_number))];
     days.forEach((d) => drawRoute(stops.filter((s) => s.day_number === d).map((s) => [s.lat, s.lon]), dayColor(d), !selectedDay));
+    drawHops(stops, legs);
     // numbered pins drawn last, in their own group, so they always sit above the route
     stops.forEach((it, i) => {
       const n = selectedDay ? i + 1 : numInDay(it);
