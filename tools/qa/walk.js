@@ -529,21 +529,17 @@ async function daysWalk(page, shot) {
     await sleep(1200);
     await shot('title-typed');
   }
-  // the list's top in view below the floating header, so the grip is under the finger
-  await page.evaluate(() => { const l = document.querySelector('.dv-list'); if (l) scrollBy(0, l.getBoundingClientRect().top - 140); });
+  // the list's top in view below the floating header, so the grip is under the finger; at
+  // once: the page scrolls smoothly, and a press while it still glides lands on another day
+  await page.evaluate(() => { const l = document.querySelector('.dv-list'); if (l) scrollBy({ top: l.getBoundingClientRect().top - 140, behavior: 'instant' }); });
   await sleep(500);
   let dragMiss = '';
   const g1 = page.locator('.dv-row[data-day="1"] .dv-grip');
   const r2 = await page.locator('.dv-row[data-day="2"]').boundingBox();
   if (await g1.count() && r2) {
     const b = await g1.boundingBox();
-    const at = () => page.evaluate(([x, y]) => `y ${Math.round(scrollY)} vv ${Math.round(visualViewport.offsetTop)}/${Math.round(visualViewport.height)}/${innerHeight} day ${document.elementFromPoint(x, y)?.closest('.dv-row')?.dataset.day}`, [b.x + b.width / 2, b.y + b.height / 2]);
-    const seen = [await at()];
-    await page.evaluate(() => addEventListener('pointerdown', (e) => { window.qaDown = `${e.pointerType} at ${Math.round(e.clientX)},${Math.round(e.clientY)} day ${e.target.closest('.dv-row')?.dataset.day}`; }, { once: true, capture: true }));
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await page.mouse.down();
-    seen.push(await at(), await page.evaluate(() => window.qaDown), `aimed ${Math.round(b.x + b.width / 2)},${Math.round(b.y + b.height / 2)}`);
-    console.log(`  drag: ${seen.join(' | ')}`);
     // held a moment first: Chromium's phone emulation hands the page this "mouse" as a
     // finger, and a finger lifts a day only after a still hold (Dec 16)
     // …and until the day is in the hand: on a loaded machine the page's own clock lags this one
@@ -574,7 +570,7 @@ async function daysWalk(page, shot) {
     const cdp = await page.context().newCDPSession(page);
     const order = () => page.$$eval('.dv-row .dv-name', (n) => n.map((x) => (x.value || x.textContent || '').trim()));
     const before = await order();
-    await page.evaluate(() => { const l = document.querySelector('.dv-list'); if (l) scrollBy(0, l.getBoundingClientRect().top - 140); });
+    await page.evaluate(() => { const l = document.querySelector('.dv-list'); if (l) scrollBy({ top: l.getBoundingClientRect().top - 140, behavior: 'instant' }); });
     await sleep(400);
     const y0 = await page.evaluate(() => scrollY);
     const gb = await page.locator('.dv-row[data-day="2"] .dv-grip').boundingBox();
@@ -595,7 +591,7 @@ async function daysWalk(page, shot) {
       if (Math.abs(y2 - y1) >= 60) throw new Error(`a scroll from a grip did not scroll the page (${y0} → ${y1}), from the text it did (→ ${y2})`);
       console.log(`days touch: no scroll gesture takes here (${y0} → ${y1} → ${y2})`);
     }
-    await page.evaluate(() => { const l = document.querySelector('.dv-list'); if (l) scrollBy(0, l.getBoundingClientRect().top - 140); });
+    await page.evaluate(() => { const l = document.querySelector('.dv-list'); if (l) scrollBy({ top: l.getBoundingClientRect().top - 140, behavior: 'instant' }); });
     await sleep(400);
     const hb = await page.locator('.dv-row[data-day="1"] .dv-grip').boundingBox();
     const rb = await page.locator('.dv-row[data-day="2"]').boundingBox();
@@ -632,8 +628,8 @@ async function daysWalk(page, shot) {
   const tile = page.locator('.dv-row[data-day="2"] .dv-stop').first();
   if (await tile.count()) {
     // clear of the undo line and the bottom bar: a covered tile makes the clicker itself scroll
-    await tile.evaluate((t) => t.scrollIntoView({ block: 'center' }));
-    await page.evaluate(() => scrollBy(0, 120));
+    await tile.evaluate((t) => t.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.evaluate(() => scrollBy({ top: 120, behavior: 'instant' }));
     await sleep(500);
     const y = await page.evaluate(() => scrollY);
     await tile.click();
@@ -1175,9 +1171,8 @@ async function landsWalk(page, shot) {
   await page.locator('#view-toggle button[data-v="days"]').click();
   await page.locator('.dv-row').first().waitFor({ timeout: 8000 });
   await sleep(2500);
-  const top = (y = 150) => page.evaluate((yy) => { const l = document.querySelector('.dv-list'); scrollBy(0, l.getBoundingClientRect().top - yy); }, y);
+  const top = (y = 150) => page.evaluate((yy) => { const l = document.querySelector('.dv-list'); scrollBy({ top: l.getBoundingClientRect().top - yy, behavior: 'instant' }); }, y);
   await top(); await sleep(700);
-  console.log('  page', await page.evaluate(() => JSON.stringify({ y: scrollY, head: document.querySelector('.site-header').getBoundingClientRect().top, vv: visualViewport.offsetTop, t: [document.documentElement, document.body, document.querySelector('main')].map((e) => getComputedStyle(e).transform), h: innerHeight, sh: document.documentElement.scrollHeight })));
   await shot('list', { check: true });
   const read = () => page.$$eval('.dv-row', (rs) => rs.map((r) => ({ d: +r.dataset.day, land: r.closest('.dv-land')?.querySelector('b')?.textContent || '', line: r.querySelector('.dv-meta').textContent, city: r.querySelector('.dv-city')?.textContent || '' })));
   let rows = await read();
@@ -1185,7 +1180,7 @@ async function landsWalk(page, shot) {
   expect((await page.locator('.dv-land').count()) === 3, 'three countries, three headings');
   // the heading stays, under the header, while its days pass
   for (const d of [4, 7, 11]) {
-    await page.evaluate((n) => { const r = document.querySelector(`.dv-row[data-day="${n}"]`); scrollBy(0, r.getBoundingClientRect().top - 190); }, d);
+    await page.evaluate((n) => { const r = document.querySelector(`.dv-row[data-day="${n}"]`); scrollBy({ top: r.getBoundingClientRect().top - 190, behavior: 'instant' }); }, d);
     await sleep(600);
     const seen = await page.evaluate((want) => {
       const hd = document.querySelector('.site-header').getBoundingClientRect();
@@ -1205,7 +1200,7 @@ async function landsWalk(page, shot) {
   await shot('open-day', { check: true });
   await page.locator('.dv-row[data-day="10"] .dv-open').click(); await sleep(600);
   // a day dragged over the border: day 8 (Vientiane) goes in between the days in Hanoi
-  await page.evaluate(() => { const r = document.querySelector('.dv-row[data-day="8"]'); scrollBy(0, r.getBoundingClientRect().top - 200); }); await sleep(500);
+  await page.evaluate(() => { const r = document.querySelector('.dv-row[data-day="8"]'); scrollBy({ top: r.getBoundingClientRect().top - 200, behavior: 'instant' }); }); await sleep(500);
   const g = await page.locator('.dv-row[data-day="8"] .dv-grip').boundingBox();
   const t = await page.locator('.dv-row[data-day="9"]').boundingBox();
   if (g && t) {
@@ -1221,7 +1216,7 @@ async function landsWalk(page, shot) {
     await shot('day-moved', { check: true });
   }
   // the map says it too: a flag where each country begins, and one on every day's card
-  await page.evaluate(() => scrollTo(0, 0)); await sleep(400);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await sleep(400);
   await page.getByRole('button', { name: 'מפה', exact: true }).or(page.getByRole('tab', { name: 'מפה', exact: true })).first().click();
   await sleep(2500);
   await page.evaluate(() => TripMap.openFull());
