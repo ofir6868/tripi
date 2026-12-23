@@ -37,7 +37,7 @@ import WebKit
         }
     }
 
-    private static func mark(_ s: String) { NSLog("FILM %@ %.2f", s, Date().timeIntervalSince1970) }
+    private static func mark(_ s: String) { FileHandle.standardError.write(Data("FILM \(s) \(Date().timeIntervalSince1970)\n".utf8)) }
     private static func rest(_ s: Double) async { try? await Task.sleep(for: .seconds(s * slow)) }
 
     private static func all<T: UIView>(_ kind: T.Type, in v: UIView) -> [T] {
