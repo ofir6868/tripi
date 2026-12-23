@@ -1388,8 +1388,8 @@ async function mapOdd(page, shot) {
   for (const [tag, code] of cases) {
     await page.goto(`${BASE}/trip/${code}`, { waitUntil: 'load' });
     await page.locator('.cal-day-list').first().waitFor({ timeout: 25_000 }); await sleep(1500);
-    if (tag === 'long') for (const w of [390, 360, 320]) {
-      await page.setViewportSize({ width: w, height: 844 }); await sleep(600);
+    if (tag === 'long') for (const w of ENGINE === 'webkit' ? [390] : [390, 360, 320]) { // resizing takes the runner's WebKit down
+      if (w !== 390) { await page.setViewportSize({ width: w, height: 844 }); await sleep(600); }
       const m = await page.evaluate(() => { const b = [...document.querySelectorAll('#view-toggle button')].filter((x) => x.offsetWidth); return { n: b.length, left: Math.round(Math.min(...b.map((x) => x.getBoundingClientRect().left))), right: Math.round(Math.max(...b.map((x) => x.getBoundingClientRect().right))), lines: Math.max(...b.map((x) => x.offsetHeight)) }; });
       expect(m.n === 4 && m.left >= 8 && m.right <= w - 8 && m.lines < 40, `four views at ${w}px: ${JSON.stringify(m)}`);
       await shot(`four-views-${w}`);
