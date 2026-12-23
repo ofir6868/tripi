@@ -145,8 +145,13 @@ const MapStyle = (() => {
         id: TOWNS, type: 'symbol', source: TOWNS, maxzoom: TOWNS_TILL,
         layout: {
           'text-field': ['get', 'name'], 'text-font': BOLD, 'text-size': 14, 'text-max-width': 9,
-          'text-variable-anchor': ['top', 'bottom', 'right', 'left', 'top-right', 'top-left', 'bottom-right', 'bottom-left'],
-          'text-radial-offset': .75, 'text-padding': 1, 'symbol-sort-key': ['get', 'n'],
+          // under the pin, over it, beside it, at its corners; and when two pins and a line take
+          // all of those (Luang Prabang had no name), the same a little further off
+          'text-variable-anchor-offset': [.75, 1.5].flatMap((d) => [
+            'top', [0, d], 'bottom', [0, -d], 'right', [-d, 0], 'left', [d, 0],
+            'top-right', [-d * .7, d * .7], 'top-left', [d * .7, d * .7], 'bottom-right', [-d * .7, -d * .7], 'bottom-left', [d * .7, -d * .7],
+          ]),
+          'text-padding': 1, 'symbol-sort-key': ['get', 'n'],
         },
         paint: { 'text-color': p.city, ...halo, 'text-halo-width': 1.8 },
       },
