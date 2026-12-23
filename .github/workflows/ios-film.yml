@@ -16,7 +16,7 @@ jobs:
   film:
     strategy:
       fail-fast: false
-      matrix: { mac: [macos-26, macos-15] }
+      matrix: { mac: [macos-26, macos-15, macos-15-intel] }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     env: { APP: il.co.tripmaker.app }
