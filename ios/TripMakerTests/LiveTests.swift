@@ -78,8 +78,10 @@ final class LiveTests: XCTestCase {
         try await until("the planner loads signed in", 120) {
             (try? await web.view.evaluateJavaScript("typeof TRIPMAKER !== 'undefined' && TRIPMAKER.token") as? String) == token
         }
-        let inside = try await web.view.evaluateJavaScript("[document.documentElement.classList.contains('tm-app'), getComputedStyle(document.querySelector('.site-header')).display].join()") as? String
-        XCTAssertEqual(inside, "true,none")
+        // the page draws its header a moment later, and here it stays unseen
+        try await until("the page drops its own header", 60) {
+            (try? await web.view.evaluateJavaScript("(() => { const h = document.querySelector('.site-header'); return !!h && document.documentElement.classList.contains('tm-app') && getComputedStyle(h).display === 'none'; })()") as? Bool) == true
+        }
         // "sign up" on the page opens the app's own sheet
         _ = try? await web.view.evaluateJavaScript("openAuthModal(() => {}, 'register', 'test'); 1")
         try await until("the app is asked to sign in", 20) { asked == true }
