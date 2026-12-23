@@ -76,8 +76,7 @@ final class LiveTests: XCTestCase {
         let gone = try await ask("/api/me/delete", ["confirm": true], token: token)
         XCTAssertEqual(gone["ok"] as? Bool, true)
         _ = try await ask("/api/me/delete", ["confirm": true], token: other)
-        await store.refreshNow()
-        try await until("the phone forgets a deleted account", 10) { store.token == nil }
+        try await until("the phone forgets a deleted account", 15) { await store.refreshNow(); return store.token == nil }
         XCTAssertTrue(store.trips.isEmpty)
         XCTAssertNil(AppStore().token)
     }

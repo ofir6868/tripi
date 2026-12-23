@@ -1,6 +1,6 @@
 # The iPhone app (ios/): builds it on GitHub's own Mac, runs its tests and photographs its
 # screens in a simulator. Runs only when ios/ changes on a work branch, or by hand. The
-# pictures go to the branch ios-shots, which holds nothing else. Nothing here is signed.
+# pictures go to the branches ios-shots-<mac>, which hold nothing else. Nothing here is signed.
 name: ios
 on:
   push:
@@ -10,11 +10,15 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: ios-mac15-${{ github.ref }}
+  group: ios-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-15
+    # whichever kind of Mac GitHub has free first; the other is as good
+    strategy:
+      fail-fast: false
+      matrix: { mac: [macos-26, macos-15] }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -64,4 +68,4 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A; git commit -qm "Screens of ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ios-shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:ios-shots-${{ matrix.mac }}
