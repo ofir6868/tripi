@@ -537,8 +537,13 @@ async function daysWalk(page, shot) {
   const r2 = await page.locator('.dv-row[data-day="2"]').boundingBox();
   if (await g1.count() && r2) {
     const b = await g1.boundingBox();
+    const at = () => page.evaluate(([x, y]) => `y ${Math.round(scrollY)} vv ${Math.round(visualViewport.offsetTop)}/${Math.round(visualViewport.height)}/${innerHeight} day ${document.elementFromPoint(x, y)?.closest('.dv-row')?.dataset.day}`, [b.x + b.width / 2, b.y + b.height / 2]);
+    const seen = [await at()];
+    await page.evaluate(() => addEventListener('pointerdown', (e) => { window.qaDown = `${e.pointerType} at ${Math.round(e.clientX)},${Math.round(e.clientY)} day ${e.target.closest('.dv-row')?.dataset.day}`; }, { once: true, capture: true }));
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
     await page.mouse.down();
+    seen.push(await at(), await page.evaluate(() => window.qaDown), `aimed ${Math.round(b.x + b.width / 2)},${Math.round(b.y + b.height / 2)}`);
+    console.log(`  drag: ${seen.join(' | ')}`);
     // held a moment first: Chromium's phone emulation hands the page this "mouse" as a
     // finger, and a finger lifts a day only after a still hold (Dec 16)
     // …and until the day is in the hand: on a loaded machine the page's own clock lags this one
