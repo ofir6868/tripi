@@ -5,6 +5,7 @@
 // JSON-LD parses and the sitemap names them.
 const m = require('../lib/seo-months');
 const seo = require('../lib/seo');
+const facts = require('../lib/month-facts');
 
 let bad = 0;
 const fail = (s) => { bad++; console.log(`  ✗ ${s}`); };
@@ -31,18 +32,31 @@ function monthsOf(season) {
   return out;
 }
 
+// a reason belongs to one month: the same line on two pages makes them one page
+const whys = new Map();
 let n = 0;
 m.ORDER.forEach((slug, idx) => {
   const page = m.MONTHS[slug];
-  for (const g of page.groups) for (const s of g.dests) {
+  for (const g of page.groups) for (const s of m.destsOf(g)) {
     n++;
+    if (g.rows && !facts.WEATHER[s]) fail(`${slug}: ${s} has no weather in lib/month-facts.js`);
     const d = seo.BY_SLUG.get(s);
     if (!d) { fail(`${slug}: no destination "${s}"`); continue; }
-    if (!monthsOf(d.season).has(idx + 1)) fail(`${slug}: ${s} is out of season ("${d.season}")`);
+    if (!g.cold && !monthsOf(d.season).has(idx + 1)) fail(`${slug}: ${s} is out of season ("${d.season}")`);
   }
   const html = m.renderMonth(page);
   for (const ld of html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g) || []) {
     try { JSON.parse(ld.replace(/^<script[^>]*>|<\/script>$/g, '')); } catch { fail(`${slug}: JSON-LD does not parse`); }
+  }
+if (/undefined|NaN/.test(html)) fail(`${slug}: "undefined" in the page`);
+  if (m.isFull(page)) {
+    const title = m.titleOf(page), desc = m.descOf(page);
+    if (title.length > 65) fail(`${slug}: title is ${title.length} chars`);
+    if (desc.length > 160) fail(`${slug}: description is ${desc.length} chars`);
+    for (const g of page.groups) for (const [s, why] of g.rows || []) {
+      if (whys.has(why)) fail(`${slug}: the reason for ${s} is already on ${whys.get(why)}`);
+      whys.set(why, slug);
+    }
   }
   if (!html.includes(`<link rel="canonical" href="${seo.SITE}/where-to-fly/${slug}">`)) fail(`${slug}: canonical`);
   if (!m.sitemapUrls().includes(`/where-to-fly/${slug}<`)) fail(`${slug}: sitemap`);
@@ -51,5 +65,11 @@ m.ORDER.forEach((slug, idx) => {
 const feb = m.currentMonth(new Date('2027-01-31T23:30:00Z'));
 if (feb.slug !== 'february') fail(`current month at 01:30 on Feb 1 in Israel is ${feb.slug}`);
 if (!m.renderMonthHub(new Date('2027-07-10T12:00:00Z')).includes('החודש: יולי')) fail('hub: current month');
+// the year in the title rolls over when the month has passed, by Israel's clock
+if (m.yearOf(m.MONTHS.january, new Date('2026-12-23T12:00:00Z')) !== 2027) fail('January 2027 from December 2026');
+if (m.yearOf(m.MONTHS.january, new Date('2027-01-31T21:00:00Z')) !== 2027) fail('January is still 2027 on its last evening');
+if (m.yearOf(m.MONTHS.january, new Date('2027-01-31T23:30:00Z')) !== 2028) fail('January turns to 2028 on February 1');
+// routes open and close: look at the list again twice a year (a note, not a failure)
+if (Date.now() - Date.parse(facts.CHECKED) > 183 * 864e5) console.log(`  note: flight hours in lib/month-facts.js were last checked on ${facts.CHECKED}`);
 console.log(`months: ${m.ORDER.length} pages, ${n} destinations in season${bad ? `, ${bad} problems` : ''}`);
 process.exit(bad ? 1 : 0);
