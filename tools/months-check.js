@@ -65,6 +65,14 @@ if (/undefined|NaN/.test(html)) fail(`${slug}: "undefined" in the page`);
 const feb = m.currentMonth(new Date('2027-01-31T23:30:00Z'));
 if (feb.slug !== 'february') fail(`current month at 01:30 on Feb 1 in Israel is ${feb.slug}`);
 if (!m.renderMonthHub(new Date('2027-07-10T12:00:00Z')).includes('החודש: יולי')) fail('hub: current month');
+// "איפה חם עכשיו" has an answer in every month of the year
+m.ORDER.forEach((slug, i) => {
+  const html = m.renderMonthHub(new Date(Date.UTC(2027, i, 15, 12)));
+  if (m.warmNow(m.MONTHS[slug]).length < 2) fail(`hub in ${slug}: ${m.warmNow(m.MONTHS[slug]).length} warm places`);
+  if (/undefined|NaN/.test(html)) fail(`hub in ${slug}: "undefined" in the page`);
+});
+// a dated question leaves with its year
+if (m.renderMonth(m.MONTHS.february, new Date('2027-03-05T12:00:00Z')).includes('ב-2027?')) fail('February 2028 still answers about 2027');
 // the year in the title rolls over when the month has passed, by Israel's clock
 if (m.yearOf(m.MONTHS.january, new Date('2026-12-23T12:00:00Z')) !== 2027) fail('January 2027 from December 2026');
 if (m.yearOf(m.MONTHS.january, new Date('2027-01-31T21:00:00Z')) !== 2027) fail('January is still 2027 on its last evening');
