@@ -546,9 +546,18 @@ async function daysWalk(page, shot) {
     const lifted = await page.waitForFunction(() => document.querySelector('.dv-row.dv-dragging'), null, { timeout: 4000 }).then(() => Date.now() - t0, () => 0);
     console.log(`  drag: ${lifted ? `lifted after ${lifted}ms` : `never lifted; under the finger: ${await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.outerHTML.slice(0, 120), [b.x + b.width / 2, b.y + b.height / 2])}`}`);
     for (let i = 1; i <= 10; i++) { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + (r2.height + 8) * i / 10); await sleep(20); }
+    const said = [];
+    const heard = async (r) => { if (/days\/order/.test(r.url())) said.push(`${r.request().method()} ${r.status()}${r.ok() ? '' : ` ${(await r.text().catch(() => '')).slice(0, 160)}`}`); };
+    page.on('response', heard);
+    const line = () => page.$$eval('.dv-row', (rs) => rs.map((r) => `${r.dataset.day}${r.style.transform ? `(${r.style.transform})` : ''}`).join(' '));
+    const inHand = await line();
     await page.mouse.up();
-    await sleep(900);
+    await sleep(60);
+    const dropped = await line();
+    await sleep(840);
     await shot('day-moved', { check: true });
+    page.off('response', heard);
+    console.log(`  drag: in hand ${inHand} → ${dropped}; the server: ${said.join(', ') || 'not asked'}; step ${Math.round(r2.height)}`);
     const first = await page.$$eval('.dv-row .dv-name', (n) => n.map((x) => (x.value || x.textContent || '').trim()).slice(0, 2));
     // said after the finger checks below, so a mouse that misses doesn't hide them
     if (first[0] !== 'בדיקת כותרת') dragMiss = `drag: ${JSON.stringify(first)} (expected the typed title first)`;
