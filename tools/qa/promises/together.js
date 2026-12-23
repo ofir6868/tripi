@@ -46,7 +46,7 @@ module.exports = [
         for (const k of await caches.keys()) await caches.delete(k);
       });
       const cookie = async (p, name) => (await p.context().cookies()).find((c) => c.name === name);
-      const inside = (p) => p.evaluate(() => (window.TRIPMAKER && TRIPMAKER.user ? TRIPMAKER.user.id : null));
+      const inside = (p) => p.evaluate(() => (typeof TRIPMAKER !== 'undefined' && TRIPMAKER.user ? TRIPMAKER.user.id : null));
       const settled = async (p, pathname) => { await p.goto(BASE + pathname); await sleep(2500); };
 
       const g = await phone(null); await settled(g, '/');
