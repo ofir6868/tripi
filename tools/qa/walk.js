@@ -640,12 +640,24 @@ async function daysWalk(page, shot) {
     await sleep(500);
     // where the page is when the finger lands: a clicker that finds the tile covered for a
     // moment scrolls the page itself before it presses, and that is not the page's doing
-    await page.evaluate(() => addEventListener('pointerdown', () => { window.qaY = scrollY; }, { once: true, capture: true }));
+    await page.evaluate(() => {
+      addEventListener('pointerdown', () => { window.qaY = scrollY; }, { once: true, capture: true });
+      window.qaHit = [];
+      for (const k of ['pointerdown', 'pointerup', 'click']) addEventListener(k, (e) => window.qaHit.push(`${k} ${e.target.tagName}.${e.target.className}`), { once: true, capture: true });
+    });
     const y0 = await page.evaluate(() => scrollY);
     await tile.click();
     const y = await page.evaluate(() => window.qaY ?? scrollY);
     if (y !== y0) console.log(`  the clicker scrolled ${y0} → ${y} before the press`);
-    await page.locator('#stop-modal.open').waitFor({ timeout: 5000 });
+    await page.locator('#stop-modal.open').waitFor({ timeout: 5000 }).catch(async () => {
+      await shot('stop-not-opened');
+      const seen = await page.evaluate(() => {
+        const t = document.querySelector('.dv-row[data-day="2"] .dv-stop'), r = t && t.getBoundingClientRect();
+        const e = r && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return { tile: r && [r.x, r.y, r.width, r.height].map(Math.round), over: e && `${e.tagName}.${e.className}`, open: [...document.querySelectorAll('.dv-row.open')].map((x) => x.dataset.day), sheets: [...document.querySelectorAll('.open')].map((x) => `${x.id}.${x.className}`), pressed: window.qaHit };
+      });
+      throw new Error(`a stop's picture did not open its stop: ${JSON.stringify(seen)}`);
+    });
     await sleep(700);
     await shot('stop-over-list', { check: true });
     const y1 = await page.evaluate(() => { addEventListener('pointerdown', () => { window.qaY = scrollY; }, { once: true, capture: true }); return scrollY; });
