@@ -421,7 +421,8 @@ async function snapshot(trip, userId) {
               i.assignee_id, a.name AS assignee_name, i.link, i.search, i.source, i.sort_order,
               i.done, i.done_by, d.name AS done_by_name, i.done_at, i.created_by, i.created_at,
               (t.user_id IS NOT NULL) AS my_tick,
-              (SELECT count(*)::int FROM trip_checklist_ticks tt WHERE tt.item_id = i.id) AS tick_count
+              (SELECT count(*)::int FROM trip_checklist_ticks tt WHERE tt.item_id = i.id
+                AND (tt.user_id = (SELECT owner_id FROM trips WHERE id = i.trip_id) OR tt.user_id IN (SELECT user_id FROM trip_participants WHERE trip_id = i.trip_id))) AS tick_count
        FROM trip_checklist_items i
        LEFT JOIN users a ON a.id = i.assignee_id
        LEFT JOIN users d ON d.id = i.done_by

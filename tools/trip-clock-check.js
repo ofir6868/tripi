@@ -88,7 +88,7 @@ function fakeDb({ start, days, items = [], hotels = [] }) {
     if (/^SELECT start_date, days FROM trips/.test(q)) return { rows: [{ start_date: db.start, days: db.days }] };
     if (/^SELECT DISTINCT day_number FROM trip_items/.test(q)) {
       const [, shift, n] = p;
-      return { rows: [...new Set(db.items.map((i) => i.day_number).filter((d) => d + shift < 1 || d + shift > n))].sort((a, b) => a - b).map((d) => ({ day_number: d })) };
+      return { rows: [...new Set(db.items.filter((i) => !(p[3] || []).includes(i.id)).map((i) => i.day_number).filter((d) => d + shift < 1 || d + shift > n))].sort((a, b) => a - b).map((d) => ({ day_number: d })) };
     }
     if (/^SELECT name FROM trip_hotels/.test(q)) {
       const [, shift, last] = p;
@@ -102,6 +102,12 @@ function fakeDb({ start, days, items = [], hotels = [] }) {
     if (/^UPDATE trips SET plan_state = jsonb_set/.test(q)) return { rows: [] };
     if (/^UPDATE trips SET start_date = \$1::date, days = \$2,/.test(q)) { db.start = p[0]; db.days = p[1]; return { rows: [] }; }
     if (/^UPDATE trips SET start_date = \$1::date, days = COALESCE/.test(q)) { db.start = p[0]; if (p[1]) db.days = p[1]; return { rows: [] }; }
+    if (/^SELECT day_titles, day_names, plan_state/.test(q)) return { rows: [{ day_titles: null, day_names: null, areas: null }] };
+    if (/^UPDATE trips SET day_(titles|names) = /.test(q)) return { rows: [] };
+    // the undo looks before it shortens: is anything on the days that would go?
+    if (/^SELECT 1 FROM trip_items/.test(q)) return { rows: db.items.some((i) => i.day_number + p[1] < 1) ? [{}] : [] };
+    if (/^SELECT day_number, COUNT/.test(q)) return { rows: db.items.filter((i) => i.day_number > p[1]).map((i) => ({ day_number: i.day_number, n: 1 })) };
+    if (/^SELECT id, name, night_start, night_end FROM trip_hotels/.test(q)) return { rows: db.hotels.filter((h) => h.night_end > p[1]) };
     throw new Error('unexpected SQL: ' + q.slice(0, 80));
   };
   return db;
@@ -143,6 +149,20 @@ check('shortening past a planned day refuses, with the days it would lose', asyn
   assert.strictEqual(r.count, 0);
   assert.strictEqual(db.days, 20, 'nothing written');
   assert(/19, 20/.test(r.skipped[0].reason), r.skipped[0].reason);
+});
+check('shortening while the same card clears the last day is one change, not a refusal', async () => {
+  const db = fakeDb({ start: '2026-10-26', days: 20, items: [3, 19, 20] });
+  const r = await actions.applyActions(db, trip0(), [{ kind: 'dates_set', start_date: '2026-10-26', end_date: null, days: 18, keep_calendar: false }],
+    [{ action: 'delete', id: 2 }, { action: 'update', id: 3, day_number: 4 }]);
+  assert.strictEqual(r.count, 1);
+  assert.strictEqual(db.days, 18);
+});
+check('undoing a lengthening is refused once something stands on the added days', async () => {
+  const db = fakeDb({ start: '2026-10-26', days: 20, items: [3] });
+  const trip = trip0();
+  const r = await actions.applyActions(db, trip, [{ kind: 'dates_set', start_date: '2026-10-26', end_date: null, days: 22, keep_calendar: false }]);
+  db.items.push({ id: 9, day_number: 22 });
+  await assert.rejects(actions.undoActions(db, trip, r.undo), (e) => e instanceof actions.CannotUndo && /22/.test(e.message));
 });
 
 // a trip's length moves its stored legs with it (lib/trip-length.js, 2026-12-16)

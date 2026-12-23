@@ -169,8 +169,10 @@
       });
       forgetInvite();
       return true;
-    } catch {
-      forgetInvite(); // stale or regenerated token — stop offering it
+    } catch (err) {
+      // a link that is no good any more (replaced, the trip deleted) stops being offered; a
+      // dropped connection or an expired sign-in must not cost them the invitation
+      if (err && (err.status === 403 || err.status === 404)) forgetInvite();
       return false;
     }
   }
@@ -268,7 +270,7 @@
   async function keepTrip(d) {
     if (!window.caches || !TRIPMAKER.token || !d || !d.trip || d.trip.is_draft) return;
     // written down now: the page goes on to change these very objects as it is edited
-    const copy = JSON.stringify({ at: Date.now(), who: TRIPMAKER.token.slice(-12), data: d });
+    const copy = JSON.stringify({ at: Date.now(), who: TRIPMAKER.who(), data: d });
     const key = keptKey(d.trip.share_code);
     try {
       const cache = await caches.open(KEPT);
@@ -404,7 +406,7 @@
       window.__tripFirst = early && early.photos ? { code: early.code, photos: early.photos } : null;
       if (early && early.code === code && early.token === TRIPMAKER.token && !inviteToken) {
         const net = early.res.then(async (res) => {
-          const d = await res.json();
+          const d = await TRIPMAKER.readJson(res);
           // a server in trouble is not a trip that is gone
           if (res.status >= 500) throw new Error('early trip request failed');
           return res.ok && d && d.trip ? d : null;
@@ -414,7 +416,7 @@
         const kept = early.kept && !location.hash ? early.kept : Promise.resolve(null);
         const first = await Promise.race([
           net.then((d) => ({ d }), () => ({ d: null })),
-          kept.then((k) => (k ? { d: k.data, kept: true } : new Promise(() => {}))),
+          kept.then((k) => (k && !/Z$/.test(String(k.data.trip.start_date || '')) ? { d: k.data, kept: true } : new Promise(() => {}))),
         ]);
         data = first.d;
         fromKept = !!first.kept;
@@ -766,7 +768,7 @@
             { transform: 'translateX(0)', opacity: 1 },
             { transform: `translateX(${dir * 44}px)`, opacity: 0 },
           ], { duration: 170, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
-          a.finished.catch(() => {}).then(() => g.remove());
+          (a.finished || Promise.resolve()).catch(() => {}).then(() => g.remove());
         };
       }
     }
@@ -802,6 +804,13 @@
     async function saveItem(item, patch) {
       const updated = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/items/${item.id}`, {
         method: 'PATCH', headers: canEditHeaders, body: JSON.stringify(patch),
+      }).catch((err) => {
+        if (err.status !== 404) throw err;
+        // somebody on the trip deleted it while this page was open: it leaves the page too
+        tripItems = tripItems.filter((x) => x.id !== item.id);
+        renderItinerary();
+        updateAmbient();
+        throw Object.assign(new Error('התחנה הזו כבר נמחקה מהטיול'), { status: 404 });
       });
       const moved = landedMoves(updated);
       Object.assign(item, updated);
@@ -905,6 +914,7 @@
           deleteItem(item, { keepalive: true })
             .then(() => pendingGone.delete(item.id))
             .catch((err) => {
+              if (err?.status === 404) return; // a friend deleted it first
               putBack();
               TripPages.toast(err?.message ? `לא נמחקה: ${err.message}` : 'המחיקה לא הצליחה — התחנה חזרה למקומה');
             });
@@ -922,11 +932,14 @@
       const jobs = [];
       for (const { day, ids } of layout) {
         const stops = ids.map((id) => tripItems.find((it) => it.id === id)).filter(Boolean);
-        const slots = stops.map((s) => s.time_label).sort(cmpTimeLabel);
+        // a flight leaves when it leaves: its hour is not one of those dealt around
+        const fixed = (s) => !!(s.transit && s.transit.dep);
+        const slots = stops.filter((s) => !fixed(s)).map((s) => s.time_label).sort(cmpTimeLabel);
         stops.forEach((s, i) => {
           const patch = {};
           if (s.day_number !== day) patch.day_number = day;
-          if (cmpTimeLabel(s.time_label, slots[i])) patch.time_label = slots[i];
+          const at = fixed(s) ? s.time_label : slots.shift();
+          if (cmpTimeLabel(s.time_label, at)) patch.time_label = at;
           if (s.sort_order !== i) patch.sort_order = i;
           if (Object.keys(patch).length) jobs.push({ item: s, patch });
         });
@@ -934,18 +947,29 @@
       if (!jobs.length) return;
       // all PATCHes first, ONE repaint after — painting between them would flash the
       // half-moved arrangement the drag preview has already replaced on screen
+      const landed = [];
+      let failed = null;
       try {
         for (const { item, patch } of jobs) {
-          const updated = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/items/${item.id}`, {
-            method: 'PATCH', headers: canEditHeaders, body: JSON.stringify(patch),
-          });
-          Object.assign(item, updated);
+          try {
+            const updated = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/items/${item.id}`, {
+              method: 'PATCH', headers: canEditHeaders, body: JSON.stringify(patch),
+            });
+            landed.push(...landedMoves(updated));
+            Object.assign(item, updated);
+          } catch (err) {
+            // a stop a friend deleted meanwhile leaves the list; the rest of the drag still counts
+            if (err.status !== 404) { failed = err; break; }
+            tripItems = tripItems.filter((x) => x !== item);
+          }
         }
       } finally {
         sortItems();
         renderItinerary();
         updateAmbient();
+        landedToast(landed);
       }
+      if (failed) throw failed;
     }
 
     // a whole day dragged to another place in the days view: the server moves its stops,
@@ -1816,7 +1840,7 @@
         };
         datesHint = showRange;
         datesPicker = DATEPICKER.create(wrap.querySelector('#dates-cal'), {
-          fixedDays: trip.days,
+          fixedDays: () => trip.days, // the length may change while the sheet is closed
           onChange: (v) => { err.textContent = ''; showRange(v); },
         });
 
@@ -1892,7 +1916,7 @@
           save.textContent = 'שמירה';
           const n = val();
           hint.textContent = trip.start_date
-            ? 'חוזרים ב-' + new Date(new Date(trip.start_date).getTime() + (n - 1) * 864e5)
+            ? 'חוזרים ב-' + dayDate(n)
               .toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' })
             : '';
         };
@@ -2669,7 +2693,7 @@
           const chip = document.getElementById('days-chip');
           if (chip) chip.innerHTML = `<span class="dot">●</span> ${trip.days} ימים`;
         }
-        if (daysChanged || (t.start_date !== undefined && (t.start_date || null) !== (trip.start_date ? TRIPMAKER.isoDate(new Date(trip.start_date)) : null))) {
+        if (daysChanged || (t.start_date !== undefined && String(t.start_date || '').slice(0, 10) !== String(trip.start_date || '').slice(0, 10))) {
           trip.start_date = t.start_date || null;
           trip.end_date = t.end_date || null;
           applyDates();

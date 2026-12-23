@@ -43,7 +43,7 @@ const DATEPICKER = (() => {
   //   planned forward, and a calendar that pages back forever is where strangers got
   //   lost (Nov 1: "previous month" pressed eight times before anyone found January).
   function create(host, opts = {}) {
-    const fixedDays = opts.fixedDays || null;
+    const fixedLen = () => (typeof opts.fixedDays === 'function' ? opts.fixedDays() : opts.fixedDays) || null;
     const maxDays = opts.maxDays || MAX_DAYS;
     const onChange = opts.onChange || (() => {});
     const today = startOfDay(new Date());
@@ -140,7 +140,7 @@ const DATEPICKER = (() => {
     function span() {
       if (!start) return [null, null];
       if (end) return [start, end];
-      if (fixedDays) return [start, addDays(start, fixedDays - 1)];
+      if (fixedLen()) return [start, addDays(start, fixedLen() - 1)];
       if (hover && hover > start) return [start, hover];
       return [start, start];
     }
@@ -185,9 +185,9 @@ const DATEPICKER = (() => {
       const cell = e.target.closest('.dp-day');
       if (!cell || cell.disabled) return;
       const d = parse(cell.dataset.d);
-      if (fixedDays) {
+      if (fixedLen()) {
         start = d;
-        end = addDays(d, fixedDays - 1);
+        end = addDays(d, fixedLen() - 1);
       } else if (!start || end || d < start) {
         start = d;                       // every click that can't close a range opens one
         end = null;
@@ -199,7 +199,7 @@ const DATEPICKER = (() => {
       fire();
     });
     grid.addEventListener('mouseover', (e) => {
-      if (!start || end || fixedDays) return;
+      if (!start || end || fixedLen()) return;
       const cell = e.target.closest('.dp-day');
       if (!cell || cell.disabled) return;
       hover = parse(cell.dataset.d);
@@ -208,7 +208,7 @@ const DATEPICKER = (() => {
     grid.addEventListener('mouseleave', () => { if (hover) { hover = null; paint(); } });
 
     function value() {
-      const to = end || (fixedDays && start ? addDays(start, fixedDays - 1) : null);
+      const to = end || (fixedLen() && start ? addDays(start, fixedLen() - 1) : null);
       return { start: iso(start), end: iso(to), days: start && to ? daysBetween(start, to) + 1 : null };
     }
     function fire() { onChange(value()); }
@@ -225,7 +225,7 @@ const DATEPICKER = (() => {
         start = parse(nextStart);
         // a fixed-length range has only one degree of freedom — the caller can't hand
         // it an end that disagrees with the length it asked for
-        end = fixedDays && start ? addDays(start, fixedDays - 1) : parse(nextEnd);
+        end = fixedLen() && start ? addDays(start, fixedLen() - 1) : parse(nextEnd);
         hover = null;
         setFloor();
         buildStrip();

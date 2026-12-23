@@ -110,6 +110,8 @@
         const code = location.pathname.split('/').pop();
         if (!/^[\w-]+$/.test(code) || /[?&]join=/.test(location.search)) return;
         const token = localStorage.getItem('tripmaker_token');
+        const user = JSON.parse(localStorage.getItem('tripmaker_user') || 'null');
+        const who = user && user.id ? 'u' + user.id : (token || '').slice(-12); // common.js who()
         const headers = token ? { Authorization: 'Bearer ' + token } : {};
         window.__tripFirst = { code, token, res: fetch('/api/trips/code/' + encodeURIComponent(code), { headers }) };
         window.__tripFirst.res.catch(() => {}); // a dropped request is retried by trip.js
@@ -117,7 +119,7 @@
         // above is on its way, and corrected by it
         if (window.caches && token) {
           window.__tripFirst.kept = caches.open('tripmaker-trips').then((c) => c.match('/kept/' + code)).then((r) => (r ? r.json() : null))
-            .then((k) => (k && k.who === token.slice(-12) && Date.now() - k.at < 14 * 864e5 ? k : null)).catch(() => null);
+            .then((k) => (k && k.who === who && Date.now() - k.at < 14 * 864e5 ? k : null)).catch(() => null);
         }
         // and the stops' photos beside it, so the first painted itinerary already has each
         // photo card at its final size (trip-photos.js takes this answer, trip.js waits a

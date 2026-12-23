@@ -60,7 +60,7 @@ const TMMotion = (() => {
     live.forEach((a) => { if (a !== except) try { a.finish(); } catch { /* already gone */ } });
   }
   // a promise that resolves when an animation (or nothing) is over
-  const done = (a) => (a ? a.finished.catch(() => {}) : Promise.resolve());
+  const done = (a) => (a && a.finished ? a.finished.catch(() => {}) : Promise.resolve());
 
   // ---------- press ----------
   // Touch-down scales the thing pressed by its size (a card barely, a small button

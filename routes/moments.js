@@ -61,7 +61,7 @@ async function withTx(res, fn) {
 // (so a flight home from Osaka is not written on Tel Aviv's), what the itinerary holds that
 // is worth a reminder, and on how many devices this person can really be reached.
 async function zonesOf(trip, items = null) {
-  const list = items || (await pool.query('SELECT day_number, category, lat, lon FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id', [trip.id])).rows;
+  const list = items || (await pool.query('SELECT day_number, category, title, time_label, transit, lat, lon FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id', [trip.id])).rows;
   return moments.zonesForTrip(trip, list);
 }
 
@@ -77,7 +77,7 @@ router.get('/api/trips/code/:code/moments', authRequired, async (req, res) => {
       push.devicesOf([req.user.id]),
     ]);
     const zones = await zonesOf(trip, items);
-    res.json({ moments: rows, tz: zones.base, zones: zones.days, suggestions: moments.suggestions(trip, { items, hotels, rows, zones }), devices });
+    res.json({ moments: rows, tz: zones.base, zones: zones.days, leaves: zones.leaves, suggestions: moments.suggestions(trip, { items, hotels, rows, zones }), devices });
   } catch (err) {
     console.error('moments list failed', err.message);
     res.status(500).json({ error: 'שגיאת שרת' });
@@ -101,7 +101,12 @@ router.post('/api/trips/code/:code/moments', authRequired, async (req, res) => {
     if (!good.length) return res.status(400).json({ error: bad ? bad.error : 'אין תזכורות תקינות לשמור' });
     const rows = await withTx(res, async (client) => {
       const out = [];
-      for (const m of good) out.push((await moments.createMoment(client, trip, m, req.user.id)).row);
+      for (const m of good) {
+        const { row } = await moments.createMoment(client, trip, m, req.user.id);
+        // one that had already rung and is only being put back (undo) doesn't ring again
+        if (raws[cleaned.indexOf(m)].rang === true) Object.assign(row, (await client.query('UPDATE trip_moments SET notified_at = now(), reached = 1 WHERE id = $1 RETURNING notified_at, reached', [row.id])).rows[0]);
+        out.push(row);
+      }
       return out;
     });
     rows.forEach((m) => moments.armAsync(m));
