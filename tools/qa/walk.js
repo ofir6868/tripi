@@ -541,7 +541,10 @@ async function daysWalk(page, shot) {
     await page.mouse.down();
     // held a moment first: Chromium's phone emulation hands the page this "mouse" as a
     // finger, and a finger lifts a day only after a still hold (Dec 16)
-    await sleep(400);
+    // …and until the day is in the hand: on a loaded machine the page's own clock lags this one
+    const t0 = Date.now();
+    const lifted = await page.waitForFunction(() => document.querySelector('.dv-row.dv-dragging'), null, { timeout: 4000 }).then(() => Date.now() - t0, () => 0);
+    console.log(`  drag: ${lifted ? `lifted after ${lifted}ms` : `never lifted; under the finger: ${await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.outerHTML.slice(0, 120), [b.x + b.width / 2, b.y + b.height / 2])}`}`);
     for (let i = 1; i <= 10; i++) { await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + (r2.height + 8) * i / 10); await sleep(20); }
     await page.mouse.up();
     await sleep(900);
