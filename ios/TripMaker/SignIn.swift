@@ -67,12 +67,13 @@ struct SignInSheet: View {
     }
     private func field(_ label: String, text: Binding<String>) -> some View { TextField(label, text: text).modifier(Boxed()) }
 
-    private func attempt(_ work: () async throws -> SignIn.Answer) async {
+    private func attempt(appleUser: String? = nil, _ work: () async throws -> SignIn.Answer) async {
         busy = true; trouble = nil
         defer { busy = false }
         do {
             let a = try await work()
             store.signIn(a.token, a.user)
+            UserDefaults.standard.set(appleUser, forKey: "apple_user")
             done(a.token, a.user)
             dismiss()
         } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
@@ -95,7 +96,7 @@ struct SignInSheet: View {
         }
         let used = nonce
         nonce = SignIn.secret()
-        await attempt {
+        await attempt(appleUser: c.user) {
             try await ask("/api/auth/apple/app", [
                 "identityToken": id, "nonce": used,
                 "code": c.authorizationCode.flatMap { String(data: $0, encoding: .utf8) } ?? "",

@@ -10,6 +10,7 @@ struct WebScreen: View {
     var planning = false
     @State private var model = WebModel()
     @State private var signIn: WebModel.Ask?
+    @State private var stale = false
 
     /// the trip the planner has just opened: it has a bar of its own, so the app's steps aside
     private var made: String? {
@@ -45,10 +46,10 @@ struct WebScreen: View {
         .page()
         .onAppear {
             model.attach(store) { signIn = $0 }
-            if !model.started { model.load(url) }
+            if !model.started || stale { stale = false; model.load(url) }
         }
         .onDisappear { store.refresh() }
-        .onChange(of: store.epoch) { model.carry() }
+        .onChange(of: store.epoch) { model.carry(); if signIn == nil { stale = true } } // a page opened as somebody else opens anew
         .onChange(of: store.online) { if store.online, model.failed { model.load(url) } }
         .sheet(item: $signIn) { ask in
             SignInSheet(joining: ask.joining) { token, person in model.signedIn(token, person) }.presentationDetents([.large])

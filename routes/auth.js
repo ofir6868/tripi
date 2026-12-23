@@ -450,13 +450,47 @@ router.post('/api/auth/apple/app', googleLimit.middleware, authOptional, async (
   }
 });
 
-// a trip's link tapped on a phone that has the app opens in it (Apple reads this file once,
-// when the app is installed); nothing here until there is an app
-router.get('/.well-known/apple-app-site-association', (_req, res) => {
-  const team = apple.env('APPLE_TEAM_ID'), id = apple.env('APPLE_BUNDLE_ID');
-  if (!team || !id) return res.status(404).end();
-  res.set('Cache-Control', 'public, max-age=3600').type('application/json')
-    .send(JSON.stringify({ applinks: { details: [{ appIDs: [`${team}.${id}`], components: [{ '/': '/trip/*' }] }] } }));
+// ---------- from the app to the site ----------
+// Apple's sign-in is on the phone only, and may have hidden the address: there is no email
+// or password to type on a computer. So the app shows a code, and the site takes it. One
+// live code per account, ten minutes, one use; wrong ones count with wrong passwords.
+const CODE_LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const codeHash = (raw) => crypto.createHash('sha256').update('sign-in-code:' + String(raw || '').toUpperCase().replace(/[^0-9A-Z]/g, '')).digest('hex');
+
+router.post('/api/auth/code', authRequired, async (req, res) => {
+  try {
+    const { rows: [me] } = await pool.query('SELECT is_guest FROM users WHERE id = $1', [req.user.id]);
+    if (!me) return res.status(401).json({ error: 'המשתמש לא נמצא', expired: true });
+    if (me.is_guest) return res.status(400).json({ error: 'צריך להיכנס לחשבון קודם' });
+    const code = Array.from({ length: 8 }, () => CODE_LETTERS[crypto.randomInt(CODE_LETTERS.length)]).join('');
+    await pool.query(
+      `INSERT INTO sign_in_codes (user_id, code_hash, expires_at) VALUES ($1, $2, now() + interval '10 minutes')
+       ON CONFLICT (user_id) DO UPDATE SET code_hash = EXCLUDED.code_hash, expires_at = EXCLUDED.expires_at`,
+      [req.user.id, codeHash(code)]);
+    res.json({ code: `${code.slice(0, 4)}-${code.slice(4)}`, minutes: 10 });
+  } catch (err) {
+    console.error('sign-in code:', err.message);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+router.post('/api/auth/code/use', authOptional, async (req, res) => {
+  try {
+    await loginLimit.prime(req.ip);
+    if (loginLimit.blocked(req.ip)) return res.status(429).json({ error: 'יותר מדי נסיונות — נסו שוב בעוד רבע שעה' });
+    // taken and gone in one statement: two browsers with the same code cannot both get in
+    const { rows: [hit] } = await pool.query('DELETE FROM sign_in_codes WHERE code_hash = $1 RETURNING user_id, expires_at > now() AS live', [codeHash((req.body || {}).code)]);
+    const { rows: [user] } = hit && hit.live ? await pool.query('SELECT * FROM users WHERE id = $1 AND NOT is_guest', [hit.user_id]) : { rows: [] };
+    if (!user) {
+      loginLimit.hit(req.ip);
+      return res.status(401).json({ error: 'הקוד לא נכון או שפג תוקפו. אפשר להוציא קוד חדש באפליקציה' });
+    }
+    if (guestOf(req)) await mergeGuestInto(pool, guestOf(req), user.id);
+    res.json({ token: signUserToken(user), user: publicUser(user) });
+  } catch (err) {
+    console.error('sign-in code:', err.message);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
 });
 
 const appleRedirect = (req) => `${publicOrigin(req)}/api/auth/apple/callback`;

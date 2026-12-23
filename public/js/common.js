@@ -868,6 +868,17 @@ function renderAuthModal() {
 
   // only show Google when the server has credentials configured
   fetch('/api/auth/providers').then((r) => r.json()).then((p) => {
+    // whoever signed up on the iPhone with Apple has no password to type here (routes/auth.js)
+    if (p.appleApp) {
+      const door = document.createElement('button');
+      door.type = 'button'; door.className = 'auth-code-door'; door.textContent = 'כניסה עם קוד מהאפליקציה';
+      wrap.querySelector('#auth-form').after(door);
+      door.addEventListener('click', () => signInWithCode(() => {
+        authWallOutcome('signup_wall_passed', { method: 'app_code' });
+        wrap.classList.remove('open');
+        if (authOnSuccess) { const cb = authOnSuccess; authOnSuccess = null; cb(); } else location.reload();
+      }));
+    }
     if (!p.google) return;
     const wrapEl = wrap.querySelector('#auth-google-wrap');
     const link = wrap.querySelector('#auth-google');
@@ -1185,6 +1196,21 @@ function tmSheet({ id, title, body = '', yes, no, danger = false, onYes = null }
 
 // Leaving for good (lib/delete-account.js). The sheet says what goes and what stays with
 // friends, in this person's own numbers, and the button says what it does.
+// the code the iPhone app shows (its account screen) signs the same person in here
+async function signInWithCode(then) {
+  const ok = await tmSheet({
+    id: 'app-code', title: 'קוד מהאפליקציה', yes: 'כניסה', no: 'ביטול',
+    body: '<p class="modal-sub">באייפון: חשבון, ואז "כניסה לאתר במחשב"</p><div class="field ph-no-capture"><input id="app-code-in" type="text" dir="ltr" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" aria-label="קוד מהאפליקציה" placeholder="ABCD-2345"></div>',
+    onYes: async (sheet) => {
+      const code = sheet.querySelector('#app-code-in').value.trim();
+      if (code.replace(/[^0-9a-z]/gi, '').length !== 8) throw new Error('בקוד יש 8 תווים');
+      const data = await TRIPMAKER.api('/api/auth/code/use', { method: 'POST', body: JSON.stringify({ code }) });
+      TRIPMAKER.saveAuth(data.token, data.user);
+    },
+  });
+  if (ok) then();
+}
+
 async function openDeleteAccount() {
   let p;
   try { p = await TRIPMAKER.api('/api/me/delete'); } catch (err) { window.TripPages?.toast?.(err.message, 'err'); return; }

@@ -45,7 +45,7 @@ jobs:
           xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           xcrun simctl install "$SIM" "$app"
           mkdir -p shots
-          for s in today waiting trips trip account signin delete new edit; do
+          for s in today waiting trips trip account signin delete code new edit; do
             xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -demo YES -screen $s
             case $s in new|edit) sleep 16;; *) sleep 7;; esac
             xcrun simctl io "$SIM" screenshot shots/$s.png
