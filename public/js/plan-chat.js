@@ -136,7 +136,7 @@ const PlanChat = (() => {
   chat.innerHTML = `
     <header class="pc-head">
       <span class="pc-av-wrap"><img class="pc-av" src="${FACE}" alt="" width="46" height="46"></span>
-      <span class="pc-who"><b>צפי</b><small>מטייל ותיק, מתכנן איתכם</small></span>
+      <span class="pc-who"><b>צפי</b><small>עוזר AI לתכנון טיולים</small></span>
     </header>
     <button type="button" class="pc-live" hidden aria-label="לתצוגת הטיול שנבנה">
       <span class="pc-live-img" aria-hidden="true"></span>
@@ -934,7 +934,7 @@ const PlanChat = (() => {
       log.querySelectorAll('.pc-b').forEach((p) => record('ai', p.innerHTML));
       paintedQ = true;
     } else {
-      say('היי, אני צפי. טיילתי לא מעט, ואני בונה לכם מסלול שלם, יום אחרי יום.');
+      say('היי, אני צפי. בואו נבנה לכם מסלול שלם, יום אחרי יום.');
       await queue;
     }
 

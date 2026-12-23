@@ -2533,6 +2533,8 @@ const I18N_EN = {
   "לא הצלחתי להבין לאן נוסעים 🤔 כתבו לי שם של עיר או מדינה, או בחרו מהרשימה.": "I couldn't tell where you're going 🤔 Write me a city or country, or pick from the list.",
   "רשמתי, ואתחשב בזה כשאבנה את הטיול 👍": "Noted, I'll take it into account when I build the trip 👍",
   "היי, אני צפי 👋": "Hi, I'm Tzafi 👋",
+  "עוזר AI לתכנון טיולים": "AI travel planning assistant",
+  "היי, אני צפי. בואו נבנה לכם מסלול שלם, יום אחרי יום.": "Hi, I'm Tzafi. Let's build you a full trip, day by day.",
   "נבנה יחד את הטיול שלכם בשיחה קצרה — כמה שאלות, ואני מרכיב מסלול שלם, יום אחרי יום.": "Let's build your trip together in a short chat — a few questions, and I'll put together a full day-by-day itinerary.",
   "יש לכם טיוטה שמורה מהפעם הקודמת: {0}. נמשיך ממנה?": "You have a saved draft from last time: {0}. Continue from it?",
   "יש לכם טיוטה שמורה מהפעם הקודמת. נמשיך ממנה?": "You have a saved draft from last time. Continue from it?",

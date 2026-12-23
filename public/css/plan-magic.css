@@ -610,3 +610,6 @@ html.magic-on .site-footer { position: relative; }
   .mg-body { padding: 6px 13px 11px; }
   .mg-sec-vibe:has(.mg-vibe-empty), .mg-sec-days:has(.mg-days.is-ghost) { display: none; }
 }
+
+/* the card of a trip nobody has named yet: on a phone it waits for the first place */
+@media (max-width: 999px) { .mg-preview.is-empty .mg-card { display: none; } }
