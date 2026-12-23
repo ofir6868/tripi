@@ -125,12 +125,54 @@ async function makeOwnerTrip() {
 // Each scene: where to go, as whom, and what to do. `frames` are viewport shots taken at
 // those milliseconds after the page starts loading — the moments a flash or a jump shows.
 const S = (name, p, extra = {}) => ({ name, path: p, ...extra });
+// ---- the promises the App Store checks, on the live site (2026-12-23) ----
+// Nothing goes to the AI before a yes: a stranger's first AI tap opens the question, and a
+// "not now" leaves their words where they were. (The real server decides, so a visitor's
+// request without the yes is asked for here too, with no test mark on it.)
+async function aiQuestion(page, shot) {
+  const bare = await page.evaluate(() => fetch('/api/ai/plan-chat-read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: 'שלום' }) }).then((r) => r.status));
+  if (bare !== 428) throw new Error(`an AI request without a yes answered ${bare}, not 428`);
+  const box = page.locator('#search-input, .search-box input, input[type=search]').first();
+  await box.fill('שבוע ביפן עם ילדים בתקציב נמוך'); await sleep(700);
+  await page.locator('button:visible').filter({ hasText: /בנו לי טיול/ }).first().click();
+  await page.locator('#ai-ask').waitFor({ timeout: 6000 }); await sleep(500); await shot('question', { check: true });
+  await page.locator('#ai-ask .ask-no').click(); await sleep(400);
+  if (!(await box.inputValue()).includes('יפן')) throw new Error('"not now" lost what they typed');
+}
+// A guest made for this scene alone deletes themselves from the settings: the trip is gone,
+// the key opens nothing, and this browser remembers nobody.
+async function leaveForGood(page, shot) {
+  const g = await api('/api/auth/guest', { method: 'POST' });
+  const t = await api('/api/trips', { method: 'POST', token: g.token, body: { title: 'טיול למחיקה', destination: 'רומא', country: 'איטליה', destinations: [{ name: 'רומא', country: 'איטליה', lat: 41.9, lon: 12.49 }], days: 2, draft: true, items: [] } });
+  await page.evaluate((a) => { localStorage.setItem('tripmaker_token', a.token); localStorage.setItem('tripmaker_user', JSON.stringify(a.user)); }, g);
+  await page.goto(BASE + '/my'); await sleep(2500);
+  await page.locator('#nav-menu-btn').click(); await page.locator('#nav-settings').click(); await sleep(900); await shot('settings', { check: true });
+  await page.locator('#settings-delete').click(); await page.locator('#delete-account').waitFor({ timeout: 8000 }); await sleep(400); await shot('confirm', { check: true });
+  await page.locator('#delete-account .auth-submit').click();
+  await page.waitForURL((u) => u.pathname === '/', { timeout: 15000 }); await sleep(1500); await shot('after');
+  if (await page.evaluate(() => localStorage.getItem('tripmaker_token'))) throw new Error('the browser still holds the deleted guest');
+  const me = await fetch(BASE + '/api/me', { headers: { authorization: `Bearer ${g.token}` } });
+  const trip = await fetch(`${BASE}/api/trips/code/${t.share_code}`, { headers: { 'x-tripmaker-test': '1' } });
+  if (me.status !== 401 || trip.status !== 404) throw new Error(`after deleting: /api/me ${me.status}, the trip ${trip.status}`);
+  LIVE.delete(t.id);
+}
+// the report button on a published trip, up to the question itself (nothing is sent)
+async function reportQuestion(page, shot) {
+  const b = page.locator('.te-report'); await b.waitFor({ timeout: 10000 });
+  await b.scrollIntoViewIfNeeded(); await b.click(); await page.locator('#report-trip').waitFor({ timeout: 4000 });
+  await sleep(400); await shot('reasons', { check: true });
+  await page.locator('#report-trip .ask-no').click();
+}
+
 function scenes(own) {
   const T = `/trip/${own.trip.share_code}`;
   return [
     // one picture per screen, the ones the taste test is answered from (docs/ux-rules.md)
     S('screens', '/my', { owner: true, steps: [everyScreen] }),
     S('home', '/', { frames: [300, 900, 2000], full: true }),
+    S('asks-ai', '/', { fresh: true, steps: [aiQuestion] }),
+    S('asks-leave', '/', { fresh: true, steps: [leaveForGood] }),
+    S('asks-report', `/trip/${SOURCE_TRIP}`, { fresh: true, steps: [reportQuestion] }),
     // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)
     S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),
     S('plan-type-dest', '/plan', { steps: [typeInPlan('רומא')], full: false }),
@@ -1585,12 +1627,13 @@ async function runScene(browser, sc, own) {
   const ctx = await browser.newContext({ ...PHONE, ...localAssets.contextOptions(), recordVideo: { dir: path.join(OUT, 'video', sc.name), size: { width: 390, height: 844 } } });
   if (sc.lang) await ctx.addCookies([{ name: 'tm_lang', value: sc.lang, url: BASE }]);
   await localAssets.install(ctx, BASE); // LOCAL_ASSETS=1: this checkout's page and scripts (local-assets.js)
-  await ctx.addInitScript(([auth]) => {
+  await ctx.addInitScript(([auth, fresh]) => {
     try {
-      localStorage.setItem('tm_analytics_optout', '1'); localStorage.setItem('tm_ai_ok', '1');
+      localStorage.setItem('tm_analytics_optout', '1');
+      if (!fresh) localStorage.setItem('tm_ai_ok', '1');
       if (auth) { localStorage.setItem('tripmaker_token', auth.token); localStorage.setItem('tripmaker_user', JSON.stringify(auth.user)); }
     } catch { /* */ }
-  }, [sc.owner ? { token: own.token, user: own.user } : null]);
+  }, [sc.owner ? { token: own.token, user: own.user } : null, !!sc.fresh]);
   const page = await ctx.newPage();
   const notchErr = sc.notch ? await notch(ctx, page, sc.notch) : null;
   if (sc.land) await ctx.addInitScript((code) => { try { sessionStorage.setItem('tm_land_route', code); } catch { /* */ } }, own.trip.share_code);
@@ -1708,6 +1751,8 @@ async function runScene(browser, sc, own) {
     // only the trip this run created, by its own id and the guest token that owns it
     for (const id of extraTrips) await api(`/api/trips/${id}`, { method: 'DELETE', token: own.token }).catch((e) => console.error(`delete ${id} failed:`, e.message));
     if (own) await api(`/api/trips/${own.trip.id}`, { method: 'DELETE', token: own.token }).then(() => console.log('test trip deleted')).catch((e) => console.error('delete failed:', e.message));
+    // and the guest itself: every walk used to leave one more nobody in the users table
+    if (own) await api('/api/me/delete', { method: 'POST', token: own.token, body: { confirm: true } }).catch((e) => console.error('guest delete failed:', e.message));
     const report = { base: BASE, engine: ENGINE, startedAt, finishedAt: new Date().toISOString(), ownerTrip: own && own.trip.share_code, results };
     fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(report, null, 2));
     fs.writeFileSync(path.join(OUT, 'report.md'), require('./report').markdown(report));
