@@ -54,6 +54,7 @@ const CHECKS = [
   'tools/day-recs-plan-check.js',
   'tools/dest-photos-check.js',
   'tools/trip-bases-check.js',
+  'tools/day-titles-check.js',
   'tools/trip-days-check.js',
   'tools/town-names-check.js',
   'tools/guide-route-check.js',

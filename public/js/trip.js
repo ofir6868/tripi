@@ -1682,7 +1682,7 @@
         const routeUrl = TRIPMAKER.mapsRouteUrl(byDay.get(day));
         return `${legHeadHtml(day)}
         <div class="day-block" data-day="${day}">
-          ${TripCalendar.dayHeadHtml({ day, date, name: TripCalendar.dayName(calCtx, day, byDay.get(day) || []).text, w, cost: editMode ? dayCosts[day] : null, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(calCtx, day) : '' })}
+          ${TripCalendar.dayHeadHtml({ day, date, name: TripCalendar.dayName(calCtx, day).text, w, cost: editMode ? dayCosts[day] : null, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(calCtx, day) : '' })}
           <div class="timeline tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(day) : '#ff964a'}">
             ${byDay.get(day).map((it) => TripCalendar.stopCardHtml(calCtx, it, {
               cls: 'item-card tappable',
@@ -2338,7 +2338,7 @@
       const dateText = date ? date.toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }) : '';
       // the sheet's title says the one thing it is for: adding a stop, changing the day
       // (from the days view's ✦), or a covered swap for a rainy day
-      const name = TripCalendar.dayName ? TripCalendar.dayName(calCtx, day, tripItems.filter((it) => it.day_number === day)).text : '';
+      const name = TripCalendar.dayName ? TripCalendar.dayName(calCtx, day).text : '';
       const dayLabel = `יום ${day}${name ? ` · ${name}` : ''}`;
       const mode = rain ? { title: `חלופה ליום גשום · ${dayLabel}`, sub: dateText, ask: `חלופה מקורה ליום ${day}` }
         : change ? { title: dayLabel, sub: dateText ? `${dateText} · מה לשנות ביום הזה?` : 'מה לשנות ביום הזה?', ask: `מה לשנות ביום ${day}`, manualLabel: 'להוסיף תחנה ידנית' }

@@ -85,53 +85,17 @@ const TripCalendar = (() => {
     return ctx.weather()[TRIPMAKER.isoDate(date)] || null;
   }
 
-  // ---- a day's name: "יום 1 · קולוסיאום" (Ofir, Dec 15) ----
-  // A name a traveller typed (trip.day_titles) wins. Then the model's name (trip.day_names,
-  // lib/day-names.js) while the stop it hangs on is still on that day. Else one read off
-  // the day's own stops, so a day never waits for a name and a moved stop takes its name
-  // along at once; the model's name comes in over it when the page asks (trip.js).
-  const NAME_SKIP = new Set(['אוכל', 'נסיעה', 'לינה']);
-  const NAME_FIRST = ['אטרקציה', 'היסטוריה', 'תרבות', 'אמנות', 'נוף', 'טבע', 'ים', 'עיר'];
-  function cutName(title) {
-    let t = String(title || '').trim();
-    const verb = /^(מתחילים|פותחים|מסיימים|ממשיכים|יורדים|עולים|מטיילים|מטפסים|בוקר|ערב|צהריים|לילה|סיבוב|טיול|ביקור|שיטוט|טבילה|תצפית|שקיעה|זריחה|הפלגה|פסק זמן|רגע של \S+|ארוחת \S+)\s+/;
-    if (verb.test(t)) {
-      t = t.replace(verb, '');
-      t = t.replace(/^(בין|על|אל|מול|ליד|לאורך|דרך|לשכבות)\s+/, '');
-      t = t.replace(/^[בלמ](?=[\u05d0-\u05ea]{2})/, ''); // "בקולוסיאום" → "קולוסיאום"
-    }
-    t = t.split(/\s+(?:עם|בשעות|בשקיעה|בבוקר|בערב|בלילה|מקרוב)\s|\s*[(:,–—-]\s*/)[0].trim();
-    if (t.length > 22) t = t.slice(0, 22).replace(/\s+\S*$/, '');
-    return t;
-  }
-  function derivedName(ctx, d, items) {
-    const stops = items.filter((it) => !NAME_SKIP.has(it.category));
-    if (!stops.length) {
-      const ride = items.find((it) => it.category === 'נסיעה');
-      if (!ride) return '';
-      if (d === ctx.trip.days) return 'חזרה הביתה';
-      const to = ride.transit && ride.transit.to && (ride.transit.to.city || ride.transit.to.name);
-      return to ? `הגעה ל${String(to).slice(0, 16)}` : 'יום של דרכים';
-    }
-    const rank = (it) => { const i = NAME_FIRST.indexOf(it.category); return i < 0 ? 99 : i < 2 ? 0 : 1; };
-    const anchor = stops.slice().sort((a, b) => rank(a) - rank(b))[0];
-    return cutName(anchor.title);
-  }
-  function dayName(ctx, d, items) {
-    const trip = ctx.trip;
-    const own = trip.day_titles && trip.day_titles[d];
-    if (own) return { text: own, src: 'user' };
-    const auto = trip.day_names && trip.day_names[d];
-    if (auto && auto.t && items.some((it) => it.id === auto.a)) return { text: auto.t, src: 'auto' };
-    return { text: derivedName(ctx, d, items), src: 'derived' };
-  }
+  // ---- a day's name: "יום 1 · קולוסיאום" (day-titles.js) ----
+  const NAME_SKIP = DayTitles.SKIP;
+  const cutName = DayTitles.cut;
+  const dayName = (ctx, d) => DayTitles.of(ctx.trip, ctx.state.items, d);
   // the days the page should ask a name for (lib/day-names.js staleDays, the same rule)
   function namesWanted(ctx) {
     const byDay = itemsByDay(ctx);
     for (let d = 1; d <= ctx.trip.days; d++) {
       const items = byDay.get(d) || [];
       if (!items.some((it) => !NAME_SKIP.has(it.category))) continue;
-      if (dayName(ctx, d, items).src === 'derived') return true;
+      if (dayName(ctx, d).src === 'derived') return true;
     }
     return false;
   }
@@ -141,7 +105,7 @@ const TripCalendar = (() => {
     const byDay = itemsByDay(ctx);
     document.querySelectorAll('[data-day-name]').forEach((el) => {
       const d = +el.dataset.dayName;
-      const n = dayName(ctx, d, byDay.get(d) || []);
+      const n = dayName(ctx, d);
       const cur = el.tagName === 'INPUT' ? el.value : el.textContent;
       if (n.src === 'user' || cur === n.text || (el.tagName === 'INPUT' && document.activeElement === el)) return;
       if (el.tagName === 'INPUT') { el.value = n.text; el.dataset.shown = n.text; } else el.textContent = n.text;
@@ -429,12 +393,15 @@ const TripCalendar = (() => {
   function dayPhotoCandidates(ctx, d, items) {
     const stops = items.filter((it) => it.category !== 'נסיעה' && it.category !== 'לינה');
     const own = bare(ctx.trip.day_titles && ctx.trip.day_titles[d]);
+    // the stop the shown name rests on: the model's, or the one a day took so as not to
+    // share its neighbour's name, and then it doesn't share its picture either
     const auto = ctx.trip.day_names && ctx.trip.day_names[d];
+    const lead = dayName(ctx, d).a || (auto && auto.a);
     return stops.map((it, i) => {
       let s = (PHOTO_RANK[it.category] ?? 2) * 10 + i * 0.1;
       const t = bare(it.title), cut = bare(cutName(it.title));
       if (own.length >= 3 && (t.includes(own) || (cut.length >= 3 && own.includes(cut)))) s -= 50;
-      if (auto && auto.a === it.id) s -= 40;
+      if (lead && lead === it.id) s -= 40;
       return `${it.id}:${Math.round(s * 10) / 10}`;
     }).join(',');
   }
@@ -503,7 +470,7 @@ const TripCalendar = (() => {
     const where = TripBases.where(ctx.state);
     const rowsHtml = Array.from({ length: trip.days }, (_, i) => i + 1).map((d) => {
           const items = byDay.get(d) || [];
-          const n = dayName(ctx, d, items);
+          const n = dayName(ctx, d);
           const at = placeWords(where, d);
           // a day of two towns has no room for the count as well: which towns is what it is about
           const meta = [shortDate(ctx.dayDate(d)), at.includes('←') ? '' : stopsText(items)].filter(Boolean).join(' · ');
@@ -605,7 +572,7 @@ const TripCalendar = (() => {
           }
           // the field on the page now (a redraw may have put a new one in its place)
           const cur = body.isConnected && body.querySelector(`input.dv-name[data-day-name="${d}"]`) || input;
-          const n = dayName(ctx, d, byDay.get(d) || []);
+          const n = dayName(ctx, d);
           if (document.activeElement !== cur) cur.value = n.text;
           cur.dataset.shown = n.text;
           const okBox = cur.closest('.dv-namebox');
@@ -1041,7 +1008,7 @@ const TripCalendar = (() => {
     const where = TripBases.where(ctx.state);
     const lines = Array.from({ length: ctx.trip.days }, (_, i) => i + 1).map((d) => {
       const items = byDay.get(d) || [];
-      const n = dayName(ctx, d, items).text;
+      const n = dayName(ctx, d).text;
       const at = placeWords(where, d);
       const land = where.many && where.days[d].starts ? `${d > 1 ? '\n' : ''}${where.days[d].country} (${daySpan(d, where.days[d].to)})\n` : '';
       return land + [`יום ${d}`, shortDate(ctx.dayDate(d)), at && !(n || '').includes(at) ? at : '', n || stopsText(items)].filter(Boolean).join(' · ');
@@ -1224,7 +1191,7 @@ const TripCalendar = (() => {
           </button>`;
         }).join('')}
       </div>
-      ${dayHeadHtml({ cls: 'cal-day-head', day: d, date, name: dayName(ctx, d, items).text, place: here, w, cost: dayCost, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(ctx, d) : '' })}
+      ${dayHeadHtml({ cls: 'cal-day-head', day: d, date, name: dayName(ctx, d).text, place: here, w, cost: dayCost, cur, routeUrl, hotelLines, note: typeof TripRain !== 'undefined' ? TripRain.lineHtml(ctx, d) : '' })}
       <div class="cal-day-list tm-route" style="--day:${typeof TripMap !== 'undefined' && TripMap.dayColor ? TripMap.dayColor(d) : '#ff964a'}">
         ${items.map((it) => stopCardHtml(ctx, it, {
           cls: 'cal-devt',

@@ -1193,6 +1193,9 @@ async function landsWalk(page, shot) {
   let rows = await read();
   rows.forEach((r, i) => expect(r.land === LANDS[i] && !!r.city && !/[A-Za-z]/.test(r.city), `day ${r.d} (${LANDS[i]}): under "${r.land}", ${r.line}`));
   expect((await page.locator('.dv-land').count()) === 3, 'three countries, three headings');
+  // the two days in each town hold the same two sights, and still have a name each
+  const names = await page.$$eval('.dv-row [data-day-name]', (ns) => ns.map((n) => (n.tagName === 'INPUT' ? n.value : n.textContent).trim()));
+  expect(names.length === plan.length && names.every((n, i) => !i || !n || n !== names[i - 1]), `neighbouring days, different names: ${names.join(' | ')}`);
   // the heading stays, under the header, while its days pass
   for (const d of [4, 7, 11]) {
     await page.evaluate((n) => { const r = document.querySelector(`.dv-row[data-day="${n}"]`); scrollBy({ top: r.getBoundingClientRect().top - 190, behavior: 'instant' }); }, d);
