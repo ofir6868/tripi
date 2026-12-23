@@ -18,6 +18,8 @@ const fx = require('../lib/fx');
 const FX = require('../public/js/fx-currencies');
 
 const { cleanTransit } = require('../lib/transit');
+// an hour is kept as HH:MM: "09:00:00" loses its seconds, a word ("בערב") stays a word
+const hour = (v) => (v ? String(v).trim().replace(/^(\d{1,2}:\d{2}):\d{2}(\.\d+)?$/, '$1').slice(0, 40) || null : null);
 // a trip's emoji: 1–8 code points, none of them ASCII (so no <, >, quotes or &)
 function cleanTripEmoji(v) {
   if (typeof v !== 'string') return null;
@@ -478,7 +480,7 @@ router.post('/api/trips/code/:code/items', authOptional, async (req, res) => {
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15, COALESCE((SELECT MAX(sort_order)+1 FROM trip_items WHERE trip_id=$1), 0))
        RETURNING *`,
       [trip.id, Math.min(Math.max(parseInt(it.day_number, 10) || 1, 1), trip.days),
-       it.time_label || null, String(it.title).slice(0, 200).trim(), it.note || null,
+       hour(it.time_label), String(it.title).slice(0, 200).trim(), it.note || null,
        it.place_query || null, it.category || null, it.area ? String(it.area).slice(0, 80) : null,
        numOrNull(it.lat), numOrNull(it.lon),
        it.google_place_id ? String(it.google_place_id).slice(0, 300) : null,
@@ -513,7 +515,7 @@ router.patch('/api/trips/code/:code/items/:itemId', authOptional, async (req, re
       add('title', title.slice(0, 200));
     }
     if ('day_number' in body) add('day_number', Math.min(Math.max(parseInt(body.day_number, 10) || 1, 1), trip.days));
-    if ('time_label' in body) add('time_label', body.time_label ? String(body.time_label).slice(0, 20) : null);
+    if ('time_label' in body) add('time_label', hour(body.time_label)?.slice(0, 20) ?? null);
     if ('category' in body) add('category', body.category ? String(body.category).slice(0, 40) : null);
     if ('area' in body) add('area', body.area ? String(body.area).slice(0, 80) : null);
     if ('note' in body) add('note', body.note ? String(body.note).slice(0, 500) : null);
@@ -1402,7 +1404,7 @@ router.post('/api/trips', authRequired, async (req, res) => {
       const tuples = rowsToInsert.map(({ it, i }) => {
         vals.push(
           trip.id, Math.min(Math.max(parseInt(it.day_number, 10) || 1, 1), nDays),
-          it.time_label ? String(it.time_label).slice(0, 40) : null, String(it.title).slice(0, 200),
+          hour(it.time_label), String(it.title).slice(0, 200),
           it.note ? String(it.note).slice(0, 4000) : null,
           it.place_query ? String(it.place_query).slice(0, 300) : null, it.category ? String(it.category).slice(0, 40) : null, it.area ? String(it.area).slice(0, 80) : null,
           numOrNull(it.lat), numOrNull(it.lon),

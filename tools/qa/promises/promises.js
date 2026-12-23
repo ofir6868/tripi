@@ -159,7 +159,10 @@ module.exports = [
       const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
       const edit = async () => { await onDay(page, 2); await page.locator('.cal-devt[data-item]', { hasText: 'הוותיקן' }).first().click(); await page.locator('.sm-edit').click(); await page.locator('.se-save').waitFor(); };
       await open(page, trip); await edit();
+      const face = () => page.locator('.se-time-wrap .tm-time > b').innerText();
+      must(await face() === '10:00', `השעה בעריכה כתובה "${await face()}" ולא 10:00`);
       await page.locator('#se-time').fill('11:30');
+      must(await face() === '11:30', `בחרנו 11:30 והשדה מראה "${await face()}"`);
       await page.locator('.se-more > summary').click();
       await page.locator('#se-note').fill('כניסה מהצד הצפוני');
       await page.locator('#se-cost').fill('90');

@@ -694,7 +694,22 @@ const TripPages = (() => {
     input.click();
   }
 
+  // ---- an hour, everywhere the same ----
+  // "09:00" whatever the phone draws in its own time box (Safari can add seconds or AM/PM, and
+  // an empty one is a blank sliver): the hour is written by us, and the phone's picker lies
+  // invisible over it and takes the tap (css .tm-time). A mouse gets the browser's own box.
+  const hm = (v) => { const m = /^(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(String(v || '').trim()); return m ? `${m[1].padStart(2, '0')}:${m[2]}` : ''; };
+  const timeHtml = (value, attrs = '') => `<span class="tm-time${hm(value) ? '' : ' is-empty'}"><b aria-hidden="true">${hm(value) || '--:--'}</b><input type="time" step="60" value="${hm(value)}" autocomplete="off" ${attrs}></span>`;
+  ['input', 'change'].forEach((ev) => document.addEventListener(ev, (e) => {
+    const box = e.target.closest?.('.tm-time');
+    if (!box) return;
+    const v = hm(e.target.value);
+    box.querySelector('b').textContent = v || '--:--';
+    box.classList.toggle('is-empty', !v);
+  }));
+
   return {
+    hm, timeHtml,
     register, open, close, dismiss, replace, move, trail, entryFor, activate: setActive, current: () => current,
     openFromHash, initDock, badge, toast, sheet, closeSheet, veilDock, revealDock, canSnap, snap,
   };

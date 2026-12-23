@@ -1196,7 +1196,8 @@ async function everyScreen(page, shot) {
     if (method === 'POST' && p === '/api/trips') extraTrips.push(r.id);
     return r;
   }, plus, (OWN.user && OWN.user.name) || 'אורח');
-  await screens(page, shot, { base: BASE, trip: made.trip.share_code, bare: made.bare.share_code, blank: made.blank.share_code, draft: made.draft.share_code, visitor: VISITOR_TRIP });
+  // --only screens,screen:stop-edit,screen:flight photographs just those
+  await screens(page, shot, { base: BASE, trip: made.trip.share_code, bare: made.bare.share_code, blank: made.blank.share_code, draft: made.draft.share_code, visitor: VISITOR_TRIP, only: ONLY.split(',').map((x) => x.trim()).filter((x) => x.startsWith('screen:')).map((x) => x.slice(7)) });
 }
 
 async function runScene(browser, sc, own) {

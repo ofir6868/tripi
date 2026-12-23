@@ -2445,7 +2445,24 @@ body.cal-full-open { overflow: hidden; }
 /* native time pickers can't return to empty once a time is chosen, so a
    clear button sits beside the field — hidden until there is an hour to drop */
 .se-time-wrap { display: flex; align-items: center; gap: 6px; }
-.se-time-wrap .se-time { flex: 1; min-width: 0; }
+.se-time-wrap .se-time, .se-time-wrap .tm-time { flex: 1; min-width: 0; }
+/* an hour written by us, the phone's own picker invisible over it (trip-pages.js timeHtml) */
+.tm-time { position: relative; display: block; }
+.tm-time > input { width: 100%; }
+.tm-time > b { display: none; }
+@media (max-width: 640px), (pointer: coarse) {
+  .tm-time > b {
+    display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; direction: ltr;
+    border-radius: var(--radius-sm); border: 1px solid var(--glass-border); background: rgb(var(--ink-0-rgb) / .55);
+    color: var(--paper); font-weight: 600; font-size: 1rem; font-variant-numeric: tabular-nums;
+  }
+  .tm-time.is-empty > b { color: var(--paper-dim); font-weight: 400; }
+  .tm-time:focus-within > b { border-color: rgb(var(--accent-rgb) / .7); }
+  .field .tm-time > input, .fl-time .tm-time > input {
+    position: absolute; inset: 0; width: 100%; height: 100%; min-width: 0; margin: 0; padding: 0; border: 0;
+    opacity: .011; cursor: pointer; -webkit-appearance: none; appearance: none; background: transparent;
+  }
+}
 .se-time-clear {
   flex: none; display: none; place-items: center;
   width: 40px; height: 40px; padding: 0;
@@ -3203,7 +3220,7 @@ body.page-open { overflow: hidden; }
 .fl-row, .fl-stop { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 8px; }
 .fl-stop { padding-inline-start: 10px; border-inline-start: 2px solid rgb(var(--accent-rgb) / .35); }
 .fl-air-field { flex: 1 1 0; min-width: 0; }
-.fl-air-field > label, .fl-time > span { display: block; font-size: .76rem; font-weight: 700; color: var(--paper-dim); margin-bottom: 4px; }
+.fl-air-field > label, .fl-time > span:first-child { display: block; font-size: .76rem; font-weight: 700; color: var(--paper-dim); margin-bottom: 4px; }
 .fl-air-field .autocomplete-wrap { width: 100%; }
 /* 16px on every field here: anything smaller and iOS zooms the page on focus, which
    inside a chat sheet leaves the traveller scrolled somewhere they did not ask to be */

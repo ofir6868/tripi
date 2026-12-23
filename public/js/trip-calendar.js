@@ -1552,7 +1552,7 @@ const TripCalendar = (() => {
     const cats = CATS.includes(it.category) || !it.category ? CATS : [it.category, ...CATS];
     // an AI-free-text hour ("אחה״צ") would be swallowed by a time picker — that stop
     // keeps a plain text box
-    const timePicker = !it.time_label || /^\d{1,2}:\d{2}$/.test(it.time_label);
+    const timePicker = !it.time_label || !!TripPages.hm(it.time_label);
     const existingCost = it.id ? TripModals.itemCostInfo(ctx.state, it) : null;
     const costValue = existingCost ? existingCost.amount : '';
     let costScope = existingCost && existingCost.scope === 'personal' ? 'personal' : 'shared';
@@ -1565,7 +1565,7 @@ const TripCalendar = (() => {
         <div class="field"><label for="se-time">שעה <small>(לא חובה)</small></label>
           <div class="se-time-wrap${it.time_label ? ' has-time' : ''}">
             ${timePicker
-              ? `<input id="se-time" class="se-time" type="time" step="60" value="${esc(it.time_label || '')}" autocomplete="off">`
+              ? TripPages.timeHtml(it.time_label, 'id="se-time" class="se-time"')
               : `<input id="se-time" class="se-time" type="text" maxlength="20" value="${esc(it.time_label || '')}" placeholder="למשל 09:00" autocomplete="off">`}
             <button type="button" class="se-time-clear" aria-label="ללא שעה" title="ללא שעה">${icX}</button>
           </div></div>`;
@@ -1687,6 +1687,7 @@ const TripCalendar = (() => {
       timeInput.replaceWith(neu);
       timeInput = neu;
       bindTimeInput();
+      timeInput.dispatchEvent(new Event('input', { bubbles: true })); // the written hour empties with it
       sheet.dirty = true;
       syncTimeClear();
     };
