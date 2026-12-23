@@ -331,11 +331,9 @@ const PlanChat = (() => {
     nudge.timer = setTimeout(() => {
       if (id !== askId || current !== 'launch' || document.hidden || !C.ai || C.ai.disabled) return;
       nudge.shown = true;
+      // the glow alone: צפי already said "אפשר לבנות" just above, a line under the
+      // button would only say it again (ux-rules R16)
       C.ai.classList.add('is-nudge');
-      const line = document.createElement('p');
-      line.className = 'pc-nudge';
-      line.textContent = 'הכול מוכן. לחיצה אחת ואני מתחיל לבנות.';
-      C.ai.insertAdjacentElement('afterend', line);
       TRIPMAKER.track?.('build_nudge_shown', { days: PlanWizard.snapshot().days });
     }, NUDGE_MS);
   }

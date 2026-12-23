@@ -39,7 +39,8 @@ const SIZES = { feed: 675, story: 960 };
 // the planner as a conversation with צפי (public/js/plan-chat.js, live since Dec 12 2026): a
 // fresh visitor on /plan, nothing saved, and the trip is never built (no create call)
 const CHAT_SAY = 'שבוע ביוון עם חברים, אוהבים אוכל וחופים';
-const CHAT_IN = '.pc-compose input';
+// the first message goes in the destination box: the chat's own box waits until a place is in
+const CHAT_IN = '#f-dest-search';
 const CHAT_TYPED = [{ wait: 4500 }, { type: { into: CHAT_IN, text: CHAT_SAY } }, { wait: 5500 }];
 const APP = {
   day: { url: 'trip:קיקלדים', steps: [{ scrollTo: '.tt-foldall', offset: 76 }] },
