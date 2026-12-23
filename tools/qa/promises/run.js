@@ -75,7 +75,7 @@ async function person(name) {
 // the same person a month and a day later: the sign-in on this phone ran out
 const expired = (who) => ({ user: who.user, token: jwt.sign({ id: who.user.id, name: who.user.name, is_admin: false, ...(who.user.is_guest ? { guest: true } : {}) }, 'tripmaker-dev-secret-change-me', { expiresIn: -10 }) });
 async function api(who, pathname, { method = 'GET', body } = {}) {
-  const r = await fetch(BASE + pathname, { method, headers: { 'content-type': 'application/json', ...(who ? { authorization: `Bearer ${who.token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(BASE + pathname, { method, headers: { 'content-type': 'application/json', 'x-ai-ok': '1', ...(who ? { authorization: `Bearer ${who.token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const text = await r.text();
   if (!r.ok) throw new Error(`${method} ${pathname} → ${r.status} ${text.slice(0, 160)}`);
   return JSON.parse(text);
@@ -109,7 +109,7 @@ async function phone(who, S, { zone = 'Asia/Jerusalem' } = {}) {
   });
   await ctx.addInitScript((a) => {
     try {
-      localStorage.setItem('tm_analytics_optout', '1');
+      localStorage.setItem('tm_analytics_optout', '1'); localStorage.setItem('tm_ai_ok', '1');
       if (a && !localStorage.getItem('tripmaker_token')) { localStorage.setItem('tripmaker_token', a.token); localStorage.setItem('tripmaker_user', JSON.stringify(a.user)); }
     } catch { /* about:blank */ }
     // each phone has a clipboard of its own: the scenes run side by side in one browser, and

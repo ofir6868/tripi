@@ -8,7 +8,8 @@
 # commits the ciphertext to `db-rotation-backups` with the run's own GITHUB_TOKEN.
 # lib/db-restore.js reads backups/latest.json.enc from there, as before.
 #
-# Retention: latest + one file a day for the last 14 days + one a month for good. The
+# Retention: latest + one file a day for the last 14 days + one a month for 90 days (an
+# account somebody deleted must not live on here for good: lib/legal.js says 90). The
 # branch is rewritten as a single commit each run, so it stays small however long it runs.
 # 06:10 UTC: just after Vercel's daily cron has woken the Neon database anyway.
 # A failed run turns red and GitHub mails the repository owner — silence is not an option.
@@ -86,6 +87,12 @@ jobs:
             [ -e "$f" ] || continue
             d=$(basename "$f" | sed -E 's/^tripi-db-([0-9]{8}).*/\1/')
             if [ "$d" \< "$KEY_SINCE" ]; then rm -f "$f"; echo "dropped $f (older than the key)"; fi
+          done
+          old=$(date -u -d '90 days ago' +%Y%m%d)
+          for f in backups/tripi-db-*.json.enc; do
+            [ -e "$f" ] || continue
+            d=$(basename "$f" | sed -E 's/^tripi-db-([0-9]{8}).*/\1/')
+            if [ "$d" \< "$old" ]; then rm -f "$f"; echo "dropped $f (older than 90 days)"; fi
           done
           git config user.name "tripmaker-backup"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

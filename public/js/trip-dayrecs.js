@@ -168,7 +168,7 @@ const TripDayRecs = (() => {
     try {
       // the answer is the snapshot the pass starts from: days it has not marked yet
       // are simply absent, and watch() keeps reading until they are all in
-      repaint(apply(await TRIPMAKER.api(`${base()}/refresh`, { method: 'POST', body: JSON.stringify({ scope: 'auto' }) })));
+      repaint(apply(await TRIPMAKER.api(`${base()}/refresh`, { method: 'POST', quiet: true, body: JSON.stringify({ scope: 'auto' }) })));
     } catch (err) {
       // nothing came back: the days with no picks say so, and offer the retry button
       const hit = missing.filter((d) => !byDay[d]);
@@ -250,7 +250,8 @@ const TripDayRecs = (() => {
     repaint(stuck);
   }
 
-  const failText = (err) => (err && err.message) || 'לא הצלחתי להביא המלצות — נסו שוב';
+  // aiOff: they have not let the AI in. The retry button asks (common.js askAi)
+  const failText = (err) => (err && err.aiOff ? 'ההמלצות נבחרות בעזרת AI' : (err && err.message) || 'לא הצלחתי להביא המלצות — נסו שוב');
 
   // the picks are started behind the build's loading screen (trip-plan.js, waitMs 0):
   // the screen no longer waits for any of them — they land on the itinerary itself,

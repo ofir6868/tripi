@@ -43,7 +43,7 @@ const SIZES = [
     const ctx = await browser.newContext({ viewport: s.viewport, deviceScaleFactor: s.dpr, serviceWorkers: 'block', locale: 'he-IL' });
     await localAssets.install(ctx, BASE);
     await ctx.addInitScript(() => {
-      try { localStorage.setItem('tm_analytics_optout', '1'); } catch { /* none */ }
+      try { localStorage.setItem('tm_analytics_optout', '1'); localStorage.setItem('tm_ai_ok', '1'); } catch { /* none */ }
       // catch the map as the page makes it, with a drawing buffer that can be read back
       let lib;
       Object.defineProperty(window, 'maplibregl', {

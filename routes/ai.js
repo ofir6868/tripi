@@ -140,6 +140,12 @@ let cacheKeyOk = process.env.AI_PROMPT_CACHE_KEY !== 'off';
 // `effort` / `serviceTier`: per-call overrides of AI_REASONING_EFFORT and the default
 // service tier — only the model comparison (GET /api/ai/model-eval) sets them today.
 async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_MODEL_WEAK, timeoutMs = 30000, required = false, ph = null, images = [], tools = null, toolCtx = null, progress = null, effort = null, serviceTier = null, usage = null, thinking = null }) {
+  // no yes, no call: the last lock, for whatever the gate in front of the routes missed
+  if (!(await require('../lib/ai-consent').allowed())) {
+    console.warn(`OpenAI ${schemaName} not called: no permission from the person asking`);
+    if (required) throw new Error('ai not permitted');
+    return null;
+  }
   // the English version: one line at the END of the system prompt, so the cached prefix
   // (PLAYBOOK §3, prompt caching below) stays the same in both languages
   const langNote = i18n.aiNote();

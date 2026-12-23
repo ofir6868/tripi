@@ -67,6 +67,9 @@ app.use(require('./routes/rotation'));
 app.use(express.json({ limit: '2mb' }));
 // our own tests are marked, and get no new Google calls (lib/test-traffic.js)
 app.use(require('./lib/test-traffic').middleware);
+// nothing reaches the AI before its person said yes, once (lib/ai-consent.js)
+app.use(require('./lib/ai-consent').middleware);
+app.use(require('./lib/ai-consent').gate);
 // CSS and JS must revalidate on every load, and the header has to say so out loud.
 // express.static's default is `max-age=0` + ETag, which a browser revalidates — but
 // Cloudflare's "Browser Cache TTL" setting overrides a plain max-age and hands
@@ -120,6 +123,7 @@ app.use(require('./routes/auth'));
 app.use(require('./routes/trips'));
 app.use(require('./routes/trip-files'));
 app.use(require('./routes/admin'));
+app.use(require('./routes/reports'));
 app.use(require('./routes/ai'));
 app.use(require('./routes/plan'));
 app.use(require('./routes/ai-import'));

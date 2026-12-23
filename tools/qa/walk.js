@@ -1587,7 +1587,7 @@ async function runScene(browser, sc, own) {
   await localAssets.install(ctx, BASE); // LOCAL_ASSETS=1: this checkout's page and scripts (local-assets.js)
   await ctx.addInitScript(([auth]) => {
     try {
-      localStorage.setItem('tm_analytics_optout', '1');
+      localStorage.setItem('tm_analytics_optout', '1'); localStorage.setItem('tm_ai_ok', '1');
       if (auth) { localStorage.setItem('tripmaker_token', auth.token); localStorage.setItem('tripmaker_user', JSON.stringify(auth.user)); }
     } catch { /* */ }
   }, [sc.owner ? { token: own.token, user: own.user } : null]);

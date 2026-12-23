@@ -381,7 +381,7 @@ const ChatUI = (() => {
                 <span class="cn-body"><b>${esc(s.label)}</b><small>${esc(s.sees)}</small></span>
                 <span class="cn-switch"><input type="checkbox" data-key="${esc(s.key)}"${s.on ? ' checked' : ''}><i></i></span>
               </label>`).join('')}
-            <p class="cn-foot">ה-AI קורא רק כשאתם שואלים משהו שנוגע לשירות, ומה שהוא מוצא נכנס לטיול דרך כרטיס שינוי כמו כל דבר אחר. הסודות נשמרים מוצפנים, וניתוק מוחק אותם.</p>`;
+            <p class="cn-foot">ה-AI קורא כשאתם שואלים משהו שנוגע לשירות, ושבוע לפני הטיול הוא מחפש במייל הזמנות. מה שהוא מוצא נכנס לטיול דרך כרטיס שינוי כמו כל דבר אחר. הסודות נשמרים מוצפנים, וניתוק מוחק אותם.</p>`;
           list.querySelectorAll('input[type=checkbox]').forEach((cb) => {
             cb.onchange = async () => {
               const key = cb.dataset.key;

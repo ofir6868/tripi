@@ -61,7 +61,7 @@ async function once(browser, i, film) {
   const ctx = await browser.newContext({ ...PHONE, ...localAssets.contextOptions() });
   await localAssets.install(ctx, BASE); // LOCAL_ASSETS=1: this checkout's page and scripts (local-assets.js)
   // the site's own analytics opt-out, so these loads never count as visitors
-  await ctx.addInitScript(() => { try { localStorage.setItem('tm_analytics_optout', '1'); } catch { /* none */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('tm_analytics_optout', '1'); localStorage.setItem('tm_ai_ok', '1'); } catch { /* none */ } });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message || e).slice(0, 200)));

@@ -782,7 +782,8 @@ const PlanChat = (() => {
     try {
       return await Promise.race([
         TRIPMAKER.api('/api/ai/plan-chat-read', { method: 'POST', body: JSON.stringify(body) }),
-        sleep(9500).then(() => null),
+        // a slow answer is given up on, but not while the person is reading the AI question
+        sleep(9500).then(async () => { if (!TRIPMAKER._aiAsk) return null; await TRIPMAKER._aiAsk; await sleep(9500); return null; }),
       ]);
     } catch { return null; }
   }

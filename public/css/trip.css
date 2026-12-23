@@ -2582,7 +2582,8 @@ html:not(.tl-on) .trip-loader * { animation-play-state: paused; }
 .trip-endcap .te-cta { min-width: 240px; justify-content: center; }
 .te-note { display: block; margin-top: 14px; color: var(--paper-dim); font-size: .8rem; opacity: .75; }
 .te-alt { display: inline-block; margin-top: 12px; padding: 6px 4px; color: var(--paper-dim); font-size: .88rem; text-decoration: underline; text-underline-offset: 3px; }
-.te-alt:hover, .te-alt:focus-visible { color: var(--paper, #fff); }
+.te-report { display: block; margin: 14px auto 0; padding: 10px; border: 0; background: none; color: var(--paper-dim); font: 400 .8rem var(--font-body); cursor: pointer; }
+.te-alt:hover, .te-alt:focus-visible, .te-report:hover, .te-report:focus-visible { color: var(--paper, #fff); }
 @media (max-width: 640px) {
   .trip-endcap { padding: 26px 18px 22px; margin-top: 22px; }
   .te-title { font-size: 1.3rem; }

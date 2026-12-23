@@ -169,6 +169,7 @@ async function shootScene(browser, scene, vpName, auth) {
   // pulls the window down ~150px, at a moment that varies from load to load (and again when
   // a full-page shot resizes the window). In the check the chip still centres in its strip,
   // but the window stays where it was, so both versions are shot from the same place.
+  await ctx.addInitScript(() => { try { localStorage.setItem('tm_ai_ok', '1'); } catch { /* a sandboxed frame */ } });
   await ctx.addInitScript(() => {
     const orig = Element.prototype.scrollIntoView;
     Element.prototype.scrollIntoView = function (...a) {

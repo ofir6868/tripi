@@ -62,7 +62,7 @@ function probe() {
   };
   const t = setInterval(() => { if (wrap()) clearInterval(t); }, 5);
   setTimeout(() => clearInterval(t), 30000);
-  try { localStorage.setItem('tm_analytics_optout', '1'); } catch { /* none */ }
+  try { localStorage.setItem('tm_analytics_optout', '1'); localStorage.setItem('tm_ai_ok', '1'); } catch { /* none */ }
 }
 
 // what the page shows right now

@@ -68,6 +68,7 @@ async function run(name, job) {
 async function tick(_req, res) {
   const results = await Promise.all([
     run('reminders', () => require('../lib/reminders').tick()),
+    run('forget-deleted', () => require('../lib/delete-account').forgetInAnalytics()),
     run('api-budget-sweep', () => require('../lib/api-budget').sweep()),
     // the full schema + sweep pass that cold starts now skip once a deploy has run it
     // (lib/db-bootstrap.js) — the daily tick keeps "every boot" sweeps close to continuous

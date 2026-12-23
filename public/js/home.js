@@ -253,7 +253,7 @@
       sessionStorage.setItem('tripmaker_plan_intake', JSON.stringify(intake));
       location.href = '/plan?intake=1';
     } catch (err) {
-      hint.innerHTML = `<span class="err">${TRIPMAKER.esc(err.message)}</span>`;
+      hint.innerHTML = err.aiOff ? '' : `<span class="err">${TRIPMAKER.esc(err.message)}</span>`;
       input.disabled = false;
       promptSubmit.disabled = false;
       input.focus();
@@ -470,7 +470,8 @@
         // a plain request, no sign-in header: the answer is public and the edge can keep it
         const res = await fetch('/api/trips/search?q=' + encodeURIComponent(q));
         if (!res.ok) throw new Error('החיפוש לא עבד הפעם, נסו שוב');
-        rows = (await res.json()).slice(0, 3);
+        const hidden = TRIPMAKER.hiddenPeople(); // people this reader asked not to see (routes/reports.js)
+        rows = (await res.json()).filter((t) => !hidden.includes(t.owner_id)).slice(0, 3);
         tripsCache.set(key, rows);
       }
       if (mySeq !== seq) return; // a newer keystroke already took over

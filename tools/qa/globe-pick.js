@@ -42,7 +42,7 @@ const LAUNCH = ENGINE === 'chromium'
 const ROME = { name: 'רומא', country: 'איטליה', lat: 41.9028, lon: 12.4964, cc: 'IT' };
 
 function probe() {
-  try { localStorage.setItem('tm_analytics_optout', '1'); } catch { /* none */ }
+  try { localStorage.setItem('tm_analytics_optout', '1'); localStorage.setItem('tm_ai_ok', '1'); } catch { /* none */ }
   const g = (window.__pickQA = { sat: [] });
   const t = setInterval(() => {
     const L = window.maplibregl;

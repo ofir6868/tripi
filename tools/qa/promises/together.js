@@ -57,7 +57,7 @@ module.exports = [
       const stop = (day_number, title) => ({ day_number, time_label: '10:00', title, note: '', place_query: `${title}, Nafplio, Greece`, category: 'תרבות', area: 'נאפליו', cost: null, cost_currency: null });
       says('itinerary', 'נאפליו', { items: [stop(1, 'מבצר פלמידי'), stop(2, 'העיר העתיקה')] });
       const trip = await api(me, '/api/trips', { method: 'POST', body: { title: 'נאפליו', destination: 'נאפליו', country: 'יוון', days: 2, draft: true, plan_state: { autobuild: true }, destinations: [{ name: 'נאפליו', country: 'יוון', lat: 37.56, lon: 22.8 }], items: [] } });
-      const build = () => fetch(`${BASE}${base(trip)}/plan/build`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${me.token}` }, body: JSON.stringify({ auto: true }) }).then((r) => r.status);
+      const build = () => fetch(`${BASE}${base(trip)}/plan/build`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-ai-ok': '1', authorization: `Bearer ${me.token}` }, body: JSON.stringify({ auto: true }) }).then((r) => r.status);
       const got = await Promise.all([build(), build()]);
       const titles = (await api(me, base(trip))).items.map((i) => i.title).sort();
       must(titles.length && new Set(titles).size === titles.length, `שני המכשירים בנו (${got}), וכל תחנה פעמיים: ${titles}`);

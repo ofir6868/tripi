@@ -2594,7 +2594,10 @@
           העתקת הטיול אליי
         </button>
         <span class="te-note">חינם · נשמר ב"הטיולים שלי" · אפשר לשתף הלאה</span>
-        <a class="te-alt" href="${planHref}">או לבנות מסלול משלי ליעד אחר ›</a>`;
+        <a class="te-alt" href="${planHref}">או לבנות מסלול משלי ליעד אחר ›</a>
+        ${trip.is_public ? '<button type="button" class="te-report">דיווח על הטיול</button>' : ''}`;
+      const rep = endcap.querySelector('.te-report');
+      if (rep) rep.onclick = () => openReport(trip);
       // neither copying nor building needs an account; this is for the friend who is
       // going somewhere else.
       endcap.querySelector('.te-alt').onclick = () => TRIPMAKER.trackNow?.('shared_trip_cta', { code: trip.share_code, kind: 'plan_alt' });

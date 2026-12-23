@@ -486,7 +486,9 @@
     aiBtn.disabled = false;
     aiBtn.textContent = aiLabel;
   });
-  aiBtn.onclick = () => {
+  aiBtn.onclick = async () => {
+    // asked here, on the tap, and not over the build screen a page later
+    if (!(await TRIPMAKER.askAi())) return;
     const go = async () => {
       if (savingTrip) return;
       aiBtn.disabled = true;

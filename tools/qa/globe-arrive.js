@@ -39,7 +39,7 @@ const LAUNCH = ENGINE === 'chromium'
 
 // in every page before its own scripts: note the moments, in this page's own clock
 function probe() {
-  try { localStorage.setItem('tm_analytics_optout', '1'); } catch { /* none */ }
+  try { localStorage.setItem('tm_analytics_optout', '1'); localStorage.setItem('tm_ai_ok', '1'); } catch { /* none */ }
   if (!/^\/plan\/?$/.test(location.pathname)) return;
   const a = (window.__arr = { poster: null, live: null, sat: null, satDone: null, libAt: null });
   const now = () => Math.round(performance.now());

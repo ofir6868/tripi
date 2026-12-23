@@ -1359,7 +1359,15 @@ router.patch('/api/trips/:id', authRequired, async (req, res) => {
     const add = (col, val) => { vals.push(val); sets.push(`${col} = $${vals.length}`); };
     // publishing moved to the participants screen — any participant may toggle it.
     // NOT is_draft: a trip still in planning can never enter the public gallery
-    if (b.is_public !== undefined) add('is_public', !!b.is_public);
+    if (b.is_public !== undefined) {
+      // only for whoever may publish it at all; the UPDATE below decides that for real
+      const { rows: [own] } = b.is_public && !admin ? await pool.query(
+        'SELECT 1 FROM trips WHERE id = $1 AND NOT is_public AND (owner_id = $2 OR EXISTS (SELECT 1 FROM trip_participants WHERE trip_id = $1 AND user_id = $2))',
+        [parseInt(req.params.id, 10) || 0, req.user.id]) : { rows: [] };
+      const no = own ? await require('./reports').galleryRefusal(parseInt(req.params.id, 10), req.user.id) : null;
+      if (no) return res.status(403).json({ error: no });
+      add('is_public', !!b.is_public);
+    }
     // description is writable too (the AI-edit undo restores the pre-edit text
     // through here) — same length cap the AI writer keeps
     if (b.description !== undefined) {

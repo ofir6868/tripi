@@ -565,6 +565,32 @@ async function migrate(pool, log = console.log) {
   // list says instead of a bell that claims it was (public/js/trip-moments.js)
   await pool.query(`ALTER TABLE trip_moments ADD COLUMN IF NOT EXISTS reached INT`);
 
+  log('Migration 40: permission for the AI, leaving for good, and the gallery\'s report button...');
+  // lib/ai-consent.js: true = said yes, false = took it back, null = never asked
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_ok BOOLEAN`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_ok_at TIMESTAMPTZ`);
+  // lib/delete-account.js: the bare numbers of accounts their owners deleted, nothing about
+  // the person, kept until the analytics tool has been told to forget them as well
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS gone_users (
+      user_id INT PRIMARY KEY,
+      gone_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      analytics_at TIMESTAMPTZ
+    )`);
+  // routes/reports.js: what readers of the gallery said is wrong with a trip, and the two
+  // switches the answer needs: this trip stays out of the gallery, this person's trips do
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS trip_reports (
+      id SERIAL PRIMARY KEY,
+      trip_id INT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+      reason TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      handled_at TIMESTAMPTZ
+    )`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS idx_trip_reports_open ON trip_reports (trip_id) WHERE handled_at IS NULL`);
+  await pool.query(`ALTER TABLE trips ADD COLUMN IF NOT EXISTS gallery_off BOOLEAN NOT NULL DEFAULT false`);
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS gallery_off BOOLEAN NOT NULL DEFAULT false`);
+
   log('Done.');
 }
 

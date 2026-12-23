@@ -162,7 +162,7 @@ function probe() {
     ctx = await browser.newContext({ ...PHONE, ...(FILM ? { serviceWorkers: 'allow' } : {}), recordVideo: { dir: path.join(OUT, 'video'), size: { width: 390, height: 844 } } });
     await ctx.addInitScript((auth) => {
       try {
-        localStorage.setItem('tm_analytics_optout', '1');
+        localStorage.setItem('tm_analytics_optout', '1'); localStorage.setItem('tm_ai_ok', '1');
         if (!localStorage.getItem('tripmaker_token')) { localStorage.setItem('tripmaker_token', auth.token); localStorage.setItem('tripmaker_user', JSON.stringify(auth.user)); }
       } catch { /* */ }
     }, { token: guest.token, user: guest.user });

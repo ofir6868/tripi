@@ -88,7 +88,7 @@ router.get('/destinations/:slug', async (req, res, next) => {
   let trips = [];
   try {
     const { rows } = await pool.query(
-      `SELECT id, title, destination, country, description, cover_image, days, emoji
+      `SELECT id, owner_id, title, destination, country, description, cover_image, days, emoji
        FROM trips WHERE is_public = true AND NOT is_draft AND (destination ILIKE $1 OR country ILIKE $1)
        ORDER BY likes DESC, id LIMIT 4`,
       [`%${d.dest}%`]
@@ -101,7 +101,7 @@ router.get('/destinations/:slug', async (req, res, next) => {
 // The gallery as crawlable pages (lib/seo.js, "Published trips as pages"). Only a
 // published, non-draft trip answers; anything else is a plain 404, so a numeric id
 // reveals nothing about trips that aren't public.
-const TRIP_COLS = 'id, title, destination, country, description, cover_image, days, emoji, likes';
+const TRIP_COLS = 'id, owner_id, title, destination, country, description, cover_image, days, emoji, likes';
 router.get('/itineraries', async (_req, res) => {
   let trips = [];
   try {

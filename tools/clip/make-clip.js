@@ -97,7 +97,7 @@ function ffmpeg(argv) {
     locale: 'he-IL', timezoneId: 'Asia/Jerusalem',
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36 TripMakerClip',
   });
-  await ctx.addInitScript(() => { try { localStorage.setItem('tm_analytics_optout', '1'); } catch { /* storage off */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('tm_analytics_optout', '1'); localStorage.setItem('tm_ai_ok', '1'); } catch { /* storage off */ } });
   await ctx.route('**/*', (route) => (ANALYTICS.test(route.request().url()) ? route.abort() : route.continue()));
 
   const picked = await pickTrip(ctx);

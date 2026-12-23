@@ -9,6 +9,8 @@ const analytics = require('../lib/posthog');
 const testTraffic = require('../lib/test-traffic');
 const { createGuest, claimGuest, mergeGuestInto, inTransaction } = require('../lib/guest');
 const { keepingMoney } = require('../lib/people-names');
+const { preview: deletePreview, deleteAccount } = require('../lib/delete-account');
+const aiConsent = require('../lib/ai-consent');
 const { ORIGIN, isLocalHost } = require('../lib/canonical-origin');
 
 const router = express.Router();
@@ -157,7 +159,7 @@ router.post('/api/auth/login', authOptional, async (req, res) => {
 router.get('/api/me', authRequired, async (req, res) => {
   try {
     const { rows } = await pool.query(
-      'SELECT id, name, email, is_admin, is_guest, (password_hash IS NOT NULL) AS has_password FROM users WHERE id = $1',
+      'SELECT id, name, email, is_admin, is_guest, ai_ok, (password_hash IS NOT NULL) AS has_password FROM users WHERE id = $1',
       [req.user.id]
     );
     const me = rows[0];
@@ -226,6 +228,57 @@ router.post('/api/me/password', authRequired, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+// the one question about the AI, answered (public/js/common.js askAi) or taken back in the
+// settings: lib/ai-consent.js reads it before anything is sent
+router.post('/api/me/ai', authRequired, async (req, res) => {
+  try {
+    await aiConsent.save(req.user.id, (req.body || {}).ok === true);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+// settings screen: what would go if they deleted the account now, for the confirmation
+router.get('/api/me/delete', authRequired, async (req, res) => {
+  try {
+    const p = await deletePreview(req.user.id);
+    if (!p) return res.status(401).json({ error: 'המשתמש לא נמצא', expired: true });
+    res.json(p);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+// ...and gone (lib/delete-account.js). A guest too: their trips are as much theirs. An
+// account with a password asks for it, for the same reason changing it does: a phone left
+// open on a table must not be enough to wipe someone's trips.
+router.post('/api/me/delete', authRequired, async (req, res) => {
+  try {
+    const b = req.body || {};
+    if (b.confirm !== true) return res.status(400).json({ error: 'צריך לאשר את המחיקה' });
+    const { rows: [me] } = await pool.query('SELECT password_hash, is_admin FROM users WHERE id = $1', [req.user.id]);
+    if (!me) return res.status(401).json({ error: 'המשתמש לא נמצא', expired: true });
+    if (me.is_admin) return res.status(400).json({ error: 'זה חשבון ניהול. צריך להסיר קודם את הרשאת הניהול' });
+    if (me.password_hash) {
+      await passwordChangeLimit.prime(req.user.id);
+      if (passwordChangeLimit.blocked(req.user.id)) return res.status(429).json({ error: 'יותר מדי נסיונות — נסו שוב בעוד רבע שעה' });
+      if (!b.password || !(await bcrypt.compare(String(b.password), me.password_hash))) {
+        passwordChangeLimit.hit(req.user.id);
+        return res.status(403).json({ error: 'הסיסמה שגויה' });
+      }
+    }
+    const out = await deleteAccount(req.user.id);
+    if (!out) return res.status(401).json({ error: 'המשתמש לא נמצא', expired: true });
+    res.json({ ok: true, ...out });
+  } catch (err) {
+    console.error('delete account:', err);
+    res.status(500).json({ error: 'המחיקה לא הושלמה, ושום דבר לא נמחק. נסו שוב' });
   }
 });
 

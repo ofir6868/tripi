@@ -29,6 +29,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const tabTrips = document.getElementById('tab-trips');
   const tabUsers = document.getElementById('tab-users');
   const tabAnnounce = document.getElementById('tab-announce');
+  const tabReports = document.getElementById('tab-reports');
   const addUserBtn = document.getElementById('adm-add-user');
   const addAnnounceBtn = document.getElementById('adm-add-announce');
 
@@ -80,6 +81,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (tab === 'announce') {
         rows = await TRIPMAKER.api('/api/admin/announcements');
         searchEl.style.display = 'none';
+      } else if (tab === 'reports') {
+        rows = await TRIPMAKER.api('/api/admin/reports');
+        searchEl.style.display = 'none';
       } else {
         searchEl.style.display = '';
         const q = encodeURIComponent(searchEl.value.trim());
@@ -95,11 +99,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!rows.length) {
       panel.innerHTML = tab === 'announce'
         ? '<div class="empty-day">עוד אין הודעות מערכת — שלחו את הראשונה בכפתור למעלה</div>'
+        : tab === 'reports' ? '<div class="empty-day">אין דיווחים</div>'
         : '<div class="empty-day">אין תוצאות לחיפוש הזה</div>';
       return;
     }
     if (tab === 'trips') { panel.innerHTML = tripsTable(); wireTrips(); }
     else if (tab === 'users') { panel.innerHTML = usersTable(); wireUsers(); }
+    else if (tab === 'reports') { panel.innerHTML = reportsList(); wireReports(); }
     else { panel.innerHTML = announceList(); wireAnnounce(); }
   }
 
@@ -327,6 +333,32 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  // what readers of the gallery reported (routes/reports.js), the open ones first
+  function reportsList() {
+    return `<div class="adm-announce-list">${rows.map((r) => `
+      <article class="adm-announce glass" data-id="${r.id}">
+        <div class="adm-announce-top">
+          <span class="adm-announce-badge ${r.handled ? 'live' : 'draft'}">${r.handled ? (r.gallery_off ? 'הוסר' : 'טופל') : 'פתוח'}</span>
+          <span class="adm-sub">${heDate(r.last_at)} · ${r.n === 1 ? 'דיווח אחד' : `${r.n} דיווחים`}</span>
+        </div>
+        <h3 class="adm-announce-title"><a class="adm-link" href="/trip/${r.share_code}">${TRIPMAKER.esc(r.title)}</a></h3>
+        <p class="adm-announce-body">${r.reasons.map(TRIPMAKER.esc).join(' · ')}${r.owner_name ? ` · פורסם על ידי ${TRIPMAKER.esc(r.owner_name)}` : ''}</p>
+        ${r.handled ? '' : `<div class="adm-modal-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button type="button" class="btn btn-ghost" data-act="keep">הכול בסדר</button>
+          <button type="button" class="btn btn-danger" data-act="trip">להוריד מהגלריה</button>
+          ${r.owner_id ? '<button type="button" class="btn btn-danger" data-act="person">להוריד הכול ולחסום</button>' : ''}
+        </div>`}
+      </article>`).join('')}</div>`;
+  }
+  function wireReports() {
+    panel.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', async () => {
+      const act = b.dataset.act;
+      if (act === 'person' && !confirm('להוריד מהגלריה את כל הטיולים של המשתמש ולא לאפשר לו לפרסם שוב?')) return;
+      b.disabled = true;
+      try { await TRIPMAKER.api('/api/admin/reports/' + b.closest('[data-id]').dataset.id, { method: 'POST', body: JSON.stringify({ act }) }); load(); loadStats(); } catch (err) { b.disabled = false; alert(err.message); }
+    }));
+  }
+
   function announceList() {
     return `
       <div class="adm-announce-list">
@@ -446,6 +478,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     tabTrips.classList.toggle('active', next === 'trips');
     tabUsers.classList.toggle('active', next === 'users');
     tabAnnounce.classList.toggle('active', next === 'announce');
+    tabReports.classList.toggle('active', next === 'reports');
     searchEl.placeholder = next === 'trips'
       ? 'חיפוש לפי שם, יעד, אימייל או קוד טיול…'
       : 'חיפוש לפי שם או אימייל…';
@@ -458,6 +491,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   tabTrips.addEventListener('click', () => setTab('trips'));
   tabUsers.addEventListener('click', () => setTab('users'));
   tabAnnounce.addEventListener('click', () => setTab('announce'));
+  tabReports.addEventListener('click', () => setTab('reports'));
 
   let searchTimer;
   searchEl.addEventListener('input', () => {
@@ -466,5 +500,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   loadStats();
-  load();
+  if (location.hash === '#reports') setTab('reports'); else load(); // a report's push lands here
 });

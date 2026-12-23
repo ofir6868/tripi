@@ -277,7 +277,7 @@ async function callApi(body) {
   try {
     r = await fetch(`http://localhost:${PORT}/api/ai/itinerary`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${TOKEN}` },
+      headers: { 'content-type': 'application/json', 'x-ai-ok': '1', authorization: `Bearer ${TOKEN}` },
       body: JSON.stringify(body),
     });
   } catch (e) {

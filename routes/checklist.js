@@ -29,6 +29,7 @@ const { authOptional } = require('../lib/auth');
 const { tripWithEditAuth, tripPrefsBlock } = require('../lib/trips');
 const { dailyQuota, exhausted } = require('../lib/quota');
 const ai = require('./ai');
+const aiConsent = require('../lib/ai-consent');
 const COUNTRIES = require('../public/js/countries.js');
 const TAGS = require('../public/js/checklist-tags.js');
 
@@ -484,6 +485,13 @@ router.post('/api/trips/code/:code/checklist/top', authOptional, async (req, res
     if (!trip) return;
     await ensureMeta(trip.id);
     await ensureCoreItems(trip);
+    if (process.env.OPENAI_API_KEY && !(await aiConsent.allowed())) {
+      // no permission for the AI (yet): the two fixed items are the widget, nothing "failed"
+      // and nothing is written, so the pick comes by itself once they say yes
+      const snap = await snapshot(trip, req.user.id);
+      if (snap.meta.top_status !== 'pending') snap.meta.top_status = 'ready';
+      return res.json(snap);
+    }
     if (process.env.OPENAI_API_KEY) await generateTop(trip, phFor(req));
     else await pool.query(`UPDATE trip_checklists SET top_status = 'failed' WHERE trip_id = $1`, [trip.id]);
     res.json(await snapshot(trip, req.user.id));

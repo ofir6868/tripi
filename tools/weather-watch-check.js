@@ -51,11 +51,12 @@ check('a missing field crosses nothing (no NaN alarms)', () => {
 // ---- a morning, end to end ----
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(new Date());
 function setup(watches, day) {
-  const state = { claimed: [], alerted: [], sent: [] };
+  const state = { claimed: [], alerted: [], sent: [], aiOk: true };
   pool.query = async (sql, params) => {
     if (/FROM weather_watches w\s+JOIN trip_items/.test(sql)) return { rows: watches };
     if (/SET checked_on/.test(sql)) { state.claimed.push(params[0]); return { rowCount: 1 }; }
     if (/SET alerted/.test(sql)) { state.alerted.push(params); return { rowCount: 1 }; }
+    if (/SELECT ai_ok FROM users/.test(sql)) return { rows: [{ ai_ok: state.aiOk }] };
     throw new Error('unexpected query: ' + sql.slice(0, 60));
   };
   global.fetch = async () => ({
@@ -111,6 +112,19 @@ check('the model says it is fine for this stop: nothing sent, nothing remembered
   assert.strictEqual(aiCalls.length, 1);
   assert.strictEqual(s.sent.length, 0);
   assert.strictEqual(s.alerted.length, 0);
+});
+
+check('never let the AI in (lib/ai-consent.js): still warned, from the forecast alone', async () => {
+  for (const said of [null, false]) {
+    aiCalls.length = 0;
+    const s = setup([watch()], { max: 41, min: 29 });
+    s.aiOk = said;
+    await ww.tick();
+    assert.strictEqual(aiCalls.length, 0);
+    assert.match(s.sent[0].payload.title, /^חום קיצוני ב/);
+    assert.strictEqual(s.sent[0].payload.body, 'טיפוס למצדה: עד 41°');
+    assert.deepStrictEqual(s.alerted[0][1], ['heat']);
+  }
 });
 
 (async () => {

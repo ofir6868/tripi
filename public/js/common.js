@@ -216,6 +216,7 @@ const TRIPMAKER = {
     if (!this.token) return false;
     try {
       const me = await this.api('/api/me');
+      this.noteAi(me.ai_ok);
       const changed = !this.user || this.user.is_admin !== me.is_admin || this.user.name !== me.name
         || !!this.user.is_guest !== !!me.is_guest;
       this.takeToken(me);
@@ -263,6 +264,57 @@ const TRIPMAKER = {
     window.TMShell?.drop();
     Promise.all([quiet, window.TMMotion?.forgetTrips?.()]).catch(() => {}).then(() => { location.href = '/'; });
   },
+  // ---- the AI, asked once (lib/ai-consent.js) ----
+  // The first tap that needs the model opens a short sheet: who gets the text, and what is
+  // sent. The yes is kept on this device and, once there is somebody, on them. `false`
+  // from the server is a yes taken back in the settings, on whichever device.
+  aiOk() { try { return localStorage.getItem('tm_ai_ok') === '1'; } catch { return !!this._aiOk; } },
+  noteAi(ok) {
+    if (ok !== true && ok !== false) return;
+    this._aiOk = ok;
+    try { if (ok) localStorage.setItem('tm_ai_ok', '1'); else localStorage.removeItem('tm_ai_ok'); } catch { /* this visit only */ }
+  },
+  // → true once they said yes (at once when they already have). `tap`: they pressed an AI
+  // button. Reading along in a chat is not a tap: after a "not now" it stays quiet.
+  _aiAsk: null, _aiNo: false,
+  askAi({ tap = true } = {}) {
+    if (this.aiOk()) return Promise.resolve(true);
+    if (this._aiAsk) return this._aiAsk;
+    if (this._aiNo && !tap) return Promise.resolve(false);
+    this.track?.('ai_permission_shown', {});
+    this._aiAsk = tmSheet({
+      id: 'ai-ask',
+      title: 'לתכנן עם AI?',
+      body: `<p class="modal-sub">מה שתכתבו, פרטי הטיול וקבצים שתצרפו לצ'אט יישלחו ל-OpenAI, שמפעילה את ה-AI. <a href="/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a></p>`,
+      yes: 'מאשרים וממשיכים', no: 'לא עכשיו',
+    }).then(async (ok) => {
+      this.track?.('ai_permission_answered', { ok });
+      this._aiNo = !ok;
+      if (ok) {
+        this.noteAi(true);
+        if (this.token) await this.api('/api/me/ai', { method: 'POST', body: JSON.stringify({ ok: true }) }).catch(() => { /* the header says it too */ });
+      }
+      return ok;
+    }).finally(() => { this._aiAsk = null; });
+    return this._aiAsk;
+  },
+  // everything this browser holds about the person who just deleted themselves
+  async forgetDevice() {
+    const lang = localStorage.getItem('tm_lang');
+    await Promise.race([this.token ? this.muteHere(this.token) : null, new Promise((r) => setTimeout(r, 1500))]);
+    this.token = null; this.user = null;
+    try { localStorage.clear(); sessionStorage.clear(); if (lang) localStorage.setItem('tm_lang', lang); } catch { /* blocked */ }
+    try { window.posthog?.reset?.(); } catch { /* no analytics here */ }
+    try { indexedDB.deleteDatabase('tripmaker-docs'); } catch { /* none */ }
+    if (window.caches) await caches.keys().then((ks) => Promise.all(ks.filter((k) => /^tripmaker-(trips|pages)/.test(k)).map((k) => caches.delete(k)))).catch(() => {});
+  },
+  // people whose gallery trips this reader asked not to see (routes/reports.js)
+  hiddenPeople() { try { const v = JSON.parse(localStorage.getItem('tm_hidden_people') || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } },
+  hidePerson(id) {
+    if (!id) return;
+    try { localStorage.setItem('tm_hidden_people', JSON.stringify([...new Set([...this.hiddenPeople(), +id])].slice(-200))); } catch { /* full */ }
+    paintHiddenPeople();
+  },
   async muteHere(token) {
     try {
       localStorage.removeItem('tm_push_synced');
@@ -306,6 +358,7 @@ const TRIPMAKER = {
     const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
     const sent = this.token;
     if (sent) headers.Authorization = 'Bearer ' + sent;
+    if (this.aiOk()) headers['X-AI-OK'] = '1';
     const res = await fetch(path, { ...opts, headers }).catch((e) => {
       if (e && e.name === 'AbortError') throw e;
       // the browser's own words ("Failed to fetch", "Load failed") used to reach the screen
@@ -313,6 +366,15 @@ const TRIPMAKER = {
     });
     const data = await this.readJson(res).catch(() => ({}));
     if (res.status === 401 && data.expired && sent && sent === this.token) this.signInAgain();
+    // the AI waits for a yes: ask, and send the very same request again. What the page does
+    // by itself, without a tap (the days' short names, a category guess), never opens the
+    // sheet: it goes without, as it does when the AI is down.
+    if (res.status === 428 && data.ai_ok === false && !opts._asked) {
+      this.noteAi(false);
+      const quiet = opts.quiet || /\/(day-names|day-titles\/judge|classify-stop)$/.test(path);
+      if (!quiet && await this.askAi({ tap: !/plan-chat-read$/.test(path) })) return this.api(path, { ...opts, _asked: true });
+      throw Object.assign(new Error('בלי אישור ל-AI אפשר להמשיך לתכנן ידנית'), { status: 428, aiOff: true });
+    }
     // a platform error page (502/504 from the proxy, a body the parser refused) carries
     // no JSON — say the status, so the message points at the server and not at the app
     if (!res.ok) {
@@ -516,6 +578,7 @@ function renderHeader() {
     menuItems.push(
       TRIPMAKER.hasTrips() ? '' : `<a class="nav-menu-item" href="/my">${NAV_ICON.map}<span>הטיולים שלי</span></a>`,
       `<button type="button" class="nav-menu-item" id="nav-login">${NAV_ICON.login}<span>הרשמה / התחברות</span></button>`,
+      `<button type="button" class="nav-menu-item" id="nav-settings">${NAV_ICON.settings}<span>הגדרות</span></button>`,
       a11yItem,
     );
   } else if (TRIPMAKER.user) {
@@ -907,13 +970,13 @@ function renderSettingsModal() {
     <div class="modal glass modal-wide modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div class="mw-head">
         <button class="modal-close" aria-label="סגירה">✕</button>
-        <h2 id="settings-title">הגדרות חשבון</h2>
+        <h2 id="settings-title">הגדרות</h2>
         <!-- who this is: the email is the login handle and isn't editable here (see
              routes/auth.js), so it reads as the account's name, not as a field -->
         <p class="modal-sub ph-mask" id="settings-account" dir="ltr"></p>
       </div>
       <div class="mw-body">
-        <section class="settings-sec" aria-labelledby="settings-name-title">
+        <section class="settings-sec settings-account-only" aria-labelledby="settings-name-title">
           <h3 id="settings-name-title">שם מלא</h3>
           <p class="sec-sub">כך תופיעו בברכה למעלה ובפני החברים שמתכננים איתכם.</p>
           <form id="settings-name-form" class="ph-no-capture settings-form">
@@ -928,7 +991,7 @@ function renderSettingsModal() {
             <div class="form-success" id="settings-name-success" role="status"></div>
           </form>
         </section>
-        <section class="settings-sec" aria-labelledby="settings-pass-title">
+        <section class="settings-sec settings-account-only" aria-labelledby="settings-pass-title">
           <h3 id="settings-pass-title">סיסמה</h3>
           <p class="sec-sub" id="settings-pass-hint">כדי לשנות סיסמה, הזינו את הסיסמה הנוכחית ולאחריה את החדשה.</p>
           <form id="settings-pass-form" class="ph-no-capture settings-form">
@@ -962,6 +1025,15 @@ function renderSettingsModal() {
             </select>
           </div>
         </section>
+        <section class="settings-sec">
+          <label class="settings-switch" for="settings-ai">
+            <span><b>תכנון עם AI</b><small>הטקסטים נשלחים ל-OpenAI</small></span>
+            <span class="adm-switch"><input type="checkbox" id="settings-ai"><span aria-hidden="true"></span></span>
+          </label>
+        </section>
+        <section class="settings-sec">
+          <button type="button" class="settings-delete" id="settings-delete">מחיקת החשבון</button>
+        </section>
       </div>
     </div>`;
   document.body.appendChild(wrap);
@@ -972,6 +1044,16 @@ function renderSettingsModal() {
   wrap.querySelector('.modal-close').onclick = () => wrap.classList.remove('open');
   wrap.addEventListener('click', (e) => { if (e.target === wrap) wrap.classList.remove('open'); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && wrap.classList.contains('open')) wrap.classList.remove('open'); });
+
+  const ai = wrap.querySelector('#settings-ai');
+  ai.addEventListener('change', async () => {
+    const ok = ai.checked;
+    try {
+      await TRIPMAKER.api('/api/me/ai', { method: 'POST', body: JSON.stringify({ ok }) });
+      TRIPMAKER.noteAi(ok);
+    } catch { ai.checked = !ok; }
+  });
+  wrap.querySelector('#settings-delete').onclick = () => { wrap.classList.remove('open'); openDeleteAccount(); };
 
   wrap.querySelector('#settings-name-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1027,6 +1109,119 @@ function renderSettingsModal() {
   });
 }
 
+// ---------- one question on a sheet ----------
+// A title, a line and two buttons; rises from the bottom on a phone. → true on yes, false on
+// anything else (the other button, a tap outside, Escape). `onYes` may do the work while the
+// sheet stands (a spinner in the button) and throw: its words show and the sheet stays.
+function tmSheet({ id, title, body = '', yes, no, danger = false, onYes = null }) {
+  document.getElementById(id)?.remove();
+  return new Promise((resolve) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'modal-backdrop auth-backdrop ask-backdrop open';
+    wrap.id = id;
+    wrap.innerHTML = `
+      <form class="modal glass auth-modal ask-sheet" role="dialog" aria-modal="true" aria-labelledby="${id}-t" novalidate>
+        <div class="auth-grab" aria-hidden="true"></div>
+        <h2 id="${id}-t">${TRIPMAKER.esc(title)}</h2>
+        ${body}
+        <div class="form-error" role="alert"></div>
+        <button class="btn btn-lg auth-submit ${danger ? 'btn-danger' : 'btn-amber'}" type="submit"><span class="auth-spin" aria-hidden="true"></span><span>${TRIPMAKER.esc(yes)}</span></button>
+        <button class="btn btn-ghost ask-no" type="button">${TRIPMAKER.esc(no)}</button>
+      </form>`;
+    const before = document.activeElement;
+    let busy = false;
+    const end = (ok) => {
+      if (busy) return;
+      removeEventListener('keydown', onKey, true);
+      wrap.remove();
+      try { before?.focus?.({ preventScroll: true }); } catch { /* gone */ }
+      resolve(ok);
+    };
+    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); end(false); } };
+    addEventListener('keydown', onKey, true);
+    wrap.addEventListener('click', (e) => { if (e.target === wrap) end(false); });
+    wrap.querySelector('.ask-no').onclick = () => end(false);
+    wrap.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy) return;
+      if (!onYes) return end(true);
+      const btn = wrap.querySelector('.auth-submit');
+      const err = wrap.querySelector('.form-error');
+      busy = true; err.textContent = ''; btn?.classList.add('busy');
+      try { await onYes(wrap); busy = false; end(true); } catch (x) { busy = false; btn?.classList.remove('busy'); err.textContent = x.message; }
+    });
+    document.body.appendChild(wrap);
+    // Enter must not delete an account nobody meant to delete
+    wrap.querySelector(danger || !yes ? '.ask-no' : '.auth-submit').focus({ preventScroll: true });
+  });
+}
+
+// Leaving for good (lib/delete-account.js). The sheet says what goes and what stays with
+// friends, in this person's own numbers, and the button says what it does.
+async function openDeleteAccount() {
+  let p;
+  try { p = await TRIPMAKER.api('/api/me/delete'); } catch (err) { window.TripPages?.toast?.(err.message, 'err'); return; }
+  const guest = TRIPMAKER.isGuest();
+  const esc = TRIPMAKER.esc;
+  const lines = [];
+  if (p.trips) lines.push(p.trips === 1 ? `<span class="ph-mask">"${esc(p.title)}" יימחק</span>` : `${p.trips} הטיולים שלכם יימחקו`);
+  for (const t of p.passed.slice(0, 4)) lines.push(`<span class="ph-mask">"${esc(t.title)}" יעבור ל${esc(t.to || 'משתתף אחר')}</span>`);
+  if (p.passed.length > 4) lines.push(`ועוד ${p.passed.length - 4} טיולים משותפים יעברו למשתתפים שלהם`);
+  if (p.joined) lines.push(p.joined === 1 ? 'תצאו מהטיול שהצטרפתם אליו' : `תצאו מ-${p.joined} טיולים שהצטרפתם אליהם`);
+  if (p.passed.length || p.joined) lines.push('בהוצאות המשותפות יופיע "משתתף שעזב" במקום השם שלכם');
+  const done = await tmSheet({
+    id: 'delete-account',
+    title: guest ? 'למחוק את כל הנתונים?' : 'למחוק את החשבון?',
+    body: `<p class="modal-sub">אי אפשר לשחזר אחרי המחיקה.</p>
+      ${lines.length ? `<ul class="ask-list">${lines.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}
+      ${p.has_password ? `<div class="field ph-no-capture"><label for="delete-pass">סיסמה</label><input id="delete-pass" type="password" autocomplete="current-password" dir="ltr"></div>` : ''}`,
+    yes: 'מחיקה לתמיד', no: 'ביטול', danger: true,
+    onYes: async (wrap) => {
+      const password = wrap.querySelector('#delete-pass')?.value;
+      if (p.has_password && !password) throw new Error('צריך להזין את הסיסמה');
+      await TRIPMAKER.api('/api/me/delete', { method: 'POST', body: JSON.stringify({ confirm: true, password }) });
+    },
+  });
+  if (!done) return;
+  await TRIPMAKER.forgetDevice();
+  location.replace('/');
+}
+
+// "this does not belong here", from a reader of a published trip (routes/reports.js): one tap
+// on what is wrong sends it, and then they can be rid of the person altogether.
+async function openReport(trip) {
+  const REASONS = [['offensive', 'תוכן פוגעני'], ['private', 'פרטים אישיים של מישהו'], ['spam', 'פרסומת או ספאם'], ['copyright', 'תוכן שהועתק'], ['other', 'משהו אחר']];
+  const asked = tmSheet({
+    id: 'report-trip', title: 'מה לא בסדר בטיול?', yes: '', no: 'ביטול',
+    body: `<div class="ask-choices">${REASONS.map(([k, l]) => `<button type="submit" class="btn btn-ghost" data-reason="${k}">${l}</button>`).join('')}</div>`,
+    onYes: async (wrap) => {
+      await TRIPMAKER.api(`/api/trips/code/${encodeURIComponent(trip.share_code)}/report`, { method: 'POST', body: JSON.stringify({ reason: wrap.dataset.reason }) });
+    },
+  });
+  const wrap = document.getElementById('report-trip');
+  wrap.querySelector('.auth-submit').remove();
+  wrap.querySelectorAll('[data-reason]').forEach((b) => b.addEventListener('click', () => { wrap.dataset.reason = b.dataset.reason; }));
+  if (!(await asked)) return;
+  TRIPMAKER.track?.('trip_reported', { code: trip.share_code });
+  const hide = trip.owner_id && await tmSheet({
+    id: 'report-done', title: 'תודה, נבדוק את הטיול', body: '<p class="modal-sub">אפשר גם להפסיק לראות בגלריה טיולים מהמשתמש הזה.</p>',
+    yes: 'להסתיר את המשתמש', no: 'סגירה',
+  });
+  if (!hide) return;
+  TRIPMAKER.hidePerson(trip.owner_id);
+  location.href = '/';
+}
+
+// a hidden person's trips, wherever the gallery lists them (lib/seo.js pages, home search)
+function paintHiddenPeople() {
+  let st = document.getElementById('tm-hidden-people');
+  const ids = TRIPMAKER.hiddenPeople();
+  if (!ids.length) { st?.remove(); return; }
+  if (!st) { st = document.createElement('style'); st.id = 'tm-hidden-people'; document.head.appendChild(st); }
+  st.textContent = ids.map((id) => `[data-by="${+id}"]`).join(',') + '{display:none!important}';
+}
+paintHiddenPeople();
+
 async function openSettingsModal() {
   const wrap = document.getElementById('settings-modal');
   if (!wrap || !TRIPMAKER.user) return;
@@ -1037,12 +1232,19 @@ async function openSettingsModal() {
   wrap.querySelector('#settings-pass-form').reset();
   wrap.querySelector('#settings-name').value = TRIPMAKER.user.name || '';
   wrap.querySelector('#settings-account').textContent = TRIPMAKER.user.email || '';
+  // a guest has no name or password to change: the language, the AI and leaving
+  const guest = TRIPMAKER.isGuest();
+  wrap.querySelectorAll('.settings-account-only').forEach((s) => { s.hidden = guest; });
+  wrap.querySelector('#settings-delete').textContent = guest ? 'מחיקת כל הטיולים והנתונים שלי' : 'מחיקת החשבון';
+  wrap.querySelector('#settings-ai').checked = TRIPMAKER.aiOk();
   wrap.classList.add('open');
   try {
     const me = await TRIPMAKER.api('/api/me');
     TRIPMAKER.takeToken(me);
     TRIPMAKER.user = me;
     localStorage.setItem('tripmaker_user', JSON.stringify(me));
+    TRIPMAKER.noteAi(me.ai_ok);
+    wrap.querySelector('#settings-ai').checked = TRIPMAKER.aiOk();
     wrap.querySelector('#settings-name').value = me.name || '';
     wrap.querySelector('#settings-account').textContent = me.email || '';
     const currentField = wrap.querySelector('#settings-current-field');
