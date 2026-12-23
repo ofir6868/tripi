@@ -1,4 +1,4 @@
-# A screen recording of the iPhone app, walked through by tools/ios-film/Film.swift in a
+# A screen recording of the iPhone app, which walks by itself (tools/ios-film/Walk.swift) in a
 # simulator with the made-up trips of -demo. The film goes to the branches ios-film-<mac>,
 # which hold nothing else. Runs only when the walk changes, or by hand.
 name: ios-film
@@ -31,18 +31,15 @@ jobs:
           xcrun simctl boot "$id"
       - name: build
         run: |
-          python3 tools/ios-film/add_target.py
-          plutil -lint ios/TripMaker.xcodeproj/project.pbxproj
+          python3 tools/ios-film/patch.py
           mkdir -p film
-          xcodebuild build-for-testing -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > film/build.log 2>&1 || { grep -E 'error:' film/build.log; tail -30 film/build.log; exit 1; }
+          xcodebuild build -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > film/build.log 2>&1 || { grep -E 'error:' film/build.log; tail -30 film/build.log; exit 1; }
       - name: set the phone
         run: |
           xcrun simctl bootstatus "$SIM" -b
           xcrun simctl spawn "$SIM" defaults write -g AppleLanguages -array he
           xcrun simctl spawn "$SIM" defaults write -g AppleLocale he_IL
           xcrun simctl shutdown "$SIM"; xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b
-          # no first-use tip over the keyboard
-          xcrun simctl spawn "$SIM" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
           xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
           xcrun simctl install "$SIM" dd/Build/Products/Debug-iphonesimulator/TripMaker.app
           # the covers, the map and the planning page are fetched before the camera rolls
@@ -50,14 +47,19 @@ jobs:
           xcrun simctl launch --terminate-running-process "$SIM" "$APP" -demo YES -screen new; sleep 25
           xcrun simctl terminate "$SIM" "$APP"
       - name: film
+        # job control, or a command in the background never hears the INT that ends the film
         run: |
-          xcrun simctl io "$SIM" recordVideo --codec h264 --force film/raw.mp4 & cam=$!
-          sleep 3; echo "FILM start $(date +%s)"
-          xcodebuild test-without-building -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd -parallel-testing-enabled NO -only-testing:TripMakerFilm > film/test.log 2>&1; walked=$?
+          set -m
+          [ "$(uname -m)" = arm64 ] && slow=2 || slow=4
+          echo "$slow" > film/slow.txt
+          xcrun simctl io "$SIM" recordVideo --codec h264 --force film/raw.mp4 2> film/cam.log & cam=$!
+          sleep 5
+          xcrun simctl launch --console --terminate-running-process "$SIM" "$APP" -demo YES -screen today -film YES -slow $slow > film/walk.log 2>&1 & app=$!
+          for _ in $(seq 100); do grep -q 'FILM end' film/walk.log && break; sleep 3; done
           kill -INT $cam; wait $cam || true
-          grep -E 'FILM|error:|\*\*' film/test.log || true
-          ls -la film
-          exit $walked
+          kill $app 2>/dev/null || true
+          cat film/cam.log; grep FILM film/walk.log; ls -la film
+          grep -q 'FILM end' film/walk.log
       - name: hand the film over
         if: always()
         run: |
