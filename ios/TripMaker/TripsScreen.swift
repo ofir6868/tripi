@@ -76,6 +76,6 @@ struct TripCard: View {
     static func line(_ t: TripSummary) -> String {
         guard let a = t.start, let b = t.end else { return Say.days(t.length) }
         if a == b { return a.text("dMMMM") }
-        return a.m == b.m && a.y == b.y ? "\u{2066}\(a.d)–\(b.d)\u{2069} \(b.text("MMMM"))" : "\(a.text("dMMMM")) – \(b.text("dMMMM"))"
+        return a.m == b.m && a.y == b.y ? "\u{2066}\(a.d)–\(b.d)\u{2069} ב\(b.text("MMMM"))" : "\(a.text("dMMMM")) – \(b.text("dMMMM"))"
     }
 }

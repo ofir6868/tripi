@@ -25,7 +25,15 @@ enum Site {
             r.httpBody = try JSONSerialization.data(withJSONObject: body)
         }
         let data: Data, reply: URLResponse
-        do { (data, reply) = try await URLSession.shared.data(for: r) }
+        do {
+            // a phone moving between networks drops a connection now and then; asking again
+            // is safe only for what changes nothing
+            do { (data, reply) = try await URLSession.shared.data(for: r) }
+            catch let e as URLError where method == "GET" && [.networkConnectionLost, .secureConnectionFailed].contains(e.code) {
+                try await Task.sleep(for: .seconds(1))
+                (data, reply) = try await URLSession.shared.data(for: r)
+            }
+        }
         catch is CancellationError { throw CancellationError() }
         catch { throw Trouble(message: "אין חיבור לאינטרנט. נסו שוב כשתהיה קליטה", status: 0) }
         let status = (reply as? HTTPURLResponse)?.statusCode ?? 0

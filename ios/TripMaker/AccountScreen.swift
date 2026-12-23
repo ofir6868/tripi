@@ -53,7 +53,7 @@ struct AccountScreen: View {
             .sheet(isPresented: $signIn) { SignInSheet() }
             .sheet(isPresented: $deleting) { DeleteSheet { appleLeft = true } }
             .sheet(isPresented: $coding) { CodeSheet().presentationDetents([.medium]) }
-            .alert("החשבון נמחק", isPresented: $appleLeft) { Button("אישור") {} } message: { Text("כדי לנתק גם את Apple: הגדרות, השם שלכם, כניסה עם Apple, TripMaker") }
+            .alert("החשבון נמחק", isPresented: $appleLeft) { Button("אישור") {} } message: { Text("כדי לנתק גם את Apple: הגדרות, השם שלכם, כניסה עם Apple, טריפ מייקר") }
             #if DEBUG
             .onAppear { if store.isDemo { signIn = Demo.screen == "signin"; deleting = Demo.screen == "delete"; coding = Demo.screen == "code" } }
             #endif
@@ -128,7 +128,7 @@ struct DeleteSheet: View {
                         Button { Task { await go() } } label: { if busy { ProgressView() } else { Text("מחיקה לתמיד") } }
                             .font(.headline).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 50)
                             .background(Color.red.opacity(0.85), in: .rect(cornerRadius: 16)).buttonStyle(.plain)
-                            .disabled(busy || (p.has_password && password.isEmpty))
+                            .disabled(busy || (p.has_password && password.isEmpty)).opacity(p.has_password && password.isEmpty ? 0.45 : 1)
                     } else if let trouble { Text(trouble) } else { ProgressView().frame(maxWidth: .infinity).padding(.top, 60) }
                 }.padding(20)
             }

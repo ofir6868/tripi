@@ -4,7 +4,7 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>he</string>
 	<key>CFBundleLocalizations</key><array><string>he</string></array>
-	<key>CFBundleDisplayName</key><string>TripMaker</string>
+	<key>CFBundleDisplayName</key><string>טריפ מייקר</string>
 	<key>CFBundleName</key><string>TripMaker</string>
 	<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>

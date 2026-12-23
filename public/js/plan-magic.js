@@ -788,7 +788,7 @@ const PlanMagic = (() => {
 
   function buildPreview() {
     const a = document.createElement('aside');
-    a.className = 'mg-preview';
+    a.className = 'mg-preview is-empty';
     a.setAttribute('aria-label', 'תצוגה מקדימה של הטיול');
     a.innerHTML = `
       <div class="mg-card">
@@ -1072,6 +1072,9 @@ const PlanMagic = (() => {
     const ccs = [...new Set(s.destinations.map((d) => d.cc).filter(Boolean))];
     P.flags.innerHTML = ccs.map((cc) => COUNTRIES.flagHtml(cc)).join('');
     setCovers(s.destinations.map((d) => photoFor(d, 900)));
+    // nothing chosen yet: on a phone the card would say nothing, over the globe's foot
+    // (plan-magic.css); its place, and with it the globe's window, stay as they are
+    P.title.closest('.mg-preview')?.classList.toggle('is-empty', !s.title && !s.destinations.length);
     setTitle(s.title || (s.destinations.length ? (DESTINATIONS.tripPhrase ? DESTINATIONS.tripPhrase(s.destinations[0].name) : s.destinations[0].name) : ''));
     const bits = [];
     if (s.step > 1 || s.days !== 4 || s.start) bits.push(`${s.days} ימים`);

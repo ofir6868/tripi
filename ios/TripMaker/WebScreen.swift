@@ -21,15 +21,15 @@ struct WebScreen: View {
     var body: some View {
         if planning {
             NavigationStack {
-                page.navigationBarTitleDisplayMode(.inline)
+                site.navigationBarTitleDisplayMode(.inline)
                     .toolbar { ToolbarItem(placement: .topBarLeading) { if let made { Button("הטיולים שלי") { store.tab = .trips; store.opened = made; model.load(url) } } } }
                     .toolbar(made == nil ? .hidden : .visible, for: .navigationBar)
                     .toolbar(made == nil ? .visible : .hidden, for: .tabBar)
             }
-        } else { page }
+        } else { site }
     }
 
-    private var page: some View {
+    private var site: some View {
         ZStack {
             WebPage(model: model)
                 .ignoresSafeArea(.container, edges: .bottom)
