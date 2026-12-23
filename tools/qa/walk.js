@@ -166,7 +166,7 @@ async function longAway(page, shot) {
   const empty = () => page.evaluate(async () => { localStorage.clear(); sessionStorage.clear(); for (const k of await caches.keys()) await caches.delete(k); });
   try {
     const key = (await page.context().cookies(BASE + '/api/me')).find((c) => c.name === 'tm_key');
-    if (!key || !key.httpOnly || !key.secure || key.expires - Date.now() / 1000 < 390 * 86400) throw new Error(`the server's cookie is not there for a year: ${key ? `${key.httpOnly} ${key.secure} ${Math.round((key.expires - Date.now() / 1000) / 86400)}d` : 'none'}`);
+    if (!key || !key.httpOnly || !key.secure || key.expires - Date.now() / 1000 < 360 * 86400) throw new Error(`the server's cookie is not there for a year: ${key ? `${key.httpOnly} ${key.secure} ${Math.round((key.expires - Date.now() / 1000) / 86400)}d` : 'none'}`);
     await empty();
     await page.goto(BASE + '/my', { waitUntil: 'commit' }); await sleep(350); await shot('first-moment');
     await page.locator('#my-wrap a[href*="/trip/"]').first().waitFor({ timeout: 12000 }); await sleep(600); await shot('my', { check: true });

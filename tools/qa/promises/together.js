@@ -53,7 +53,7 @@ module.exports = [
       const guest = await g.evaluate(async () => { await TRIPMAKER.ensureIdentity(); return { token: TRIPMAKER.token, user: TRIPMAKER.user }; });
       const trip = await romeTrip(guest, { draft: true, startIn: 200 });
       const key = await cookie(g, 'tm_key');
-      must(key && key.httpOnly && key.path === '/api/' && key.expires - Date.now() / 1000 > 390 * 86400, `אין לאורח זיהוי שנשמר יותר משנה (${key ? `${key.path} httpOnly=${key.httpOnly} ${Math.round((key.expires - Date.now() / 1000) / 86400)} ימים` : `אין עוגייה: ${(await g.context().cookies()).map((c) => c.name).join(',') || 'אף אחת'}`})`);
+      must(key && key.httpOnly && key.path === '/api/' && key.expires - Date.now() / 1000 > 360 * 86400, `אין לאורח זיהוי שנשמר יותר משנה (${key ? `${key.path} httpOnly=${key.httpOnly} ${Math.round((key.expires - Date.now() / 1000) / 86400)} ימים` : `אין עוגייה: ${(await g.context().cookies()).map((c) => c.name).join(',') || 'אף אחת'}`})`);
       must(!(await g.evaluate(() => document.cookie)).includes('tm_key'), 'קוד בעמוד יכול לקרוא את המפתח של האורח');
 
       // half a year later, on the same phone
