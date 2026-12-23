@@ -641,12 +641,15 @@ async function daysWalk(page, shot) {
     await page.locator('#stop-modal.open').waitFor({ timeout: 5000 });
     await sleep(700);
     await shot('stop-over-list', { check: true });
+    const y1 = await page.evaluate(() => { addEventListener('pointerdown', () => { window.qaY = scrollY; }, { once: true, capture: true }); return scrollY; });
     await page.locator('#stop-modal.open .modal-close').click();
+    const yc = await page.evaluate(() => window.qaY ?? scrollY);
+    if (yc !== y1) console.log(`  the clicker scrolled ${y1} → ${yc} before the ✕`);
     await page.waitForFunction(() => !document.querySelector('#stop-modal.open'), null, { timeout: 3000 }).catch(() => {});
     await sleep(600);
     const y2 = await page.evaluate(() => scrollY);
     if (!(await page.locator('.dv-row[data-day="2"].open').count())) throw new Error('the day closed behind its stop');
-    if (Math.abs(y2 - y) > 40) throw new Error(`the list moved behind a stop's sheet: ${y} → ${y2}`);
+    if (Math.abs(y1 - y) > 40 || Math.abs(y2 - yc) > 40) throw new Error(`the list moved behind a stop's sheet: ${y} → ${y1}, closed at ${yc} → ${y2}`);
   }
 }
 
