@@ -4,9 +4,10 @@
 #   check the keys       seconds: does Apple accept them, and which build number is free
 #   build only           no keys: builds, and checks the app keeps Sign in with Apple
 #   upload to TestFlight the build, signed in Apple's cloud, checked again, uploaded
-# Repository secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY (an App Store Connect team
-# key with the Admin role: the only kind Apple lets sign in its cloud) and APPLE_TEAM_ID.
-# The log is public: nothing here prints a secret.
+# One repository secret: ASC_PRIVATE_KEY, the text of an App Store Connect team key with the
+# Admin role (the only kind Apple lets sign in its cloud). Which key and which team come with
+# the run, or from the secrets ASC_KEY_ID, ASC_ISSUER_ID and APPLE_TEAM_ID (ios/tools/ids.sh).
+# The log is public: nothing here prints a secret, or whose they are.
 name: testflight
 on:
   workflow_dispatch:
@@ -21,6 +22,12 @@ on:
         type: choice
         default: macos-15-intel
         options: [macos-15-intel, macos-26, macos-15]
+      key_id:
+        description: Key ID of the upload key (empty if it is in the secrets)
+      issuer_id:
+        description: Issuer ID (the same)
+      team_id:
+        description: Team ID (the same)
 permissions:
   contents: read
 concurrency:
@@ -34,19 +41,17 @@ jobs:
       build: ${{ steps.ask.outputs.build }}
     steps:
       - uses: actions/checkout@v4
+      - name: whose key
+        env:
+          S_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          S_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          S_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          P8: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: sh ios/tools/ids.sh
       - name: ask Apple
         id: ask
-        env:
-          KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          P8: ${{ secrets.ASC_PRIVATE_KEY }}
-          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        env: { P8: "${{ secrets.ASC_PRIVATE_KEY }}" }
         run: |
-          for n in KEY_ID ISSUER_ID P8 TEAM; do
-            [ -n "$(printenv $n)" ] || { case $n in KEY_ID) s=ASC_KEY_ID;; ISSUER_ID) s=ASC_ISSUER_ID;; P8) s=ASC_PRIVATE_KEY;; *) s=APPLE_TEAM_ID;; esac; echo "::error::The secret $s is missing"; miss=1; }
-          done
-          [ -z "${miss:-}" ] || exit 1
-          printf '%s' "$TEAM" | grep -qE '^[A-Z0-9]{10}$' || { echo '::error::APPLE_TEAM_ID should be 10 letters and digits'; exit 1; }
           export KEY_FILE="$RUNNER_TEMP/key.p8"
           sh ios/tools/key.sh "$KEY_FILE"
           node ios/tools/asc.js | tee out.txt
@@ -76,13 +81,17 @@ jobs:
           codesign -d --entitlements - --xml "$app" 2>/dev/null | grep -q com.apple.developer.applesignin || { echo '::error::the archive lost Sign in with Apple'; exit 1; }
           /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleShortVersionString' -c 'Print :CFBundleVersion' "$app/Info.plist"
           xcrun altool --help 2>&1 | grep -iE 'upload-package|upload-app|p8-file|apiKey|api-key|apiIssuer|api-issuer' | head -12 || true
-      - name: sign in Apple's cloud
+      - name: whose key
         if: inputs.what == 'upload to TestFlight'
         env:
-          KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          S_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          S_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          S_TEAM: ${{ secrets.APPLE_TEAM_ID }}
           P8: ${{ secrets.ASC_PRIVATE_KEY }}
-          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: sh ios/tools/ids.sh
+      - name: sign in Apple's cloud
+        if: inputs.what == 'upload to TestFlight'
+        env: { P8: "${{ secrets.ASC_PRIVATE_KEY }}" }
         run: |
           mkdir -p "$HOME/.appstoreconnect/private_keys"
           key="$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
@@ -104,8 +113,6 @@ jobs:
             || { grep -E 'error:|Error' export.log | head -12; echo '::error::Apple did not sign the app'; exit 1; }
       - name: look inside what was signed
         if: inputs.what == 'upload to TestFlight'
-        env:
-          TEAM: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           unzip -q out/ipa/*.ipa -d out/look; app=out/look/Payload/TripMaker.app
           codesign --verify --strict "$app"
@@ -117,8 +124,6 @@ jobs:
       - name: upload to TestFlight
         if: inputs.what == 'upload to TestFlight'
         env:
-          KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           BUILD: ${{ needs.keys.outputs.build }}
         run: |
           xcrun altool --upload-app --type ios -f out/ipa/*.ipa --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID" > upload.log 2>&1 && ! grep -q 'ERROR' upload.log \
