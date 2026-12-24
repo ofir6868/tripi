@@ -52,6 +52,10 @@
       // (guideline 2.5.14), and we do not ask: inside the iPhone app nothing is recorded
       disable_session_recording: inApp,
       autocapture: !inApp,
+      // Page speed as visitors get it ($web_vitals: LCP, FCP, INP, CLS). Asked for by name:
+      // PostHog's own switch for it was never turned on, and the "performance capture" that
+      // is on there is only the network timing inside recordings. The app stays out, as above.
+      capture_performance: { web_vitals: !inApp },
       session_recording: {
         maskAllInputs: true,
         maskTextSelector: '.ph-mask, .copyable',
