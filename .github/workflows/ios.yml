@@ -35,7 +35,7 @@ jobs:
         if: contains(github.event.head_commit.message, '[only ')
         env: { MSG: "${{ github.event.head_commit.message }}" }
         run: |
-          echo "SCREENS=$(printf '%s' "$MSG" | sed -nE 's/.*\[only ([a-z ]+)\].*/\1/p' | head -1)" >> "$GITHUB_ENV"
+          echo "SCREENS=$(printf '%s' "$MSG" | sed -nE 's/.*\[only ([A-Za-z0-9 ]+)\].*/\1/p' | head -1)" >> "$GITHUB_ENV"
           xcodebuild build -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > build.log 2>&1 || { tail -40 build.log; exit 1; }
       # what ships is built beside the tests: neither waits for the other
       - name: build and test
@@ -63,7 +63,7 @@ jobs:
           mkdir -p shots
           for s in ${SCREENS:-today waiting trips trip account signin delete code new edit}; do
             xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -demo YES -screen $s
-            case $s in new|edit) sleep 16;; *) sleep 9;; esac; [ "$(uname -m)" = arm64 ] || sleep 20
+            case $s in new|edit) sleep 16;; late) sleep 24;; *) sleep 9;; esac; [ "$(uname -m)" = arm64 ] || sleep 20
             xcrun simctl io "$SIM" screenshot shots/$s.png
           done
           [ -z "$SCREENS" ] || exit 0

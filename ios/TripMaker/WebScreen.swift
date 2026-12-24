@@ -22,12 +22,14 @@ struct WebScreen: View {
         if planning {
             NavigationStack {
                 site.navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .topBarLeading) { if let made { Button("הטיולים שלי") { store.tab = .trips; store.opened = made; model.load(url) } } } }
+                    .toolbar { ToolbarItem(placement: .topBarLeading) { if let made { Button("הטיולים שלי") { open(made) } } } }
                     .toolbar(made == nil ? .hidden : .visible, for: .navigationBar)
                     .toolbar(made == nil ? .visible : .hidden, for: .tabBar)
             }
         } else { site }
     }
+
+    private func open(_ made: String) { store.tab = .trips; store.opened = made; model.load(url) }
 
     private var site: some View {
         ZStack {
@@ -47,6 +49,12 @@ struct WebScreen: View {
         .onAppear {
             model.attach(store) { signIn = $0 }
             if !model.started || stale { stale = false; model.load(url) }
+            #if DEBUG
+            if planning, store.isDemo, Demo.screen == "late" {
+                model.load(Site.trip(Demo.undated))
+                Task { try? await Task.sleep(for: .seconds(9)); open(Demo.undated) }
+            }
+            #endif
         }
         .onDisappear { store.refresh() }
         .onChange(of: store.epoch) { model.carry(); if signIn == nil { stale = true } } // a page opened as somebody else opens anew

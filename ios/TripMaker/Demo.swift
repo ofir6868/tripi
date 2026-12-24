@@ -14,12 +14,43 @@ enum Demo {
         case "trips": s.tab = .trips
         case "trip", "edit": s.tab = .trips; s.opened = "731502"
         case "account", "signin", "delete", "code": s.tab = .account
-        case "new": s.tab = .new
+        case "new", "late": s.tab = .new
+        case "day1", "day2", "day3", "day4": s.tab = .trips; s.opened = undated
+        case "undated": s.tab = .trips
         default: s.tab = .today
         }
     }
 
+    /// a trip with no dates yet, opened from the planner: close stops, a day with one, a day
+    /// with one that is on the wrong side of the sea, and a day of long texts
+    static let undated = "000000"
+    static var day: Int { screen.hasPrefix("day") ? Int(screen.dropFirst(3)) ?? 1 : 1 }
+    static var cologne: TripDetail {
+        func stop(_ id: Int, _ day: Int, _ time: String?, _ title: String, _ note: String?, _ cat: String, _ lat: Double?, _ lon: Double?, _ way: Transit? = nil) -> Stop {
+            Stop(id: id, dayNumber: day, timeLabel: time, title: title, note: note, category: cat, area: nil, placeQuery: nil, lat: lat, lon: lon, transit: way)
+        }
+        return TripDetail(trip: TripSummary(id: 9, shareCode: undated, title: "סוף שבוע ארוך בקלן עם ההורים, הילדים והחברים מהצבא", destination: "קלן", country: "גרמניה", emoji: "🍺", coverImage: nil, startDate: nil, days: 4, isDraft: false, isMine: true,
+                                            dayTitles: ["1": "קתדרלת קלן", "4": "שוק חג המולד, הגשר הישן וארוחת ערב מאוחרת בעיר העתיקה"]), items: [
+            stop(1, 1, "09:00", "הקתדרלה", "להגיע מוקדם", "היסטוריה", 50.9413, 6.9583),
+            stop(2, 1, "11:00", "מוזיאון לודוויג", nil, "אמנות", 50.9408, 6.9600),
+            stop(3, 1, "14:00", "העיר העתיקה", nil, "עיר", 50.9372, 6.9625),
+            stop(4, 1, "18:00", "ארוחת ערב", nil, "אוכל", nil, nil),
+            stop(5, 2, "10:00", "גן החיות של קלן", nil, "טבע", 50.9583, 6.9733),
+            stop(6, 3, "09:30", "מוזיאון השוקולד", nil, "תרבות", 50.9322, 6.9642),
+            stop(7, 3, "12:00", "טיילת הריין", nil, "נוף", 50.9292, 6.9646),
+            stop(8, 3, "15:00", "כיכר נוימרקט", nil, "קניות", 50.9360, 6.9477),
+            stop(9, 3, nil, "תחנה עם מיקום שגוי", nil, "עיר", 40.7128, -74.0060),
+            stop(10, 4, "10:30", "Römisch-Germanisches Museum והכיכר שמאחוריו, כולל הפסיפס של דיוניסוס", "הכניסה מהצד של תחנת הרכבת. כדאי לקנות כרטיס משולב עם הקתדרלה, כי בסופי שבוע התור ארוך במיוחד והמוזיאון נסגר מוקדם. עגלות נכנסות רק מהכניסה הצדדית, ואת התיקים הגדולים משאירים במלתחה בקומת הקרקע ליד החנות.", "תרבות", 50.9407, 6.9589),
+            stop(11, 4, "17:45", "רכבת לדיסלדורף", nil, "נסיעה", nil, nil, Transit(mode: "train", from: "Köln Hauptbahnhof", to: "Düsseldorf Flughafen", arr: "18:32", carrier: "Deutsche Bahn", number: "RE 10123", booking: "XK7P2Q",
+                 tickets: [TicketRef(name: "כרטיס של אבא.pdf", file: 1), TicketRef(name: "כרטיס של אמא.pdf", file: 2), TicketRef(name: "כרטיס של הילדים.pdf", file: 3)])),
+        ])
+    }
+
     @MainActor static func fill(_ s: AppStore) {
+        if ["late", "day1", "day2", "day3", "day4", "undated", "undatedToday"].contains(screen) {
+            s.seed(Person(id: 1, name: "נועה", email: nil, isGuest: true, hasPassword: false, aiOk: true), [cologne], loaded: screen != "late")
+            return
+        }
         let ahead = screen == "waiting"
         let start = Day.today.adding(ahead ? 12 : -1)
         func stop(_ id: Int, _ day: Int, _ time: String, _ title: String, _ note: String?, _ cat: String, _ lat: Double?, _ lon: Double?, _ way: Transit? = nil) -> Stop {

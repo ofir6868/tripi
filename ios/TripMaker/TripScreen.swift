@@ -27,6 +27,7 @@ struct TripScreen: View {
             files = store.files(code)
             #if DEBUG
             if store.isDemo, Demo.screen == "edit", !placed { editing = true }
+            if store.isDemo, code == Demo.undated { day = Demo.day }
             #endif
         }
         .toolbar {

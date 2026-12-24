@@ -60,10 +60,10 @@ final class AppStore {
         isDemo ? Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: real) ?? real : real
     }
 
-    func seed(_ person: Person?, _ all: [TripDetail]) {
+    func seed(_ person: Person?, _ all: [TripDetail], loaded: Bool = true) {
         self.person = person
         trips = all.map(\.trip)
-        details = Dictionary(all.map { ($0.trip.shareCode, $0) }, uniquingKeysWith: { a, _ in a })
+        details = loaded ? Dictionary(all.map { ($0.trip.shareCode, $0) }, uniquingKeysWith: { a, _ in a }) : [:]
     }
 
     // MARK: which trip matters now
@@ -123,6 +123,9 @@ final class AppStore {
     private func keep(_ d: TripDetail, _ code: String) { details[code] = d; write(d, "trip-\(code).json") }
 
     func loadTrip(_ code: String) async {
+        #if DEBUG
+        if isDemo, Demo.screen == "late" { try? await Task.sleep(for: .seconds(1)); details[code] = Demo.cologne; return }
+        #endif
         guard !isDemo, let d = try? await Self.fetch(code, token) else { return }
         keep(d, code)
     }
