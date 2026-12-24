@@ -11,7 +11,7 @@ struct TripPlan {
     var notes = ""
 
     static let longest = 30
-    static let whos = ["לבד", "זוג", "חברים", "משפחה עם ילדים", "קבוצה"]
+    static let whos = ["לבד", "זוג", "חברים", "עם ילדים", "קבוצה"]
     static let tastes = ["אוכל ומסעדות", "טבע והליכות", "היסטוריה ותרבות", "אמנות ומוזיאונים", "חופים וים", "חיי לילה", "קניות", "נקודות צילום", "אקסטרים וספורט", "בתי קפה", "תקציב נמוך", "יוקרתי ומפנק"]
 
     var title: String {
@@ -62,7 +62,7 @@ struct NewTripScreen: View {
                     if let trouble { Text(trouble).font(.footnote).foregroundStyle(Color.amber).multilineTextAlignment(.center) }
                     Button { go() } label: { if busy { ProgressView().tint(Color.onAmber) } else { Text("לבנות מסלול") } }
                         .buttonStyle(MainButton()).disabled(plan.places.isEmpty || busy).opacity(plan.places.isEmpty ? 0.45 : 1)
-                }.padding(.horizontal, 16).padding(.vertical, 10).background(.ultraThinMaterial)
+                }.padding(.horizontal, 16).padding(.vertical, 10).background(LinearGradient(colors: [Color.ink.opacity(0), Color.ink], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.25)))
             }
             .navigationDestination(isPresented: $chatting) { WebScreen(url: Site.root.appending(path: "plan"), planning: true).navigationTitle("שיחה עם צפי") }
             .sheet(isPresented: $asking) { AIPermission { ai in asking = false; Task { await create(ai: ai) } }.presentationDetents([.medium]) }

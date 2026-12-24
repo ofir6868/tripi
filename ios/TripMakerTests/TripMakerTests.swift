@@ -164,6 +164,13 @@ final class TripMakerTests: XCTestCase {
         XCTAssertEqual(s["notes"] as? String, "עם עגלה")
         XCTAssertNil(p.body(ai: false)["plan_state"]) // nothing for the AI from whoever said no
     }
+    func testLinksLeaveWithNoPartnersCounter() {
+        let shop = "https://www.tiqets.com/he/rome-c71631/"
+        let wrapped = URL(string: "https://tp.media/r?campaign_id=89&marker=766283&p=2074&trs=567116&u=" + shop.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!)!
+        XCTAssertEqual(WebModel.plain(wrapped).absoluteString, shop)
+        XCTAssertEqual(WebModel.plain(URL(string: "https://www.aviasales.com/search/TLV0103ROM1?marker=766283")!).query() ?? "", "")
+        XCTAssertEqual(WebModel.plain(URL(string: "https://www.booking.com/x?a=1")!).absoluteString, "https://www.booking.com/x?a=1")
+    }
     func testTheFirstEmptyDay() throws {
         XCTAssertEqual(try detail(start: nil).firstEmptyDay, 3)
         XCTAssertNil(try detail(start: nil, days: 2).firstEmptyDay)

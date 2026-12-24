@@ -154,7 +154,15 @@ final class WebModel: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDe
     // MARK: where links go
 
     private func isOurs(_ u: URL) -> Bool { u.host() == Site.host }
-    private func outside(_ u: URL) {
+    /// the page a link is for, without the partner's counter on the way: nobody is followed from here
+    nonisolated static func plain(_ u: URL) -> URL {
+        guard var c = URLComponents(url: u, resolvingAgainstBaseURL: false) else { return u }
+        if c.host == "tp.media", let to = c.queryItems?.first(where: { $0.name == "u" })?.value, let there = URL(string: to), there.scheme == "https" { return there }
+        if let q = c.queryItems, q.contains(where: { $0.name == "marker" }) { c.queryItems = q.filter { $0.name != "marker" }; return c.url ?? u }
+        return u
+    }
+    private func outside(_ link: URL) {
+        let u = Self.plain(link)
         if ["http", "https"].contains(u.scheme ?? "") {
             // a link another app on the phone owns (WhatsApp, Maps) opens there; the rest, beside the trip
             UIApplication.shared.open(u, options: [.universalLinksOnly: true]) { opened in

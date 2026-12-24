@@ -7,6 +7,7 @@ struct AccountScreen: View {
     @State private var leaving = false
     @State private var deleting = false
     @State private var coding = false
+    @State private var writing = false
     @State private var blocked = false
     @State private var appleLeft = false
     @State private var trouble: String?
@@ -39,6 +40,7 @@ struct AccountScreen: View {
                     }
                 }.tint(Color.amberDeep).listRowBackground(Color.card)
                 Section {
+                    Button("עזרה ודיווח") { writing = true }
                     Link("מדיניות פרטיות", destination: Site.root.appending(path: "privacy"))
                     Link("תנאי שימוש", destination: Site.root.appending(path: "terms"))
                 }.foregroundStyle(Color.paper).listRowBackground(Color.card)
@@ -52,10 +54,11 @@ struct AccountScreen: View {
             .scrollContentBackground(.hidden).page().navigationTitle("חשבון")
             .sheet(isPresented: $signIn) { SignInSheet() }
             .sheet(isPresented: $deleting) { DeleteSheet { appleLeft = true } }
+            .sheet(isPresented: $writing) { SupportSheet() }
             .sheet(isPresented: $coding) { CodeSheet().presentationDetents([.medium]) }
             .alert("החשבון נמחק", isPresented: $appleLeft) { Button("אישור") {} } message: { Text("כדי לנתק גם את Apple: הגדרות, השם שלכם, כניסה עם Apple, טריפ מייקר") }
             #if DEBUG
-            .onAppear { if store.isDemo { signIn = Demo.screen == "signin"; deleting = Demo.screen == "delete"; coding = Demo.screen == "code" } }
+            .onAppear { if store.isDemo { signIn = Demo.screen == "signin"; deleting = Demo.screen == "delete"; coding = Demo.screen == "code"; writing = Demo.screen == "support" } }
             #endif
             .confirmationDialog("לצאת מהחשבון? הטיולים יישארו באתר", isPresented: $leaving, titleVisibility: .visible) { Button("יציאה", role: .destructive) { store.signOut() }; Button("ביטול", role: .cancel) {} }
             .alert("ההתראות כבויות בהגדרות האייפון", isPresented: $blocked) {
@@ -64,6 +67,56 @@ struct AccountScreen: View {
             }
             .alert(trouble ?? "", isPresented: Binding(get: { trouble != nil }, set: { if !$0 { trouble = nil } })) { Button("אישור") {} }
         }
+    }
+}
+
+/// A question, a fault, or something the AI wrote that it should not have: straight to the
+/// people who run the site (routes/reports.js /api/support), from any screen that opens it.
+struct SupportSheet: View {
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    var kind = "help"
+    var code: String?
+    @State private var about = "help"
+    @State private var text = ""
+    @State private var email = ""
+    @State private var busy = false
+    @State private var sent = false
+    @State private var trouble: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("על מה?", selection: $about) {
+                        Text("שאלה או תקלה").tag("help"); Text("תוכן שה-AI כתב").tag("ai"); Text("תוכן של מישהו אחר").tag("content")
+                    }
+                    TextField("מה קרה?", text: $text, axis: .vertical).lineLimit(4...10)
+                }.listRowBackground(Color.card)
+                Section {
+                    TextField("מייל לתשובה", text: $email).keyboardType(.emailAddress).textContentType(.emailAddress).textInputAutocapitalization(.never).autocorrectionDisabled()
+                }.listRowBackground(Color.card)
+                if let trouble { Text(trouble).font(.footnote).foregroundStyle(Color.amber).listRowBackground(Color.clear) }
+            }
+            .tint(Color.amber).scrollContentBackground(.hidden).page()
+            .navigationTitle("עזרה ודיווח").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("סגירה") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    if busy { ProgressView() } else { Button("שליחה") { Task { await send() } }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).count < 3) }
+                }
+            }
+            .alert("קיבלנו, תודה", isPresented: $sent) { Button("אישור") { dismiss() } }
+        }
+        .onAppear { about = kind; if let e = store.person?.email, !e.hasSuffix("privaterelay.appleid.com") { email = e } }
+    }
+    private func send() async {
+        busy = true; trouble = nil
+        defer { busy = false }
+        do {
+            _ = try await Site.call("/api/support", method: "POST", body: ["kind": about, "text": text, "email": email, "code": code ?? ""], token: store.token)
+            sent = true
+        } catch { trouble = error.localizedDescription }
     }
 }
 

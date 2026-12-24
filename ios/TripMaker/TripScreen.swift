@@ -22,6 +22,7 @@ struct TripScreen: View {
     @State private var trouble: String?
     @State private var asking = false
     @State private var leaving = false
+    @State private var reporting = false
 
     var body: some View {
         Group {
@@ -49,13 +50,12 @@ struct TripScreen: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let d = store.details[code], !d.items.isEmpty || d.trip.isDraft != true {
                     Button { share(d.trip) } label: { Image(systemName: "square.and.arrow.up") }.accessibilityLabel("שיתוף הטיול")
-                    if d.canEdit == true || d.trip.start != nil {
-                        Menu {
+                    Menu {
                             if d.canEdit == true { Button("תאריכים", systemImage: "calendar") { dating = true } }
                             if d.trip.start != nil { Button("הוספה ליומן", systemImage: "calendar.badge.plus") { calendar = true } }
+                            Button("דיווח על תוכן", systemImage: "flag") { reporting = true }
                             if mine(d) { Button("מחיקת הטיול", systemImage: "trash", role: .destructive) { leaving = true } }
                         } label: { Image(systemName: "ellipsis.circle") }.accessibilityLabel("עוד")
-                    }
                 }
             }
         }
@@ -73,6 +73,7 @@ struct TripScreen: View {
             let t = store.details[code]?.trip
             DateSheet(start: t?.start, days: t?.length ?? 1) { d in Task { await doing { try await store.setStart(d, of: code) } } }
         }
+        .sheet(isPresented: $reporting) { SupportSheet(kind: "ai", code: code) }
         .sheet(isPresented: $calendar) { if let t = store.details[code]?.trip { CalendarSheet(trip: t).ignoresSafeArea() } }
         .sheet(isPresented: $signIn) { SignInSheet(joining: true) { _, _ in Task { await opened() } } }
         .sheet(item: $sharing) { ShareSheet(items: [$0]).presentationDetents([.medium, .large]) }
@@ -112,7 +113,7 @@ struct TripScreen: View {
     }
 
     private func content(_ d: TripDetail) -> some View {
-        let t = d.trip, stops = d.stops(day: day)
+        let t = d.trip
         return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Color.clear.frame(height: 210).overlay { Cover(trip: t) }.clipped()

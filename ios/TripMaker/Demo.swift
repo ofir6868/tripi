@@ -13,7 +13,7 @@ enum Demo {
         switch screen {
         case "trips": s.tab = .trips
         case "trip", "edit", "stop", "add", "dates", "building": s.tab = .trips; s.opened = "731502"
-        case "account", "signin", "delete", "code": s.tab = .account
+        case "account", "signin", "delete", "code", "support": s.tab = .account
         case "new", "newfull", "consent", "chat", "late": s.tab = .new
         case "day1", "day2", "day3", "day4", "map": s.tab = .trips; s.opened = undated
         case "undated": s.tab = .trips

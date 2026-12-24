@@ -23,6 +23,9 @@ enum Site {
         var r = URLRequest(url: URL(string: path, relativeTo: root)!, timeoutInterval: wait)
         r.httpMethod = method
         r.setValue(agent, forHTTPHeaderField: "User-Agent")
+        #if DEBUG && targetEnvironment(simulator)
+        r.setValue("1", forHTTPHeaderField: "x-tripmaker-test") // our own runs spend no traveller's quota (lib/test-traffic.js)
+        #endif
         r.setValue("application/json", forHTTPHeaderField: "Accept")
         if let token { r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {
