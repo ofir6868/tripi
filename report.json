@@ -1,0 +1,1280 @@
+{
+  "base": "https://tripmaker.co.il",
+  "engine": "webkit",
+  "startedAt": "2026-12-24T12:50:14.583Z",
+  "finishedAt": "2026-12-24T12:56:43.935Z",
+  "ownerTrip": "110280",
+  "results": [
+    {
+      "scene": "screens",
+      "path": "/my",
+      "shots": [
+        {
+          "tag": "01-home",
+          "file": "screens--01-home.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              485,
+              99
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              1111
+            ],
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "02-plan",
+          "file": "screens--02-plan.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              84,
+              37
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "03-my-trips",
+          "file": "screens--03-my-trips.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              104,
+              33
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "04-my-trip-menu",
+          "file": "screens--04-my-trip-menu.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              104,
+              33
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "05-trip-top",
+          "file": "screens--05-trip-top.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "06-trip-draft",
+          "file": "screens--06-trip-draft.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              0,
+              0
+            ]
+          }
+        },
+        {
+          "tag": "07-trip-day",
+          "file": "screens--07-trip-day.jpg",
+          "probe": {
+            "scrollY": 374,
+            "h1": [
+              -156,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -374,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              29,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "08-trip-all-days",
+          "file": "screens--08-trip-all-days.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "09-trip-ready-open",
+          "file": "screens--09-trip-ready-open.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              674,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "10-stop",
+          "file": "screens--10-stop.jpg",
+          "probe": {
+            "scrollY": 70,
+            "h1": [
+              148,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -70,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              333,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "11-stop-edit",
+          "file": "screens--11-stop-edit.jpg",
+          "probe": {
+            "scrollY": 63,
+            "h1": [
+              155,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -63,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              340,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "12-flight",
+          "file": "screens--12-flight.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "13-add-stop",
+          "file": "screens--13-add-stop.jpg",
+          "probe": {
+            "scrollY": 1038,
+            "h1": [
+              -820,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -1038,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              -635,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "14-add-stop-by-hand",
+          "file": "screens--14-add-stop-by-hand.jpg",
+          "probe": {
+            "scrollY": 1038,
+            "h1": [
+              -820,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -1038,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              -635,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "15-trip-menu",
+          "file": "screens--15-trip-menu.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "16-trip-menu-export",
+          "file": "screens--16-trip-menu-export.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "17-who-is-in",
+          "file": "screens--17-who-is-in.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "18-dates",
+          "file": "screens--18-dates.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "19-tzafi",
+          "file": "screens--19-tzafi.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "20-friends",
+          "file": "screens--20-friends.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "21-money",
+          "file": "screens--21-money.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "22-money-add",
+          "file": "screens--22-money-add.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "23-hotels",
+          "file": "screens--23-hotels.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "24-hotel-form",
+          "file": "screens--24-hotel-form.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "25-transport",
+          "file": "screens--25-transport.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "26-reminders",
+          "file": "screens--26-reminders.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "27-reminders-offers",
+          "file": "screens--27-reminders-offers.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "28-reminders-empty",
+          "file": "screens--28-reminders-empty.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "29-reminder-form",
+          "file": "screens--29-reminder-form.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "30-reminder",
+          "file": "screens--30-reminder.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "31-checklist",
+          "file": "screens--31-checklist.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "32-checklist-edit",
+          "file": "screens--32-checklist-edit.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "33-documents",
+          "file": "screens--33-documents.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "34-nearby",
+          "file": "screens--34-nearby.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              403,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "35-where-to-fly",
+          "file": "screens--35-where-to-fly.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              400,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              338
+            ],
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "36-guide",
+          "file": "screens--36-guide.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              400,
+              76
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              338
+            ],
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "37-someone-elses-trip",
+          "file": "screens--37-someone-elses-trip.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              249,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              336
+            ],
+            "ask": null,
+            "tabset": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "console": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      ],
+      "failedRequests": [
+        "404 /cdn-cgi/rum?",
+        "403 /api/trips/code/590346/checklist"
+      ],
+      "findings": [
+        {
+          "where": "screens",
+          "rule": "R2",
+          "kind": "overlap",
+          "detail": "a.my-next \"30 ימים ליציאה הטיול הבא · בתכנון רומא ב\" ⟷ button.mt-more.mn-more \"פעולות לרומא בארבעה ימים\"",
+          "box": [
+            16,
+            340
+          ]
+        },
+        {
+          "where": "screens/03-my-trips",
+          "rule": "R2",
+          "kind": "overlap",
+          "detail": "a.my-next \"30 ימים ליציאה הטיול הבא · בתכנון רומא ב\" ⟷ button.mt-more.mn-more \"פעולות לרומא בארבעה ימים\"",
+          "box": [
+            16,
+            340
+          ]
+        },
+        {
+          "where": "screens/05-trip-top",
+          "rule": "R8",
+          "kind": "english",
+          "detail": "span.day-chip.day-hotel \"צ'ק-אין · Hotel Artemide\": \"צ'ק-אין · Hotel Artemide\""
+        },
+        {
+          "where": "screens/11-stop-edit",
+          "rule": "R2",
+          "kind": "mixed-row",
+          "detail": "button.btn.btn-amber \"שמירה\" | button.btn.btn-ghost \"ביטול\" | button.sm-del \"מחיקת התחנה\" — heights 44/44/40, radius 999px vs 50%, boxed"
+        },
+        {
+          "where": "screens/23-hotels",
+          "rule": "R8",
+          "kind": "english",
+          "detail": "h3 \"Hotel Artemide\": \"Hotel Artemide\""
+        },
+        {
+          "where": "screens/26-reminders",
+          "rule": "R8",
+          "kind": "english",
+          "detail": "b \"צ׳ק-אין · Hotel Artemide\": \"צ׳ק-אין · Hotel Artemide\""
+        },
+        {
+          "where": "screens/31-checklist",
+          "rule": "R12",
+          "kind": "cut-text",
+          "detail": "span.cl-notetext \"בקולוסיאום, במוזיאוני הוותיקן ובגלריה בו\""
+        },
+        {
+          "where": "screens/34-nearby",
+          "rule": "R2",
+          "kind": "overlap",
+          "detail": "button#itinerary-btn.action-btn.tab-btn \"מסלול\" ⟷ button.nb-main \"2 מרחצאות דיוקלטיאנוס 2.8K קוראים בחודש·\"",
+          "box": [
+            302,
+            772
+          ]
+        },
+        {
+          "where": "screens/34-nearby",
+          "rule": "R2",
+          "kind": "overlap",
+          "detail": "button#tt-friends-btn.action-btn.tab-btn \"חברים\" ⟷ button.nb-main \"2 מרחצאות דיוקלטיאנוס 2.8K קוראים בחודש·\"",
+          "box": [
+            231,
+            772
+          ]
+        },
+        {
+          "where": "screens/34-nearby",
+          "rule": "R2",
+          "kind": "overlap",
+          "detail": "button#hotels-btn.action-btn.secondary \"מלונות\" ⟷ button.nb-main \"2 מרחצאות דיוקלטיאנוס 2.8K קוראים בחודש·\"",
+          "box": [
+            159,
+            772
+          ]
+        },
+        {
+          "where": "screens/34-nearby",
+          "rule": "R2",
+          "kind": "overlap",
+          "detail": "button#tt-transport-btn.action-btn.tab-btn \"תחבורה\" ⟷ button.nb-main \"2 מרחצאות דיוקלטיאנוס 2.8K קוראים בחודש·\"",
+          "box": [
+            88,
+            772
+          ]
+        },
+        {
+          "where": "screens/34-nearby",
+          "rule": "R2",
+          "kind": "overlap",
+          "detail": "button#recs-btn.action-btn.tab-btn \"המלצות\" ⟷ button.nb-main \"2 מרחצאות דיוקלטיאנוס 2.8K קוראים בחודש·\"",
+          "box": [
+            16,
+            772
+          ]
+        },
+        {
+          "where": "screens/34-nearby",
+          "rule": "R8",
+          "kind": "english",
+          "detail": "span.nb-sum \"Sculpture by Gian Lorenzo Bernini\": \"Sculpture by Gian Lorenzo Bernini\""
+        }
+      ],
+      "broken": [],
+      "steps": [
+        "/api/trips/code/924444 200 done 11364ms (headers 11339ms)",
+        "/api/trips/code/395628 200 done 11670ms (headers 11670ms)",
+        "/api/trips/code/716750 200 done 11960ms (headers 11960ms)",
+        "/api/trips/code/924444 200 done 23549ms (headers 23549ms)",
+        "/api/trips/code/395628 200 done 23846ms (headers 23845ms)",
+        "/api/trips/code/716750 200 done 24139ms (headers 24138ms)",
+        "/api/trips/code/924444 200 done 30086ms (headers 30085ms)",
+        "/api/trips/code/395628 200 done 30420ms (headers 30416ms)",
+        "/api/trips/code/716750 200 done 30720ms (headers 30720ms)",
+        "/api/trips/code/716750/photos 200 done 34593ms (headers 34592ms)",
+        "/api/trips/code/716750 200 done 35027ms (headers 35026ms)",
+        "/api/trips/code/418593 200 done 43906ms (headers 43905ms)",
+        "/api/trips/code/418593/photos 200 done 44239ms (headers 44237ms)",
+        "/api/trips/code/716750 200 done 52825ms (headers 52825ms)",
+        "/api/trips/code/716750/photos 200 done 53265ms (headers 53265ms)",
+        "/api/trips/code/716750 200 done 62437ms (headers 62437ms)",
+        "/api/trips/code/716750/photos 200 done 63590ms (headers 63590ms)",
+        "/api/trips/code/716750 200 done 71538ms (headers 71538ms)",
+        "/api/trips/code/716750/photos 200 done 71964ms (headers 71964ms)",
+        "/api/trips/code/716750 200 done 79496ms (headers 79495ms)",
+        "/api/trips/code/716750/photos 200 done 79672ms (headers 79672ms)",
+        "/api/trips/code/716750 200 done 92322ms (headers 92322ms)",
+        "/api/trips/code/716750/photos 200 done 92986ms (headers 92986ms)",
+        "/api/trips/code/716750 200 done 110340ms (headers 110340ms)",
+        "/api/trips/code/716750/photos 200 done 110517ms (headers 110516ms)",
+        "/api/trips/code/716750 200 done 123108ms (headers 123107ms)",
+        "/api/trips/code/716750/photos 200 done 123286ms (headers 123286ms)",
+        "/api/trips/code/716750 200 done 134575ms (headers 134574ms)",
+        "/api/trips/code/716750/photos 200 done 134882ms (headers 134882ms)",
+        "/api/trips/code/716750 200 done 150300ms (headers 150299ms)",
+        "/api/trips/code/716750/photos 200 done 150478ms (headers 150478ms)",
+        "/api/trips/code/716750 200 done 158885ms (headers 158885ms)",
+        "/api/trips/code/716750/photos 200 done 159065ms (headers 159065ms)",
+        "/api/trips/code/716750/photos 200 done 173608ms (headers 173608ms)",
+        "/api/trips/code/716750 200 done 173637ms (headers 173637ms)",
+        "/api/trips/code/716750 200 done 185091ms (headers 185088ms)",
+        "/api/trips/code/716750/photos 200 done 185353ms (headers 185326ms)",
+        "/api/trips/code/716750 200 done 194977ms (headers 194977ms)",
+        "/api/trips/code/716750/photos 200 done 195147ms (headers 195147ms)",
+        "/api/trips/code/716750 200 done 201483ms (headers 201482ms)",
+        "/api/trips/code/716750/photos 200 done 201670ms (headers 201670ms)",
+        "/api/trips/code/716750/photos 200 done 207013ms (headers 207013ms)",
+        "/api/trips/code/716750 200 done 207524ms (headers 207524ms)",
+        "/api/trips/code/716750 200 done 213881ms (headers 213881ms)",
+        "/api/trips/code/716750/photos 200 done 214066ms (headers 214065ms)",
+        "/api/trips/code/716750 200 done 224058ms (headers 224057ms)",
+        "/api/trips/code/716750/photos 200 done 224158ms (headers 224158ms)",
+        "/api/trips/code/716750 200 done 229567ms (headers 229566ms)",
+        "/api/trips/code/716750/photos 200 done 230331ms (headers 230331ms)",
+        "/api/trips/code/716750/photos 200 done 241857ms (headers 241856ms)",
+        "/api/trips/code/716750 200 done 242258ms (headers 242258ms)",
+        "/api/trips/code/716750 200 done 247819ms (headers 247819ms)",
+        "/api/trips/code/716750/photos 200 done 248072ms (headers 248071ms)",
+        "/api/trips/code/395628 200 done 254236ms (headers 254235ms)",
+        "/api/trips/code/395628/photos 200 done 254425ms (headers 254424ms)",
+        "/api/trips/code/395628 200 done 262181ms (headers 262181ms)",
+        "/api/trips/code/924444 200 done 263299ms (headers 263299ms)",
+        "/api/trips/code/924444/photos 200 done 263425ms (headers 263423ms)",
+        "/api/trips/code/924444 200 done 269499ms (headers 269499ms)",
+        "/api/trips/code/395628 200 done 272437ms (headers 272437ms)",
+        "/api/trips/code/395628/photos 200 done 272633ms (headers 272632ms)",
+        "/api/trips/code/716750 200 done 282579ms (headers 282578ms)",
+        "/api/trips/code/716750/photos 200 done 283359ms (headers 283358ms)",
+        "/api/trips/code/716750 200 done 292294ms (headers 292293ms)",
+        "/api/trips/code/716750/photos 200 done 292447ms (headers 292447ms)",
+        "/api/trips/code/716750 200 done 302407ms (headers 302406ms)",
+        "/api/trips/code/716750/photos 200 done 302618ms (headers 302618ms)",
+        "/api/trips/code/716750 200 done 313916ms (headers 313916ms)",
+        "/api/trips/code/716750/photos 200 done 314744ms (headers 314743ms)",
+        "/api/trips/code/716750 200 done 320205ms (headers 320205ms)",
+        "/api/trips/code/716750/photos 200 done 320356ms (headers 320356ms)",
+        "/api/trips/code/590346 200 done 336543ms (headers 336542ms)",
+        "/api/trips/code/590346/photos 200 done 336930ms (headers 336930ms)",
+        "/api/trips/code/590346 200 done 340536ms (headers 340536ms)"
+      ],
+      "webgl": true
+    }
+  ]
+}
