@@ -12,7 +12,7 @@ enum Demo {
         guard wanted else { return }
         switch screen {
         case "trips": s.tab = .trips
-        case "romemap", "trip", "edit", "stop", "add", "dates", "building": s.tab = .trips; s.opened = "731502"
+        case "romemap", "widemap", "trip", "edit", "stop", "add", "dates", "building": s.tab = .trips; s.opened = "731502"
         case "account", "signin", "delete", "code", "support": s.tab = .account
         case "new", "newfull", "consent", "chat", "late": s.tab = .new
         case "day1", "day2", "day3", "day4", "map": s.tab = .trips; s.opened = undated
@@ -65,7 +65,7 @@ enum Demo {
         let rome = TripSummary(id: 1, shareCode: "731502", title: "רומא בארבעה ימים", destination: "רומא", country: "איטליה", emoji: "🍕",
                                coverImage: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1200&q=80",
                                startDate: iso(start), days: 4, isDraft: false, isMine: true,
-                               dayTitles: ["1": "רומא העתיקה", "2": "הוותיקן וטרסטוורה", "3": "כיכרות ומזרקות", "4": "וילה בורגזה"], dayNames: nil)
+                               dayTitles: ["1": "רומא העתיקה", "2": screen == "widemap" ? "רומא הקלאסית" : "הוותיקן וטרסטוורה", "3": "כיכרות ומזרקות", "4": "וילה בורגזה"], dayNames: nil)
         let items = [
             stop(1, 1, "06:10", "טיסה לרומא", nil, "נסיעה", nil, nil, Transit(mode: "flight", from: "תל אביב", to: "רומא", arr: "09:05", seat: "14A", tickets: [TicketRef(name: "כרטיס עלייה למטוס.pdf", file: 1)])),
             stop(2, 1, "13:00", "הקולוסיאום", "להזמין כרטיסים מראש באתר הרשמי", "היסטוריה", 41.8902, 12.4922),
@@ -80,10 +80,16 @@ enum Demo {
             stop(11, 4, "10:00", "גלריה בורגזה", "כניסה לפי שעה, רק בהזמנה", "אמנות", 41.9142, 12.4923),
             stop(12, 4, "12:30", "גני וילה בורגזה", nil, "טבע", 41.9128, 12.4852),
         ]
+        let across = [
+            stop(4, 2, "09:00", "הקולוסיאום", "להזמין כרטיסים מראש באתר הרשמי", "היסטוריה", 41.8902, 12.4922),
+            stop(5, 2, "11:30", "הפנתאון", nil, "היסטוריה", 41.8986, 12.4769),
+            stop(6, 2, "13:30", "טירת סנט אנג'לו", "הנוף מהגג שווה את המדרגות", "נוף", 41.9031, 12.4663),
+            stop(7, 2, "15:30", "בזיליקת פטרוס הקדוש", "כתפיים וברכיים מכוסות", "תרבות", 41.9022, 12.4539),
+        ]
         func other(_ id: Int, _ code: String, _ title: String, _ cover: String, _ from: Day, _ days: Int, _ emoji: String) -> TripDetail {
             TripDetail(trip: TripSummary(id: id, shareCode: code, title: title, destination: title, country: nil, emoji: emoji, coverImage: cover, startDate: iso(from), days: days, isDraft: false, isMine: true), items: [])
         }
-        var all = [TripDetail(trip: rome, items: items, hotels: [Hotel(id: 1, name: "מלון ליד הפנתאון", nightStart: 1, nightEnd: 3)], moments: [], canEdit: true)]
+        var all = [TripDetail(trip: rome, items: screen == "widemap" ? items.filter { $0.dayNumber != 2 } + across : items, hotels: [Hotel(id: 1, name: "מלון ליד הפנתאון", nightStart: 1, nightEnd: 3)], moments: [], canEdit: true)]
         if !ahead {
             all.append(other(2, "2", "סופ\"ש בלונדון", "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80", Day.today.adding(38), 4, "🎡"))
             all.append(other(3, "3", "פריז", "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80", Day.today.adding(-120), 5, "🥐"))
@@ -118,6 +124,7 @@ enum Demo {
     static let script: [String: String] = [
         "recs": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('מה חובה לראות ברומא?'), 2500); 1",
         "chat": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('תוסיפו ארוחת ערב בטרסטוורה ביום 2 בשמונה'), 2500); 1",
+        "card": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('מה חובה לראות ברומא?'), 2500); setTimeout(() => { const c = document.querySelector('.rec-card'); c?.scrollIntoView({ block: 'center', inline: 'center' }); }, 48000); 1",
         "hotels": "document.getElementById('hotels-btn').click(); 1",
         "route": "1",
     ]

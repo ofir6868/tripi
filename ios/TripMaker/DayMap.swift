@@ -32,7 +32,7 @@ struct DayMap: View {
                 .presentationBackground(Color.ink)
             }
             #if DEBUG
-            .onAppear { if store.isDemo, ["map", "romemap"].contains(Demo.screen) { whole = true } }
+            .onAppear { if store.isDemo, ["map", "romemap", "widemap"].contains(Demo.screen) { whole = true } }
             #endif
         }
     }
