@@ -1,108 +1,85 @@
 import XCTest
 
-/// The app as a person would try it, at a person's pace, on the real site and as a guest: what
-/// App Review gets as a screen recording (.github/workflows/app-video.yml). Every scene leaves
-/// its time in the log, for cutting the wait out. The guest and the trip are deleted at the end.
-final class ReviewWalk: XCTestCase {
+/// Stills of the app for the ad, state by state (branch only, never main). Each state is a
+/// PNG of the whole screen beside a list of what is on it and where.
+final class AdWalk: XCTestCase {
     private let app = XCUIApplication()
+    private var n = 0
+    private let dir = ProcessInfo.processInfo.environment["AD_DIR"] ?? "/tmp/ad"
 
-    private func mark(_ s: String) { print("MARK \(s) \(Date().timeIntervalSince1970)") }
     private func rest(_ s: Double) { Thread.sleep(forTimeInterval: s) }
-    @discardableResult private func tap(_ e: XCUIElement, _ what: String, wait: Double = 20) -> Bool {
-        guard e.waitForExistence(timeout: wait) else { XCTFail("not there: \(what)"); print("SEEN \(app.debugDescription)"); return false }
+    private func snap(_ name: String, tree: Bool = true) {
+        n += 1
+        let to = "\(dir)/\(String(format: "%03d", n))_\(name)"
+        do { try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: to + ".png")) } catch { print("SNAP \(name): \(error)") }
+        if tree { try? app.debugDescription.write(toFile: to + ".txt", atomically: true, encoding: .utf8) }
+        print("SNAP \(name)")
+    }
+    private func open(_ args: [String]) {
+        app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"] + args
+        app.launch(); rest(9)
+    }
+    @discardableResult private func tap(_ e: XCUIElement, _ what: String, wait: Double = 15) -> Bool {
+        guard e.waitForExistence(timeout: wait) else { print("NOT THERE \(what)"); snap("missing"); return false }
         if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap() }
-        return true
+        rest(1.3); return true
     }
-    private func tab(_ name: String) { tap(app.tabBars.buttons[name], "tab \(name)") }
-    /// a slow finger, so that the eye can follow
-    private func drag(_ from: Double, _ to: Double) {
-        let a = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: from)), b = app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: to))
-        a.press(forDuration: 0.05, thenDragTo: b, withVelocity: 420, thenHoldForDuration: 0.1)
+    private func drag(_ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double) {
+        let a = app.coordinate(withNormalizedOffset: .init(dx: x0, dy: y0)), b = app.coordinate(withNormalizedOffset: .init(dx: x1, dy: y1))
+        a.press(forDuration: 0.05, thenDragTo: b, withVelocity: 300, thenHoldForDuration: 0.6); rest(1.4)
     }
+    override func setUp() { continueAfterFailure = true; n = 100 * Int(ProcessInfo.processInfo.environment["AD_SET"] ?? "0")! }
 
-    override func setUp() { continueAfterFailure = true }
-    /// whatever happened above, nothing of this run stays on the site
-    override func tearDown() {
-        app.terminate(); app.launch()
-        app.tabBars.buttons["חשבון"].tap()
-        let all = app.buttons["מחיקת כל הנתונים שלי"]
-        guard all.waitForExistence(timeout: 20) else { print("LEFT nothing to delete"); return }
-        all.tap()
-        let sure = app.buttons["מחיקה לתמיד"]
-        guard sure.waitForExistence(timeout: 30) else { print("LEFT the guest stayed"); return }
-        sure.tap()
-        print("LEFT \(all.waitForNonExistence(timeout: 30) ? "nothing: the guest and the trip are deleted" : "the guest stayed")")
+    func test1New() {
+        open(["-demo", "YES", "-screen", "adnew"]); rest(6)
+        snap("new_empty")
+        for i in 1...4 { drag(0.25, 0.37, 0.80, 0.37); snap("new_row\(i)") }
+        tap(app.buttons["תאילנד"], "Thailand"); snap("new_thai")
+        for i in 5...7 { tap(app.buttons["עוד ימים"], "more days"); snap("new_days\(i)") }
+        tap(app.buttons["זוג"], "who"); snap("new_who")
+        tap(app.buttons["חופים וים"], "beaches"); snap("new_like1")
+        tap(app.buttons["אוכל ומסעדות"], "food"); snap("new_like2")
+        drag(0.5, 0.65, 0.5, 0.45); snap("new_down")
     }
-
-    func testWalk() throws {
-        app.launchArguments = ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"]
-        app.launch()
-        XCTAssert(app.tabBars.buttons["טיול חדש"].waitForExistence(timeout: 60))
-        rest(4) // the pictures of a first launch
-        mark("open"); rest(2.5)
-
-        tab("טיול חדש"); rest(2.5)
-        tap(app.buttons["רומא"], "Rome"); rest(1.5)
-        tap(app.buttons["פחות ימים"], "fewer days"); rest(1.2)
-        let date = app.buttons.containing(NSPredicate(format: "label CONTAINS 'תאריך יציאה'")).firstMatch
-        if tap(date, "date") { rest(2); tap(app.buttons["שמירה"], "today"); rest(1.5) }
-        tap(app.buttons["זוג"], "who"); rest(0.8)
-        drag(0.65, 0.4); rest(0.8)
-        tap(app.buttons["אוכל ומסעדות"], "taste"); rest(0.6)
-        tap(app.buttons["היסטוריה ותרבות"], "taste"); rest(1.2)
-        tap(app.buttons["לבנות מסלול"], "build")
-        XCTAssert(app.buttons["מאשרים וממשיכים"].waitForExistence(timeout: 20))
-        mark("consent"); rest(6)
-        tap(app.buttons["מאשרים וממשיכים"], "agree")
-
-        XCTAssert(app.staticTexts["בונים את המסלול"].waitForExistence(timeout: 30))
-        mark("building")
-        let ready = app.buttons.containing(NSPredicate(format: "label CONTAINS 'מלונות והמלצות'")).firstMatch
-        XCTAssert(ready.waitForExistence(timeout: 420), "the route never came")
-        mark("ready"); rest(5)
-        tap(app.buttons["יום 2"], "day 2"); rest(2.5)
-        tap(app.buttons["יום 1"], "day 1"); rest(1.5)
-        drag(0.75, 0.35); rest(3)
-
-        mark("stop")
-        let hours = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]{2}:[0-9]{2}'"))
-        print("HOURS \(hours.allElementsBoundByIndex.map(\.label))")
-        let seen = hours.allElementsBoundByIndex.filter(\.isHittable)
-        if let one = seen.dropFirst().first ?? seen.first, tap(one, "a stop") {
-            rest(2.5)
-            let clock = app.datePickers.firstMatch
-            if tap(clock.buttons.firstMatch.exists ? clock.buttons.firstMatch : clock, "the time") {
-                rest(1.5)
-                let wheel = app.pickerWheels.element(boundBy: 0) // the minutes: the hours do not follow a drag
-                if wheel.waitForExistence(timeout: 8) {
-                    print("WHEELS \(app.pickerWheels.allElementsBoundByIndex.map { "\($0.value ?? "")" })")
-                    let c = wheel.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
-                    c.press(forDuration: 0.05, thenDragTo: c.withOffset(.init(dx: 0, dy: -36)), withVelocity: 90, thenHoldForDuration: 0.2)
-                    rest(1.5)
-                    print("WHEELS \(app.pickerWheels.allElementsBoundByIndex.map { "\($0.value ?? "")" })")
-                    app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.9)).tap(); rest(1.2) // beside the wheels: they close
-                } else { print("SEEN \(app.debugDescription)") }
-            }
-            tap(app.buttons["שמירה"], "save"); rest(3.5)
-            print("HOURS \(hours.allElementsBoundByIndex.map(\.label))")
-        }
-
-        mark("map")
-        drag(0.35, 0.7); rest(1)
-        tap(app.buttons["מפת היום"], "the map"); rest(5)
-        tap(app.buttons["סגירה"], "close the map"); rest(1.2)
-
-        mark("today")
-        tab("היום"); rest(4)
-        drag(0.7, 0.4); rest(2.5)
-
-        mark("account")
-        tab("חשבון"); rest(4)
-        tap(app.buttons["עזרה ודיווח"], "help"); rest(3.5)
-        tap(app.buttons["סגירה"], "close help"); rest(1.5)
-        tap(app.buttons["מחיקת כל הנתונים שלי"], "delete my data")
-        XCTAssert(app.buttons["מחיקה לתמיד"].waitForExistence(timeout: 30)); rest(4.5)
-        tap(app.buttons["ביטול"], "cancel"); rest(2.5)
-        mark("end"); rest(1)
+    func test2Build() {
+        open(["-demo", "YES", "-screen", "adbuild"]); snap("build0", tree: false)
+        for i in 1...9 { rest(4); snap("build\(i)", tree: i == 1) }
+    }
+    func test3Trip() {
+        open(["-demo", "YES", "-screen", "adtrip"]); rest(8)
+        snap("trip_d1")
+        for d in 2...4 { tap(app.buttons["יום \(d)"], "day \(d)"); rest(6); snap("trip_d\(d)") }
+        for d in (1...3).reversed() { tap(app.buttons["יום \(d)"], "day \(d)") }
+        rest(3)
+        for i in 1...4 { drag(0.5, 0.72, 0.5, 0.42); snap("trip_d1_down\(i)") }
+        open(["-demo", "YES", "-screen", "adtrip"]); rest(4)
+        tap(app.buttons["יום 2"], "day 2"); rest(5)
+        for i in 1...4 { drag(0.5, 0.72, 0.5, 0.42); snap("trip_d2_down\(i)") }
+        open(["-demo", "YES", "-screen", "adtrip"]); rest(4)
+        tap(app.buttons["יום 3"], "day 3"); rest(5)
+        for i in 1...3 { drag(0.5, 0.72, 0.5, 0.42); snap("trip_d3_down\(i)") }
+    }
+    func test4Today() {
+        open(["-demo", "YES", "-screen", "adtoday"]); rest(8); snap("today")
+        for i in 1...3 { drag(0.5, 0.72, 0.5, 0.42); snap("today_down\(i)") }
+        for _ in 1...3 { drag(0.5, 0.40, 0.5, 0.75) }
+        tap(app.buttons["מפת היום"], "the map"); rest(8); snap("today_map")
+        open(["-demo", "YES", "-screen", "adwait"]); rest(6); snap("wait")
+        open(["-demo", "YES", "-screen", "adtoday", "-offline", "YES"]); rest(3); snap("today_offline")
+    }
+    func test5Offline() { // run again by itself, with the signal gone from the status bar
+        open(["-demo", "YES", "-screen", "adtoday", "-offline", "YES"]); rest(4); snap("today_nosignal")
+        for i in 1...2 { drag(0.5, 0.72, 0.5, 0.42); snap("today_nosignal_down\(i)") }
+        open(["-demo", "YES", "-screen", "adtrip", "-offline", "YES"]); rest(4); snap("trip_nosignal")
+    }
+    func test6Chat() {
+        open(["-shoot", "make"]); rest(25); snap("chat_make")
+        open(["-shoot", "chat"])
+        for i in 0..<110 { rest(1); snap(String(format: "chat%03d", i), tree: i % 20 == 19) }
+        open(["-shoot", "trip"]); rest(12); snap("chat_trip")
+        tap(app.buttons["יום 2"], "day 2"); rest(5); snap("chat_trip_d2")
+        for i in 1...4 { drag(0.5, 0.72, 0.5, 0.42); snap("chat_trip_d2_down\(i)") }
+        open(["-shoot", "bye"]); rest(12); snap("chat_bye")
     }
 }

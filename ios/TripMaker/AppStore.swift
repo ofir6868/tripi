@@ -35,7 +35,7 @@ final class AppStore {
         home = base
         pictures = Pictures(base.appending(path: "covers"))
         #if DEBUG
-        if demo { Demo.fill(self); return }
+        if demo { online = !UserDefaults.standard.bool(forKey: "offline"); Demo.fill(self); return }
         #endif
         token = Keychain.token
         // a keychain outlives a deleted app; a new install starts clean
@@ -57,7 +57,10 @@ final class AppStore {
 
     /// the moment the screens speak of; a demo's is always the same quarter of a morning
     func now(_ real: Date) -> Date {
-        isDemo ? Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: real) ?? real : real
+        #if DEBUG
+        if let d = Demo.fixed { var c = d.components; c.hour = 9; c.minute = 41; return Calendar.current.date(from: c) ?? real }
+        #endif
+        return isDemo ? Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: real) ?? real : real
     }
 
     func seed(_ person: Person?, _ all: [TripDetail], loaded: Bool = true) {

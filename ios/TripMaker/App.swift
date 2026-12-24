@@ -15,6 +15,7 @@ struct TripMakerApp: App {
         let s = AppStore(demo: demo)
         #if DEBUG
         Demo.open(s)
+        Shoot.start(s)
         #endif
         _store = State(initialValue: s)
         Delegate.store = s

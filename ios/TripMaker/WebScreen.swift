@@ -45,6 +45,7 @@ struct WebScreen: View {
             model.attach(store) { signIn = $0 }
             if !model.started || stale { stale = false; model.load(url) }
             #if DEBUG
+            if Shoot.step == "chat" { Task { for (wait, js) in Shoot.scenes { try? await Task.sleep(for: .seconds(wait)); _ = try? await model.view.evaluateJavaScript(js) } } }
             if planning, store.isDemo, Demo.screen == "late" {
                 model.load(Site.trip(Demo.undated))
                 Task { try? await Task.sleep(for: .seconds(9)); open(Demo.undated) }

@@ -162,7 +162,12 @@ struct Day: Hashable, Comparable, Codable {
         let c = Calendar.gregorian(calendar.timeZone).dateComponents([.year, .month, .day], from: date)
         self.init(y: c.year!, m: c.month!, d: c.day!)
     }
-    static var today: Day { Day(.now) }
+    static var today: Day {
+        #if DEBUG
+        if let d = Demo.fixed { return d }
+        #endif
+        return Day(.now)
+    }
 
     private var noonUTC: Date { Calendar.gregorian(.gmt).date(from: DateComponents(year: y, month: m, day: d, hour: 12))! }
     func adding(_ n: Int) -> Day { Day(noonUTC.addingTimeInterval(Double(n) * 86400), in: Calendar.gregorian(.gmt)) }

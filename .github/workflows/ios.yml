@@ -1,91 +1,53 @@
-# The iPhone app (ios/): builds it on GitHub's own Mac, runs its tests and photographs its
-# screens in a simulator. Runs only when ios/ changes on a work branch, or by hand. The
-# pictures go to the branches ios-shots-<mac>, which hold nothing else. Nothing here is signed.
-# In a commit message: "[no-shots]" for the tests alone, "[only signin map]" for those screens
-# alone (the names are in Demo.swift), "[live-build]" to have the site's AI build a real route
-# too, "[ipad]" for an iPad.
+# Branch only, never main: stills of the app for the ad. They come back to this branch, ad-shots/<mac>.
 name: ios
 on:
   push:
-    branches: ['claude/**']
+    branches: ['claude/project-thread-jtcnl2']
     paths: ['ios/**', '.github/workflows/ios.yml']
-  workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-ad
   cancel-in-progress: true
 jobs:
-  build:
-    # whichever kind of Mac GitHub has free first; the other is as good
+  stills:
     strategy:
       fail-fast: false
-      matrix: { mac: [macos-26, macos-15, macos-15-intel] }
+      matrix: { mac: [macos-26, macos-15] }
     runs-on: ${{ matrix.mac }}
-    timeout-minutes: 70
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: pick a simulator
-        env: { MSG: "${{ github.event.head_commit.message }}" }
+      - name: build
         run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
-          xcodebuild -version
-          # "[ipad]": how the iPhone app looks on an iPad, where Apple tries it too
-          kind='Pro Max'; case "$MSG" in *'[ipad]'*) kind='iPad Pro';; esac
-          id=$(xcrun simctl list devices available -j | jq -r --arg kind "$kind" '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS-26")) | .value[] | select(.name | contains($kind))] | last | .udid')
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          for i in 1 2 3 4 5 6; do
+            id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS-26")) | .value[] | select(.name | contains("Pro Max"))] | last | .udid // empty')
+            [ -n "$id" ] && break; sleep 10
+          done
           echo "SIM=$id" >> "$GITHUB_ENV"
-          xcrun simctl list devices | grep "$id"
-          xcrun simctl boot "$id"
-      # "[only new edit]" in the commit message: just those screens, with no tests
-      - name: build for the pictures alone
-        if: contains(github.event.head_commit.message, '[only ')
-        env: { MSG: "${{ github.event.head_commit.message }}" }
-        run: |
-          echo "SCREENS=$(printf '%s' "$MSG" | sed -nE 's/.*\[only ([A-Za-z0-9 ]+)\].*/\1/p' | head -1)" >> "$GITHUB_ENV"
-          xcodebuild build -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > build.log 2>&1 || { tail -40 build.log; exit 1; }
-      # what ships is built beside the tests: neither waits for the other
-      - name: build and test
-        if: ${{ !contains(github.event.head_commit.message, '[only ') }}
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
+          xcrun simctl spawn "$id" defaults write -g AppleLanguages -array he
+          xcrun simctl spawn "$id" defaults write -g AppleLocale he_IL
+          xcrun simctl shutdown "$id"; xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
+          xcodebuild build-for-testing -project ios/TripMaker.xcodeproj -scheme Walk -destination "id=$id" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > build.log 2>&1 || { grep -E 'error:' build.log | sort -u || tail -40 build.log; exit 1; }
+      - name: stills
         run: |
           set +e
-          curl -s -o /dev/null -w 'the site from this Mac: %{http_code} in %{time_total}s\n' https://tripmaker.co.il/api/auth/providers
-          xcodebuild build -project ios/TripMaker.xcodeproj -scheme TripMaker -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ddr CODE_SIGNING_ALLOWED=NO > release.log 2>&1 & release=$!
-          TEST_RUNNER_TM_LIVE=1 TEST_RUNNER_TM_BUILD=${{ contains(github.event.head_commit.message, '[live-build]') && matrix.mac == 'macos-15-intel' && '1' || '0' }} xcodebuild test -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > build.log 2>&1; tested=$?
-          wait $release; shipped=$?
-          grep -hE "error:|swift:[0-9]+:[0-9]+: warning|LiveTests|Test Case|\*\*" build.log release.log | sort -u
-          ls -la ddr/Build/Products/Release-iphoneos/TripMaker.app
-          exit $((tested + shipped))
-      # "[no-shots]" in the commit message: only the build and the tests
-      - name: photograph
-        if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[no-shots]') }}
-        run: |
-          app=dd/Build/Products/Debug-iphonesimulator/TripMaker.app
-          xcrun simctl bootstatus "$SIM" -b
-          xcrun simctl spawn "$SIM" defaults write -g AppleLanguages -array he
-          xcrun simctl spawn "$SIM" defaults write -g AppleLocale he_IL
-          xcrun simctl shutdown "$SIM"; xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b
-          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-          xcrun simctl install "$SIM" "$app"
-          mkdir -p shots
-          for s in ${SCREENS:-today waiting trips trip account signin delete code support new newfull consent building stop add dates chat edit map day4 undatedToday}; do
-            xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -demo YES -screen $s
-            case $s in chat|edit) sleep 16;; late) sleep 24;; *) sleep 9;; esac; [ "$(uname -m)" = arm64 ] || sleep 20
-            xcrun simctl io "$SIM" screenshot shots/$s.png
-            # an empty screen is a simulator still waking up: once more, and longer
-            [ "$(stat -f %z shots/$s.png)" -gt 100000 ] || { echo "$s was empty"; sleep 40; xcrun simctl io "$SIM" screenshot shots/$s.png; }
-          done
-          [ -z "$SCREENS" ] || exit 0
-          xcrun simctl uninstall "$SIM" il.co.tripmaker.app
-          xcrun simctl install "$SIM" "$app"
-          xcrun simctl launch "$SIM" il.co.tripmaker.app
-          sleep 20; xcrun simctl io "$SIM" screenshot shots/first.png
-      - name: hand the pictures over
+          mkdir -p /tmp/ad; export TEST_RUNNER_AD_DIR=/tmp/ad
+          run() { TEST_RUNNER_AD_SET=$1 xcodebuild test-without-building -project ios/TripMaker.xcodeproj -scheme Walk -destination "id=$SIM" -derivedDataPath dd -only-testing:TripMakerWalk/AdWalk/$2 CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > walk.log 2>&1; grep -E '^(SNAP|NOT THERE)|error:|Shoot:|\*\*' walk.log | sort | uniq -c | sort -rn | head -40; }
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          run 1 test1New; run 2 test2Build; run 3 test3Trip; run 4 test4Today
+          run 6 test6Chat
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState discharging --batteryLevel 100 --dataNetwork hide --wifiMode failed --cellularMode notSupported
+          run 5 test5Offline
+          ls -la /tmp/ad | head -200; du -sh /tmp/ad
+      - name: hand them over
         if: always()
         run: |
-          mkdir -p shots; cp build.log release.log shots/ 2>/dev/null || true
-          cd shots
-          git init -q -b ios-shots
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A; git commit -qm "Screens of ${GITHUB_SHA::7}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:ios-shots-${{ matrix.mac }}
+          mkdir -p ad-shots/${{ matrix.mac }}; cp /tmp/ad/* ad-shots/${{ matrix.mac }}/ 2>/dev/null
+          # a wait of a hundred seconds is mostly the same picture
+          cd ad-shots/${{ matrix.mac }}; p=; for f in $(ls *.png | sort); do h=$(md5 -q "$f"); [ "$h" = "$p" ] && rm "$f"; p=$h; done; cd ../..
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add ad-shots; git commit -qm "Stills for the ad, ${{ matrix.mac }}"
+          for i in 1 2 3 4 5; do git push -q origin HEAD:${{ github.ref_name }} && break; sleep $((RANDOM % 8 + 3)); git pull -q --rebase origin ${{ github.ref_name }}; done

@@ -71,6 +71,7 @@ struct NewTripScreen: View {
             #if DEBUG
             .onAppear {
                 guard store.isDemo, plan.places.isEmpty else { return }
+                if Demo.screen == "adnew" { plan.start = Day(y: 2027, m: 1, d: 10); return }
                 if ["newfull", "consent"].contains(Demo.screen) {
                     plan.places = Place.popular.filter { $0.name == "רומא" }
                     plan.who = "זוג"; plan.likes = ["אוכל ומסעדות", "היסטוריה ותרבות"]; plan.start = Day.today.adding(30)
