@@ -2,7 +2,8 @@
 # screens in a simulator. Runs only when ios/ changes on a work branch, or by hand. The
 # pictures go to the branches ios-shots-<mac>, which hold nothing else. Nothing here is signed.
 # In a commit message: "[no-shots]" for the tests alone, "[only signin map]" for those screens
-# alone (the names are in Demo.swift), "[live-build]" to have the site's AI build a real route too.
+# alone (the names are in Demo.swift), "[live-build]" to have the site's AI build a real route
+# too, "[ipad]" for an iPad.
 name: ios
 on:
   push:
