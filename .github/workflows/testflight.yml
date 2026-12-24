@@ -58,6 +58,13 @@ jobs:
           grep '^build=' out.txt >> "$GITHUB_OUTPUT"
       - if: always()
         run: rm -f "$RUNNER_TEMP/key.p8"
+      # the other key, which the site uses to give Apple's access back when somebody deletes
+      # their account (App Store guideline 5.1.1): only said here, it does not stop a build
+      - name: the site's own Apple key
+        run: |
+          s=$(curl -sS -m 30 'https://tripmaker.co.il/api/health?apple=1' | jq -r '.apple // "no answer"' 2>/dev/null) || s='no answer'
+          echo "The site's Sign in with Apple key: $s"
+          [ "$s" = accepted ] || echo "::warning::Apple does not take the site's key ($s): APPLE_PRIVATE_KEY, APPLE_KEY_ID and APPLE_TEAM_ID in Vercel"
 
   app:
     needs: keys
