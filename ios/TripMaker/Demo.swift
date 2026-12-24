@@ -11,7 +11,7 @@ enum Demo {
     @MainActor static func open(_ s: AppStore) {
         guard wanted else { return }
         switch screen {
-        case "trips", "vtripsa", "vtripsb": s.tab = .trips
+        case "trips", "vtripsa", "vtripsb", "vtripsc": s.tab = .trips
         case let c where c.hasPrefix("open"): s.tab = .trips; s.opened = "7t-" + c.dropFirst(4)
         case "romemap", "widemap", "trip", "edit", "stop", "add", "dates", "building": s.tab = .trips; s.opened = "731502"
         case "account", "signin", "delete", "code", "support": s.tab = .account
@@ -61,7 +61,7 @@ enum Demo {
         if screen.hasPrefix("open") || screen.hasPrefix("soon") || screen.hasPrefix("vtrips") {
             let all = vivid
             let one = String(screen.dropFirst(4))
-            s.seed(Person(id: 1, name: "נועה", email: nil, isGuest: false, hasPassword: true, aiOk: true), screen.hasPrefix("vtrips") ? Array(screen == "vtripsa" ? all.prefix(4) : all.suffix(4)) : all.filter { $0.trip.shareCode == "7t-" + one })
+            s.seed(Person(id: 1, name: "נועה", email: nil, isGuest: false, hasPassword: true, aiOk: true), screen.hasPrefix("vtrips") ? Array(screen == "vtripsa" ? all.prefix(4) : screen == "vtripsb" ? all[3...6] : all.suffix(2)) : all.filter { $0.trip.shareCode == "7t-" + one })
             return
         }
         let ahead = screen == "waiting"
@@ -113,13 +113,13 @@ enum Demo {
                                          startDate: iso(Day.today.adding(ahead)), days: days, isDraft: false, isMine: true, dayTitles: names, dayNames: nil), items: items, hotels: [], moments: [], canEdit: true)
         }
         return [
-            trip(21, "thai", "תאילנד", "תאילנד", "תאילנד", "photo-1552465011-b4e21bf6e79a", 12, 10, ["1": "חופים ושקיעה"], [stop(210, 1, "09:00", "חוף ריילי", "ים", 8.0119, 98.8378), stop(211, 1, "12:30", "חוף פרה נאנג", "ים", 8.0053, 98.8372), stop(212, 1, "17:30", "שקיעה באו נאנג", "נוף", 8.0323, 98.8226)]),
-            trip(22, "sant", "סנטוריני", "סנטוריני", "יוון", "photo-1613395877344-13d4a8e0d49e", 140, 5, ["1": "אויה"], [stop(220, 1, "10:00", "אויה", "עיר", 36.4618, 25.3753)]),
-            trip(23, "lisbon", "ליסבון", "ליסבון", "פורטוגל", "photo-1585208798174-6cedd86e019a", 190, 4, ["1": "אלפמה"], [stop(230, 1, "10:00", "אלפמה", "עיר", 38.7119, -9.13)]),
-            trip(24, "ams", "אמסטרדם", "אמסטרדם", "הולנד", "photo-1534351590666-13e3e96b5017", 230, 4, ["1": "תעלות"], [stop(240, 1, "10:00", "התעלות", "עיר", 52.3702, 4.8952)]),
+            trip(23, "lisbon", "ליסבון", "ליסבון", "פורטוגל", "photo-1585208798174-6cedd86e019a", 12, 5, ["1": "אלפמה והטראם"], [stop(230, 1, "09:30", "טירת סאו ז'ורז'", "היסטוריה", 38.7139, -9.1335), stop(231, 1, "11:30", "סמטאות אלפמה", "עיר", 38.7119, -9.13), stop(232, 1, "13:30", "שוק טיים אאוט", "אוכל", 38.7067, -9.1459), stop(233, 1, "16:00", "מגדל בלם", "היסטוריה", 38.6916, -9.216), stop(234, 1, "18:00", "שקיעה במירדואורו", "נוף", 38.7196, -9.1327)]),
+            trip(21, "thai", "תאילנד", "תאילנד", "תאילנד", "photo-1552465011-b4e21bf6e79a", 48, 10, ["1": "חופים ושקיעה"], [stop(210, 1, "09:00", "חוף ריילי", "ים", 8.0119, 98.8378), stop(211, 1, "12:30", "חוף פרה נאנג", "ים", 8.0053, 98.8372), stop(212, 1, "17:30", "שקיעה באו נאנג", "נוף", 8.0323, 98.8226)]),
+            trip(22, "sant", "סנטוריני", "סנטוריני", "יוון", "photo-1613395877344-13d4a8e0d49e", 140, 5, ["1": "אויה"], [stop(220, 1, "10:00", "אויה", "עיר", 36.4618, 25.3753), stop(221, 1, "13:00", "מפרץ אמודי", "אוכל", 36.4603, 25.3711), stop(222, 1, "16:00", "החוף האדום", "ים", 36.3486, 25.3945), stop(223, 1, "19:30", "שקיעה במבצר", "נוף", 36.4601, 25.3728)]),
             trip(25, "dubro", "דוברובניק", "דוברובניק", "קרואטיה", "photo-1555990793-da11153b2473", 150, 5, ["1": "העיר העתיקה"], [stop(250, 1, "10:00", "חומות העיר", "נוף", 42.6407, 18.1077)]),
             trip(26, "venice", "ונציה", "ונציה", "איטליה", "photo-1514890547357-a9ee288728e0", 160, 3, ["1": "התעלה הגדולה"], [stop(260, 1, "10:00", "גשר ריאלטו", "עיר", 45.438, 12.3359)]),
             trip(27, "barca", "ברצלונה", "ברצלונה", "ספרד", "photo-1583422409516-2895a77efded", 180, 4, ["1": "גאודי"], [stop(270, 1, "10:00", "סגרדה פמיליה", "תרבות", 41.4036, 2.1744)]),
+            trip(24, "ams", "אמסטרדם", "אמסטרדם", "הולנד", "photo-1534351590666-13e3e96b5017", 200, 4, ["1": "תעלות"], [stop(240, 1, "10:00", "התעלות", "עיר", 52.3702, 4.8952)]),
             trip(28, "ny", "ניו יורק", "ניו יורק", "ארצות הברית", "photo-1496442226666-8d4d0e62e6e9", 280, 7, ["1": "מנהטן"], [stop(280, 1, "10:00", "סנטרל פארק", "טבע", 40.7812, -73.9665)]),
         ]
     }
