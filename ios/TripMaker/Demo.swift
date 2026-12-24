@@ -11,7 +11,7 @@ enum Demo {
     @MainActor static func open(_ s: AppStore) {
         guard wanted else { return }
         switch screen {
-        case "trips", "vtrips": s.tab = .trips
+        case "trips", "vtripsa", "vtripsb": s.tab = .trips
         case let c where c.hasPrefix("open"): s.tab = .trips; s.opened = "7t-" + c.dropFirst(4)
         case "romemap", "widemap", "trip", "edit", "stop", "add", "dates", "building": s.tab = .trips; s.opened = "731502"
         case "account", "signin", "delete", "code", "support": s.tab = .account
@@ -58,10 +58,10 @@ enum Demo {
             s.seed(Person(id: 1, name: "נועה", email: nil, isGuest: true, hasPassword: false, aiOk: true), [cologne], loaded: screen != "late")
             return
         }
-        if screen.hasPrefix("open") || screen.hasPrefix("soon") || screen == "vtrips" {
+        if screen.hasPrefix("open") || screen.hasPrefix("soon") || screen.hasPrefix("vtrips") {
             let all = vivid
             let one = String(screen.dropFirst(4))
-            s.seed(Person(id: 1, name: "נועה", email: nil, isGuest: false, hasPassword: true, aiOk: true), screen == "vtrips" ? all : all.filter { $0.trip.shareCode == "7t-" + one })
+            s.seed(Person(id: 1, name: "נועה", email: nil, isGuest: false, hasPassword: true, aiOk: true), screen.hasPrefix("vtrips") ? Array(screen == "vtripsa" ? all.prefix(4) : all.suffix(4)) : all.filter { $0.trip.shareCode == "7t-" + one })
             return
         }
         let ahead = screen == "waiting"
@@ -113,14 +113,14 @@ enum Demo {
                                          startDate: iso(Day.today.adding(ahead)), days: days, isDraft: false, isMine: true, dayTitles: names, dayNames: nil), items: items, hotels: [], moments: [], canEdit: true)
         }
         return [
-            trip(21, "thai", "תאילנד", "תאילנד", "תאילנד", "photo-1552465011-b4e21bf6e79a", 12, 10, ["1": "חופים ושקיעה"], [
-                stop(1, 1, "09:00", "חוף ריילי", "ים", 8.0119, 98.8378), stop(2, 1, "12:30", "חוף פרה נאנג", "ים", 8.0053, 98.8372), stop(3, 1, "17:30", "שקיעה באו נאנג", "נוף", 8.0323, 98.8226)]),
-            trip(22, "japan", "יפן באביב", "יפן", "יפן", "photo-1540959733332-eab4deabeeaf", 24, 14, ["1": "טוקיו"], [
-                stop(4, 1, "09:00", "מקדש סנסוג'י", "תרבות", 35.7148, 139.7967), stop(5, 1, "12:00", "פארק אואנו", "טבע", 35.7148, 139.7734), stop(6, 1, "18:00", "מעבר החציה בשיבויה", "עיר", 35.6595, 139.7005)]),
-            trip(23, "sant", "סנטוריני", "סנטוריני", "יוון", "photo-1613395877344-13d4a8e0d49e", 40, 5, ["1": "אויה"], [
-                stop(7, 1, "10:00", "אויה", "עיר", 36.4618, 25.3753), stop(8, 1, "13:00", "מפרץ אמודי", "אוכל", 36.4603, 25.3711), stop(9, 1, "19:00", "שקיעה במבצר", "נוף", 36.4601, 25.3728)]),
-            trip(24, "bali", "באלי", "באלי", "אינדונזיה", "photo-1537996194471-e657df975ab4", 60, 9, ["1": "אובוד"], [
-                stop(10, 1, "09:00", "טרסות האורז", "טבע", -8.4312, 115.2793), stop(11, 1, "13:00", "שוק אובוד", "קניות", -8.5069, 115.2625)]),
+            trip(21, "thai", "תאילנד", "תאילנד", "תאילנד", "photo-1552465011-b4e21bf6e79a", 12, 10, ["1": "חופים ושקיעה"], [stop(210, 1, "09:00", "חוף ריילי", "ים", 8.0119, 98.8378), stop(211, 1, "12:30", "חוף פרה נאנג", "ים", 8.0053, 98.8372), stop(212, 1, "17:30", "שקיעה באו נאנג", "נוף", 8.0323, 98.8226)]),
+            trip(22, "sant", "סנטוריני", "סנטוריני", "יוון", "photo-1613395877344-13d4a8e0d49e", 140, 5, ["1": "אויה"], [stop(220, 1, "10:00", "אויה", "עיר", 36.4618, 25.3753)]),
+            trip(23, "lisbon", "ליסבון", "ליסבון", "פורטוגל", "photo-1585208798174-6cedd86e019a", 190, 4, ["1": "אלפמה"], [stop(230, 1, "10:00", "אלפמה", "עיר", 38.7119, -9.13)]),
+            trip(24, "ams", "אמסטרדם", "אמסטרדם", "הולנד", "photo-1534351590666-13e3e96b5017", 230, 4, ["1": "תעלות"], [stop(240, 1, "10:00", "התעלות", "עיר", 52.3702, 4.8952)]),
+            trip(25, "dubro", "דוברובניק", "דוברובניק", "קרואטיה", "photo-1555990793-da11153b2473", 150, 5, ["1": "העיר העתיקה"], [stop(250, 1, "10:00", "חומות העיר", "נוף", 42.6407, 18.1077)]),
+            trip(26, "venice", "ונציה", "ונציה", "איטליה", "photo-1514890547357-a9ee288728e0", 160, 3, ["1": "התעלה הגדולה"], [stop(260, 1, "10:00", "גשר ריאלטו", "עיר", 45.438, 12.3359)]),
+            trip(27, "barca", "ברצלונה", "ברצלונה", "ספרד", "photo-1583422409516-2895a77efded", 180, 4, ["1": "גאודי"], [stop(270, 1, "10:00", "סגרדה פמיליה", "תרבות", 41.4036, 2.1744)]),
+            trip(28, "ny", "ניו יורק", "ניו יורק", "ארצות הברית", "photo-1496442226666-8d4d0e62e6e9", 280, 7, ["1": "מנהטן"], [stop(280, 1, "10:00", "סנטרל פארק", "טבע", 40.7812, -73.9665)]),
         ]
     }
     static var romeItems: [[String: Any]] {
