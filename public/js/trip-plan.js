@@ -25,7 +25,7 @@ const TripPlan = (() => {
     route: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h6"/></svg>',
   };
   const KIND = {
-    add: { em: '➕', label: 'הוספה' }, update: { em: '✏️', label: 'שינוי' }, delete: { em: '🗑️', label: 'הסרה' },
+    add: { em: '<svg class="ic" viewBox="0 0 24 24" style="color:var(--amber)"><path d="M5 12h14"/><path d="M12 5v14"/></svg>', label: 'הוספה' }, update: { em: '✏️', label: 'שינוי' }, delete: { em: '🗑️', label: 'הסרה' },
     // beyond the stops (lib/plan-actions.js): a hotel, the budget frame, the dates
     hotel: { em: '🏨', label: 'מלון' }, hotel_delete: { em: '🏨', label: 'הסרת מלון' }, budget: { em: '💰', label: 'תקציב' }, dates: { em: '📅', label: 'תאריכים' },
     // a timed push with the document a tap away (lib/moments.js)
