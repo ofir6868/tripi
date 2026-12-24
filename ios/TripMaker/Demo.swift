@@ -147,33 +147,80 @@ enum Demo {
 /// and a trip, `-shoot recs|chat|hotels|route` opens them, `-shoot bye` deletes both.
 @MainActor enum Shoot {
     static var step: String? { UserDefaults.standard.string(forKey: "shoot") }
-    static var code: String? { UserDefaults.standard.string(forKey: "shoot_code") }
+    /// two trips: a draft to Brussels the site itself builds (steps b_), and a booked one to Thailand (steps t_)
+    static var code: String? { UserDefaults.standard.string(forKey: (step ?? "").hasPrefix("b_") ? "shoot_draft" : "shoot_code") }
+    private static let to = "const to = (el, o) => el && window.scrollTo(0, el.getBoundingClientRect().top + scrollY - o); const pic = (n) => [...document.querySelectorAll('#days-container img')].filter(i => i.getBoundingClientRect().height > 90)[n]; const open = () => document.querySelectorAll('#days-container .day-block.tt-folded .tt-dayfold')[0]?.click(); "
     static let script: [String: String] = [
-        "recs": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('מה חובה לראות ברומא?'), 2500); 1",
-        "chat": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('תוסיפו ארוחת ערב בטרסטוורה ביום 2 בשמונה'), 2500); 1",
-        "card": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('מה חובה לראות ברומא?'), 2500); setTimeout(() => { const all = [...document.querySelectorAll('.rec-card')]; const c = all.find(x => x.textContent.includes('הספרדיות')) || all[0]; if (c) c.style.zoom = 1.6; c?.scrollIntoView({ block: 'center', inline: 'center' }); }, 48000); 1",
-        "hotels": "document.getElementById('hotels-btn').click(); 1",
-        "route": "1",
+        "b_route1": to + "to(document.getElementById('days-container'), 150); setTimeout(() => to(pic(0), 170), 3500); setTimeout(() => to(pic(0), 170), 7000); 1",
+        "b_route2": to + "to(document.getElementById('days-container'), 150); setTimeout(() => to(pic(1), 170), 3500); setTimeout(() => to(pic(1), 170), 7000); 1",
+        "b_route3": to + "to(document.getElementById('days-container'), 150); setTimeout(() => to(pic(2), 170), 3500); setTimeout(() => to(pic(2), 170), 7000); 1",
+        "b_chat": "document.getElementById('recs-btn').click(); 1",
+        "b_ask": "document.getElementById('recs-btn').click(); setTimeout(() => TripPlan.say('תוסיפו ערב של וופלים ושוקולד ביום 2'), 4000); 1",
+        "b_hotels": "document.getElementById('hotels-btn').click(); 1",
+        "t_recs": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('מה חובה לראות בתאילנד?'), 2500); 1",
+        "t_recstop": "document.getElementById('recs-btn').click(); setTimeout(() => { let e = document.querySelector('.rec-card'); while (e && !(e.scrollHeight > e.clientHeight + 40 && /auto|scroll/.test(getComputedStyle(e).overflowY))) e = e.parentElement; if (e) e.scrollTop = 0; else window.scrollTo(0, 0); }, 5000); 1",
+        "t_ride": "document.getElementById('tt-transport-btn').click(); 1",
+        "t_friends": "localStorage.setItem('tm_tt_panels', JSON.stringify({ crew: false, money: true, share: false })); document.getElementById('tt-friends-btn').click(); 1",
+        "t_money": "document.getElementById('settle-btn').click(); 1",
+        "t_spent": "document.getElementById('tt-friends-btn').click(); setTimeout(() => document.getElementById('budget-btn').click(), 1500); 1",
+        "t_prep1": to + "document.querySelector('.tt-panel[data-panel=checklist] > .tt-head').click(); setTimeout(() => to(document.querySelector('.tt-tabset'), 230), 1500); setTimeout(() => to(document.querySelector('.tt-tabset'), 230), 5000); 1",
+        "t_prep2": to + "document.querySelector('.tt-panel[data-panel=checklist] > .tt-head').click(); setTimeout(() => to(document.getElementById('tt-ready'), 130), 1500); setTimeout(() => to(document.getElementById('tt-ready'), 130), 5000); 1",
+        "t_list": "document.getElementById('checklist-btn').click(); 1",
     ]
+    private static func day(_ n: Int) -> String { let d = Day.today.adding(n); return String(format: "%04d-%02d-%02d", d.y, d.m, d.d) }
+    private static func stop(_ d: Int, _ t: String, _ title: String, _ note: String, _ cat: String, _ lat: Double, _ lon: Double, _ cost: Int = 0) -> [String: Any] {
+        ["day_number": d, "time_label": t, "title": title, "note": note, "category": cat, "lat": lat, "lon": lon, "cost": cost]
+    }
+    private static func post(_ path: String, _ body: [String: Any], _ token: String?) async throws -> [String: Any] {
+        try JSONSerialization.jsonObject(with: try await Site.call(path, method: "POST", body: body, token: token, wait: 240)) as? [String: Any] ?? [:]
+    }
     static func start(_ s: AppStore) {
         guard let step else { return }
         Task {
             do {
                 if step == "make" {
-                    let d = try await Site.call("/api/auth/guest", method: "POST", body: [:], token: nil)
-                    let o = try JSONSerialization.jsonObject(with: d) as! [String: Any]
+                    let o = try await post("/api/auth/guest", [:], nil)
                     let who = try JSONDecoder().decode(Person.self, from: JSONSerialization.data(withJSONObject: o["user"]!))
                     s.signIn(o["token"] as! String, who)
+                    _ = try? await Site.call("/api/me", method: "PATCH", body: ["name": "נועה"], token: s.token)
                     try await s.setAI(true)
-                    let from = Day.today.adding(12)
-                    let made = try await Site.call("/api/trips", method: "POST", body: [
-                        "title": "רומא בארבעה ימים", "destination": "רומא", "country": "איטליה", "days": 4, "draft": false, "emoji": "🍕",
-                        "cover_image": "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1200&q=80",
-                        "destinations": [["name": "רומא", "country": "איטליה", "lat": 41.9, "lon": 12.49]],
-                        "start_date": String(format: "%04d-%02d-%02d", from.y, from.m, from.d), "items": Demo.romeItems,
-                    ], token: s.token)
-                    let code = (try JSONSerialization.jsonObject(with: made) as! [String: Any])["share_code"] as! String
+                    let places: [[String: Any]] = [["name": "בנגקוק", "country": "תאילנד", "lat": 13.7563, "lon": 100.5018], ["name": "צ'יאנג מאי", "country": "תאילנד", "lat": 18.7883, "lon": 98.9853], ["name": "קראבי", "country": "תאילנד", "lat": 8.0863, "lon": 98.9063]]
+                    let legs: [[String: Any]] = [
+                            stop(1, "09:00", "טיסה מתל אביב לבנגקוק", "טיסה ישירה, כ-11 שעות.", "נסיעה", 13.6900, 100.7501, 2900),
+                            stop(2, "10:00", "הארמון המלכותי", "מומלץ לבקר מוקדם. כתפיים וברכיים מכוסות.", "היסטוריה", 13.7500, 100.4913, 50),
+                            stop(2, "13:00", "ואט פו", "הבודהה השוכב, ליד הארמון.", "תרבות", 13.7465, 100.4930, 30),
+                            stop(5, "09:30", "טיסה פנימית לצ'יאנג מאי", "משך הטיסה כשעה ורבע.", "נסיעה", 18.7668, 98.9626, 180),
+                            stop(6, "09:00", "דוי סוטפ", "מקדש על ההר, עם נוף לכל העיר.", "תרבות", 18.8049, 98.9216, 5),
+                            stop(9, "11:00", "טיסה פנימית לקראבי", "משך הטיסה כשעתיים.", "נסיעה", 8.0991, 98.9862, 260),
+                            stop(10, "09:00", "חוף ריילי", "מגיעים בסירה מאו נאנג.", "ים", 8.0119, 98.8378, 0),
+                            stop(11, "09:30", "מעבורת לאיי פי פי", "ההפלגה כשעה וחצי.", "נסיעה", 7.7407, 98.7784, 70),
+                            stop(14, "12:00", "טיסה חזרה לתל אביב", "דרך בנגקוק.", "נסיעה", 8.0991, 98.9862, 0),
+                    ]
+                    let thai = try await post("/api/trips", [
+                        "title": "תאילנד בשבועיים", "destination": "תאילנד", "country": "תאילנד", "days": 14, "draft": false, "emoji": "🏝️",
+                        "cover_image": "https://images.unsplash.com/photo-1552465011-b4e21bf6e79a?auto=format&fit=crop&w=1200&q=80",
+                        "destinations": places,
+                        "start_date": day(96),
+                        "items": legs,
+                    ], s.token)
+                    let code = thai["share_code"] as! String
                     UserDefaults.standard.set(code, forKey: "shoot_code")
+                    let three = ["נועה", "דניאל", "מאיה"]
+                    let paid: [(String, Int, String, String)] = [("מלון בבנגקוק", 1140, "דניאל", "לינה"), ("טיסות פנימיות", 1320, "נועה", "נסיעות"), ("סיור סירות לאיים", 540, "מאיה", "אטרקציות"), ("ארוחת ערב על הנהר", 285, "דניאל", "אוכל")]
+                    for (t, a, by, c) in paid {
+                        _ = try? await post("/api/trips/code/\(code)/expenses", ["title": t, "amount": a, "paid_by": by, "split_among": three, "category": c], s.token)
+                    }
+                    _ = try? await post("/api/trips/code/\(code)/checklist/top", [:], s.token)
+                    let brussels: [[String: Any]] = [["name": "בריסל", "country": "בלגיה", "lat": 50.8467, "lon": 4.3525]]
+                    let state: [String: Any] = ["interests": ["היסטוריה ותרבות", "אוכל ומסעדות"], "facts": [String](), "autobuild": true]
+                    let b = try await post("/api/trips", [
+                        "title": "טיול לבריסל", "destination": "בריסל", "country": "בלגיה", "days": 4, "draft": true, "emoji": "🧇", "items": [Any](),
+                        "destinations": brussels,
+                        "plan_state": state,
+                    ], s.token)
+                    let draft = b["share_code"] as! String
+                    UserDefaults.standard.set(draft, forKey: "shoot_draft")
+                    _ = try? await post("/api/trips/code/\(draft)/plan/build", ["auto": true], s.token)
                     await s.refreshNow(); s.tab = .trips
                 } else if step == "bye" {
                     _ = try await Site.call("/api/me/delete", method: "POST", body: ["confirm": true], token: s.token)
