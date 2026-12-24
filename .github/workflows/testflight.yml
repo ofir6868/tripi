@@ -1,0 +1,128 @@
+# The iPhone app to TestFlight, from GitHub's own Mac: for when nobody has a Mac at hand.
+# Only by hand (Actions, testflight, Run workflow), and only from main. It never submits to
+# App Review.
+#   check the keys       seconds: does Apple accept them, and which build number is free
+#   build only           no keys: builds, and checks the app keeps Sign in with Apple
+#   upload to TestFlight the build, signed in Apple's cloud, checked again, uploaded
+# Repository secrets: ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY (an App Store Connect team
+# key with the Admin role: the only kind Apple lets sign in its cloud) and APPLE_TEAM_ID.
+# The log is public: nothing here prints a secret.
+name: testflight
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: What to do
+        type: choice
+        default: check the keys
+        options: [check the keys, build only, upload to TestFlight]
+      mac:
+        description: Which Mac (the Intel one is slower, and usually free)
+        type: choice
+        default: macos-15-intel
+        options: [macos-15-intel, macos-26, macos-15]
+permissions:
+  contents: read
+concurrency:
+  group: testflight-${{ inputs.what }}
+jobs:
+  keys:
+    if: github.ref == 'refs/heads/main' && inputs.what != 'build only'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.ask.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: ask Apple
+        id: ask
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_PRIVATE_KEY }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          for n in KEY_ID ISSUER_ID P8 TEAM; do
+            [ -n "$(printenv $n)" ] || { case $n in KEY_ID) s=ASC_KEY_ID;; ISSUER_ID) s=ASC_ISSUER_ID;; P8) s=ASC_PRIVATE_KEY;; *) s=APPLE_TEAM_ID;; esac; echo "::error::The secret $s is missing"; miss=1; }
+          done
+          [ -z "${miss:-}" ] || exit 1
+          printf '%s' "$TEAM" | grep -qE '^[A-Z0-9]{10}$' || { echo '::error::APPLE_TEAM_ID should be 10 letters and digits'; exit 1; }
+          export KEY_FILE="$RUNNER_TEMP/key.p8"
+          sh ios/tools/key.sh "$KEY_FILE"
+          node ios/tools/asc.js | tee out.txt
+          grep '^build=' out.txt >> "$GITHUB_OUTPUT"
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"
+
+  app:
+    needs: keys
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.what == 'build only' || (inputs.what == 'upload to TestFlight' && needs.keys.result == 'success')) }}
+    runs-on: ${{ inputs.mac }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # Archived unsigned, so that no certificate or registered iPhone is needed, and then
+      # given its entitlements in a signature of nobody's: the export reads them from there,
+      # and without them Sign in with Apple would be gone from the app.
+      - name: archive
+        env:
+          BUILD: ${{ needs.keys.outputs.build }}
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          xcodebuild archive -project ios/TripMaker.xcodeproj -scheme TripMaker -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath out/app.xcarchive CODE_SIGNING_ALLOWED=NO ${BUILD:+CURRENT_PROJECT_VERSION=$BUILD} > archive.log 2>&1 || { grep -E 'error:' archive.log || tail -40 archive.log; exit 1; }
+          app=out/app.xcarchive/Products/Applications/TripMaker.app
+          codesign --force --sign - --entitlements ios/Config/TripMaker.entitlements --generate-entitlement-der "$app"
+          codesign -d --entitlements - --xml "$app" 2>/dev/null | grep -q com.apple.developer.applesignin || { echo '::error::the archive lost Sign in with Apple'; exit 1; }
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' -c 'Print :CFBundleShortVersionString' -c 'Print :CFBundleVersion' "$app/Info.plist"
+          xcrun altool --help 2>&1 | grep -iE 'upload-package|upload-app|p8-file|apiKey|api-key|apiIssuer|api-issuer' | head -12 || true
+      - name: sign in Apple's cloud
+        if: inputs.what == 'upload to TestFlight'
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_PRIVATE_KEY }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          key="$HOME/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8"
+          sh ios/tools/key.sh "$key"
+          cat > export.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          P
+          xcodebuild -exportArchive -archivePath out/app.xcarchive -exportOptionsPlist export.plist -exportPath out/ipa \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" > export.log 2>&1 \
+            || { grep -E 'error:|Error' export.log | head -12; echo '::error::Apple did not sign the app'; exit 1; }
+      - name: look inside what was signed
+        if: inputs.what == 'upload to TestFlight'
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          unzip -q out/ipa/*.ipa -d out/look; app=out/look/Payload/TripMaker.app
+          codesign --verify --strict "$app"
+          codesign -d --entitlements - --xml "$app" 2>/dev/null > out/ent.plist
+          p() { /usr/libexec/PlistBuddy -c "Print :$1" out/ent.plist; }
+          [ "$(p com.apple.developer.applesignin:0)" = Default ] || { echo '::error::Sign in with Apple is missing from the signed app; nothing was uploaded'; exit 1; }
+          [ "$(p application-identifier)" = "$TEAM.il.co.tripmaker.app" ] || { echo '::error::signed for another app; nothing was uploaded'; exit 1; }
+          [ "$(p get-task-allow 2>/dev/null || echo false)" = false ] || { echo '::error::signed for development; nothing was uploaded'; exit 1; }
+      - name: upload to TestFlight
+        if: inputs.what == 'upload to TestFlight'
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          BUILD: ${{ needs.keys.outputs.build }}
+        run: |
+          xcrun altool --upload-app --type ios -f out/ipa/*.ipa --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID" > upload.log 2>&1 && ! grep -q 'ERROR' upload.log \
+            || { grep -E 'ERROR|rror' upload.log | head -12; echo '::error::the upload did not go through'; exit 1; }
+          echo "Build $BUILD is at Apple. It shows in TestFlight once Apple has processed it." | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        run: rm -rf "$HOME/.appstoreconnect/private_keys" export.plist

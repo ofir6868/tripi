@@ -24,5 +24,13 @@ const want = { audience: 'app.id', nonce: 'n1' };
   for (const [why, t] of Object.entries(refused)) await assert.rejects(apple.verify(t, want), undefined, why);
   await assert.rejects(apple.verify(token(), { audience: 'app.id' }), undefined, 'we asked nothing');
   assert.strictEqual(apple.webReady(), false, 'closed until the keys exist');
+  // a key pasted on a phone: whole, with its lines run together, or without its first and last
+  const ec = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const p8 = ec.privateKey.export({ type: 'pkcs8', format: 'pem' });
+  Object.assign(process.env, { APPLE_TEAM_ID: 'T', APPLE_KEY_ID: 'K' });
+  for (const pasted of [p8, p8.replace(/\n/g, ' '), p8.replace(/\n/g, '\\n'), p8.split('\n').slice(1, -2).join('\n')]) {
+    process.env.APPLE_PRIVATE_KEY = pasted;
+    assert.strictEqual(jwt.verify(apple._clientSecret('app.id'), ec.publicKey, { algorithms: ['ES256'] }).sub, 'app.id');
+  }
   console.log(`apple sign-in: Apple's word is taken, ${Object.keys(refused).length + 1} others are refused`);
 })().catch((err) => { console.error('✗', err.message); process.exit(1); });
