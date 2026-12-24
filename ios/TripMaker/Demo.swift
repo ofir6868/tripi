@@ -12,7 +12,7 @@ enum Demo {
         guard wanted else { return }
         switch screen {
         case "trips": s.tab = .trips
-        case "trip", "edit", "stop", "add", "dates", "building": s.tab = .trips; s.opened = "731502"
+        case "romemap", "trip", "edit", "stop", "add", "dates", "building": s.tab = .trips; s.opened = "731502"
         case "account", "signin", "delete", "code", "support": s.tab = .account
         case "new", "newfull", "consent", "chat", "late": s.tab = .new
         case "day1", "day2", "day3", "day4", "map": s.tab = .trips; s.opened = undated
@@ -116,7 +116,7 @@ enum Demo {
     static var step: String? { UserDefaults.standard.string(forKey: "shoot") }
     static var code: String? { UserDefaults.standard.string(forKey: "shoot_code") }
     static let script: [String: String] = [
-        "recs": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('איפה אוכלים טוב ליד הפנתאון?'), 2500); 1",
+        "recs": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('מה חובה לראות ברומא?'), 2500); 1",
         "chat": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('תוסיפו ארוחת ערב בטרסטוורה ביום 2 בשמונה'), 2500); 1",
         "hotels": "document.getElementById('hotels-btn').click(); 1",
         "route": "1",
