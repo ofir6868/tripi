@@ -45,6 +45,36 @@ const day41 = () => [
     assert.strictEqual(items[0].lat, 40.4319);
   }
 
+  // 2b. Tonsai on Ko Phi Phi (Dec 24): the pin sat at Railay's Tonsai, 35 km off, matched
+  // on "Thailand" alone, and nothing by that name answered near the day — no pin beats it
+  {
+    const day2 = [
+      { id: 1, day_number: 2, place_query: 'Maya Bay, Ko Phi Phi, Thailand', lat: 7.6777, lon: 98.7655 },
+      { id: 2, day_number: 2, place_query: 'Ton Sai Village, Ko Phi Phi, Thailand', lat: 7.7407, lon: 98.771 },
+      { id: 3, day_number: 2, place_query: 'Bamboo Island, Ko Phi Phi, Thailand', lat: 7.8157, lon: 98.7937 },
+      { id: 4, day_number: 2, place_query: 'Tonsai Bay, Ko Phi Phi, Thailand', lat: 8.0186, lon: 98.8353, osm_id: '250508399', geoFull: false },
+    ];
+    const far = strays([day2[3]], day2);
+    assert.strictEqual(far.length, 1, 'Railay is far from a Phi Phi day');
+    assert.strictEqual(await reanchor(far, async () => null), 0);
+    assert.strictEqual(day2[3].lat, null, 'a country-only namesake loses its pin');
+    assert.strictEqual(day2[3].osm_id, null);
+    // the same stop with a namesake near the day moves there instead
+    const again = { ...day2[3], lat: 8.0186, lon: 98.8353 };
+    const far2 = strays([again], [...day2.slice(0, 3), again]);
+    assert.strictEqual(await reanchor(far2, async () => ({ lat: 7.7385, lon: 98.7735, osm_type: 'way', osm_id: '1' })), 1);
+    assert.strictEqual(again.lat, 7.7385);
+    // the real day had a ferry at 08:00: the evening stop is judged against the afternoon
+    const ferryDay = [
+      { id: 0, day_number: 2, category: 'נסיעה', time_label: '08:00', place_query: null, lat: null, lon: null },
+      { ...day2[0], time_label: '10:30' }, { ...day2[1], time_label: '13:00' }, { ...day2[2], time_label: '15:00' },
+      { ...day2[3], lat: 9.1206, lon: 98.251, time_label: '19:00', geoFull: false },
+    ];
+    assert.strictEqual(strays([ferryDay[4]], ferryDay).length, 1, 'a stop after the ferry is measured against that afternoon');
+    const untimed = ferryDay.map((x) => ({ ...x, time_label: null }));
+    assert.strictEqual(strays([untimed[4]], untimed).length, 0, 'a travel day without times is still left alone');
+  }
+
   // 3. a spread-out day (LA-style, ~20 km between stops) tolerates a stop 25 km out
   {
     const la = [

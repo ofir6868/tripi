@@ -1176,6 +1176,9 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
     const setGeo = (e, r) => {
       if (!r || r.verdict !== 'ok' || !r.best) return;
       if (r.best.lat != null) { e.lat = r.best.lat; e.lon = r.best.lon; }
+      // did the city/area words match too, or only the country? lib/place-near.js drops a
+      // far pin that only the country vouched for (undefined = not known: kept as before)
+      e.geoFull = r.best.contextFull;
       // which country answered, and how to say where that is — both already paid for by
       // the same lookup, and the only way to catch a place that is entirely real and
       // entirely on the wrong trip
@@ -1327,7 +1330,7 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
       }
       if (good) {
         e.place_query = fix;
-        if (r.verdict === 'ok' && r.best && r.best.lat != null) { e.lat = r.best.lat; e.lon = r.best.lon; }
+        if (r.verdict === 'ok' && r.best && r.best.lat != null) { e.lat = r.best.lat; e.lon = r.best.lon; e.geoFull = r.best.contextFull; }
         else { e.lat = null; e.lon = null; }
         e.google_place_id = (r.verdict === 'ok' && r.best && r.best.place_id) ? r.best.place_id : null;
         e.osm_type = (r.verdict === 'ok' && r.best) ? (r.best.osm_type || null) : null;
@@ -2556,6 +2559,7 @@ async function verifyEditOps(result, args) {
         title: op.title || (cur && cur.title) || '',
         area: op.area || (cur && cur.area) || null,
         day_number: day,
+        time_label: op.time_label || (cur && cur.time_label) || null,
         category: op.category || (cur && cur.category) || null,
         travelDay: day != null && tripTravelDays.has(day),
         place_query: cleanPlaceQuery(op.place_query),

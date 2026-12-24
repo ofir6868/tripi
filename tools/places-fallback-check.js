@@ -81,6 +81,30 @@ const { plausible } = require('../lib/pin-sweep');
   const wrong = await verifyPlace('Lumpini Park, Bangkok, Thailand', { nominatimWaitMs: 5000 });
   assert.strictEqual(wrong.verdict, 'skipped', 'a namesake abroad is no pin');
 
+  // 3b. "Tonsai Bay, Ko Phi Phi": the full ask finds nothing, the "Name, Country" ask finds
+  // the resort at Railay — a country-only match is not a pin (Dec 24)
+  {
+    const realFetch = global.fetch;
+    global.fetch = async (url) => {
+      const u = decodeURIComponent(String(url));
+      if (u.includes('nominatim')) {
+        return { ok: true, status: 200, json: async () => (u.includes('bounded=1') ? [{
+          lat: '7.7392', lon: '98.7732', name: 'Ton Sai Bay', osm_type: 'node', osm_id: 2,
+          address: { island: 'Ko Phi Phi Don', county: 'Mueang Krabi District', country: 'Thailand', country_code: 'th' } }]
+          : u.includes('Ko Phi Phi') ? [] : [{
+          lat: '8.0186', lon: '98.8353', name: 'Tonsai Bay Resort', osm_type: 'way', osm_id: 1,
+          address: { hamlet: 'Railay', county: 'Mueang Krabi District', province: 'Krabi Province', country: 'Thailand', country_code: 'th' } }]) };
+      }
+      return realFetch(url);
+    };
+    const railay = await verifyPlace('Tonsai Bay, Ko Phi Phi, Thailand', { nominatimWaitMs: 5000, photon: false });
+    assert.strictEqual(railay.verdict, 'skipped', 'Railay does not pin a Phi Phi stop');
+    const { findNear } = require('../lib/places');
+    const near = await findNear('Tonsai Bay, Ko Phi Phi, Thailand', { lat: 7.745, lon: 98.777 }, 25, { allowGoogle: false });
+    global.fetch = realFetch;
+    assert.ok(near && Math.abs(near.lat - 7.7392) < 1e-6, 'near the day, inside the box, the right Ton Sai answers');
+  }
+
   // 4. a caller that will not wait gets no Nominatim call at all
   const before = calls.filter((u) => u.includes('nominatim')).length;
   const quick = await verifyPlace('Ilgwang Beach, Busan, South Korea', { nominatimWaitMs: 0 });
