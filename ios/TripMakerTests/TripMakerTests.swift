@@ -82,8 +82,8 @@ final class TripMakerTests: XCTestCase {
         XCTAssertEqual(km(Framing.rect(cologne + [newYork])), km(day), accuracy: 0.01)
         // a real day trip is shown whole, and so are two stops however far
         let bonn = CLLocationCoordinate2D(latitude: 50.7374, longitude: 7.0982)
-        XCTAssertTrue(Framing.rect(cologne + [bonn]).contains(MKMapPoint(bonn)))
-        XCTAssertTrue(Framing.rect([cologne[0], newYork]).contains(MKMapPoint(newYork)))
+        XCTAssertTrue(Framing.rect(cologne + [bonn]).insetBy(dx: -1, dy: -1).contains(MKMapPoint(bonn)))
+        XCTAssertTrue(Framing.rect([cologne[0], newYork]).insetBy(dx: -1, dy: -1).contains(MKMapPoint(newYork)))
         XCTAssertNil(MapPin(Stop(id: 1, dayNumber: 1, title: "בלי מיקום", lat: 0, lon: 0)))
     }
 

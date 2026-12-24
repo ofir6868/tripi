@@ -27,7 +27,9 @@ struct DayMap: View {
                     PinMap(pins: pins, live: true).ignoresSafeArea(edges: .bottom)
                         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
                         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("סגירה") { whole = false } } }
+                        .page()
                 }
+                .presentationBackground(Color.ink)
             }
             #if DEBUG
             .onAppear { if store.isDemo, Demo.screen == "map" { whole = true } }
