@@ -67,7 +67,7 @@ enum Demo {
                                startDate: iso(start), days: 4, isDraft: false, isMine: true,
                                dayTitles: ["1": "רומא העתיקה", "2": "הוותיקן וטרסטוורה", "3": "כיכרות ומזרקות", "4": "וילה בורגזה"], dayNames: nil)
         let items = [
-            stop(1, 1, "06:10", "טיסה לרומא", nil, "נסיעה", nil, nil, Transit(mode: "flight", from: "תל אביב", to: "רומא", arr: "09:05", seat: "14A")),
+            stop(1, 1, "06:10", "טיסה לרומא", nil, "נסיעה", nil, nil, Transit(mode: "flight", from: "תל אביב", to: "רומא", arr: "09:05", seat: "14A", tickets: [TicketRef(name: "כרטיס עלייה למטוס.pdf", file: 1)])),
             stop(2, 1, "13:00", "הקולוסיאום", "להזמין כרטיסים מראש באתר הרשמי", "היסטוריה", 41.8902, 12.4922),
             stop(3, 1, "15:30", "הפורום הרומאי", "כלול באותו כרטיס של הקולוסיאום", "היסטוריה", 41.8925, 12.4853),
             stop(4, 2, "09:00", "מוזיאוני הוותיקן", "הכניסה בזמן שהוזמן, להגיע רבע שעה לפני", "אמנות", 41.9065, 12.4536),
@@ -90,6 +90,65 @@ enum Demo {
         }
         s.seed(Person(id: 1, name: "נועה", email: nil, isGuest: false, hasPassword: true, aiOk: true), all)
     }
+    static var romeItems: [[String: Any]] {
+        func s(_ d: Int, _ t: String, _ title: String, _ note: String, _ cat: String, _ lat: Double, _ lon: Double) -> [String: Any] {
+            ["day_number": d, "time_label": t, "title": title, "note": note, "category": cat, "lat": lat, "lon": lon]
+        }
+        return [
+            s(1, "13:00", "הקולוסיאום", "להזמין כרטיסים מראש באתר הרשמי", "היסטוריה", 41.8902, 12.4922),
+            s(1, "15:30", "הפורום הרומאי", "כלול באותו כרטיס של הקולוסיאום", "היסטוריה", 41.8925, 12.4853),
+            s(2, "09:00", "מוזיאוני הוותיקן", "הכניסה בזמן שהוזמן, להגיע רבע שעה לפני", "אמנות", 41.9065, 12.4536),
+            s(2, "12:30", "בזיליקת פטרוס הקדוש", "כתפיים וברכיים מכוסות", "תרבות", 41.9022, 12.4539),
+            s(2, "15:00", "טירת סנט אנג'לו", "הנוף מהגג שווה את המדרגות", "נוף", 41.9031, 12.4663),
+            s(3, "09:30", "הפנתאון", "", "היסטוריה", 41.8986, 12.4769),
+            s(3, "11:00", "פיאצה נבונה", "", "עיר", 41.8992, 12.4731),
+            s(3, "17:00", "מזרקת טרווי", "לפני השקיעה", "עיר", 41.9009, 12.4833),
+            s(4, "10:00", "גלריה בורגזה", "כניסה לפי שעה, רק בהזמנה", "אמנות", 41.9142, 12.4923),
+            s(4, "12:30", "גני וילה בורגזה", "", "טבע", 41.9128, 12.4852),
+        ]
+    }
     private static func iso(_ d: Day) -> String { String(format: "%04d-%02d-%02dT00:00:00.000Z", d.y, d.m, d.d) }
+}
+
+/// The site's own pages as the app shows them, for the store: `-shoot make` makes a guest
+/// and a trip, `-shoot recs|chat|hotels|route` opens them, `-shoot bye` deletes both.
+@MainActor enum Shoot {
+    static var step: String? { UserDefaults.standard.string(forKey: "shoot") }
+    static var code: String? { UserDefaults.standard.string(forKey: "shoot_code") }
+    static let script: [String: String] = [
+        "recs": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('איפה אוכלים טוב ליד הפנתאון?'), 2500); 1",
+        "chat": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('תוסיפו ארוחת ערב בטרסטוורה ביום 2 בשמונה'), 2500); 1",
+        "hotels": "document.getElementById('hotels-btn').click(); 1",
+        "route": "1",
+    ]
+    static func start(_ s: AppStore) {
+        guard let step else { return }
+        Task {
+            do {
+                if step == "make" {
+                    let d = try await Site.call("/api/auth/guest", method: "POST", body: [:], token: nil)
+                    let o = try JSONSerialization.jsonObject(with: d) as! [String: Any]
+                    let who = try JSONDecoder().decode(Person.self, from: JSONSerialization.data(withJSONObject: o["user"]!))
+                    s.signIn(o["token"] as! String, who)
+                    try await s.setAI(true)
+                    let from = Day.today.adding(12)
+                    let made = try await Site.call("/api/trips", method: "POST", body: [
+                        "title": "רומא בארבעה ימים", "destination": "רומא", "country": "איטליה", "days": 4, "draft": false, "emoji": "🍕",
+                        "cover_image": "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1200&q=80",
+                        "destinations": [["name": "רומא", "country": "איטליה", "lat": 41.9, "lon": 12.49]],
+                        "start_date": String(format: "%04d-%02d-%02d", from.y, from.m, from.d), "items": Demo.romeItems,
+                    ], token: s.token)
+                    let code = (try JSONSerialization.jsonObject(with: made) as! [String: Any])["share_code"] as! String
+                    UserDefaults.standard.set(code, forKey: "shoot_code")
+                    await s.refreshNow(); s.tab = .trips
+                } else if step == "bye" {
+                    _ = try await Site.call("/api/me/delete", method: "POST", body: ["confirm": true], token: s.token)
+                    s.signOut(); s.tab = .account
+                } else {
+                    try await Task.sleep(for: .seconds(2)); s.tab = .trips; s.opened = code
+                }
+            } catch { print("Shoot: \(error)") }
+        }
+    }
 }
 #endif

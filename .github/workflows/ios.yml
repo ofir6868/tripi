@@ -20,7 +20,7 @@ jobs:
     # whichever kind of Mac GitHub has free first; the other is as good
     strategy:
       fail-fast: false
-      matrix: { mac: [macos-26, macos-15, macos-15-intel] }
+      matrix: { mac: [macos-26, macos-15] }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 70
     steps:
@@ -74,6 +74,17 @@ jobs:
             # an empty screen is a simulator still waking up: once more, and longer
             [ "$(stat -f %z shots/$s.png)" -gt 100000 ] || { echo "$s was empty"; sleep 40; xcrun simctl io "$SIM" screenshot shots/$s.png; }
           done
+          # the site's own pages inside the app, with a guest and a trip of ours
+          go() { xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -shoot "$1"; }
+          snap() { xcrun simctl io "$SIM" screenshot "shots/$1.png"; }
+          go make; sleep 25; snap w_make
+          go route; sleep 30; snap w_route
+          go hotels; sleep 35; snap w_hotels1; sleep 25; snap w_hotels2
+          go chat; sleep 45; snap w_chat1; sleep 30; snap w_chat2
+          go recs; sleep 45; snap w_recs1; sleep 35; snap w_recs2
+          go bye; sleep 15; snap w_bye
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --dataNetwork hide --wifiMode failed --cellularMode notSupported
+          xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -demo YES -screen waiting; sleep 9; snap waiting_offline
           [ -z "$SCREENS" ] || exit 0
           xcrun simctl uninstall "$SIM" il.co.tripmaker.app
           xcrun simctl install "$SIM" "$app"

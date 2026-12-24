@@ -40,6 +40,7 @@ struct TripScreen: View {
             files = store.files(code)
             #if DEBUG
             if store.isDemo, Demo.screen == "edit", !placed { editing = true }
+            if Shoot.step != nil, code == Shoot.code { editing = true }
             if store.isDemo, code == Demo.undated { day = Demo.day }
             if store.isDemo, Demo.screen == "stop", !placed { stop = store.details[code]?.items.first { $0.id == 5 } }
             if store.isDemo, Demo.screen == "add", !placed { adding = true }
