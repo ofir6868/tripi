@@ -11,7 +11,7 @@
 // state that also names the services asked for and where to go back to.
 const express = require('express');
 const jwt = require('jsonwebtoken');
-const { JWT_SECRET, authRequired } = require('../lib/auth');
+const { JWT_SECRET, readToken, authRequired } = require('../lib/auth');
 const { rateLimiter } = require('../lib/rate-limit');
 const connectors = require('../lib/connectors');
 const analytics = require('../lib/posthog');
@@ -37,7 +37,7 @@ router.get('/api/connectors', authRequired, async (req, res) => {
   }
 });
 
-router.get('/api/connectors/google/start', startLimit.middleware, (req, res) => {
+router.get('/api/connectors/google/start', startLimit.middleware, async (req, res) => {
   const back = (msg) => {
     const r0 = safePath(req.query.next);
     const i = r0.indexOf('#');
@@ -46,7 +46,7 @@ router.get('/api/connectors/google/start', startLimit.middleware, (req, res) => 
   if (!connectors.configured()) return back('חיבור חשבון Google לא מוגדר בשרת הזה');
   let userId = null;
   try {
-    const t = jwt.verify(String(req.query.t || ''), JWT_SECRET);
+    const t = await readToken(String(req.query.t || ''));
     if (t && Number.isInteger(t.id)) userId = t.id;
   } catch { /* no valid token below */ }
   if (!userId) return back('צריך להיות מחוברים כדי לחבר שירותים');

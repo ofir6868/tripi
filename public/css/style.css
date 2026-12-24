@@ -787,6 +787,23 @@ html.tm-moved .popular {
 .auth-eye[aria-pressed="true"] .eye-slash { opacity: 1; }
 .auth-eye:hover, .auth-eye:focus-visible { color: var(--paper); background: var(--glass-strong); }
 .auth-submit { width: 100%; justify-content: center; gap: 10px; }
+/* "שכחתי סיסמה": the same sheet with one field in it. What signs in with a password, or
+   without one, steps aside until they go back */
+.auth-forgot { display: block; margin: -8px 0 4px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--paper-dim); font: inherit; font-size: .88rem; cursor: pointer; }
+.auth-forgot:hover, .auth-forgot:focus-visible { color: var(--paper); }
+.auth-modal[data-mode="register"] .auth-forgot,
+.auth-modal[data-mode="forgot"] :is(.auth-tabs, .auth-google-wrap, .auth-pass-field, .auth-forgot, .auth-legal, .auth-code-door:not(.auth-back)),
+.auth-modal:not([data-mode="forgot"]) .auth-back { display: none; }
+.auth-modal[data-mode="forgot"] h2 { padding-inline-end: 50px; margin-bottom: 16px; }
+.auth-modal[data-sent] h2 { margin-bottom: 6px; }
+#auth-write[hidden] { display: none; }
+.auth-modal[data-sent] #auth-form { display: none; }
+/* the page behind the mail's link (public/reset.html) */
+.reset-main { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; gap: 26px; padding: calc(28px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); }
+.reset-card { width: min(420px, 100%); padding: 26px 22px; border-radius: var(--radius); }
+.reset-card[hidden] { display: none; }
+.reset-card h1 { font-family: var(--font-display); font-weight: var(--fw-display); font-size: 1.6rem; line-height: 1.2; margin: 0 0 18px; }
+.reset-card .field input { font-size: 16px; text-align: left; }
 .auth-spin { display: none; width: 18px; height: 18px; border-radius: 50%;
   border: 2.5px solid rgba(36, 19, 2, .25); border-top-color: var(--on-accent); animation: spin .7s linear infinite; }
 .auth-submit.busy .auth-spin { display: inline-block; }

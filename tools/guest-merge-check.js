@@ -10,7 +10,7 @@ const path = require('path');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 // tables no guest can have a row in, or whose rows are meant to go with the guest
-const NOT_MOVED = { 'announcements.created_by': 'only an admin writes one', 'sign_in_codes.user_id': 'only an account gets a code (routes/auth.js)' };
+const NOT_MOVED = { 'announcements.created_by': 'only an admin writes one', 'sign_in_codes.user_id': 'only an account gets a code (routes/auth.js)', 'password_resets.user_id': 'a guest has no address to send a link to (lib/password-reset.js)' };
 
 const schema = ['db/setup.js', 'db/migrate.js'].map(read).join('\n');
 const src = read('lib/guest.js');

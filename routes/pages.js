@@ -23,7 +23,9 @@ function readPage(file, lang = 'he', paths = {}) {
     let raw = fs.readFileSync(path.join(__dirname, '..', 'public', file), 'utf8');
     // the build screen, painted with the page itself (lib/build-boot.js)
     if (file === 'plan.html' || file === 'trip.html') raw = buildBoot.inject(raw, { trip: file === 'trip.html' });
-    pageCache.set(key, stampAssets(pageShell.inject(i18n.localizePage(raw, lang, paths), file)));
+    const page = i18n.localizePage(raw, lang, paths);
+    // the reset page stands alone: no header, no snapshots, nothing that reads its address
+    pageCache.set(key, stampAssets(file === 'reset.html' ? page : pageShell.inject(page, file)));
   }
   return pageCache.get(key);
 }
@@ -158,6 +160,11 @@ router.get(['/en', '/en/'], (req, res) => {
 });
 router.get('/plan', (req, res) => sendPage(req, res, 'plan.html'));
 router.get('/my', (req, res) => sendPage(req, res, 'my.html'));
+// the link in the "שכחתי סיסמה" mail (lib/password-reset.js): the secret is after the #
+router.get('/reset', (req, res) => {
+  res.set({ 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  sendPage(req, res, 'reset.html');
+});
 router.get('/admin', (req, res) => { req._tmLang = 'he'; sendPage(req, res, 'admin.html'); });
 router.get('/admin/google', (req, res) => { req._tmLang = 'he'; sendPage(req, res, 'admin-google.html'); });
 router.get('/admin/connectors', (req, res) => { req._tmLang = 'he'; sendPage(req, res, 'admin-connectors.html'); });

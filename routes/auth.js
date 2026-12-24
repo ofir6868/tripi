@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../lib/db');
-const { JWT_SECRET, readToken, authRequired, authOptional } = require('../lib/auth');
+const { JWT_SECRET, readToken, forgetSessions, authRequired, authOptional } = require('../lib/auth');
 const { rateLimiter } = require('../lib/rate-limit');
 const analytics = require('../lib/posthog');
 const testTraffic = require('../lib/test-traffic');
@@ -14,6 +14,11 @@ const aiConsent = require('../lib/ai-consent');
 const apple = require('../lib/apple');
 const vault = require('../lib/connectors');
 const { ORIGIN, isLocalHost } = require('../lib/canonical-origin');
+const mail = require('../lib/mail');
+const passwordReset = require('../lib/password-reset');
+const { keepAlive } = require('../lib/background');
+const { langOf } = require('../lib/i18n');
+const { OPERATOR } = require('../lib/legal');
 
 const router = express.Router();
 
@@ -28,6 +33,16 @@ const loginLimit = rateLimiter({ windowMs: 15 * 60 * 1000, max: 15, durable: 'lo
 // account being attacked, same brute-force shape as login but scoped per-account
 const passwordChangeLimit = rateLimiter({
   windowMs: 15 * 60 * 1000, max: 10, durable: 'password-change',
+  error: 'יותר מדי נסיונות — נסו שוב בעוד רבע שעה',
+});
+// a forgotten password: how many links one address asks for, and how many it tries to use
+// (lib/password-reset.js counts the mails themselves)
+const forgotLimit = rateLimiter({
+  windowMs: 60 * 60 * 1000, max: 10, durable: 'forgot',
+  error: 'ביקשתם כבר כמה קישורים. נסו שוב בעוד שעה',
+});
+const resetLimit = rateLimiter({
+  windowMs: 15 * 60 * 1000, max: 20, durable: 'reset-use',
   error: 'יותר מדי נסיונות — נסו שוב בעוד רבע שעה',
 });
 const googleLimit = rateLimiter({
@@ -109,8 +124,9 @@ router.post('/api/auth/back', async (req, res) => {
   try {
     const note = wayBack.read(req);
     const { rows: [me] } = note ? await pool.query(
-      'SELECT id, name, email, is_admin, is_guest, ai_ok, (password_hash IS NOT NULL) AS has_password FROM users WHERE id = $1 AND is_guest = $2',
-      [note.who, note.guest]) : { rows: [] };
+      `SELECT id, name, email, is_admin, is_guest, ai_ok, (password_hash IS NOT NULL) AS has_password FROM users WHERE id = $1 AND is_guest = $2
+        AND (sessions_from IS NULL OR sessions_from <= to_timestamp($3))`,
+      [note.who, note.guest, note.iat]) : { rows: [] };
     if (!me) {
       wayBack.drop(res);
       return res.status(401).json({ error: 'נדרשת התחברות' });
@@ -185,6 +201,38 @@ router.post('/api/auth/login', authOptional, async (req, res) => {
     res.json({ token, user: publicUser(user) });
   } catch (err) {
     console.error(err);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
+// "שכחתי סיסמה" (lib/password-reset.js). The answer is the same, and as quick, whether or not
+// the address has an account: the looking up and the sending happen after it.
+router.post('/api/auth/forgot', forgotLimit.middleware, (req, res) => {
+  const email = String((req.body || {}).email || '').trim();
+  if (!mail.ready()) return res.status(503).json({ error: 'אי אפשר לשלוח מייל כרגע' });
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'נראה שחסר משהו באימייל' });
+  keepAlive(passwordReset.ask(pool, email, langOf(req))
+    .then((how) => console.log(`password reset: ${how}`))
+    .catch((err) => console.error('password reset:', err.message)));
+  res.json({ ok: true });
+});
+
+// the link from the mail, with the password they chose: in, and everybody else out
+router.post('/api/auth/reset', resetLimit.middleware, authOptional, async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const { token, password } = req.body || {};
+    // before the link is spent: a password too short must not cost them the mail
+    if (typeof password !== 'string' || password.length < 6) return res.status(400).json({ error: 'הסיסמה צריכה לפחות 6 תווים' });
+    const user = await passwordReset.use(pool, token, password);
+    if (!user) return res.status(410).json({ error: 'הקישור כבר לא תקף', over: true });
+    forgetSessions();
+    if (guestOf(req)) await mergeGuestInto(pool, guestOf(req), user.id);
+    analytics.capture('password_reset_done', 'user_' + user.id, {});
+    wayBack.leave(res, user);
+    res.json({ token: signUserToken(user), user: publicUser(user) });
+  } catch (err) {
+    console.error('password reset:', err.message);
     res.status(500).json({ error: 'שגיאת שרת' });
   }
 });
@@ -412,11 +460,15 @@ async function accountOf(provider, { sub, email, name, guest }) {
       // the email was theirs, so a password set before anybody vouched for it is dropped
       // here: otherwise anyone could register victim@gmail.com first and keep a password
       // into the account its real owner then signs into with Google (account
-      // pre-hijacking). From here on the provider is how this account signs in.
-      user = (await pool.query(
+      // pre-hijacking). From here on the provider is how this account signs in, and what
+      // that password had opened until now is closed with it.
+      const { rows: [u] } = await pool.query(
         `UPDATE users SET ${col} = $1, name = COALESCE(NULLIF(name, ''), $2),
-                password_hash = CASE WHEN google_sub IS NULL AND apple_sub IS NULL THEN NULL ELSE password_hash END
-         WHERE id = $3 RETURNING id, name, email, is_admin`, [sub, name, same.id])).rows[0];
+                password_hash = CASE WHEN google_sub IS NULL AND apple_sub IS NULL THEN NULL ELSE password_hash END,
+                sessions_from = CASE WHEN google_sub IS NULL AND apple_sub IS NULL AND password_hash IS NOT NULL THEN to_timestamp($4) ELSE sessions_from END
+         WHERE id = $3 RETURNING id, name, email, is_admin`, [sub, name, same.id, Math.floor(Date.now() / 1000)]);
+      user = u;
+      forgetSessions();
     } else {
       // a NEW account — and for a guest, the row they planned on is the account
       user = guest ? await claimGuest(pool, guest, { name, email, [provider + 'Sub']: sub }) : null;
@@ -570,7 +622,9 @@ router.post('/api/auth/apple/callback', express.urlencoded({ extended: false, li
 // ---------- Google OAuth ----------
 
 router.get('/api/auth/providers', (_req, res) => {
-  res.json({ google: googleConfigured(), apple: apple.webReady(), appleApp: apple.appReady() });
+  // reset: a forgotten password gets a link by mail. Until mail is set up (lib/mail.js) the
+  // screen says where to write instead
+  res.json({ google: googleConfigured(), apple: apple.webReady(), appleApp: apple.appReady(), reset: mail.ready(), ...(mail.ready() ? {} : { help: OPERATOR.email }) });
 });
 
 router.get('/api/auth/google', googleLimit.middleware, async (req, res) => {
@@ -607,6 +661,9 @@ router.get('/api/auth/google', googleLimit.middleware, async (req, res) => {
     state,
     prompt: 'select_account',
   });
+  // "שכחתי סיסמה" with a Gmail address: Google opens on that account
+  const hint = String(req.query.hint || '');
+  if (hint.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(hint)) params.set('login_hint', hint);
   res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
 });
 

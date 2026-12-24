@@ -41,7 +41,8 @@ fs.mkdirSync(path.join(OUT, 'shots'), { recursive: true });
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'promises-'));
 const MODEL = path.join(TMP, 'model.json');
 const PUSHES = path.join(TMP, 'pushes.log');
-fs.writeFileSync(MODEL, '[]'); fs.writeFileSync(PUSHES, '');
+const MAILS = path.join(TMP, 'mails.log');
+fs.writeFileSync(MODEL, '[]'); fs.writeFileSync(PUSHES, ''); fs.writeFileSync(MAILS, '');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---- the server under test ---------------------------------------------------------------
@@ -51,6 +52,7 @@ async function startServer() {
     ...process.env, DATABASE_URL: DB, PORT: String(PORT), NODE_ENV: 'development',
     OPENAI_API_KEY: 'scripted', QA_MODEL_FILE: MODEL, QA_PUSH_LOG: PUSHES,
     VAPID_PUBLIC_KEY: vapid.publicKey, VAPID_PRIVATE_KEY: vapid.privateKey, VAPID_SUBJECT: 'mailto:qa@example.test',
+    RESEND_API_KEY: 'qa', MAIL_FROM: 'TRIP MAKER <noreply@example.test>', QA_MAIL_LOG: MAILS,
   };
   for (const k of ['JWT_SECRET', 'VERCEL', 'RENDER', 'POSTHOG_KEY', 'GOOGLE_MAPS_API_KEY', 'GOOGLE_PLACES_API_KEY', 'DB_BACKUP_KEY', 'IMPORT_FROM_DATABASE_URL']) delete env[k];
   const log = fs.createWriteStream(path.join(OUT, 'server.log'));
@@ -171,7 +173,7 @@ async function keep(p) {
   const t0 = Date.now();
   const res = { name: p.name, said: p.said, ok: true };
   try {
-    await p.run({ S, api, person, romeTrip, phone: (who, o) => phone(who, S, o), open, route, has, onDay, expired, ask, says, must, sleep, plus, RECS, TURN, OP, BASE, db, pushes: () => fs.readFileSync(PUSHES, 'utf8').trim().split('\n').filter(Boolean) });
+    await p.run({ S, api, person, romeTrip, phone: (who, o) => phone(who, S, o), open, route, has, onDay, expired, ask, says, must, sleep, plus, RECS, TURN, OP, BASE, db, pushes: () => fs.readFileSync(PUSHES, 'utf8').trim().split('\n').filter(Boolean), mails: (to) => fs.readFileSync(MAILS, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.to[0] === to) });
   } catch (e) {
     res.ok = false;
     // a step that could not be taken is a broken promise too: a person would be stuck there

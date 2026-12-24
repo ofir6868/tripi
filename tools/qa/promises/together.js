@@ -326,4 +326,54 @@ module.exports = [
       must(participants.some((p) => p.name === 'דניאל כהן'), 'הבקשה הראשונה נפלה, וההזמנה נשכחה');
     },
   },
+  {
+    // Until 2026-12-24 a forgotten password was the end of the account (lib/password-reset.js)
+    name: 'forgot-password', slow: 30, said: 'שכחתי סיסמה: קישור במייל, סיסמה חדשה, והטיולים שלי מחכים. מי שהיה בפנים קודם, בחוץ',
+    async run({ BASE, api, romeTrip, phone, must, sleep, mails }) {
+      const email = `qa-${Date.now().toString(36)}@somebody.co`;
+      const old = await api(null, '/api/auth/register', { method: 'POST', body: { name: 'נועה לוי', email, password: 'before-1' } });
+      const trip = await romeTrip(old);
+      const page = await phone(null);
+      const ask = async () => {
+        await page.goto(`${BASE}/my`); await sleep(1200);
+        await page.evaluate(() => openAuthModal(null, 'login'));
+        await page.locator('#auth-forgot').click();
+        must(!(await page.locator('#auth-password').isVisible()), 'שכחתי סיסמה, והמסך עדיין מבקש סיסמה');
+        await page.locator('#auth-email').fill(email); await page.locator('#auth-submit').click();
+        await page.locator('.auth-modal[data-sent]').waitFor(); await sleep(700);
+        const got = mails(email); return got[got.length - 1];
+      };
+      const first = await ask(); must(first, 'המסך אמר שהקישור בדרך, ושום מייל לא יצא');
+      must(!/נועה|רומא/.test(first.text + first.html), 'המייל מספר למי ששייכת הכתובת על בעל החשבון');
+      const second = await ask();
+      const link = (m) => `${BASE}/reset#${/reset#([\w-]+)/.exec(m.text)[1]}`;
+      must(link(first) !== link(second), 'שני מיילים עם אותו קישור');
+
+      // the older link gave way to the newer one
+      const use = async (url, password) => {
+        await page.goto('about:blank'); await page.goto(url);
+        must(!(await page.evaluate(() => location.hash)), 'הסוד נשאר בשורת הכתובת');
+        await page.locator('#reset-pass').fill(password); await page.locator('#reset-submit').click();
+      };
+      await use(link(first), 'after-22'); await page.locator('#reset-over').waitFor();
+      await sleep(1100); // a sign-in and its end inside one second are the same second
+      await use(link(second), 'after-22'); await page.waitForURL('**/my');
+      await page.locator('text=רומא בבדיקה').first().waitFor();
+
+      // the clean-up reaches an instance that already knew within half a minute (lib/auth.js); here at once
+      const me = await fetch(`${BASE}/api/me`, { headers: { authorization: `Bearer ${old.token}` } });
+      must(me.status === 401, 'מי שהיה מחובר עם הסיסמה הישנה עדיין בפנים');
+      const login = (password) => fetch(`${BASE}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email, password }) });
+      must((await login('before-1')).status === 401, 'הסיסמה הישנה עדיין עובדת');
+      const back = await (await login('after-22')).json();
+      must((await api(back, `/api/trips/code/${trip.share_code}`)).trip.id === trip.id, 'הסיסמה החדשה לא מגיעה לטיול');
+      await use(link(second), 'again-333'); await page.locator('#reset-over').waitFor();
+      must((await login('again-333')).status === 401, 'אותו קישור עבד פעמיים');
+      // a stranger's address gets the same words, and no mail
+      const nobody = `nobody-${Date.now()}@somebody.co`;
+      const r = await fetch(`${BASE}/api/auth/forgot`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: nobody }) });
+      must(r.status === 200 && (await r.text()) === '{"ok":true}', 'התשובה מגלה שאין חשבון עם הכתובת'); await sleep(500);
+      must(!mails(nobody).length, 'מייל יצא לכתובת שאין לה חשבון');
+    },
+  },
 ];

@@ -808,16 +808,19 @@ function renderAuthModal() {
           <label for="auth-email">אימייל</label>
           <input id="auth-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" required placeholder="you@example.com" dir="ltr">
         </div>
-        <div class="field">
+        <div class="field auth-pass-field">
           <label for="auth-password">סיסמה</label>
           <div class="auth-pass">
             <input id="auth-password" type="password" autocomplete="current-password" enterkeyhint="go" required minlength="6" placeholder="לפחות 6 תווים" dir="ltr">
             <button type="button" class="auth-eye" id="auth-eye" aria-label="הצגת הסיסמה" aria-pressed="false">${eye}</button>
           </div>
         </div>
+        <button type="button" class="auth-forgot" id="auth-forgot">שכחתי סיסמה</button>
         <div class="form-error" id="auth-error" role="alert"></div>
         <button class="btn btn-amber btn-lg auth-submit" type="submit" id="auth-submit"><span class="auth-spin" aria-hidden="true"></span><span id="auth-submit-label">התחברות</span></button>
       </form>
+      <a class="btn btn-amber btn-lg auth-submit" id="auth-write" hidden>כתיבת מייל</a>
+      <button type="button" class="auth-code-door auth-back" id="auth-back">חזרה להתחברות</button>
       <p class="auth-legal">בהרשמה ובהתחברות אתם מאשרים את <a href="/terms" target="_blank" rel="noopener">תנאי השימוש</a> ואת <a href="/privacy" target="_blank" rel="noopener">מדיניות הפרטיות</a>. מסירת הפרטים אינה חובה על פי חוק, אך בלעדיהם לא ניתן לפתוח חשבון.</p>
     </div>`;
   document.body.appendChild(wrap);
@@ -832,9 +835,23 @@ function renderAuthModal() {
     pass.focus({ preventScroll: true });
   };
 
+  // which ways in the server offers, asked once (routes/auth.js /api/auth/providers)
+  let doors = {};
+  const asked = fetch('/api/auth/providers').then((r) => r.json()).then((p) => { doors = p; return p; });
+  const emailIn = wrap.querySelector('#auth-email');
+  // A forgotten password: a link by mail once the server can send one. Until then a Gmail
+  // address needs none of that, since Google opens the account that has the same address.
+  const viaGoogle = () => !doors.reset && !!doors.google && /@(gmail|googlemail)\.com$/i.test(emailIn.value.trim());
+  const forgotLabel = () => { if (authMode === 'forgot') wrap.querySelector('#auth-submit-label').textContent = doors.reset ? 'שליחת קישור' : viaGoogle() ? 'המשך עם Google' : 'להמשיך'; };
+  emailIn.addEventListener('input', forgotLabel);
+  wrap.querySelector('#auth-forgot').onclick = () => { setMode('forgot'); if (!emailIn.value) emailIn.focus({ preventScroll: true }); };
+  wrap.querySelector('#auth-back').onclick = () => setMode('login');
+
   const setMode = (mode) => {
     authMode = mode;
     const reg = mode === 'register';
+    delete wrap.querySelector('.auth-modal').dataset.sent;
+    wrap.querySelector('#auth-write').hidden = true;
     wrap.querySelector('.auth-modal').dataset.mode = mode;
     wrap.querySelectorAll('.auth-tab').forEach((t) => {
       const on = t.dataset.mode === mode;
@@ -858,6 +875,11 @@ function renderAuthModal() {
     // switching to login means they already had an account — a different story
     // from a stranger meeting the wall, so the outcome carries the final mode
     if (authWall) authWall.mode = mode;
+    if (mode !== 'forgot') return;
+    wrap.querySelector('#auth-title').textContent = 'שכחתם סיסמה?';
+    wrap.querySelector('#auth-sub').textContent = '';
+    forgotLabel();
+    asked.then(forgotLabel, () => {});
   };
   wrap.querySelectorAll('.auth-tab').forEach((t) => { t.onclick = () => setMode(t.dataset.mode); });
 
@@ -879,7 +901,17 @@ function renderAuthModal() {
   window.addEventListener('pagehide', () => authWallOutcome('signup_wall_dismissed', { how: 'left_page' }));
 
   // only show Google when the server has credentials configured
-  fetch('/api/auth/providers').then((r) => r.json()).then((p) => {
+  const toGoogle = (hint = '') => {
+    // a deliberate redirect, not an abandonment — resolve the open before the
+    // navigation lets pagehide record it as one
+    authWallOutcome('signup_wall_google', hint ? { forgot: true } : {});
+    const next = location.pathname + location.search;
+    // a guest's token rides the query string: this is a navigation, not a fetch, and
+    // the callback folds the guest into whoever Google says this is (routes/auth.js)
+    const guest = TRIPMAKER.isGuest() && TRIPMAKER.token ? '&guest=' + encodeURIComponent(TRIPMAKER.token) : '';
+    location.href = '/api/auth/google?next=' + encodeURIComponent(next) + guest + (hint ? '&hint=' + encodeURIComponent(hint) : '');
+  };
+  asked.then((p) => {
     // whoever signed up on the iPhone with Apple has no password to type here (routes/auth.js)
     if (p.appleApp) {
       const door = document.createElement('button');
@@ -897,14 +929,7 @@ function renderAuthModal() {
     wrapEl.hidden = false;
     link.addEventListener('click', (e) => {
       e.preventDefault();
-      // a deliberate redirect, not an abandonment — resolve the open before the
-      // navigation lets pagehide record it as one
-      authWallOutcome('signup_wall_google', {});
-      const next = location.pathname + location.search;
-      // a guest's token rides the query string: this is a navigation, not a fetch, and
-      // the callback folds the guest into whoever Google says this is (routes/auth.js)
-      const guest = TRIPMAKER.isGuest() && TRIPMAKER.token ? '&guest=' + encodeURIComponent(TRIPMAKER.token) : '';
-      location.href = '/api/auth/google?next=' + encodeURIComponent(next) + guest;
+      toGoogle();
     });
     if (!p.apple) return;
     const apple = wrap.querySelector('#auth-apple');
@@ -931,6 +956,34 @@ function renderAuthModal() {
     // English on half the phones that open this
     const bad = (msg, id) => { errEl.textContent = msg; wrap.querySelector(id).focus(); shake(); };
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad('נראה שחסר משהו באימייל', '#auth-email');
+    if (authMode === 'forgot') {
+      submitBtn.disabled = true;
+      submitBtn.classList.add('busy');
+      try {
+        await asked.catch(() => { throw new Error('אין חיבור. נסו שוב'); });
+        if (viaGoogle()) return toGoogle(email);
+        if (!doors.reset) {
+          const write = wrap.querySelector('#auth-write');
+          write.href = `mailto:${doors.help}?subject=${encodeURIComponent('שכחתי סיסמה')}`;
+          write.hidden = false;
+          wrap.querySelector('.auth-modal').dataset.sent = '1';
+          wrap.querySelector('#auth-sub').textContent = `כותבים ל-${doors.help} ונחזיר אתכם לחשבון`;
+          return;
+        }
+        await TRIPMAKER.api('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ email }) });
+        TRIPMAKER.track('password_reset_asked', {});
+        wrap.querySelector('.auth-modal').dataset.sent = '1';
+        wrap.querySelector('#auth-title').textContent = 'בדקו את המייל';
+        wrap.querySelector('#auth-sub').textContent = `אם יש חשבון עם ${email}, הקישור בדרך אליו`;
+      } catch (err) {
+        errEl.textContent = err.message;
+        shake();
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('busy');
+      }
+      return;
+    }
     if (password.length < 6) return bad('הסיסמה צריכה לפחות 6 תווים', '#auth-password');
     submitBtn.disabled = true;
     submitBtn.classList.add('busy');
@@ -1389,6 +1442,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderAuthModal();
   renderSettingsModal();
   showGoogleAuthError();
+  // /reset with no link in it, or one that ran out, sends here to ask for a new one
+  if (location.hash === '#forgot') {
+    history.replaceState(null, '', location.pathname + location.search);
+    openAuthModal(null, 'forgot', 'forgot_password');
+  }
   if (window.__tmBack) window.__tmBack.then(takeBack);
   if (!fromGoogle) {
     TRIPMAKER.refreshUser().then((changed) => { if (changed) renderHeader(); });

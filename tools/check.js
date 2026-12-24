@@ -96,6 +96,7 @@ const CHECKS = [
   'tools/shadow-check.js',
   'tools/guest-merge-check.js',
   'tools/way-back-check.js',
+  'tools/password-reset-check.js',
   'tools/apple-signin-check.js',
   'tools/plan-state-check.js',
 ];

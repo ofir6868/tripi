@@ -21,6 +21,11 @@ globalThis.fetch = async (input, init) => {
     const ils = { ILS: 1, EUR: 4, USD: 3 }; const base = ils[fx[1]];
     return json(200, { result: 'success', rates: Object.fromEntries(Object.entries(ils).map(([c, v]) => [c, base / v])) });
   }
+  // the site's mail (lib/mail.js): what would have been sent is written down, a line each
+  if (url === 'https://api.resend.com/emails' && process.env.QA_MAIL_LOG) {
+    fs.appendFileSync(process.env.QA_MAIL_LOG, `${init.body}\n`);
+    return json(200, { id: 'qa' });
+  }
   if (!/^https:\/\/api\.openai\.com\//.test(url)) return offline(input, init);
   const body = JSON.parse((init && init.body) || '{}');
   const name = (body.text && body.text.format && body.text.format.name)

@@ -620,6 +620,16 @@ async function migrate(pool, log = console.log) {
     handled_at TIMESTAMPTZ
   )`);
 
+  log('Migration 44: a way back for a forgotten password...');
+  // lib/password-reset.js. Only the link's hash is kept, for half an hour and one use
+  await pool.query(`CREATE TABLE IF NOT EXISTS password_resets (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    token_hash TEXT NOT NULL UNIQUE,
+    expires_at TIMESTAMPTZ NOT NULL
+  )`);
+  // sign-ins from before this moment are over (lib/auth.js endedSessions)
+  await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS sessions_from TIMESTAMPTZ`);
+
   log('Done.');
 }
 

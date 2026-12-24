@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>סיסמה חדשה · TRIP MAKER</title>
+  <!-- The link in the "שכחתי סיסמה" mail (lib/password-reset.js). One thing to do here, and
+       nothing on the page but our own code: no analytics, no pictures, no header. -->
+  <link rel="icon" href="/icon.svg">
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/rubik-var-hebrew.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/fonts/assistant-hebrew.woff2" crossorigin>
+  <meta name="theme-color" content="#0c0e1c">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/ds.css">
+</head>
+<body class="reset-page">
+  <div class="atmosphere"></div>
+  <main class="reset-main">
+    <a class="logo" href="/"><span class="logo-word" dir="ltr" role="img" aria-label="TRIP MAKER"><b class="lw-trip" aria-hidden="true">TRIP</b><b class="lw-maker" aria-hidden="true">MAKER</b></span></a>
+    <form class="glass reset-card" id="reset-form" novalidate>
+      <h1>סיסמה חדשה</h1>
+      <div class="field">
+        <div class="auth-pass">
+          <input id="reset-pass" type="password" autocomplete="new-password" enterkeyhint="go" minlength="6" aria-label="סיסמה חדשה" placeholder="לפחות 6 תווים" dir="ltr">
+          <button type="button" class="auth-eye" id="reset-eye" aria-label="הצגת הסיסמה" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16"/></svg></button>
+        </div>
+      </div>
+      <div class="form-error" id="reset-error" role="alert"></div>
+      <button class="btn btn-amber btn-lg auth-submit" type="submit" id="reset-submit"><span class="auth-spin" aria-hidden="true"></span><span>שמירה וכניסה</span></button>
+    </form>
+    <div class="glass reset-card" id="reset-over" hidden>
+      <h1>הקישור כבר לא תקף</h1>
+      <a class="btn btn-amber btn-lg auth-submit" href="/#forgot">קישור חדש</a>
+    </div>
+  </main>
+  <script defer src="/js/reset.js"></script>
+</body>
+</html>

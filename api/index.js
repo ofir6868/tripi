@@ -25,7 +25,7 @@ const PUBLIC = path.join(__dirname, '..', 'public');
 // awake for anyone — mostly crawlers and uptime checks — who asked for them.
 const { AUDIENCES, AI_PAGE } = require('../lib/seo');
 const NO_DB = new Set([
-  '/', '/plan', '/my', '/shell/trip', '/admin', '/admin/google', '/admin/connectors',
+  '/', '/plan', '/my', '/reset', '/shell/trip', '/admin', '/admin/google', '/admin/connectors',
   '/about', '/en/about', '/llms.txt', '/holidays', '/terms', '/privacy', '/accessibility', '/credits', '/destinations', '/sitemap.xml',
   '/where-to-fly', ...require('../lib/seo-months').ORDER.map((k) => `/where-to-fly/${k}`),
   ...[...Object.values(AUDIENCES), AI_PAGE].map((a) => `/${a.slug}`),
