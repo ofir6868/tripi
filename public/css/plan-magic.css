@@ -551,11 +551,10 @@ html.mg-launching .site-footer { opacity: 0; transition: opacity .6s ease; }
 }
 
 /* ---------------------------------------------------------------- legibility over the globe
-   Anything that sits in the page flow above the panels (the saved-draft banner, the
-   "already planning a trip" nudge) floats over the globe, so it gets a solid glass
+   Anything that sits in the page flow above the panels (the saved-draft
+   banner) floats over the globe, so it gets a solid glass
    backing of its own — the classic wizard's 8% mint tint vanished into the imagery. */
-html.magic-on .draft-banner,
-html.magic-on .draft-waiting {
+html.magic-on .draft-banner {
   position: relative; z-index: 2;
   background: rgb(var(--ink-0-rgb) / .92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   border: 1px solid rgb(var(--mint-rgb) / .45);

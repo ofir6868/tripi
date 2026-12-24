@@ -161,6 +161,8 @@ html.tm-mine .hx .search-box { margin-top: 18px; }
   padding: 10px; border-radius: 26px;
   opacity: 0; animation: rise .8s ease .55s forwards;
 }
+/* gone from the page on 2026-12-24; a copy of it kept on a phone from before may still hold them */
+.search-tabs, .hx-proof { display: none; }
 .search-row { display: flex; gap: 8px; position: relative; }
 .search-input {
   flex: 1; min-width: 0; background: rgb(var(--ink-0-rgb) / .55);

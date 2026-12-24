@@ -448,7 +448,7 @@ const TripTabs = (() => {
   // Sharing leads with its two buttons; what almost nobody opens (PDF, calendar, a copy of
   // the trip) is one level down, so the sheet is three rows instead of seven (Dec 24 2026).
   function openSettings(page) {
-    const railList = () => { const p = document.querySelector('.tt-panel[data-panel="checklist"]'); return !!p && !!p.getClientRects().length; };
+    const railList = () => { const p = document.querySelector('.tt-panel[data-panel="checklist"]'); return !!p && getComputedStyle(p).display !== 'none'; }; // the panel is display: contents, it has no box to measure
     const out = [
       { id: 'print-btn', t: 'PDF / הדפסה', d: 'המסלול המלא כמסמך' },
       { id: 'ics-btn', t: 'ייצוא ליומן', d: 'קובץ ICS — גוגל, אאוטלוק או אפל' },
