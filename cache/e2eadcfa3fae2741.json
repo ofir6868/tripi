@@ -1,0 +1,12 @@
+{
+  "provider": "cloudflare",
+  "engine": "@cf/black-forest-labs/flux-2-klein-4b",
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "A lush hanging branch full of vivid red and coral bougainvillea flowers with green leaves, photorealistic, sharp, sunlit, isolated on a perfectly flat solid green (#00FF00) chroma key background, no shadow, nothing else in the image, no text",
+  "width": 1024,
+  "height": 1024,
+  "seed": 7,
+  "refs": [],
+  "drawn": "2026-12-24T19:11:32.706Z",
+  "seconds": 3
+}

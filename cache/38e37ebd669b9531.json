@@ -1,0 +1,12 @@
+{
+  "provider": "cloudflare",
+  "engine": "@cf/black-forest-labs/flux-2-klein-4b",
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "Vertical view of snow capped Mount Fuji under a deep clear blue sky filling the whole upper half, a calm bright blue lake in the middle, dense pink cherry blossom trees in full bloom along the shore at the bottom, sunny spring morning. Award-winning travel photograph, photorealistic, shot on a full frame camera, razor sharp, bright and vivid natural colors, clean simple composition with one clear subject and lots of open sky, no people, no text, no letters, no logo, no watermark, no frame",
+  "width": 896,
+  "height": 1936,
+  "seed": 21,
+  "refs": [],
+  "drawn": "2026-12-24T19:11:25.701Z",
+  "seconds": 4
+}

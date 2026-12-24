@@ -1,0 +1,12 @@
+{
+  "provider": "cloudflare",
+  "engine": "@cf/black-forest-labs/flux-2-klein-4b",
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "One giant cute passenger airplane, white body with a bright orange tail and orange engines and turquoise stripes, seen from the front three-quarter below, flying up to the right, Premium 3D render, glossy smooth rounded toy-like shapes, big and chunky, joyful bright saturated candy colors, soft studio light with crisp highlights, extremely clean, high-end app advertising style, isolated in the center, the whole object inside the frame with margin around it, on a perfectly flat solid magenta (#FF00FF) chroma key background, no floor, no shadow, no gradient, nothing else in the image, no text, no letters, no logo",
+  "width": 1024,
+  "height": 1024,
+  "seed": 7,
+  "refs": [],
+  "drawn": "2026-12-24T19:11:42.434Z",
+  "seconds": 3
+}

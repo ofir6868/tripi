@@ -1,0 +1,12 @@
+{
+  "provider": "cloudflare",
+  "engine": "@cf/black-forest-labs/flux-2-klein-4b",
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "Wide view of a breathtaking crystal clear turquoise lagoon in southern Thailand, glowing aqua water with the white sandy bottom visible, two tall green limestone cliffs at the far left and far right, open bright blue sky with a few white clouds in the middle, brilliant midday sun. Award-winning travel photograph, photorealistic, shot on a full frame camera, razor sharp, bright and vivid natural colors, clean simple composition with one clear subject and lots of open sky, no people, no text, no letters, no logo, no watermark, no frame",
+  "width": 1920,
+  "height": 832,
+  "seed": 21,
+  "refs": [],
+  "drawn": "2026-12-24T19:11:12.808Z",
+  "seconds": 4
+}

@@ -1,0 +1,12 @@
+{
+  "provider": "cloudflare",
+  "engine": "@cf/black-forest-labs/flux-2-klein-4b",
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "A traditional wooden Thai longtail boat seen from the front three-quarter, long curved bow decorated with colorful ribbons in yellow, orange and blue, photorealistic, sharp, sunlit, isolated in the center, the whole object inside the frame with margin around it, on a perfectly flat solid magenta (#FF00FF) chroma key background, no floor, no shadow, no gradient, nothing else in the image, no text, no letters, no logo",
+  "width": 1344,
+  "height": 768,
+  "seed": 21,
+  "refs": [],
+  "drawn": "2026-12-24T19:11:39.540Z",
+  "seconds": 2
+}
