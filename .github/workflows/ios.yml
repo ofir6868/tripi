@@ -20,7 +20,7 @@ jobs:
     # whichever kind of Mac GitHub has free first; the other is as good
     strategy:
       fail-fast: false
-      matrix: { mac: [macos-26, macos-15] }
+      matrix: { mac: [macos-26, macos-15, macos-15-intel] }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 70
     steps:
@@ -76,7 +76,8 @@ jobs:
           done
           # the site's own pages inside the app, with a guest and a trip of ours
           go() { xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -shoot "$1"; }
-          snap() { xcrun simctl io "$SIM" screenshot "shots/$1.png"; }
+          slow() { [ "$(uname -m)" = arm64 ] || sleep 25; }
+          snap() { slow; xcrun simctl io "$SIM" screenshot "shots/$1.png"; }
           go make; sleep 25; snap w_make
           go route; sleep 30; snap w_route
           go hotels; sleep 35; snap w_hotels1; sleep 25; snap w_hotels2
