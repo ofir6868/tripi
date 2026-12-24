@@ -102,8 +102,9 @@ struct NewTripScreen: View {
                     .onSubmit { if let p = hits.first { add(p) } }
             }.modifier(Boxed())
             if !typed.isEmpty {
+                let list = hits
                 VStack(spacing: 0) {
-                    ForEach(hits) { p in
+                    ForEach(list) { p in
                         Button { add(p) } label: {
                             HStack(spacing: 12) {
                                 Text(p.flag ?? "📍").font(.title3)
@@ -112,7 +113,7 @@ struct NewTripScreen: View {
                                 Spacer()
                             }.frame(minHeight: 50).padding(.horizontal, 14).contentShape(.rect)
                         }.buttonStyle(.plain)
-                        if p != hits.last { Divider().overlay(Color.line) }
+                        if p != list.last { Divider().overlay(Color.line) }
                     }
                 }.cardBack(14)
             } else if plan.places.isEmpty {
