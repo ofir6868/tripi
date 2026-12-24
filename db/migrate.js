@@ -607,6 +607,19 @@ async function migrate(pool, log = console.log) {
     expires_at TIMESTAMPTZ NOT NULL
   )`);
 
+  log('Migration 43: what people write to us from the app...');
+  // routes/reports.js /api/support. Goes with the account it came from
+  await pool.query(`CREATE TABLE IF NOT EXISTS support_messages (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    email TEXT,
+    trip_code TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    handled_at TIMESTAMPTZ
+  )`);
+
   log('Done.');
 }
 

@@ -166,6 +166,7 @@ async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_
   // included — cost is computed on their side from model + token counts, and
   // ph.traceId groups the calls of a single build/edit into one trace. A retried call
   // reports twice on purpose: the failure is part of what the trace should show.
+  const words = !require('../lib/ai-consent').fromApp();
   const aiEvent = (started, extra) => {
     if (!ph) return;
     posthog.capture('$ai_generation', ph.distinctId, {
@@ -177,6 +178,8 @@ async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_
       $ai_input: loggedMessages,
       $ai_latency: (Date.now() - started) / 1000,
       ...extra,
+      // the app asks its people for OpenAI alone: their words go nowhere else
+      ...(words ? {} : { $ai_input: null, $ai_output_choices: null }),
     });
   };
 

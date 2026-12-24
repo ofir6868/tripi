@@ -82,7 +82,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         rows = await TRIPMAKER.api('/api/admin/announcements');
         searchEl.style.display = 'none';
       } else if (tab === 'reports') {
-        rows = await TRIPMAKER.api('/api/admin/reports');
+        [rows, letters] = await Promise.all([TRIPMAKER.api('/api/admin/reports'), TRIPMAKER.api('/api/admin/support')]);
         searchEl.style.display = 'none';
       } else {
         searchEl.style.display = '';
@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function render() {
-    if (!rows.length) {
+    if (!rows.length && !(tab === 'reports' && letters.length)) {
       panel.innerHTML = tab === 'announce'
         ? '<div class="empty-day">עוד אין הודעות מערכת — שלחו את הראשונה בכפתור למעלה</div>'
         : tab === 'reports' ? '<div class="empty-day">אין דיווחים</div>'
@@ -105,7 +105,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     if (tab === 'trips') { panel.innerHTML = tripsTable(); wireTrips(); }
     else if (tab === 'users') { panel.innerHTML = usersTable(); wireUsers(); }
-    else if (tab === 'reports') { panel.innerHTML = reportsList(); wireReports(); }
+    else if (tab === 'reports') { panel.innerHTML = lettersList() + reportsList(); wireReports(); }
     else { panel.innerHTML = announceList(); wireAnnounce(); }
   }
 
@@ -333,6 +333,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
+  // what people wrote to us from the app (routes/reports.js /api/support)
+  let letters = [];
+  const lettersList = () => (letters.length ? `<div class="adm-announce-list">${letters.map((m) => `
+      <article class="adm-announce glass" data-letter="${m.id}">
+        <div class="adm-announce-top">
+          <span class="adm-announce-badge ${m.handled ? 'live' : 'draft'}">${m.handled ? 'טופל' : 'פתוח'}</span>
+          <span class="adm-sub">${heDate(m.created_at)} · ${TRIPMAKER.esc(m.kind)}${m.trip_code ? ` · <a class="adm-link" href="/trip/${m.trip_code}">${m.trip_code}</a>` : ''}</span>
+        </div>
+        <p class="adm-announce-body" style="white-space:pre-wrap">${TRIPMAKER.esc(m.text)}</p>
+        ${m.email ? `<p class="adm-sub"><a class="adm-link" dir="ltr" href="mailto:${TRIPMAKER.esc(m.email)}">${TRIPMAKER.esc(m.email)}</a></p>` : ''}
+        ${m.handled ? '' : '<div class="adm-modal-actions" style="margin-top:12px"><button type="button" class="btn btn-ghost" data-read>טופל</button></div>'}
+      </article>`).join('')}</div>` : '');
+
   // what readers of the gallery reported (routes/reports.js), the open ones first
   function reportsList() {
     return `<div class="adm-announce-list">${rows.map((r) => `
@@ -351,6 +364,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       </article>`).join('')}</div>`;
   }
   function wireReports() {
+    panel.querySelectorAll('[data-read]').forEach((b) => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try { await TRIPMAKER.api('/api/admin/support/' + b.closest('[data-letter]').dataset.letter, { method: 'POST' }); load(); } catch (err) { b.disabled = false; alert(err.message); }
+    }));
     panel.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', async () => {
       const act = b.dataset.act;
       if (act === 'person' && !confirm('להוריד מהגלריה את כל הטיולים של המשתמש ולא לאפשר לו לפרסם שוב?')) return;

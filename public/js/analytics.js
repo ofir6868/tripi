@@ -9,6 +9,9 @@
   // the privacy page (/privacy) sets this; respecting it before the SDK even loads
   // means no request ever leaves the browser for an opted-out user
   if (localStorage.getItem('tm_analytics_optout') === '1') return;
+  // Apple lets an app collect how it is used only from people who agreed to it (guideline
+  // 5.1.1(ii)), and the iPhone app does not ask: nothing here runs inside it (common.js TM_APP)
+  if (document.documentElement.classList.contains('tm-app')) return;
 
   // Vercel Web Analytics alongside PostHog: cookieless page counts with referrer and
   // UTM, served from our own domain, so ad blockers that drop PostHog's script still
@@ -37,7 +40,6 @@
   s.async = true;
   s.onload = () => {
     if (!window.posthog || !posthog.init) return;
-    const inApp = document.documentElement.classList.contains('tm-app'); // common.js TM_APP
     posthog.init(cfg.key, {
       api_host: cfg.host,
       defaults: '2025-05-24',
@@ -48,14 +50,10 @@
       // follows capture_pageview.
       capture_pageview: false,
       capture_pageleave: true,
-      // Apple lets an app record what a person does on its screens only after asking them
-      // (guideline 2.5.14), and we do not ask: inside the iPhone app nothing is recorded
-      disable_session_recording: inApp,
-      autocapture: !inApp,
       // Page speed as visitors get it ($web_vitals: LCP, FCP, INP, CLS). Asked for by name:
       // PostHog's own switch for it was never turned on, and the "performance capture" that
-      // is on there is only the network timing inside recordings. The app stays out, as above.
-      capture_performance: { web_vitals: !inApp },
+      // is on there is only the network timing inside recordings.
+      capture_performance: { web_vitals: true },
       session_recording: {
         maskAllInputs: true,
         maskTextSelector: '.ph-mask, .copyable',
@@ -75,7 +73,6 @@
       if (utm) return utm.slice(0, 60);
       if (params.get('ref')) return 'referral';
       if (params.get('join')) return 'invite';
-      if (inApp) return 'ios_app';
       if (!document.referrer) return 'direct';
       try {
         const host = new URL(document.referrer).hostname;

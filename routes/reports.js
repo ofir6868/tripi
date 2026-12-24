@@ -45,6 +45,53 @@ router.post('/api/trips/code/:code/report', reportLimit.middleware, authOptional
   }
 });
 
+// A word to us from the app: a question, something that broke, or something the AI wrote that
+// it should not have (guidelines 1.2 and 1.5). Read in /admin → דיווחים.
+const KINDS = { help: 'שאלה או תקלה', ai: 'תוכן שה-AI כתב', content: 'תוכן של מישהו אחר' };
+const supportLimit = rateLimiter({ windowMs: 60 * 60 * 1000, max: 6, durable: 'support', error: 'קיבלנו כבר כמה הודעות מכאן. נקרא אותן' });
+router.post('/api/support', supportLimit.middleware, authOptional, async (req, res) => {
+  try {
+    const { kind, text, email, code } = req.body || {};
+    const said = String(text ?? '').trim().slice(0, 2000);
+    if (!Object.hasOwn(KINDS, String(kind))) return res.status(400).json({ error: 'בחרו על מה ההודעה' });
+    if (said.length < 3) return res.status(400).json({ error: 'כתבו לנו כמה מילים' });
+    const mail = String(email ?? '').trim().slice(0, 200);
+    if (mail && !/^\S+@\S+\.\S+$/.test(mail)) return res.status(400).json({ error: 'כתובת המייל לא נראית נכונה' });
+    // a token can outlive its person; the words are kept all the same
+    await pool.query(
+      `INSERT INTO support_messages (user_id, kind, text, email, trip_code)
+       VALUES ((SELECT id FROM users WHERE id = $1), $2, $3, $4, $5)`,
+      [req.user ? req.user.id : null, kind, said, mail || null, /^\d{6}$/.test(String(code ?? '')) ? String(code) : null]);
+    res.json({ ok: true });
+    const { rows: admins } = await pool.query('SELECT id FROM users WHERE is_admin');
+    push.sendToUsers(admins.map((a) => a.id), { kind: 'report', title: 'הודעה מהאפליקציה', body: `${KINDS[kind]}: ${said.slice(0, 80)}`, url: '/admin#reports', tag: 'support' })
+      .catch((err) => console.error('support push:', err.message));
+  } catch (err) {
+    console.error(err);
+    if (!res.headersSent) res.status(500).json({ error: 'ההודעה לא נשלחה. נסו שוב' });
+  }
+});
+router.get('/api/admin/support', authRequired, adminRequired, async (_req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, kind, text, email, trip_code, created_at, handled_at IS NOT NULL AS handled
+         FROM support_messages ORDER BY handled_at IS NOT NULL, created_at DESC LIMIT 100`);
+    res.json(rows.map((r) => ({ ...r, kind: KINDS[r.kind] || r.kind })));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+router.post('/api/admin/support/:id', authRequired, adminRequired, async (req, res) => {
+  try {
+    await pool.query('UPDATE support_messages SET handled_at = now() WHERE id = $1', [parseInt(req.params.id, 10) || 0]);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'שגיאת שרת' });
+  }
+});
+
 router.get('/api/admin/reports', authRequired, adminRequired, async (_req, res) => {
   try {
     const { rows } = await pool.query(
