@@ -71,6 +71,8 @@ jobs:
             xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -demo YES -screen $s
             case $s in chat|edit) sleep 16;; late) sleep 24;; *) sleep 9;; esac; [ "$(uname -m)" = arm64 ] || sleep 20
             xcrun simctl io "$SIM" screenshot shots/$s.png
+            # an empty screen is a simulator still waking up: once more, and longer
+            [ "$(stat -f %z shots/$s.png)" -gt 100000 ] || { echo "$s was empty"; sleep 40; xcrun simctl io "$SIM" screenshot shots/$s.png; }
           done
           [ -z "$SCREENS" ] || exit 0
           xcrun simctl uninstall "$SIM" il.co.tripmaker.app
