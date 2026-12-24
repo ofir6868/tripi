@@ -49,6 +49,7 @@ m.ORDER.forEach((slug, idx) => {
     try { JSON.parse(ld.replace(/^<script[^>]*>|<\/script>$/g, '')); } catch { fail(`${slug}: JSON-LD does not parse`); }
   }
 if (/undefined|NaN/.test(html)) fail(`${slug}: "undefined" in the page`);
+  if (/טסים בה/.test(html)) fail(`${slug}: "בה" before a holiday's name`);
   if (m.isFull(page)) {
     const title = m.titleOf(page), desc = m.descOf(page);
     if (title.length > 65) fail(`${slug}: title is ${title.length} chars`);
