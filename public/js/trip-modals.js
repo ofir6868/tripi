@@ -1720,13 +1720,19 @@ const TripModals = (() => {
       if (budgetView.showSettings) {
         title.textContent = 'תקציב ומטבע';
         sub.textContent = 'לא חובה — אם יש מספר, ההוצאות נבדקות מולו';
+        sub.hidden = false;
         gear.hidden = true;
         fab.hidden = true;
         renderSettings(cur);
         return;
       }
-      title.textContent = 'מי חייב למי';
-      sub.textContent = 'מי שילם על מה, ומי מעביר כמה למי';
+      // alone on the trip (nobody else on it, or on any expense): nobody owes anybody,
+      // so the page is the expenses and their total; "מי חייב למי" comes back with the
+      // second person (weak-screens: "כולם מאוזנים", "הלווית ₪0" and a split between one)
+      const solo = moneyPeople(state).length < 2;
+      title.textContent = solo ? 'הוצאות' : 'מי חייב למי';
+      sub.textContent = '';
+      sub.hidden = true;
       gear.hidden = false;
       fab.hidden = false;
 
@@ -1735,11 +1741,12 @@ const TripModals = (() => {
       const meBal = me ? m.balances.find((b) => keyOf(b.name) === keyOf(me)) : null;
       const cap = state.budget ? +state.budget.total || 0 : 0;
       const rows = (state.expenses || []).filter((e) => +e.amount > 0);
-      const lonely = participantNames(state).length < 2;
 
       // ---- you: the one line Splitwise opens with ----
       let meHtml = '';
-      if (meBal && m.count) {
+      if (solo && m.count && !cap) {
+        meHtml = `<div class="mx-me total"><small>עד עכשיו</small><b><span data-count="total" data-v="${m.spent}">${money(m.spent, cur)}</span></b></div>`;
+      } else if (!solo && meBal && m.count) {
         meHtml = meBal.net > 0.009
           ? `<div class="mx-me owed"><small>בסך הכל</small><b>מגיע לך <span data-count="owed" data-v="${meBal.net}">${money(meBal.net, cur)}</span></b></div>`
           : meBal.net < -0.009
@@ -1755,9 +1762,9 @@ const TripModals = (() => {
           <div class="mx-empty glass">
             <div class="mx-empty-ic">${BICON.wallet}</div>
             <h3>עוד אין הוצאות</h3>
-            <p>מי ששילם על משהו לכולם מוסיף אותו כאן: סכום, מי שילם, ועל מה. אנחנו כבר נחשב מי מעביר כמה למי.</p>
-            ${lonely ? '<p class="mx-hint">כדי לחלק צריך עוד אנשים בטיול — מזמינים אותם מ״חברים״.</p>' : ''}
           </div>`;
+      } else if (solo) {
+        settleHtml = '';
       } else if (!m.transfers.length) {
         settleHtml = '<div class="mx-even glass"><b>כולם מאוזנים</b><span>אף אחד לא חייב לאף אחד</span></div>';
       } else {
@@ -1775,8 +1782,7 @@ const TripModals = (() => {
                 <button type="button" class="mx-paid" data-ix="${ix}">הועבר</button>
               </div>`;
             }).join('')}
-          </div>
-          <p class="mx-foot-note">הכי מעט העברות שסוגרות את הכל. כשהכסף עבר, לוחצים ״הועבר״ — ומי חייב למי מתעדכן.</p>`;
+          </div>`;
       }
 
       // ---- the budget, only when somebody set one ----
@@ -1823,13 +1829,14 @@ const TripModals = (() => {
             </button>`;
         }
         const among = splitOf(state, e);
-        const everyone = among.length >= participantNames(state).length;
+        const everyone = among.length > 1 && among.length >= participantNames(state).length;
         let mineLine = '';
-        if (me) {
+        if (me && !solo) {
           const iPaid = keyOf(e.paid_by) === keyOf(me);
           const inIt = among.some((n) => keyOf(n) === keyOf(me));
           const share = among.length ? +e.amount / among.length : 0;
-          if (iPaid) mineLine = `<span class="mx-mine owed">${inIt ? `הלווית ${money(+e.amount - share, cur)}` : `הלווית ${money(e.amount, cur)}`}</span>`;
+          // what I paid for myself alone lent nobody anything: no "הלווית ₪0"
+          if (iPaid) mineLine = inIt && among.length === 1 ? '' : `<span class="mx-mine owed">${inIt ? `הלווית ${money(+e.amount - share, cur)}` : `הלווית ${money(e.amount, cur)}`}</span>`;
           else if (inIt) mineLine = `<span class="mx-mine owes">החלק שלך ${money(share, cur)}</span>`;
           else mineLine = '<span class="mx-mine">לא בהוצאה</span>';
         }
@@ -1838,13 +1845,14 @@ const TripModals = (() => {
             <span class="mx-row-ic" aria-hidden="true">${(e.category && e.category !== 'אחר' && (CATS.find((c) => c.key === e.category) || {}).emoji) || BICON.receipt}</span>
             <span class="mx-row-text">
               <b>${esc(e.title || 'הוצאה')}</b>
-              <small>שולם ע״י ${esc(firstName(e.paid_by))} · ${everyone ? 'מתחלק בין כולם' : `בין ${among.map(firstName).map(esc).join(', ')}`}</small>
+              ${solo ? '' : `<small>שולם ע״י ${esc(firstName(e.paid_by))} · ${everyone ? 'מתחלק בין כולם' : among.length === 1 && keyOf(among[0]) === keyOf(e.paid_by) ? 'בלי חלוקה' : `בין ${among.map(firstName).map(esc).join(', ')}`}</small>`}
             </span>
             <span class="mx-row-end"><span class="mx-row-amt">${money(e.amount, cur)}</span>${FXC && e.orig_currency && e.orig_currency !== cur && +e.orig_amount > 0 ? `<span class="mx-orig">שולם ${esc(FXC.format(e.orig_amount, e.orig_currency))}</span>` : ''}${mineLine}</span>
           </button>`;
       };
+      // alone the page is already called "הוצאות" and the total is above: no second heading
       const listHtml = rows.length ? `
-        <div class="mx-sec-head"><h3>הוצאות</h3><span>${m.count === 1 ? 'הוצאה אחת' : `${m.count} הוצאות`} · ${money(m.spent, cur)}${m.people.length ? ` · ≈ ${money(m.spent / Math.max(participantNames(state).length, 1), cur)} לאדם` : ''}</span></div>
+        ${solo ? '' : `<div class="mx-sec-head"><h3>הוצאות</h3><span>${m.count === 1 ? 'הוצאה אחת' : `${m.count} הוצאות`}${` · ${money(m.spent, cur)}${m.people.length > 1 ? ` · ≈ ${money(m.spent / m.people.length, cur)} לאדם` : ''}`}</span></div>`}
         ${groups.map((g) => `
           <div class="mx-day">${esc(dayTitle(g.k))}</div>
           <div class="mx-list glass">${g.list.map(rowHtml).join('')}</div>`).join('')}` : '';
@@ -1857,11 +1865,11 @@ const TripModals = (() => {
       body.innerHTML = `
         <div class="mx">
           ${meHtml}
-          ${m.count ? `<div class="mx-sec-head"><h3>מי מעביר למי</h3>${m.transfers.length ? `<span>${m.transfers.length} ${m.transfers.length === 1 ? 'העברה' : 'העברות'}</span>` : ''}</div>` : ''}
+          ${m.count && !solo ? `<div class="mx-sec-head"><h3>מי מעביר למי</h3>${m.transfers.length ? `<span>${m.transfers.length} ${m.transfers.length === 1 ? 'העברה' : 'העברות'}</span>` : ''}</div>` : ''}
           ${settleHtml}
           ${budgetHtml}
           ${listHtml}
-          ${cap || !m.count ? '' : `<button type="button" class="mx-set-budget" data-act="settings">${BICON.wallet}<span>רוצים תקציב? אפשר להגדיר מספר ולראות את ההוצאות מולו (לא חובה)</span></button>`}
+          ${cap || !m.count ? '' : `<button type="button" class="mx-set-budget" data-act="settings">${BICON.wallet}<span>הגדרת תקציב</span></button>`}
         </div>`;
 
       if (typeof TMMotion !== 'undefined') {
@@ -2007,6 +2015,10 @@ const TripModals = (() => {
     const addName = (n) => { const t = String(n || '').trim(); if (t && !names.some((x) => keyOf(x) === keyOf(t))) names.push(t); };
     if (e) { addName(e.paid_by); addName(e.paid_to); if (Array.isArray(e.split_among)) e.split_among.forEach(addName); }
     const me = meName(state);
+    // alone on the trip: who paid and who shares it are the same one person, so the
+    // sheet is the amount and what for (the row still records them, for a friend who joins)
+    const solo = moneyPeople(state).length < 2 && names.length < 2 && !(e && isPayment(e));
+    if (solo && !names.length) addName(me || TRIPMAKER.user?.name || 'אני');
     let payer = e ? String(e.paid_by || '').trim() : (me && names.some((n) => keyOf(n) === keyOf(me)) ? names.find((n) => keyOf(n) === keyOf(me)) : names[0] || me || '');
     let payee = payment ? String(e.paid_to).trim() : '';
     let among = new Set((e && !payment ? splitOf(state, e) : names.filter((n) => crew.includes(n))).map(keyOf));
@@ -2035,15 +2047,15 @@ const TripModals = (() => {
           <select class="mx-ocur" aria-label="המטבע ששולם בו">${fxOptions(state, cur, ocur)}</select>
           <span class="mx-fx-line" aria-live="polite"></span>
         </div>`}
-        <div class="he-l">${payment ? 'מי העביר' : 'מי שילם'}</div>
-        <div class="mx-chips mx-payer">${names.map((n) => chip(n, keyOf(n) === keyOf(payer), 'data-payer')).join('')}</div>
+        ${solo ? '' : `<div class="he-l">${payment ? 'מי העביר' : 'מי שילם'}</div>
+        <div class="mx-chips mx-payer">${names.map((n) => chip(n, keyOf(n) === keyOf(payer), 'data-payer')).join('')}</div>`}
         ${payment ? `
           <div class="he-l">למי</div>
           <div class="mx-chips mx-payee">${names.map((n) => chip(n, keyOf(n) === keyOf(payee), 'data-payee')).join('')}</div>` : `
           <label class="he-l" for="mx-what">על מה <small>לא חובה</small></label>
           <input type="text" id="mx-what" class="mx-what" maxlength="160" autocomplete="off" enterkeyhint="done" placeholder="ארוחת ערב, מונית, כרטיסים…" value="${esc(e ? e.title || '' : '')}">
-          <div class="he-l">מתחלק בין <small class="mx-split-sum"></small></div>
-          <div class="mx-chips mx-among">${names.map((n) => chip(n, among.has(keyOf(n)), 'data-among')).join('')}</div>`}
+          ${solo ? '' : `<div class="he-l">מתחלק בין <small class="mx-split-sum"></small></div>
+          <div class="mx-chips mx-among">${names.map((n) => chip(n, among.has(keyOf(n)), 'data-among')).join('')}</div>`}`}
         <div class="form-error mx-err"></div>
         <div class="he-foot">
           <button type="button" class="btn btn-amber hf-save mx-save">${e ? 'שמירה' : 'הוספה'}</button>
@@ -2053,7 +2065,7 @@ const TripModals = (() => {
 
     TripPages.sheet('expense-sheet', {
       title: payment ? 'החזר' : e ? 'עריכת הוצאה' : 'הוצאה חדשה',
-      sub: payment ? '' : e ? '' : 'מתחלק שווה בשווה — מי חייב למי מתעדכן לבד',
+      sub: '',
       cls: 'mx-sheet',
       html,
       onOpen: (box) => {
