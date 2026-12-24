@@ -1,4 +1,4 @@
-# Films Instagram Reels for @tripmaker.il (tools/social/make-reel.js): the live site in
+# Films Instagram Reels for @tripmaker.co.il (tools/social/make-reel.js): the live site in
 # a phone-sized browser with Hebrew lines on top, 1080x1920 MP4. The reels are listed in
 # tools/social/reels.js. Run it from GitHub: Actions → make-reel → Run workflow.
 #

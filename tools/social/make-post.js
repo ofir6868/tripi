@@ -1,4 +1,4 @@
-// Instagram posts for @tripmaker.il, rendered from the site's own content.
+// Instagram posts for @tripmaker.co.il, rendered from the site's own content.
 //
 // Every slide is an HTML page in one design system ("dusk road", the site's own tokens:
 // night indigo, a sunset accent, a teal for information, Rubik over Assistant) shot by

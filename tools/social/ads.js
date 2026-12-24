@@ -1,4 +1,4 @@
-// Motion ads for @tripmaker.il, drawn by tools/social/ads/ad.html and rendered by
+// Motion ads for @tripmaker.co.il, drawn by tools/social/ads/ad.html and rendered by
 // make-ad.js. Not a recording of the site: an ad that shows the idea with bigger moves
 // (Dec 12 2026, his words: "רילסים יותר פרסומיים כאילו שהאפליקציה לא בדיוק נראית ככה
 // אבל יותר פרסומי כזה מבחינת האנימציות... פחות ריאלזם"). The live recordings in

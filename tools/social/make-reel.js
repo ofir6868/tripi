@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Instagram Reels for @tripmaker.il: the live TripMaker site, filmed in a phone-sized
+// Instagram Reels for @tripmaker.co.il: the live TripMaker site, filmed in a phone-sized
 // browser, with big Hebrew lines on top. 1080x1920 (9:16) H.264 MP4, 30 fps, with a
 // silent sound track (some players and schedulers refuse a video without one).
 //

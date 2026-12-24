@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Single-image ad posts for @tripmaker.il: one picture each, in feed size (1080x1350) and
+// Single-image ad posts for @tripmaker.co.il: one picture each, in feed size (1080x1350) and
 // story size (1080x1920). Dec 12 2026, his words: "תעשה פוסט בסגנון הזה" (a clean product
 // ad with the app in a phone) and "משהו בסגנון הזה אבל שמדגיש את היתרונות של טריפמייקר
 // כמו תקציב וכו דברים מיוחדים שהai שלנו צפי יודע לעשות", then: "חשוב שזה לא יראה
