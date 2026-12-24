@@ -1,6 +1,8 @@
 # The iPhone app (ios/): builds it on GitHub's own Mac, runs its tests and photographs its
 # screens in a simulator. Runs only when ios/ changes on a work branch, or by hand. The
 # pictures go to the branches ios-shots-<mac>, which hold nothing else. Nothing here is signed.
+# In a commit message: "[no-shots]" for the tests alone, "[only signin map]" for those screens
+# alone (the names are in Demo.swift).
 name: ios
 on:
   push:
