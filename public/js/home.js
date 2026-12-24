@@ -1,6 +1,5 @@
 // Homepage: search (destination autocomplete / 6-digit code), the popular strip, and the share card.
 (() => {
-  let mode = 'dest';
   const box = document.querySelector('.search-box');
   const input = document.getElementById('search-input');
   // a page cached from before the AI prompt button existed meets this script mid-deploy:
@@ -69,31 +68,6 @@
   });
   window.visualViewport?.addEventListener('scroll', () => {
     if (results.classList.contains('open')) positionResults();
-  });
-
-  // ---- tabs ----
-  document.querySelectorAll('.search-tab').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('.search-tab').forEach((t) => t.classList.remove('active'));
-      tab.classList.add('active');
-      mode = tab.dataset.mode;
-      closeResults();
-      promptSubmit.hidden = true;
-      hint.textContent = '';
-      input.value = '';
-      if (mode === 'code') {
-        input.classList.add('code-mode');
-        input.placeholder = '● ● ● ● ● ●';
-        input.inputMode = 'numeric';
-        input.maxLength = 6;
-      } else {
-        input.classList.remove('code-mode');
-        input.placeholder = 'לאן חולמים לנסוע? נסו: רומא, טוקיו, גולן…';
-        input.inputMode = 'text';
-        input.maxLength = 500;
-      }
-      input.focus();
-    });
   });
 
   // ---- popular strip: a tile is the wizard with its chips already in ----
@@ -174,14 +148,14 @@
   })();
 
   // ---- code lookup ----
+  // A trip code used to have a tab of its own over the box; nobody joined a trip with it
+  // (Dec 2026: friends arrive by link). The one box takes it: six digits are a code.
   let codeBusy = false;
   async function goCode(q) {
-    if (!/^\d{6}$/.test(q)) {
-      hint.innerHTML = '<span class="err">קוד טיול מורכב מ-6 ספרות בדיוק</span>';
-      return;
-    }
     if (codeBusy) return;
     codeBusy = true;
+    closeResults();
+    TRIPMAKER.track?.('home_code_entered', {});
     hint.textContent = 'רגע, מאתרים את הטיול…';
     try {
       await TRIPMAKER.api('/api/trips/code/' + q);
@@ -396,7 +370,7 @@
       if (trips.length) TRIPMAKER.track?.('home_trips_shown', { n: trips.length });
     })();
     // the draft card names one trip already; the rail doesn't name it twice
-    DraftNudge.offer(draftSlot, { via: 'home', card: true, place: 'beforeend' }).then(() => {
+    DraftNudge.offer(draftSlot, { via: 'home', place: 'beforeend' }).then(() => {
       // the card from last time gives way to the one that just arrived, or to nothing
       if (wasDraft) {
         const next = [...draftSlot.children].find((c) => c !== wasDraft);
@@ -503,14 +477,15 @@
 
   let debounceTimer = null;
   input.addEventListener('input', () => {
-    if (mode === 'code') {
-      input.value = input.value.replace(/\D/g, '').slice(0, 6);
-      if (input.value.length === 6) goCode(input.value); // full code — no button, just go
-      return;
-    }
     hint.textContent = '';
     clearTimeout(debounceTimer);
     const q = input.value.trim();
+    if (/^\d{1,6}$/.test(q)) {
+      seq++;
+      closeResults();
+      if (q.length === 6) goCode(q); // a whole code: no button, just go
+      return;
+    }
     const aiFallback = isAiFallback(q);
     promptSubmit.hidden = !aiFallback;
     if (q.length < 2 || aiFallback) {
@@ -525,7 +500,7 @@
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       const q = input.value.trim();
-      if (mode === 'code' || /^\d{6}$/.test(q)) { goCode(q); return; }
+      if (/^\d{6}$/.test(q)) { goCode(q); return; }
       if (isAiFallback(q)) { goPrompt(q); return; }
       const opts = options();
       if (results.classList.contains('open') && opts.length) {
@@ -558,7 +533,7 @@
   // on a real click-away without also closing on every scroll-swipe that starts outside.
   input.addEventListener('focus', () => {
     const q = input.value.trim();
-    if (mode === 'dest' && !isAiFallback(q) && results.children.length && q.length >= 2) openResults();
+    if (!isAiFallback(q) && results.children.length && q.length >= 2) openResults();
   });
   document.addEventListener('click', (e) => {
     if (!box.contains(e.target) && !results.contains(e.target)) closeResults();
@@ -568,10 +543,9 @@
   // the page is four blocks now, and those trips live on /itineraries)
 
   // ---- share the app ----
-  // Two surfaces hand out the same thing: the band at the foot of the page, and a
-  // flag pinned to the edge for anyone who never scrolls that far. They share one
-  // link, one message and one reward state — two places that could disagree about
-  // whose link they hand out is exactly one place too many.
+  // One surface, the band at the foot of the page. (A flag pinned to the edge offered the
+  // same two buttons from anywhere on the page: 3 people opened it in 45 days and none
+  // shared, so it left on 2026-12-24.)
   //
   // Signed in, that link is the visitor's own referral link (/api/me/referral):
   // three friends who sign up through it double their daily AI allowance for good,
@@ -589,8 +563,6 @@
 
     // every surface registers its pair of buttons here, so the referral link and the
     // window where they are still waiting for it reach all of them from one place.
-    // Each brings its own way of saying "copied": the band has a line to write it
-    // on, the flag has a button that becomes a tick.
     const wired = [];
     function surface(name, waEl, copyEl, said) {
       if (!waEl || !copyEl) return;
@@ -614,63 +586,7 @@
       setTimeout(() => { bandFeedback.textContent = ''; }, 2500);
     });
 
-    const flagCopy = document.getElementById('share-flag-copy');
-    const flagSaid = document.getElementById('share-flag-feedback');
-    surface('flag', document.getElementById('share-flag-wa'), flagCopy, (ok) => {
-      flagCopy.classList.add(ok ? 'is-done' : 'is-failed');
-      if (flagSaid) flagSaid.textContent = ok ? 'הקישור הועתק' : 'הדפדפן חסם את ההעתקה';
-      setTimeout(() => {
-        flagCopy.classList.remove('is-done', 'is-failed');
-        if (flagSaid) flagSaid.textContent = '';
-      }, 1800);
-    });
     if (!wired.length) return;
-
-    // ---- the flag ----
-    const flag = document.getElementById('share-flag');
-    const tab = document.getElementById('share-flag-tab');
-    const rail = document.getElementById('share-flag-rail');
-    if (flag && tab && rail) {
-      const setOpen = (open) => {
-        flag.classList.toggle('open', open);
-        rail.hidden = !open;
-        tab.setAttribute('aria-expanded', String(open));
-      };
-      tab.addEventListener('click', () => {
-        const open = rail.hidden;
-        setOpen(open);
-        if (open) TRIPMAKER.track?.('app_share_open', { surface: 'flag' });
-      });
-      // WhatsApp takes the traveller out of the page; there is nothing left for the
-      // rail to offer when they come back to it. Copy stays open on purpose — the
-      // tick it just turned into is the answer, and closing would take it away.
-      document.getElementById('share-flag-wa')?.addEventListener('click', () => setOpen(false));
-      // click-away and Escape close it. 'click' and not 'pointerdown', for the same
-      // reason the search dropdown uses it: a touch that turns into a scroll swipe
-      // never becomes a click, so a pan that starts outside doesn't slam it shut.
-      document.addEventListener('click', (e) => {
-        if (!rail.hidden && !flag.contains(e.target)) setOpen(false);
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !rail.hidden) { setOpen(false); tab.focus(); }
-      });
-      // once the band is on screen the flag has nothing left to offer — it fades out
-      // rather than sitting beside a card that says the same thing, louder
-      // and while the hero is on screen it waits too: a first-time visitor is asked to
-      // plan a trip there, not to share a site they haven't tried yet
-      const band = document.getElementById('share-app');
-      const hero = document.querySelector('section.hero');
-      let bandSeen = false, heroSeen = !!hero;
-      const paintFlag = () => {
-        const away = bandSeen || heroSeen;
-        flag.classList.toggle('band-visible', away);
-        if (away && !rail.hidden) setOpen(false);
-      };
-      if (band) new IntersectionObserver((e) => { bandSeen = e[0].isIntersecting; paintFlag(); }, { threshold: 0.2 }).observe(band);
-      if (hero) new IntersectionObserver((e) => { heroSeen = e[0].isIntersecting; paintFlag(); }, { threshold: 0.35 }).observe(hero);
-      paintFlag();
-      flag.hidden = false;
-    }
 
     // ---- the referral link, and what it earns ----
     // Signed out there is nothing to look up. Signed in the buttons wait for the

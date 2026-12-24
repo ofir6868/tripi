@@ -120,10 +120,6 @@
     <p class="hero-sub">ה-AI בונה מסלול יום־אחר־יום עם מפה, אוכל ומלונות. שולחים לחבורה קוד אחד, וכולם באותו טיול.</p>
 
     <div class="search-box glass">
-      <div class="search-tabs">
-        <button class="search-tab active" data-mode="dest">חיפוש יעד</button>
-        <button class="search-tab" data-mode="code">קוד טיול</button>
-      </div>
       <div class="search-row">
         <input class="search-input" id="search-input" type="text" placeholder="לאן חולמים לנסוע? נסו: רומא, טוקיו, גולן…"
                maxlength="500" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="search-results">
@@ -146,9 +142,6 @@
       <button type="button" class="hx-try-chip">סופ״ש רומנטי ברומא</button>
       <button type="button" class="hx-try-chip">חודש בתאילנד אחרי הצבא</button>
     </div>
-    <ul class="hx-proof" aria-label="למה כאן">
-      <li>חינם לגמרי</li><li>בלי הרשמה</li><li>מסלול תוך דקה</li><li>בעברית</li>
-    </ul>
 
     <!-- one tap on a tile = the wizard with the chips already in. Rendered from
          popular.js, the same list the wizard reads a combo back from -->
@@ -174,31 +167,6 @@
 
     <div class="hx-place" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>סנטוריני, יוון</span></div>
   </section>
-
-  <!-- the same share as the band at the foot of the page, reachable without
-       scrolling to it. The flag does not open a window beside itself — it unrolls:
-       the tab stays put and a rail of actions slides out from behind it, one
-       continuous pill still hugging the edge. Two actions, no words, because the
-       card at the foot of the page is where the words belong.
-       Hidden until js/home.js wires it — a tab that does nothing when the script
-       is blocked is worse than no tab. -->
-  <div class="share-flag" id="share-flag" hidden>
-    <button type="button" class="share-flag-tab" id="share-flag-tab" aria-expanded="false" aria-controls="share-flag-rail">
-      <!-- the share glyph, not the compass: on a tab at the edge of the screen the
-           compass reads as navigation, which is the one thing this is not -->
-      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 13.4 15.7 17.6"/><path d="M15.7 6.4 8.3 10.6"/></svg>
-      <span class="share-flag-label">שתפו</span>
-    </button>
-    <div class="share-flag-rail" id="share-flag-rail" hidden>
-      <button type="button" class="share-flag-act sfa-wa" id="share-flag-wa" title="שיתוף בוואטסאפ" aria-label="שיתוף בוואטסאפ"></button>
-      <button type="button" class="share-flag-act" id="share-flag-copy" title="העתקת קישור" aria-label="העתקת קישור">
-        <svg class="ic ic-link" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-        <svg class="ic ic-done" viewBox="0 0 24 24" aria-hidden="true"><path d="m20 6-11 11-5-5"/></svg>
-      </button>
-      <!-- the ✓ on the button is the sighted half of the answer; this is the other -->
-      <span class="sr-only" id="share-flag-feedback" role="status"></span>
-    </div>
-  </div>
 
   <!-- a trip as the trip page shows it, played on a loop: the fastest way to say what
        "a route" means here. The days and stops are sample copy written for this page and

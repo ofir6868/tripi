@@ -597,8 +597,6 @@ html.tm-moved .popular {
   background: linear-gradient(90deg, transparent, rgb(var(--accent-rgb) / .55), transparent);
   border-radius: 999px;
 }
-.search-tab.active { background: var(--glass-strong); color: var(--amber); }
-.search-tab:hover:not(.active) { color: var(--paper); }
 .search-input::placeholder { color: rgb(var(--paper-rgb) / .38); }
 .search-hint .err { color: var(--danger); }
 .search-result.plan-cta .pc-icon .ic { width: 22px; height: 22px; fill: currentColor; stroke: none; }
@@ -1895,26 +1893,11 @@ a:focus-visible, button:focus-visible, [role="button"]:focus-visible, [tabindex]
 @keyframes tpPageIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
 /* ---------- a draft that stopped, offered back (js/draft-nudge.js) ---------- */
-.draft-waiting {
-  display: flex; align-items: center; gap: 12px; margin: 14px auto 0; max-width: 680px;
-  padding: 12px 14px; border-radius: var(--radius-sm); color: var(--paper); text-decoration: none;
-  border: 1px solid rgb(var(--accent-rgb) / .35); animation: dwIn .32s cubic-bezier(.2, .8, .3, 1) both;
-}
-.draft-waiting:hover { border-color: rgb(var(--accent-rgb) / .6); }
-.dw-ic { flex: none; display: grid; color: var(--paper-dim); }
-.dw-ic .ic { width: 20px; height: 20px; }
-.dw-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; text-align: start; }
-.dw-text b { font-size: .95rem; }
-.dw-text small { font-size: .82rem; color: var(--paper-dim); }
-.dw-go { flex: none; font-weight: 800; font-size: .88rem; color: var(--amber); white-space: nowrap; }
 .dw-x {
   flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; cursor: pointer;
   background: transparent; color: var(--paper-dim); font-size: .9rem;
 }
 .dw-x:hover { background: var(--glass); color: var(--paper); }
-@media (max-width: 480px) { .dw-go { display: none; } }
-@keyframes dwIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .draft-waiting { animation: none; } }
 
 /* ---- credits folded to a small "i" (common.js opens and closes them) ----
    The photo and map sources' licences ask for a credit; it is kept, out of the way:

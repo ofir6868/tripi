@@ -282,7 +282,7 @@ module.exports = [
       const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
       await open(page, trip);
       await page.locator('#tt-gear').click();
-      await page.locator('.more-row', { hasText: 'העתקת קישור' }).click();
+      await page.locator('.tt-share [data-share="copy-link"]').click();
       await sleep(600);
       const link = await page.evaluate(() => navigator.clipboard.readText());
       must(link.includes(trip.share_code), `מה שהועתק הוא לא קישור לטיול: "${link}"`);
@@ -396,6 +396,7 @@ module.exports = [
       await api(me, `${base}/items/${leg.id}`, { method: 'PATCH', body: { transit: { mode: 'flight', from: { code: 'TLV' }, to: { code: 'FCO' }, dep: '06:10', arr: '09:20', number: 'LY 381', booking: 'X7K2P' } } });
       await open(page, trip);
       await page.locator('#tt-gear').click();
+      await page.locator('.more-row[data-sub="export"]').click();
       await page.locator('.more-row', { hasText: 'שכפול הטיול' }).click();
       await page.waitForURL((u) => /\/trip\/\d+/.test(u.pathname) && !u.pathname.includes(trip.share_code), { timeout: 12_000 });
       const code = new URL(page.url()).pathname.split('/')[2];

@@ -209,7 +209,6 @@ body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100
 
 /* "you already have a trip in planning" sits above the panel; on a phone the
    step bar it is anchored to is hidden, and the card ended up glued to the panel */
-.wizard-shell .draft-waiting { margin: 0 0 16px; max-width: none; }
 
 /* the forward button is the only thing in the row — on its own it sits at the
    row's end, and the empty spacer before it no longer steals a gap on a phone */

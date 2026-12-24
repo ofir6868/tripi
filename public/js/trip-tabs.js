@@ -54,6 +54,7 @@ const TripTabs = (() => {
     more: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>',
     gear: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
     chev: '<svg class="ic tt-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+    out: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
     share: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></svg>',
     check: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
     sun: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
@@ -109,7 +110,17 @@ const TripTabs = (() => {
   // the tab row: which tab is open, so the box under it joins that tab's corner
   // the segmented control: how many tabs show, which one the pill sits under, and the
   // side the new content comes in from (the way the pill travelled)
+  //
+  // Before there are dates the row has nothing to say (Dec 2026: nearly every new trip is
+  // undated, and both tabs said "after you set dates"), so the route starts higher. The
+  // checklist stays a tap away in ⋯, and a list already started keeps its tab.
   function syncTabset(set) {
+    const dated = !!ctx.state.trip.start_date;
+    const list = typeof TripChecklist !== 'undefined' ? TripChecklist.summary() : null;
+    const begun = !!list && (list.done > 0 || list.total > 3); // three core items come with every trip
+    set.querySelectorAll(':scope > .tt-panel').forEach((p) => {
+      p.style.display = dated || (p.dataset.panel === 'checklist' && begun) ? '' : 'none';
+    });
     const tabs = [...set.querySelectorAll(':scope > .tt-panel')].filter((p) => getComputedStyle(p).display !== 'none');
     set.hidden = !tabs.length; // a visitor to an undated trip has neither tab
     set.style.setProperty('--tabs', Math.max(tabs.length, 1));
@@ -317,9 +328,7 @@ const TripTabs = (() => {
     const cl = document.getElementById('checklist-widget');
     if (cl) wrapExisting(cl, { id: 'checklist', ic: IC.check, title: 'לפני הטיול', sum: typeof TripChecklist !== 'undefined' ? esc(TripChecklist.moreDesc()) : '' }, slot());
     const wx = document.getElementById('weather-card');
-    // a visitor can't set the dates, so an undated trip's "set dates for a forecast" is a dead end for them
-    if (wx && !ctx.privileged && !ctx.state.trip.start_date) wx.style.display = 'none';
-    else if (wx) wrapExisting(wx, { id: 'weather', ic: IC.sun, title: 'מזג אוויר', sum: '' }, slot());
+    if (wx) wrapExisting(wx, { id: 'weather', ic: IC.sun, title: 'מזג אוויר', sum: '' }, slot());
     rail.querySelectorAll('.tt-rail > i, .tt-tabset > i').forEach((i) => i.remove());
     // a tab is a small icon beside its name, the count under it
     tabset.querySelectorAll(':scope > .tt-panel > .tt-head').forEach((h) => {
@@ -430,34 +439,59 @@ const TripTabs = (() => {
     if (wx) {
       // a tab holds one short line: a word or two on what the trip's weather is like
       // ("קריר", "חם וגשום"), or what the forecast waits for
-      set('weather', weatherWords(wx) || (ctx.state.trip.start_date ? 'תחזית לכל יום' : 'אחרי קביעת תאריכים'));
+      set('weather', weatherWords(wx) || 'תחזית לכל יום');
     }
     paintReady();
   }
 
   // ---------- the gear ----------
-  function openSettings() {
-    const rows = [
-      { id: 'publish-toggle', ic: IC.globe, t: 'פרסום בגלריית הטיולים', d: () => (document.getElementById('publish-toggle')?.checked ? 'פורסם — מופיע בעמוד הבית' : 'לא מפורסם'), when: () => document.getElementById('publish-row')?.style.display !== 'none' },
-      { id: 'wa-share', t: 'שיתוף בוואטסאפ', d: 'שולחים את המסלול לחברים' },
-      { id: 'copy-link', ic: IC.share, t: 'העתקת קישור', d: 'קישור למסלול, להדבקה בכל מקום' },
-      { id: 'checklist-btn', ic: IC.check, t: 'צ\'קליסט מלא', d: () => (typeof TripChecklist !== 'undefined' ? TripChecklist.moreDesc() : '') },
+  // Sharing leads with its two buttons; what almost nobody opens (PDF, calendar, a copy of
+  // the trip) is one level down, so the sheet is three rows instead of seven (Dec 24 2026).
+  function openSettings(page) {
+    const railList = () => { const p = document.querySelector('.tt-panel[data-panel="checklist"]'); return !!p && !!p.getClientRects().length; };
+    const out = [
       { id: 'print-btn', t: 'PDF / הדפסה', d: 'המסלול המלא כמסמך' },
       { id: 'ics-btn', t: 'ייצוא ליומן', d: 'קובץ ICS — גוגל, אאוטלוק או אפל' },
-      { id: 'clone-btn', t: 'שכפול הטיול', d: 'עותק אישי שאפשר לערוך בחופשיות' },
+      // a visitor has the copy button on the dock itself
+      { id: 'clone-btn', t: 'שכפול הטיול', d: 'עותק אישי שאפשר לערוך בחופשיות', when: () => ctx.privileged && shown('clone-btn') },
     ].filter((r) => (r.when ? r.when() : shown(r.id)));
+    const main = [
+      { id: 'publish-toggle', ic: IC.globe, t: 'פרסום בגלריית הטיולים', d: () => (document.getElementById('publish-toggle')?.checked ? 'פורסם — מופיע בעמוד הבית' : 'לא מפורסם'), when: () => document.getElementById('publish-row')?.style.display !== 'none' },
+      { id: 'checklist-btn', ic: IC.check, t: 'צ\'קליסט מלא', d: () => (typeof TripChecklist !== 'undefined' ? TripChecklist.moreDesc() : ''), when: () => shown('checklist-btn') && !railList() },
+    ].filter((r) => r.when());
+    if (out.length > 1) main.push({ sub: 'export', ic: IC.out, t: 'ייצוא והעתקה', d: out.map((r) => ({ 'print-btn': 'PDF', 'ics-btn': 'יומן', 'clone-btn': 'עותק של הטיול' }[r.id])).join(' · ') });
+    else main.push(...out);
     const row = (r) => {
       const svg = r.ic || document.getElementById(r.id)?.querySelector('svg')?.outerHTML || '';
       const d = typeof r.d === 'function' ? r.d() : r.d;
-      return `<button type="button" class="more-row" data-for="${r.id}"><span class="mr-ic">${svg}</span>
+      return `<button type="button" class="more-row" ${r.sub ? `data-sub="${r.sub}"` : `data-for="${r.id}"`}><span class="mr-ic">${svg}</span>
         <span class="mr-text"><b>${esc(r.t)}</b><small>${esc(d || '')}</small></span><span class="mr-chev" aria-hidden="true">‹</span></button>`;
     };
+    const share = `<div class="tt-share">
+        <button type="button" class="btn btn-amber" data-share="wa-share">${TRIPMAKER.waIcon}<span>וואטסאפ</span></button>
+        <button type="button" class="btn btn-ghost" data-share="copy-link">${IC.share}<span>העתקת קישור</span></button>
+      </div>`;
+    const inner = page === 'export';
+    TRIPMAKER.track?.('trip_menu_open', { page: inner ? 'export' : 'main' });
     TripPages.sheet('tt-settings', {
-      title: 'שיתוף והגדרות',
-      html: `<div class="more-list">${rows.map(row).join('')}</div>`,
+      title: inner ? 'ייצוא והעתקה' : 'שיתוף והגדרות',
+      html: inner
+        ? `<button type="button" class="more-back" data-back>› חזרה</button><div class="more-list">${out.map(row).join('')}</div>`
+        : `${share}<div class="more-list">${main.map(row).join('')}</div>`,
       onOpen: (body) => {
         body.querySelectorAll('.more-row[data-for]').forEach((r) => {
           r.onclick = () => TripPages.closeSheet(() => click(r.dataset.for));
+        });
+        body.querySelectorAll('.more-row[data-sub]').forEach((r) => { r.onclick = () => openSettings(r.dataset.sub); });
+        body.querySelector('[data-back]')?.addEventListener('click', () => openSettings());
+        // pressed inside the tap itself: a browser opens WhatsApp, or writes to the
+        // clipboard, only straight from a finger. The copy answers on its own button.
+        body.querySelectorAll('[data-share]').forEach((b) => {
+          b.onclick = () => {
+            click(b.dataset.share);
+            if (b.dataset.share !== 'copy-link') { TripPages.closeSheet(); return; }
+            b.querySelector('span').textContent = 'הקישור הועתק ✓';
+          };
         });
       },
     });
@@ -530,7 +564,7 @@ const TripTabs = (() => {
       g.setAttribute('aria-label', 'פעולות לטיול: שיתוף והגדרות');
       g.title = 'שיתוף והגדרות';
       g.innerHTML = IC.more;
-      g.onclick = openSettings;
+      g.onclick = () => openSettings();
       hero.appendChild(g);
     }
     panelizeItinerary();

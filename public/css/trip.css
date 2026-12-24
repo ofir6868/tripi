@@ -884,7 +884,11 @@
   color: var(--paper-dim); font-size: .84rem; line-height: 1.5;
 }
 .item-more-place .imp-pin { flex-shrink: 0; filter: grayscale(.2); }
-.item-more-place .imp-text { direction: ltr; text-align: left; word-break: break-word; }
+.item-more-place .imp-text { direction: ltr; text-align: right; word-break: break-word; flex: 1; min-width: 0; }
+/* the address is the way to Google Maps: one row instead of a box here and a button below */
+a.item-more-place { align-items: center; min-height: 44px; text-decoration: none; }
+a.item-more-place:active { background: var(--glass-strong); }
+.item-more-place .imp-go { flex: none; color: var(--amber); font-weight: 700; white-space: nowrap; }
 .item-mini-map {
   width: 100%; height: 210px; border: 1px solid var(--glass-border); border-radius: var(--radius-sm);
   display: block; filter: saturate(.85) contrast(1.05);
@@ -3344,6 +3348,9 @@ body.page-open { overflow: hidden; }
   display: inline-flex; align-items: center; gap: 4px; margin: 0 0 10px; padding: 6px 4px;
   border: 0; background: none; color: var(--amber); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer;
 }
+/* ⋯ on a trip: sharing is two buttons side by side, over the rows */
+.tt-share { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.tt-share .btn { justify-content: center; min-height: 48px; padding-inline: 10px; white-space: nowrap; }
 .more-row {
   display: flex; align-items: center; gap: 12px; width: 100%;
   padding: 10px 12px; border-radius: 14px; cursor: pointer; text-align: right;
@@ -6639,9 +6646,3 @@ body.tt-ready-on #nights-nudge { display: none; } /* the card names the open nig
 }
 .tt-mini .ic { width: 15px; height: 15px; }
 .tt-mini[disabled] { opacity: .5; }
-.tt-move-ride .ic { width: 16px; height: 16px; flex: none; }
-.tt-move-ride {
-  flex: 0 1 auto; min-width: 0; max-width: 55%; display: inline-flex; align-items: center; gap: 6px;
-  border: 0; background: none; color: var(--mint); font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}

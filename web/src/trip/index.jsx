@@ -174,7 +174,7 @@ function Transport({ state, dayLabel, flightsOn, openFlights, openRoute, addItem
           </>
         )}
       </Panel>
-      <Moves state={state} dayLabel={dayLabel} flightsOn={flightsOn} openRoute={openRoute} addItem={addItem} openStop={openStop} />
+      <Moves state={state} flightsOn={flightsOn} openRoute={openRoute} addItem={addItem} />
       {shown('docs-btn') ? (
         <Panel id="tickets" ic={IC.doc()} title="כרטיסים ומסמכים" sum={docsN ? `${docsN} מסמכים שמורים במכשיר` : 'כרטיסי טיסה, דרכון, ביטוח'} open={false}>
           <p class="tt-note">כרטיסי עלייה למטוס, דרכונים, הזמנות וביטוח — נשמרים במכשיר הזה בלבד.</p>
@@ -191,16 +191,16 @@ function Transport({ state, dayLabel, flightsOn, openFlights, openRoute, addItem
 }
 
 // ---------- בין הערים ----------
-// The moves from one city of the trip to the next, each on its day. A move the itinerary
-// already rides (a train, a flight, a drive on that day) shows that ride; one it doesn't
-// offers the way to find it — far apart, the flights sheet on that route and day (and
+// The moves from one city of the trip to the next that have no ride yet, each on its day.
+// One the itinerary already rides (a train, a flight, a drive on that day) is in the list
+// above and isn't told twice; with none missing the panel is gone. A missing one offers
+// the way to find it — far apart, the flights sheet on that route and day (and
 // "שמירה בטיול" writes the flight onto the trip); close by, the public-transport route in
 // Google Maps — and one tap to put the ride on that day of the itinerary.
-function Moves({ state, dayLabel, flightsOn, openRoute, addItem, openStop }) {
-  const list = moves(state);
+function Moves({ state, flightsOn, openRoute, addItem }) {
+  const list = moves(state).filter((m) => !m.ride);
   const [busy, setBusy] = useState(null);
   if (!list.length) return null;
-  const done = list.filter((m) => m.ride).length;
   const dir = (m) => `https://www.google.com/maps/dir/?api=1&travelmode=transit&origin=${encodeURIComponent(m.fromQ || queryFor(state, m.from))}&destination=${encodeURIComponent(m.toQ || queryFor(state, m.to))}`;
   const add = async (m) => {
     if (!addItem || busy) return;
@@ -212,26 +212,20 @@ function Moves({ state, dayLabel, flightsOn, openRoute, addItem, openStop }) {
     setBusy(null);
   };
   return (
-    <Panel id="moves" ic={IC.route()} title="בין הערים" sum={done === list.length ? `${plural(list.length, 'מעבר', 'מעברים')} · הכול במסלול` : `${done} מתוך ${list.length} במסלול`}>
+    <Panel id="moves" ic={IC.route()} title="בין הערים" sum={`${plural(list.length, 'מעבר', 'מעברים')} בלי נסיעה במסלול`}>
       <div class="tt-moves">
         {list.map((m) => (
-          <div class={`tt-move${m.ride ? ' is-set' : ''}`} key={`${m.day}-${m.to}`}>
+          <div class="tt-move" key={`${m.day}-${m.to}`}>
             <div class="tt-move-t">
               <b>{`מ${m.from} ל${m.to}`}</b>
               <small>{shortDay(state, m.day)}</small>
             </div>
-            {m.ride ? (
-              <button type="button" class="tt-move-ride" onClick={() => openStop(m.ride)}>
-                {IC.check()}{rideName(m)}
-              </button>
-            ) : (
-              <div class="tt-move-acts">
-                {m.far && flightsOn() && openRoute
-                  ? <button type="button" class="tt-mini" onClick={() => { TRIPMAKER.track?.('intercity_flights', {}); openRoute({ from: m.from, to: m.to, day: m.day }); }}>{IC.transport()} טיסות</button>
-                  : <a class="tt-mini" href={dir(m)} target="_blank" rel="noopener" onClick={() => TRIPMAKER.track?.('intercity_directions', { far: m.far })}>{IC.route()} איך מגיעים</a>}
-                {addItem ? <button type="button" class="tt-mini" disabled={busy === m.day + m.to} onClick={() => add(m)}>+ למסלול</button> : null}
-              </div>
-            )}
+            <div class="tt-move-acts">
+              {m.far && flightsOn() && openRoute
+                ? <button type="button" class="tt-mini" onClick={() => { TRIPMAKER.track?.('intercity_flights', {}); openRoute({ from: m.from, to: m.to, day: m.day }); }}>{IC.transport()} טיסות</button>
+                : <a class="tt-mini" href={dir(m)} target="_blank" rel="noopener" onClick={() => TRIPMAKER.track?.('intercity_directions', { far: m.far })}>{IC.route()} איך מגיעים</a>}
+              {addItem ? <button type="button" class="tt-mini" disabled={busy === m.day + m.to} onClick={() => add(m)}>+ למסלול</button> : null}
+            </div>
           </div>
         ))}
       </div>
@@ -246,8 +240,6 @@ function shortDay(state, day) {
   const d = new Date(+m[1], +m[2] - 1, +m[3] + day - 1, 12);
   return `יום ${day} · ${WD[d.getDay()]} ${d.getDate()}.${d.getMonth() + 1}`;
 }
-// the ride, without the "מטוקיו לקיוטו" the row's title already says
-const rideName = (m) => String(m.ride.title || '').replace(new RegExp(`\\s*מ${m.from}\\s*ל${m.to}\\s*$`), '').trim() || m.ride.title;
 const queryFor = (state, name) => {
   const d = (state.trip.destinations || []).find((x) => x && x.name === name);
   return (d && d.query) || [name, d && d.country].filter(Boolean).join(', ');

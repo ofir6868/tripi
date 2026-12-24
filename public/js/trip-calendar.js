@@ -1454,12 +1454,14 @@ const TripCalendar = (() => {
   // "Warn me if the weather here turns extreme" — per traveller, per stop. The server checks
   // the forecast once a day and asks the AI only when it crosses rough thresholds
   // (lib/weather-watch.js); the push goes to whoever turned this on, nobody else.
+  // Nobody ever did (0 watches by Dec 24 2026), and it took the middle of every stop, so the
+  // switch shows only on a stop that already has a watch, to turn it off.
   const WW_ICON = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>';
   const wwDesc = (ctx) => (ctx.trip.start_date
     ? 'נבדוק את התחזית פעם ביום ונתריע רק על חום, קור או סערה קיצוניים שדורשים היערכות'
     : 'כשיהיו תאריכים לטיול, נבדוק את התחזית פעם ביום ונתריע רק על מזג אוויר קיצוני');
   function weatherWatchHtml(ctx, it) {
-    if (!it.id || !ctx.weatherWatch || !ctx.weatherWatch.on()) return '';
+    if (!it.id || !ctx.weatherWatch || !ctx.weatherWatch.on() || !ctx.weatherWatch.has(it.id)) return '';
     return `<label class="pm-setting stop-ww" for="stop-ww-toggle">
       <span class="pm-setting-ic">${WW_ICON}</span>
       <span class="pm-setting-text">
@@ -1527,15 +1529,15 @@ const TripCalendar = (() => {
       </div>
       ${ctx.votes?.on() ? `<div class="sm-votes">${ctx.votes.html(it)}<span class="sm-votes-hint">מה כולם חושבים על התחנה הזו?</span></div>` : ''}
       ${it.note ? `<div class="item-note"${tap('note')}>${esc(it.note)}</div>` : ''}
-      ${it.place_query ? `<div class="item-more-place"${tap('place')}><span class="imp-pin">📍</span><span class="imp-text">${esc(it.place_query)}</span></div>` : ''}
+      ${it.place_query ? `<a class="item-more-place" target="_blank" rel="noopener" href="${esc(TRIPMAKER.mapsSearchUrl(it.place_query, it.google_place_id))}"><span class="imp-pin">📍</span><span class="imp-text">${esc(it.place_query)}</span><span class="imp-go">גוגל מפות ›</span></a>` : ''}
       ${hoursLineHtml(it)}
       ${ctx.canEdit && typeof TripMoments !== 'undefined' ? TripMoments.stopRow(it) : ''}
       ${weatherWatchHtml(ctx, it)}
       ${miniMap ? '<div class="item-mini-map" id="stop-mini-map" role="img" aria-label="מפת התחנה"></div>'
         : hasMap ? `<iframe class="item-mini-map" loading="lazy" title="מפת התחנה" src="${TRIPMAKER.mapsEmbedUrlExact(it)}"></iframe>` : ''}
       ${it.place_query || photo ? '<div class="stop-gallery"></div>' : ''}
-      ${hasMap ? `<a class="btn btn-ghost sm-maps" target="_blank" rel="noopener"
-        href="${esc(TRIPMAKER.mapsSearchUrl(it.place_query || `${it.lat},${it.lon}`, it.google_place_id))}">פתיחה בגוגל מפות ›</a>`
+      ${it.place_query ? '' : hasMap ? `<a class="btn btn-ghost sm-maps" target="_blank" rel="noopener"
+        href="${esc(TRIPMAKER.mapsSearchUrl(`${it.lat},${it.lon}`, it.google_place_id))}">פתיחה בגוגל מפות ›</a>`
         : foodNear(ctx, it) ? `<a class="btn btn-ghost sm-maps" target="_blank" rel="noopener" href="${esc(foodNear(ctx, it))}">מסעדות ליד ›</a>` : ''}
       ${ctx.canEdit && it.category === 'לינה' && ctx.stopToHotel && ctx.trip.days >= 2 ? `
         <div class="sm-lodge">

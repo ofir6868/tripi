@@ -3059,5 +3059,16 @@ const I18N_EN = {
   "קיבלנו כבר כמה דיווחים מכאן. נבדוק אותם": "We've had a few reports from here already and will look into them",
   "הטיול הזה לא יכול להופיע בגלריה": "This trip can't be in the gallery",
   "משהו בטקסט של הטיול לא מתאים לגלריה. שנו אותו ונסו שוב": "Something in the trip's text doesn't fit the gallery. Change it and try again",
+  "ייצוא והעתקה": "Export and copy",
+  "עותק של הטיול": "A copy of the trip",
+  "PDF · יומן · עותק של הטיול": "PDF · Calendar · A copy of the trip",
+  "PDF · עותק של הטיול": "PDF · A copy of the trip",
+  "PDF · יומן": "PDF · Calendar",
+  "› חזרה": "‹ Back",
+  "וואטסאפ": "WhatsApp",
+  "הקישור הועתק ✓": "Link copied ✓",
+  "גוגל מפות ›": "Google Maps ›",
+  "{0} מעבר בלי נסיעה במסלול": "{0} move with no ride in the itinerary",
+  "{0} מעברים בלי נסיעה במסלול": "{0} moves with no ride in the itinerary",
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = I18N_EN;

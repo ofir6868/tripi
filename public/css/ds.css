@@ -163,8 +163,6 @@ body::after { opacity: .025; }
    home
    ============================================================ */
 .search-box { border-color: var(--line-strong); }
-.search-tab { font-family: var(--font-display); font-weight: 500; }
-.search-tab.active { background: rgb(var(--paper-rgb) / .1); color: var(--paper); }
 
 /* on a touch screen the day strip scrolls with a swipe, so the scrollbar under it is only a
    grey bar; with a mouse it stays, since it is the way to reach the later days */

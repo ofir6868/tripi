@@ -1,6 +1,7 @@
-// The draft that stopped, offered back (lib/draft-nudge.js): on the homepage and in the
-// wizard, whoever has a recent draft sees it as one card — what is already planned, and
-// a way straight back: to the route when days are built, to the planning chat when not.
+// The draft that stopped, offered back (lib/draft-nudge.js): on the homepage, whoever has
+// a recent draft sees it as one card — what is already planned, and a way straight back:
+// to the route when days are built, to the planning chat when not. (It was on /plan too:
+// shown 26 times in a month to people starting a new trip, tapped once; gone 2026-12-24.)
 // Guests too: their trips live on the token in this browser, and this card is how they
 // find them again.
 //
@@ -13,7 +14,7 @@ const DraftNudge = (() => {
     try { return JSON.parse(localStorage.getItem(HIDE_KEY) || '{}'); } catch { return {}; }
   };
 
-  async function offer(anchor, { via, place = 'afterend', lead = '', card = false } = {}) {
+  async function offer(anchor, { via, place = 'afterend' } = {}) {
     if (!anchor || !TRIPMAKER.token) return;
     let r;
     try { r = await TRIPMAKER.api('/api/my-drafts/waiting'); } catch { return; }
@@ -24,29 +25,20 @@ const DraftNudge = (() => {
     const esc = TRIPMAKER.esc;
     const el = document.createElement('a');
     el.href = `/trip/${encodeURIComponent(d.share_code)}${d.filled_days ? '' : '#plan'}`;
-    if (card) {
-      // the homepage shows it in the same card as the next trip (css/home.css .next-trip),
-      // right under it: one look for "your trips", not a second kind of box further down
-      const days = Math.max(+d.days || 1, 1);
-      const filled = Math.min(+d.filled_days || 0, days);
-      el.className = 'next-trip is-draft glass';
-      el.innerHTML = `
-        <span class="nt-thumb">${d.cover_image ? `<img src="${esc(d.cover_image)}" alt="" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${esc(d.emoji || '✍️')}</span></span>
-        <span class="nt-text">
-          <small>טיוטה</small>
-          <b>${esc(d.title || d.headline)}</b>
-          <span>${!filled ? 'עוד לא נבנו ימים · להמשיך לתכנן' : filled < days ? `${filled} מתוך ${days} ימים במסלול` : 'המסלול מוכן · לפתוח'}</span>
-        </span>
-        <span class="nt-when"><b>${days}</b><small>${days === 1 ? 'יום' : 'ימים'}</small></span>
-        <button type="button" class="dw-x nt-x" aria-label="לא עכשיו">✕</button>`;
-    } else {
-      el.className = 'draft-waiting glass';
-      el.innerHTML = `
-      <span class="dw-ic" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
-      <span class="dw-text"><b>${esc((typeof lead === 'function' ? lead(d) : lead) || d.headline)}</b><small>${esc(d.line)}</small></span>
-      <span class="dw-go">${d.filled_days ? 'לפתוח את המסלול' : 'להמשיך לתכנן'} ›</span>
-      <button type="button" class="dw-x" aria-label="לא עכשיו">✕</button>`;
-    }
+    // the homepage shows it in the same card as the next trip (css/home.css .next-trip),
+    // right under it: one look for "your trips", not a second kind of box further down
+    const days = Math.max(+d.days || 1, 1);
+    const filled = Math.min(+d.filled_days || 0, days);
+    el.className = 'next-trip is-draft glass';
+    el.innerHTML = `
+      <span class="nt-thumb">${d.cover_image ? `<img src="${esc(d.cover_image)}" alt="" decoding="async" onerror="this.remove()">` : ''}<span aria-hidden="true">${esc(d.emoji || '✍️')}</span></span>
+      <span class="nt-text">
+        <small>טיוטה</small>
+        <b>${esc(d.title || d.headline)}</b>
+        <span>${!filled ? 'עוד לא נבנו ימים · להמשיך לתכנן' : filled < days ? `${filled} מתוך ${days} ימים במסלול` : 'המסלול מוכן · לפתוח'}</span>
+      </span>
+      <span class="nt-when"><b>${days}</b><small>${days === 1 ? 'יום' : 'ימים'}</small></span>
+      <button type="button" class="dw-x nt-x" aria-label="לא עכשיו">✕</button>`;
     el.querySelector('.dw-x').addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
