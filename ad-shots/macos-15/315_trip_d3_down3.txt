@@ -1,0 +1,164 @@
+Attributes: Application, 0x101dcf830, pid: 29825, label: 'טריפ מייקר'
+Element subtree:
+ →Application, 0x101dcf830, pid: 29825, label: 'טריפ מייקר'
+    Window (Main), 0x101ddf700, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x101dc00b0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x101ddc7a0, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x101db4bd0, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x101dc67d0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101dd2f30, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x101dc2810, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x101d96180, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x101ddd9d0, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x101ddefb0, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x101db9a10, {{0.0, 0.0}, {440.0, 956.0}}
+                          Other, 0x101db9b30, {{0.0, 0.0}, {440.0, 956.0}}
+                            NavigationBar, 0x101db9c50, {{0.0, 62.0}, {440.0, 54.0}}, identifier: '_TtGC7SwiftUI32NavigationStackHosting'
+                              Button, 0x101db9d70, {{376.0, 62.0}, {44.0, 44.0}}, identifier: 'BackButton', label: 'הטיולים שלי'
+                              Other, 0x101db9e90, {{80.0, 66.0}, {39.0, 36.0}}, identifier: 'square.and.arrow.up', label: 'שיתוף הטיול'
+                                Other, 0x101db9fb0, {{80.0, 66.0}, {39.0, 36.0}}
+                                  Button, 0x101dba0d0, {{80.0, 66.0}, {39.0, 36.0}}, identifier: 'square.and.arrow.up', label: 'שיתוף הטיול'
+                              Other, 0x101dba1f0, {{24.0, 66.0}, {40.0, 36.0}}, label: 'עוד'
+                                Other, 0x101dba310, {{24.0, 66.0}, {40.0, 36.0}}
+                                  Button, 0x101dba430, {{24.0, 66.0}, {40.0, 36.0}}, label: 'עוד'
+                                    Button, 0x101dba550, {{24.0, 66.0}, {40.0, 36.0}}
+                                      Image, 0x101dba670, {{33.0, 73.0}, {22.0, 22.0}}, identifier: 'ellipsis.circle', label: 'עוד'
+                            Other, 0x101dba790, {{0.0, 0.0}, {440.0, 956.0}}
+                              Other, 0x101dba8b0, {{0.0, 0.0}, {440.0, 956.0}}
+                                Other, 0x101dba9d0, {{0.0, 0.0}, {440.0, 956.0}}
+                                  Other, 0x101dbaaf0, {{0.0, 0.0}, {440.0, 956.0}}
+                                    ScrollView, 0x101dbac10, {{0.0, 0.0}, {440.0, 956.0}}
+                                      Other, 0x101dbad30, {{0.0, -171.0}, {440.0, 1044.0}}
+                                        StaticText, 0x101dbae50, {{279.7, -8.3}, {128.3, 26.3}}, label: 'טיול לתאילנד'
+                                        StaticText, 0x101dbaf70, {{324.3, 21.0}, {83.7, 18.0}}, label: '⁦10–16⁩ בינואר'
+                                        Button, 0x101dbb090, {{16.0, 73.0}, {408.0, 46.0}}, label: 'צ'אט, מלונות והמלצות'
+                                          Image, 0x101dbb1b0, {{290.0, 88.0}, {15.3, 15.3}}, identifier: 'wand.and.stars', label: 'wand.and.stars'
+                                          StaticText, 0x101dbb2d0, {{132.7, 87.3}, {172.7, 18.0}}, label: 'צ'אט, מלונות והמלצות'
+                                        ScrollView, 0x101dbb3f0, {{16.0, 137.0}, {408.0, 54.0}}
+                                          Other, 0x101dbb510, {{12.0, 137.0}, {412.0, 54.0}}
+                                            Button, 0x101dbb630, {{372.0, 137.0}, {52.0, 54.0}}, label: 'יום 1'
+                                              StaticText, 0x101dbb750, {{383.8, 146.2}, {28.3, 14.3}}, label: 'יום א׳'
+                                              StaticText, 0x101dbb870, {{387.2, 161.5}, {21.7, 20.3}}, label: '10'
+                                            Button, 0x101dbb990, {{312.0, 137.0}, {52.0, 54.0}}, label: 'יום 2'
+                                              StaticText, 0x101dbbab0, {{324.2, 146.2}, {27.7, 14.3}}, label: 'יום ב׳'
+                                              StaticText, 0x101dbbbd0, {{327.2, 161.5}, {21.7, 20.3}}, label: '11'
+                                            Button, 0x101dbbcf0, {{252.0, 137.0}, {52.0, 54.0}}, label: 'יום 3', Selected
+                                              StaticText, 0x101dbbe10, {{265.2, 146.2}, {25.7, 14.3}}, label: 'יום ג׳'
+                                              StaticText, 0x101dbbf30, {{267.2, 161.5}, {21.7, 20.3}}, label: '12'
+                                            Button, 0x101dbc050, {{192.0, 137.0}, {52.0, 54.0}}, label: 'יום 4'
+                                              StaticText, 0x101dbc170, {{204.0, 146.2}, {28.0, 14.3}}, label: 'יום ד׳'
+                                              StaticText, 0x101dbc290, {{207.2, 161.5}, {21.7, 20.3}}, label: '13'
+                                            Button, 0x101dbc3b0, {{132.0, 137.0}, {52.0, 54.0}}, label: 'יום 5'
+                                              StaticText, 0x101dbc4d0, {{143.8, 146.2}, {28.3, 14.3}}, label: 'יום ה׳'
+                                              StaticText, 0x101dbc5f0, {{147.2, 161.5}, {21.7, 20.3}}, label: '14'
+                                            Button, 0x101dbc710, {{72.0, 137.0}, {52.0, 54.0}}, label: 'יום 6'
+                                              StaticText, 0x101dbc830, {{86.2, 146.2}, {23.7, 14.3}}, label: 'יום ו׳'
+                                              StaticText, 0x101dbc950, {{87.2, 161.5}, {21.7, 20.3}}, label: '15'
+                                            Button, 0x101dbca70, {{12.0, 137.0}, {52.0, 54.0}}, label: 'יום 7'
+                                              StaticText, 0x101dbcb90, {{25.3, 146.2}, {25.3, 14.3}}, label: 'שבת'
+                                              StaticText, 0x101dbccb0, {{27.2, 161.5}, {21.7, 20.3}}, label: '16'
+                                        StaticText, 0x101dbcdd0, {{297.7, 209.0}, {126.3, 18.0}}, label: 'יום שלישי, 12 בינואר'
+                                        StaticText, 0x101dbcef0, {{250.0, 230.0}, {174.0, 24.0}}, label: 'ג'ונגל ומעיינות חמים'
+                                        Button, 0x101dbd010, {{16.0, 272.0}, {408.0, 210.0}}, label: 'מפת היום'
+                                          Other, 0x101dbd130, {{16.0, 272.0}, {408.0, 210.0}}
+                                            Other, 0x101dbd250, {{16.0, 272.0}, {408.0, 210.0}}
+                                              Other, 0x101dbd370, {{301.7, 416.0}, {28.0, 28.0}}, label: 'בריכת האזמרגד'
+                                              StaticText, 0x101dbd490, {{301.7, 416.0}, {28.0, 28.0}}, label: '1'
+                                              Other, 0x101dbd5b0, {{274.0, 414.3}, {28.0, 28.0}}, label: 'מעיינות קלונג תום'
+                                              StaticText, 0x101dbd6d0, {{274.0, 414.3}, {28.0, 28.0}}, label: '2'
+                                              Other, 0x101dbd7f0, {{110.0, 300.0}, {28.0, 28.0}}, label: 'מקדש מערת הטיגריס'
+                                              StaticText, 0x101dbd910, {{110.0, 300.0}, {28.0, 28.0}}, label: '3'
+                                              Other, 0x101dbda30, {{16.0, 272.0}, {408.0, 210.0}}
+                                                Map, 0x101dc2e50, {{16.0, 272.0}, {408.0, 210.0}}
+                                                  Other, 0x101dc2f70, {{105.9, 335.7}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'קראבי'
+                                                  Other, 0x101dc3090, {{401.9, 343.0}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Bang Khan'
+                                                  Other, 0x101dc31b0, {{234.8, 407.4}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Khlong Thom'
+                                                  Other, 0x101dc32d0, {{147.1, 450.4}, {30.0, 30.0}}, identifier: 'VKPointFeature', label: 'Siboya Islands'
+                                                Other, 0x101dc33f0, {{16.0, 272.0}, {408.0, 210.0}}, identifier: 'AnnotationContainer'
+                                                  Other, 0x101dc3510, {{301.7, 416.0}, {28.0, 28.0}}, label: 'בריכת האזמרגד'
+                                                  Other, 0x101dc3630, {{274.0, 414.3}, {28.0, 28.0}}, label: 'מעיינות קלונג תום'
+                                                  Other, 0x101dc3750, {{110.0, 300.0}, {28.0, 28.0}}, label: 'מקדש מערת הטיגריס'
+                                              Link, 0x101dc3870, {{300.3, 453.3}, {57.2, 10.7}}, label: 'מידע משפטי'
+                                          Image, 0x101dc3990, {{35.7, 292.0}, {12.3, 12.3}}, identifier: 'arrow.up.left.and.arrow.down.right', label: 'מעבר למסך מלא'
+                                        Image, 0x101dc3ab0, {{399.3, 510.3}, {15.3, 13.0}}, identifier: 'leaf.fill', label: 'עלה'
+                                        StaticText, 0x101dc3bd0, {{334.7, 502.0}, {43.3, 18.0}}, label: '09:00'
+                                        StaticText, 0x101dc3cf0, {{210.3, 500.0}, {116.3, 20.3}}, label: 'בריכת האזמרגד'
+                                        Image, 0x101dc3e10, {{16.7, 506.7}, {6.3, 10.7}}, identifier: 'chevron.forward', label: 'קדימה'
+                                        StaticText, 0x101dc3f30, {{205.3, 525.3}, {172.7, 18.0}}, label: 'להגיע מוקדם, לפני הקבוצות'
+                                        Button, 0x101dc4050, {{303.3, 550.3}, {74.7, 34.0}}, label: 'ניווט'
+                                          Image, 0x101dc4170, {{349.7, 559.7}, {15.3, 15.3}}, identifier: 'arrow.triangle.turn.up.right.diamond.fill', label: '‏הוראות הגעה'
+                                          StaticText, 0x101dc4290, {{303.3, 550.3}, {74.7, 34.0}}, label: 'ניווט'
+                                        Image, 0x101dc43b0, {{399.3, 615.0}, {15.3, 13.0}}, identifier: 'leaf.fill', label: 'עלה'
+                                        StaticText, 0x101dc44d0, {{334.7, 606.3}, {43.3, 18.0}}, label: '12:00'
+                                        StaticText, 0x101dc45f0, {{197.0, 604.3}, {129.7, 20.3}}, label: 'מעיינות קלונג תום'
+                                        Image, 0x101dc4710, {{16.7, 611.0}, {6.3, 10.7}}, identifier: 'chevron.forward', label: 'קדימה'
+                                        StaticText, 0x101dc4830, {{236.7, 629.7}, {141.3, 18.0}}, label: 'מפל קטן של מים חמים'
+                                        Button, 0x101dc4950, {{303.3, 654.7}, {74.7, 34.0}}, label: 'ניווט'
+                                          Image, 0x101dc4a70, {{349.7, 664.0}, {15.3, 15.3}}, identifier: 'arrow.triangle.turn.up.right.diamond.fill', label: '‏הוראות הגעה'
+                                          StaticText, 0x101dc4b90, {{303.3, 654.7}, {74.7, 34.0}}, label: 'ניווט'
+                                        Image, 0x101dc4cb0, {{399.0, 718.0}, {16.0, 15.7}}, identifier: 'building.columns.fill', label: 'בניין'
+                                        StaticText, 0x101dc4dd0, {{334.7, 710.7}, {43.3, 18.0}}, label: '16:00'
+                                        StaticText, 0x101dc4ef0, {{169.3, 708.7}, {157.3, 20.3}}, label: 'מקדש מערת הטיגריס'
+                                        Image, 0x101dc5010, {{16.7, 715.3}, {6.3, 10.7}}, identifier: 'chevron.forward', label: 'קדימה'
+                                        StaticText, 0x101dc5130, {{175.3, 734.0}, {202.7, 18.0}}, label: 'הרבה מדרגות, ונוף של כל קראבי'
+                                        Button, 0x101dc5250, {{303.3, 759.0}, {74.7, 34.0}}, label: 'ניווט'
+                                          Image, 0x101dc5370, {{349.7, 768.3}, {15.3, 15.3}}, identifier: 'arrow.triangle.turn.up.right.diamond.fill', label: '‏הוראות הגעה'
+                                          StaticText, 0x101dc5490, {{303.3, 759.0}, {74.7, 34.0}}, label: 'ניווט'
+                                        Button, 0x101dc55b0, {{16.0, 811.0}, {408.0, 46.0}}, label: 'תחנה חדשה'
+                                          Image, 0x101dc56d0, {{259.0, 827.7}, {12.7, 12.7}}, identifier: 'plus', label: 'הוספה'
+                                          StaticText, 0x101dc57f0, {{166.3, 825.0}, {105.3, 18.0}}, label: 'תחנה חדשה'
+                                      Other, 0x101d757a0, {{0.0, 0.0}, {440.0, 956.0}}
+                                        Other, 0x101d758c0, {{0.0, 0.0}, {440.0, 170.8}}
+                                        Other, 0x101d759e0, {{0.0, 808.2}, {440.0, 147.8}}
+                                      Other, 0x101d75b00, {{0.0, 0.0}, {440.0, 956.0}}
+                                        Other, 0x101d75c20, {{0.0, 0.0}, {440.0, 170.8}}
+                                          Image, 0x101d75d40, {{-120.0, -166.0}, {680.0, 332.0}}, identifier: 'AdditionalDimmingOverlay'
+                                          Other, 0x101d75e60, {{0.0, 0.0}, {440.0, 170.8}}
+                                            Other, 0x101d75f80, {{0.0, 0.0}, {440.0, 170.8}}
+                                          Other, 0x101d760a0, {{0.0, 0.0}, {440.0, 170.8}}
+                                            Other, 0x101d761c0, {{0.0, 0.0}, {440.0, 170.8}}
+                                            Other, 0x101d762e0, {{0.0, 0.0}, {440.0, 170.8}}
+                                      Other, 0x101d76400, {{-24.0, 116.0}, {30.0, 757.0}}, label: 'סרגל גלילה אנכי, שני עמודים', value: ‏100%
+                                        Other, 0x101d76520, {{3.0, 292.3}, {3.0, 577.7}}
+                                      Other, 0x101d76640, {{-24.0, 116.0}, {30.0, 757.0}}, label: 'סרגל גלילה אנכי, שני עמודים', value: ‏100%
+                                        Other, 0x101d76760, {{3.0, 292.3}, {3.0, 577.7}}
+                            Other, 0x101d76880, {{0.0, 0.0}, {440.0, 956.0}}
+                              Other, 0x101d769a0, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x101d76ac0, {{0.0, 873.0}, {440.0, 83.0}}
+                  Other, 0x101d76be0, {{0.0, 0.0}, {440.0, 956.0}}
+                    TabBar, 0x101d76d00, {{0.0, 873.0}, {440.0, 83.0}}, label: 'שורת הכרטיסיות'
+                      Other, 0x101d76e20, {{21.0, 873.0}, {398.0, 62.0}}
+                        Other, 0x101d76f40, {{215.3, 877.0}, {104.5, 54.0}}
+                          Other, 0x101d77060, {{215.3, 877.0}, {104.3, 54.0}}
+                            Other, 0x101d77180, {{215.3, 877.0}, {104.3, 54.0}}
+                            Other, 0x101d772a0, {{215.3, 877.0}, {104.3, 54.0}}
+                              Other, 0x101d773c0, {{215.3, 877.0}, {104.3, 54.0}}
+                                Other, 0x101d774e0, {{215.3, 877.0}, {104.3, 54.0}}
+                                  Other, 0x101d77600, {{215.3, 877.0}, {104.3, 54.0}}
+                                Other, 0x101d77720, {{215.3, 877.0}, {104.3, 54.0}}
+                              Other, 0x101d77840, {{215.3, 877.0}, {104.3, 54.0}}
+                        Other, 0x101d77960, {{21.0, 873.0}, {104.5, 54.0}}
+                        Other, 0x101d77a80, {{21.0, 873.0}, {398.0, 62.0}}
+                          Button, 0x101d77ba0, {{310.5, 877.0}, {104.5, 54.0}}, label: 'היום'
+                            Image, 0x101d77cc0, {{348.5, 882.0}, {29.0, 29.3}}, identifier: 'sun.max.fill', label: 'בהירות גבוהה יותר'
+                          Button, 0x101d77de0, {{215.3, 877.0}, {104.5, 54.0}}, label: 'הטיולים שלי', Selected
+                            Image, 0x101d77f00, {{251.3, 883.7}, {32.7, 26.3}}, identifier: 'suitcase.fill', label: 'suitcase.fill'
+                          Button, 0x101d78020, {{120.2, 877.0}, {104.5, 54.0}}, label: 'טיול חדש'
+                            Image, 0x101d78140, {{159.2, 883.3}, {27.3, 27.3}}, identifier: 'plus.circle.fill', label: 'הוספה'
+                          Button, 0x101d78260, {{25.0, 877.0}, {104.5, 54.0}}, label: 'חשבון'
+                            Image, 0x101d78380, {{64.0, 883.3}, {27.3, 27.3}}, identifier: 'person.crop.circle.fill', label: 'חשבון'
+                  Other, 0x101d784a0, {{0.0, 873.0}, {440.0, 83.0}}
+                    Other, 0x101d785c0, {{0.0, 873.0}, {440.0, 83.0}}
+                      Other, 0x101d786e0, {{0.0, 873.0}, {440.0, 83.0}}
+                        Other, 0x101d78800, {{0.0, 873.0}, {440.0, 83.0}}
+                          Other, 0x101d78920, {{0.0, 873.0}, {440.0, 83.0}}
+                            Other, 0x101d78a40, {{0.0, 873.0}, {440.0, 83.0}}
+                        Other, 0x101d78b60, {{0.0, 873.0}, {440.0, 83.0}}
+                          Other, 0x101d78c80, {{0.0, 873.0}, {440.0, 83.0}}
+Path to element:
+ →Application, 0x101dcf830, pid: 29825, label: 'טריפ מייקר'
+Query chain:
+ →Find: Target Application 'il.co.tripmaker.app'
+  Output: {
+    Application, 0x102275f40, pid: 29825, label: 'טריפ מייקר'
+  }
