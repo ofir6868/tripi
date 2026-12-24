@@ -9,6 +9,7 @@ struct StopRow: View {
     var isNext = false
     var isPast = false
     var isLast = false
+    var edit: (() -> Void)?
     @State private var shown: URL?
 
     var body: some View {
@@ -24,6 +25,7 @@ struct StopRow: View {
                     if let h = stop.hour { Text(h).font(.subheadline.monospacedDigit().weight(.semibold)).foregroundStyle(isNext ? Color.amber : Color.dim) }
                     Text(stop.title).font(.headline).multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
+                    if edit != nil { Image(systemName: "chevron.forward").font(.caption.bold()).foregroundStyle(Color.dim.opacity(0.7)) }
                 }
                 if let line = Self.travel(stop) { Text(line).font(.subheadline).foregroundStyle(Color.paper) }
                 if !isPast, let n = stop.note, !n.isEmpty { Text(n).font(.subheadline).foregroundStyle(Color.dim).lineLimit(4) }
@@ -33,6 +35,8 @@ struct StopRow: View {
             }.padding(.bottom, isLast ? 0 : 20)
         }
         .opacity(isPast ? 0.5 : 1)
+        .contentShape(.rect).onTapGesture { edit?() }
+        .accessibilityAction(named: "עריכה") { edit?() }
         .sheet(item: $shown) { FilePreview(url: $0).ignoresSafeArea() }
     }
 

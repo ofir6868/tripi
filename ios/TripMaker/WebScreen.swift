@@ -6,6 +6,7 @@ import SafariServices
 /// TM_APP): it drops its header, and hands sign-in and reminders to the app.
 struct WebScreen: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
     let url: URL
     var planning = false
     @State private var model = WebModel()
@@ -19,17 +20,11 @@ struct WebScreen: View {
     }
 
     var body: some View {
-        if planning {
-            NavigationStack {
-                site.navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .topBarLeading) { if let made { Button("הטיולים שלי") { open(made) } } } }
-                    .toolbar(made == nil ? .hidden : .visible, for: .navigationBar)
-                    .toolbar(made == nil ? .visible : .hidden, for: .tabBar)
-            }
-        } else { site }
+        site.navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .tabBar)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { if let made { Button("הטיולים שלי") { open(made) } } } }
     }
 
-    private func open(_ made: String) { store.tab = .trips; store.opened = made; model.load(url) }
+    private func open(_ made: String) { dismiss(); store.tab = .trips; store.opened = made }
 
     private var site: some View {
         ZStack {

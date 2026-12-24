@@ -35,6 +35,16 @@ extension View {
     func page() -> some View { background(Color.ink.ignoresSafeArea()) }
 }
 
+struct Photo: View {
+    @Environment(AppStore.self) private var store
+    let url: String?
+    @State private var image: UIImage?
+    var body: some View {
+        ZStack { Color.card; if let image { Image(uiImage: image).resizable().scaledToFill() } }
+            .task(id: url) { image = await store.pictures.image(url) }.accessibilityHidden(true)
+    }
+}
+
 /// A picture that is still there without a signal.
 struct Cover: View {
     @Environment(AppStore.self) private var store

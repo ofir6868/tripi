@@ -68,11 +68,16 @@ final class AppStore {
 
     // MARK: which trip matters now
 
-    func current(on day: Day) -> TripSummary? { trips.first { $0.isUnderWay(on: day) && !($0.isDraft ?? false) } }
-    func next(after day: Day) -> TripSummary? { trips.filter { $0.isAhead(on: day) && !($0.isDraft ?? false) }.min { $0.start! < $1.start! } }
+    // a trip still being planned counts once it has a route, after the ones that are settled
+    private var ready: [TripSummary] {
+        let settled = trips.filter { !($0.isDraft ?? false) }
+        return settled + trips.filter { ($0.isDraft ?? false) && !(details[$0.shareCode]?.items.isEmpty ?? true) }
+    }
+    func current(on day: Day) -> TripSummary? { ready.first { $0.isUnderWay(on: day) } }
+    func next(after day: Day) -> TripSummary? { ready.filter { $0.isAhead(on: day) }.min { $0.start! < $1.start! } }
 
     /// planned, with no dates yet: the newest, when nothing with a date is coming
-    var undated: TripSummary? { trips.filter { $0.start == nil && !($0.isDraft ?? false) }.max { $0.id < $1.id } }
+    var undated: TripSummary? { ready.filter { $0.start == nil }.max { $0.id < $1.id } }
 
     // MARK: fetching
 
@@ -123,7 +128,14 @@ final class AppStore {
     private nonisolated static func fetch(_ code: String, _ token: String?) async throws -> TripDetail {
         try JSONDecoder().decode(TripDetail.self, from: try await Site.call("/api/trips/code/\(code)", token: token))
     }
-    private func keep(_ d: TripDetail, _ code: String) { details[code] = d; write(d, "trip-\(code).json") }
+    private func keep(_ d: TripDetail, _ code: String) {
+        details[code] = d; write(d, "trip-\(code).json")
+        // the list says what the trip says now: a new date, the cover its build chose
+        if let i = trips.firstIndex(where: { $0.shareCode == code }) {
+            var t = d.trip; t.isMine = trips[i].isMine
+            if t != trips[i] { trips[i] = t; write(trips, "trips.json") }
+        }
+    }
 
     func loadTrip(_ code: String) async {
         #if DEBUG
@@ -132,6 +144,101 @@ final class AppStore {
         guard !isDemo, let d = try? await Self.fetch(code, token) else { return }
         keep(d, code)
     }
+
+    // MARK: planning, here on the phone
+
+    enum Building: Equatable { case running, failed(String) }
+    private(set) var building: [String: Building] = [:]
+
+    /// whoever plans before signing up is a guest, made at the moment there is something to keep
+    private func beSomeone() async throws {
+        guard token == nil else { return }
+        let a = try JSONDecoder().decode(SignIn.Answer.self, from: try await Site.call("/api/auth/guest", method: "POST", body: [:], token: nil))
+        setPerson(a.token, a.user)
+        bump()
+    }
+    func create(_ plan: TripPlan, ai: Bool) async throws -> String {
+        try await beSomeone()
+        if ai, person?.aiOk != true { try await setAI(true) }
+        let made = try JSONDecoder().decode(TripSummary.self, from: try await Site.call("/api/trips", method: "POST", body: plan.body(ai: ai), token: token))
+        trips.insert(made, at: 0); write(trips, "trips.json")
+        keep(TripDetail(trip: made, items: [], canEdit: true), made.shareCode)
+        if ai { build(made.shareCode) }
+        return made.shareCode
+    }
+
+    #if DEBUG
+    func pretendBuilding(_ code: String) { building[code] = .running }
+    #endif
+
+    /// The site writes the route; the phone asks, waits, and shows it as it lands. More than
+    /// ten days arrive a few at a time (routes/plan.js), each asked for when the last is in.
+    func build(_ code: String) {
+        guard building[code] != .running, !isDemo else { return }
+        building[code] = .running
+        Task {
+            var before = details[code]?.items.count ?? 0
+            while true {
+                let more = before > 0
+                let said = await ask(code, more: more, before: before)
+                let now = details[code]?.items.count ?? 0
+                guard now > before else {
+                    building[code] = .failed(said ?? "הבנייה לא הושלמה. אפשר לנסות שוב")
+                    return
+                }
+                before = now
+                guard let d = details[code], d.trip.length > 10, d.firstEmptyDay != nil else { break }
+            }
+            building[code] = nil
+            await Reminders.schedule(Array(details.values))
+        }
+    }
+    /// one build, and the trip read after it; what the site said, when it said no
+    private func ask(_ code: String, more: Bool, before: Int) async -> String? {
+        do {
+            _ = try await Site.call("/api/trips/code/\(code)/plan/build", method: "POST", body: more ? ["fill": true] : ["auto": true], token: token, wait: 240)
+        } catch let t as Site.Trouble where t.ours && t.status != 409 {
+            await loadTrip(code)
+            return t.message
+        } catch {
+            // Cut off on the way, or already being written: the site carries on by itself,
+            // also while the app was in the background, so the route is waited for
+            for _ in 0..<48 {
+                await loadTrip(code)
+                if (details[code]?.items.count ?? 0) > before { return nil }
+                if !online { return "אין חיבור לאינטרנט. המסלול יופיע כאן כשתהיה קליטה" }
+                try? await Task.sleep(for: .seconds(5))
+            }
+            return nil
+        }
+        await loadTrip(code)
+        return nil
+    }
+
+    // MARK: changing a trip
+
+    private func change(_ path: String, _ method: String, _ body: [String: Any]?, _ code: String) async throws {
+        #if DEBUG
+        if isDemo { return }
+        #endif
+        _ = try await Site.call("/api/trips/code/\(code)\(path)", method: method, body: body, token: token)
+        await loadTrip(code)
+        await Reminders.schedule(Array(details.values))
+    }
+    func save(_ fields: [String: Any], stop: Int?, in code: String) async throws {
+        try await change(stop.map { "/items/\($0)" } ?? "/items", stop == nil ? "POST" : "PATCH", fields, code)
+    }
+    func remove(stop: Int, from code: String) async throws { try await change("/items/\(stop)", "DELETE", nil, code) }
+    func setStart(_ day: Day?, of code: String) async throws { try await change("/dates", "PUT", ["start_date": day?.iso as Any? ?? NSNull()], code) }
+    func delete(trip code: String) async throws {
+        guard let id = trips.first(where: { $0.shareCode == code })?.id else { return }
+        _ = try await Site.call("/api/trips/\(id)", method: "DELETE", token: token)
+        trips.removeAll { $0.shareCode == code }; write(trips, "trips.json")
+        prune()
+        await Reminders.schedule(Array(details.values))
+    }
+    /// from a plan of one's own to a trip others can open; the site asks for an account first
+    func publish(_ code: String) async throws { try await change("/publish", "POST", [:], code) }
 
     /// trips that are gone from the account go from the phone too, tickets included
     private func prune() {

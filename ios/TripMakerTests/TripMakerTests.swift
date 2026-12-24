@@ -54,7 +54,8 @@ final class TripMakerTests: XCTestCase {
         XCTAssertEqual(all[3].body, "בשעה 16:00 · רומא")
         let midway = jerusalem.date(from: DateComponents(year: 2027, month: 3, day: 11, hour: 8))!
         XCTAssertEqual(Reminders.plan([d], now: midway, calendar: jerusalem).map(\.id), ["moment-5"])
-        XCTAssertEqual(Reminders.plan([try detail(start: nil), try detail(start: "2027-03-10", draft: true)], now: before, calendar: jerusalem), [])
+        var empty = try detail(start: "2027-03-10", draft: true); empty.items = []
+        XCTAssertEqual(Reminders.plan([try detail(start: nil), empty], now: before, calendar: jerusalem), [])
         XCTAssertEqual(Reminders.plan(Array(repeating: d, count: 40), now: before, calendar: jerusalem).count, Reminders.limit)
     }
 
@@ -124,7 +125,47 @@ final class TripMakerTests: XCTestCase {
         store.seed(nil, [bare])
         XCTAssertEqual(store.undated?.shareCode, "123456")
         XCTAssertNil(store.next(after: .today))
-        store.seed(nil, [try detail(start: nil, draft: true)])
+        // a plan counts once it has a route, and never before a trip that is settled
+        var plan = try detail(start: nil, draft: true)
+        store.seed(nil, [plan])
+        XCTAssertEqual(store.undated?.shareCode, "123456")
+        plan.items = []
+        store.seed(nil, [plan])
         XCTAssertNil(store.undated)
+    }
+
+    // MARK: a new trip
+
+    func testFindsAPlaceAsItIsTyped() {
+        XCTAssertGreaterThan(Place.all.count, 700)
+        XCTAssertGreaterThan(Place.popular.count, 7)
+        XCTAssertEqual(Place.search("רומ").first?.name, "רומא")
+        XCTAssertEqual(Place.search("rome").first?.name, "רומא")
+        XCTAssertEqual(Place.search("יוון").first?.country, "יוון")
+        XCTAssertEqual(Place.search("סנטורני").first?.name, "סנטוריני") // a letter short
+        XCTAssertEqual(Place.search("ניו-יורק").first?.name, "ניו יורק")
+        XCTAssertTrue(Place.search("ר").isEmpty)
+        XCTAssertTrue(Place.search("קשקושבלבוש").isEmpty)
+        XCTAssertTrue(Place.oneOff("abcd", "abxd") && Place.oneOff("abcd", "abd") && Place.oneOff("abcd", "abcde"))
+        XCTAssertFalse(Place.oneOff("abcd", "axyd"))
+    }
+    func testANewTripIsWhatTheSiteExpects() throws {
+        var p = TripPlan()
+        p.places = [try XCTUnwrap(Place.search("רומא").first), Place(name: "עיירה", country: nil)]
+        p.days = 6; p.start = Day(y: 2027, m: 3, d: 9); p.who = "זוג"; p.likes = ["קניות", "חופים וים"]; p.notes = " עם עגלה \n"
+        let b = p.body(ai: true)
+        XCTAssertTrue(JSONSerialization.isValidJSONObject(b))
+        XCTAssertEqual(b["title"] as? String, "רומא · עיירה")
+        XCTAssertEqual(b["start_date"] as? String, "2027-03-09")
+        XCTAssertEqual(b["days"] as? Int, 6)
+        let s = try XCTUnwrap(b["plan_state"] as? [String: Any])
+        XCTAssertEqual(s["interests"] as? [String], ["חופים וים", "קניות"])
+        XCTAssertEqual(s["facts"] as? [String], ["מי נוסע: זוג"])
+        XCTAssertEqual(s["notes"] as? String, "עם עגלה")
+        XCTAssertNil(p.body(ai: false)["plan_state"]) // nothing for the AI from whoever said no
+    }
+    func testTheFirstEmptyDay() throws {
+        XCTAssertEqual(try detail(start: nil).firstEmptyDay, 3)
+        XCTAssertNil(try detail(start: nil, days: 2).firstEmptyDay)
     }
 }

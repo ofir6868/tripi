@@ -52,7 +52,7 @@ struct Root: View {
         TabView(selection: $store.tab) {
             TodayScreen().tabItem { Label("היום", systemImage: "sun.max.fill") }.tag(AppStore.Tab.today)
             TripsScreen().tabItem { Label("הטיולים שלי", systemImage: "suitcase.fill") }.tag(AppStore.Tab.trips)
-            WebScreen(url: Site.root.appending(path: "plan"), planning: true).tabItem { Label("טיול חדש", systemImage: "plus.circle.fill") }.tag(AppStore.Tab.new)
+            NewTripScreen().tabItem { Label("טיול חדש", systemImage: "plus.circle.fill") }.tag(AppStore.Tab.new)
             AccountScreen().tabItem { Label("חשבון", systemImage: "person.crop.circle.fill") }.tag(AppStore.Tab.account)
         }
         .onChange(of: phase, initial: true) { if phase == .active { store.refresh(); Task { await store.checkApple() } } }

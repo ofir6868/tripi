@@ -12,9 +12,9 @@ enum Demo {
         guard wanted else { return }
         switch screen {
         case "trips": s.tab = .trips
-        case "trip", "edit": s.tab = .trips; s.opened = "731502"
+        case "trip", "edit", "stop", "add", "dates", "building": s.tab = .trips; s.opened = "731502"
         case "account", "signin", "delete", "code": s.tab = .account
-        case "new", "late": s.tab = .new
+        case "new", "newfull", "consent", "chat", "late": s.tab = .new
         case "day1", "day2", "day3", "day4", "map": s.tab = .trips; s.opened = undated
         case "undated": s.tab = .trips
         default: s.tab = .today
@@ -47,6 +47,12 @@ enum Demo {
     }
 
     @MainActor static func fill(_ s: AppStore) {
+        if screen == "building" {
+            var d = cologne; d.items = []; d.trip.isDraft = true; d.canEdit = true
+            d.trip.shareCode = "731502"; d.trip.title = "טיול לקלן"
+            s.seed(Person(id: 1, name: "נועה", email: nil, isGuest: true, hasPassword: false, aiOk: true), [d]); s.pretendBuilding("731502")
+            return
+        }
         if ["late", "map", "day1", "day2", "day3", "day4", "undated", "undatedToday"].contains(screen) {
             s.seed(Person(id: 1, name: "נועה", email: nil, isGuest: true, hasPassword: false, aiOk: true), [cologne], loaded: screen != "late")
             return

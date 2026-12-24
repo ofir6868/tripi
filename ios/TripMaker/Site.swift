@@ -14,12 +14,13 @@ enum Site {
 
     struct Trouble: LocalizedError {
         var message: String; var status: Int
+        var ours = true // the site's own words; otherwise a proxy or the network gave up on the way
         var errorDescription: String? { message }
         var expired: Bool { status == 401 }
     }
 
-    static func call(_ path: String, method: String = "GET", body: [String: Any]? = nil, token: String?) async throws -> Data {
-        var r = URLRequest(url: URL(string: path, relativeTo: root)!, timeoutInterval: 25)
+    static func call(_ path: String, method: String = "GET", body: [String: Any]? = nil, token: String?, wait: TimeInterval = 25) async throws -> Data {
+        var r = URLRequest(url: URL(string: path, relativeTo: root)!, timeoutInterval: wait)
         r.httpMethod = method
         r.setValue(agent, forHTTPHeaderField: "User-Agent")
         r.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -39,11 +40,11 @@ enum Site {
             }
         }
         catch is CancellationError { throw CancellationError() }
-        catch { throw Trouble(message: "אין חיבור לאינטרנט. נסו שוב כשתהיה קליטה", status: 0) }
+        catch { throw Trouble(message: "אין חיבור לאינטרנט. נסו שוב כשתהיה קליטה", status: 0, ours: false) }
         let status = (reply as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             let said = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
-            throw Trouble(message: said ?? "משהו השתבש. נסו שוב", status: status)
+            throw Trouble(message: said ?? "משהו השתבש. נסו שוב", status: status, ours: said != nil)
         }
         return data
     }

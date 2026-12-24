@@ -25,7 +25,7 @@ enum Reminders {
         }
         for d in trips {
             let t = d.trip, code = t.shareCode
-            if let start = t.start, !(t.isDraft ?? false) {
+            if let start = t.start, !((t.isDraft ?? false) && d.items.isEmpty) {
                 var eve = start.adding(-1).components; eve.hour = 18; eve.minute = 0
                 let first = d.stops(day: 1).first
                 add("eve-\(code)", code, "מחר יוצאים: \(t.name)", first.map { line($0) } ?? "הכול מוכן בטלפון, גם בלי קליטה", eve)

@@ -101,4 +101,46 @@ final class LiveTests: XCTestCase {
         XCTAssertTrue(store.trips.isEmpty)
         XCTAssertNil(AppStore().token)
     }
+
+    /// a trip made, changed and deleted on the phone's own screens, by somebody who never signed in
+    func testATripPlannedOnThePhone() async throws {
+        let live = ProcessInfo.processInfo.environment
+        try XCTSkipUnless(live["TM_LIVE"] == "1")
+        AppStore().signOut()
+        let store = AppStore()
+        addTeardownBlock { [self] in if let t = await MainActor.run(body: { store.token }) { try? await forget(t); await MainActor.run { store.signOut() } } }
+        var plan = TripPlan()
+        plan.places = Array(Place.search("רומא").prefix(1)); plan.days = 2
+        let code = try await store.create(plan, ai: false)
+        XCTAssertEqual(store.person?.guest, true)
+        XCTAssertNotEqual(store.person?.aiOk, true)
+        XCTAssertNil(store.building[code])
+        try await store.save(["title": "הפנתאון", "day_number": 2, "time_label": "09:30", "note": "", "lat": 41.8986, "lon": 12.4769], stop: nil, in: code)
+        var stop = try XCTUnwrap(store.details[code]?.items.first)
+        XCTAssertEqual(stop.hour, "09:30"); XCTAssertEqual(stop.dayNumber, 2); XCTAssertNotNil(stop.lat)
+        try await store.save(["title": "הפנתאון מבפנים", "day_number": 1, "time_label": NSNull()], stop: stop.id, in: code)
+        stop = try XCTUnwrap(store.details[code]?.items.first)
+        XCTAssertEqual(stop.title, "הפנתאון מבפנים"); XCTAssertEqual(stop.dayNumber, 1); XCTAssertNil(stop.hour); XCTAssertNotNil(stop.lat)
+        let start = Day.today.adding(20)
+        try await store.setStart(start, of: code)
+        XCTAssertEqual(store.trips.first?.start, start)
+        XCTAssertEqual(store.next(after: .today)?.shareCode, code)
+        try await store.remove(stop: stop.id, from: code)
+        XCTAssertEqual(store.details[code]?.items.count, 0)
+        // a guest is asked for an account before others can open it
+        do { try await store.publish(code); XCTFail("a guest shared a trip") } catch let t as Site.Trouble { XCTAssertEqual(t.status, 401) }
+
+        // the site's planner writes the route: asked for only in a run that says so, it costs
+        if live["TM_BUILD"] == "1" {
+            try await store.setAI(true)
+            store.build(code)
+            XCTAssertEqual(store.building[code], .running)
+            try await until("the route is built", 260) { store.building[code] == nil }
+            let d = try XCTUnwrap(store.details[code])
+            XCTAssertGreaterThan(d.items.count, 5); XCTAssertNil(d.firstEmptyDay)
+            print("LiveTests: a route of \(d.items.count) stops, \(d.items.filter { $0.lat != nil }.count) on the map")
+        }
+        try await store.delete(trip: code)
+        XCTAssertTrue(store.trips.isEmpty); XCTAssertNil(store.details[code])
+    }
 }

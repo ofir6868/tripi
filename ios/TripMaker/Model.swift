@@ -122,6 +122,11 @@ struct TripDetail: Codable, Hashable {
             .sorted { ($0.element.minutes ?? 9999, $0.offset) < ($1.element.minutes ?? 9999, $1.offset) }
             .map(\.element)
     }
+    /// the first day with nothing in it
+    var firstEmptyDay: Int? {
+        let full = Set(items.map(\.dayNumber))
+        return (1...trip.length).first { !full.contains($0) }
+    }
     func hotel(night: Int) -> Hotel? {
         (hotels ?? []).first { ($0.nightStart ?? 0) <= night && night <= ($0.nightEnd ?? $0.nightStart ?? 0) }
     }
@@ -164,6 +169,7 @@ struct Day: Hashable, Comparable, Codable {
     func days(to other: Day) -> Int { Int((other.noonUTC.timeIntervalSince(noonUTC) / 86400).rounded()) }
     static func < (a: Day, b: Day) -> Bool { (a.y, a.m, a.d) < (b.y, b.m, b.d) }
 
+    var iso: String { String(format: "%04d-%02d-%02d", y, m, d) }
     func text(_ template: String) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "he_IL"); f.timeZone = .gmt
