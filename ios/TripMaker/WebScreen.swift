@@ -46,7 +46,6 @@ struct WebScreen: View {
             if !model.started || stale { stale = false; model.load(url) }
             #if DEBUG
             if let step = Shoot.step, let js = Shoot.script[step] {
-                if step == "card" { model.view.pageZoom = 1.5 }
                 Task { try? await Task.sleep(for: .seconds(12)); _ = try? await model.view.evaluateJavaScript(js) }
             }
             if planning, store.isDemo, Demo.screen == "late" {

@@ -124,7 +124,7 @@ enum Demo {
     static let script: [String: String] = [
         "recs": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('מה חובה לראות ברומא?'), 2500); 1",
         "chat": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('תוסיפו ארוחת ערב בטרסטוורה ביום 2 בשמונה'), 2500); 1",
-        "card": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('מה חובה לראות ברומא?'), 2500); setTimeout(() => { const c = document.querySelector('.rec-card'); c?.scrollIntoView({ block: 'center', inline: 'center' }); }, 48000); 1",
+        "card": "document.getElementById('recs-btn').click(); setTimeout(() => TripRecs.say('מה חובה לראות ברומא?'), 2500); setTimeout(() => { const all = [...document.querySelectorAll('.rec-card')]; const c = all.find(x => x.textContent.includes('הספרדיות')) || all[0]; if (c) c.style.zoom = 1.6; c?.scrollIntoView({ block: 'center', inline: 'center' }); }, 48000); 1",
         "hotels": "document.getElementById('hotels-btn').click(); 1",
         "route": "1",
     ]
