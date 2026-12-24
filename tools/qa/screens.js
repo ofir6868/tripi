@@ -25,7 +25,7 @@ const SCREENS = [
   ['stop-edit', 'trip', day(2), tap('.cal-devt[data-item]:not([data-ticon])'), tap('.sm-edit')],
   ['flight', 'trip', day(1), tap('.cal-devt[data-ticon]')],
   ['add-stop', 'trip', day(2), tap('.day-add-stop')], ['add-stop-by-hand', 'trip', day(2), tap('.day-add-stop'), tap('.das-manual')],
-  ['trip-menu', 'trip', tap('#tt-gear')], ['who-is-in', 'trip#friends', tap('text=הזמנת חברים וניהול')], ['dates', 'trip', tap('#dates-chip')],
+  ['trip-menu', 'trip', tap('#tt-gear')], ['trip-menu-export', 'trip', tap('#tt-gear'), tap('.more-row[data-sub="export"]')], ['who-is-in', 'trip#friends', tap('text=הזמנת חברים וניהול')], ['dates', 'trip', tap('#dates-chip')],
   ['tzafi', 'trip#recs'], ['friends', 'trip#friends'], ['money', 'trip#budget'], ['money-add', 'trip#budget', tap('.mx-fab')],
   ['hotels', 'trip#hotels'], ['hotel-form', 'trip#hotels', tap('.hg-have')], ['transport', 'trip#transport'],
   ['reminders', 'trip#moments'], ['reminders-offers', 'bare#moments'], ['reminders-empty', 'blank#moments'], ['reminder-form', 'bare#moments', tap('#mo-add')], ['reminder', 'trip#moments', tap('.mo-alarm')],
