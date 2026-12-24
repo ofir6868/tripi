@@ -2142,7 +2142,7 @@ const I18N_EN = {
   "רשימה": "List",
   "ש": "S",
   "שאלה פתוחה שצריך לסגור": "An open question to settle",
-  "שאלו אותי על מקומות, אוכל, טבע, ערב בחוץ או תכנון של יום שלם — וכל המלצה שתאהבו נכנסת לטיול בלחיצה על ➕.": "Ask me about places, food, nature, a night out or planning a whole day — and any recommendation you like goes into the trip with a tap on ➕.",
+  "שאלו אותי על מקומות, אוכל, טבע, ערב בחוץ או תכנון של יום שלם — וכל המלצה שתאהבו נכנסת לטיול בלחיצה.": "Ask me about places, food, nature, a night out or planning a whole day — and any recommendation you like goes into the trip with a tap.",
   "שאלו על {0}…": "Ask about {0}…",
   "שאלו, או בקשו שינוי בטיול…": "Ask, or request a change to the trip…",
   "שאלות": "Frequently asked",

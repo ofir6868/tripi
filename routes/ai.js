@@ -137,6 +137,12 @@ const isConnectionError = (err) => err && err.name !== 'AbortError'
 // hit rate up under traffic. If the endpoint refuses the parameter it is dropped.
 let cacheKeyOk = process.env.AI_PROMPT_CACHE_KEY !== 'off';
 
+// The model sometimes leaves its own citation marks in the text (U+E200 … U+E201, private
+// letters no font has): they reached the chat as "⯐?⯐". In JSON they come raw or escaped.
+const unmarked = (t) => String(t || '')
+  .replace(/(?:\uE200|\\ue200)[^"\uE201]{0,200}?(?:\uE201|\\ue201)/gi, '')
+  .replace(/[\uE000-\uF8FF]|\\u(?:e[0-9a-f]|f[0-8])[0-9a-f]{2}/gi, '');
+
 // `effort` / `serviceTier`: per-call overrides of AI_REASONING_EFFORT and the default
 // service tier — only the model comparison (GET /api/ai/model-eval) sets them today.
 async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_MODEL_WEAK, timeoutMs = 30000, required = false, ph = null, images = [], tools = null, toolCtx = null, progress = null, effort = null, serviceTier = null, usage = null, thinking = null }) {
@@ -354,7 +360,7 @@ async function aiJson({ system, user, schemaName, schema, maxTokens, model = AI_
       }
       const text = out.filter((o) => o.type === 'message')
         .flatMap((o) => (Array.isArray(o.content) ? o.content : []))
-        .filter((c) => c.type === 'output_text').map((c) => c.text).join('');
+        .filter((c) => c.type === 'output_text').map((c) => unmarked(c.text)).join('');
       const u = data.usage || {};
       if (usage) {
         usage.input = (usage.input || 0) + (u.input_tokens || 0);

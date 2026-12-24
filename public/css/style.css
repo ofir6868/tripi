@@ -1418,6 +1418,8 @@ button.dest-chip.dc-add .ic { width: 15px; height: 15px; }
 
 /* inside the iPhone app: its own tabs, title and settings stand in for these (common.js TM_APP) */
 .tm-app .site-header, .tm-app .site-footer, .tm-app .nav-menu-panel, .tm-app .ig-follow, .tm-app .push-ask { display: none !important; }
+/* a released app carries no "beta" (App Store guideline 2.2) */
+.tm-app .tp-beta { display: none; }
 
 /* one question on a sheet (common.js tmSheet): the AI permission, deleting the account */
 .ask-sheet .modal-sub { margin-bottom: 18px; line-height: 1.55; }
