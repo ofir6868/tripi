@@ -90,11 +90,13 @@ final class TripMakerTests: XCTestCase {
     /// laid out first as a sliver, then under a bar, as when the planner opens a trip: every
     /// stop is still inside the picture
     @MainActor func testEveryStopIsInThePictureWhateverTheScreenDoes() {
-        let host = UIViewController(), v = FramedMap(frame: CGRect(x: 16, y: 0, width: 370, height: 4))
+        let host = UIViewController(), v = FramedMap()
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
         window.rootViewController = host; window.makeKeyAndVisible()
         host.additionalSafeAreaInsets = UIEdgeInsets(top: 400, left: 0, bottom: 200, right: 0)
+        v.frame = CGRect(x: 16, y: 0, width: 370, height: 4)
         host.view.addSubview(v)
+        XCTAssertFalse(v.map.isUserInteractionEnabled) // a scrolling finger leaves it be
         func check(_ what: String, _ c: [CLLocationCoordinate2D]) {
             v.layoutIfNeeded()
             let inside = v.bounds.insetBy(dx: 12, dy: 12)

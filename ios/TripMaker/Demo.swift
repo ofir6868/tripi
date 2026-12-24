@@ -15,7 +15,7 @@ enum Demo {
         case "trip", "edit": s.tab = .trips; s.opened = "731502"
         case "account", "signin", "delete", "code": s.tab = .account
         case "new", "late": s.tab = .new
-        case "day1", "day2", "day3", "day4", "scroll", "scrollold": s.tab = .trips; s.opened = undated
+        case "day1", "day2", "day3", "day4", "map": s.tab = .trips; s.opened = undated
         case "undated": s.tab = .trips
         default: s.tab = .today
         }
@@ -47,7 +47,7 @@ enum Demo {
     }
 
     @MainActor static func fill(_ s: AppStore) {
-        if ["late", "scroll", "scrollold", "day1", "day2", "day3", "day4", "undated", "undatedToday"].contains(screen) {
+        if ["late", "map", "day1", "day2", "day3", "day4", "undated", "undatedToday"].contains(screen) {
             s.seed(Person(id: 1, name: "נועה", email: nil, isGuest: true, hasPassword: false, aiOk: true), [cologne], loaded: screen != "late")
             return
         }

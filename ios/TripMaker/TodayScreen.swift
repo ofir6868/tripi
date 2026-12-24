@@ -35,7 +35,7 @@ struct TodayScreen: View {
                 Text(t.dayName(n) ?? t.name).font(.largeTitle.bold())
             }.padding(.top, 14)
             if let next, let at = next.minutes { NextCard(stop: next, minutes: at - minute) }
-            DayMap(stops: stops)
+            DayMap(stops: stops, title: t.dayName(n) ?? "יום \(n)")
             if d == nil { ProgressView().frame(maxWidth: .infinity) }
             else if stops.isEmpty { Text("יום פנוי").font(.headline).foregroundStyle(Color.dim) }
             VStack(spacing: 0) {

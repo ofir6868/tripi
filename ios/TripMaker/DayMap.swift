@@ -1,13 +1,38 @@
 import SwiftUI
 import MapKit
 
-/// the day at a glance; no map at all beats an empty grid when there is no signal
+/// the day at a glance; no map at all beats an empty grid when there is no signal. On the
+/// page it is a picture: a finger that scrolls past does not drag it out of place. A tap opens
+/// it whole, to move and zoom.
 struct DayMap: View {
     @Environment(AppStore.self) private var store
     let stops: [Stop]
+    let title: String
+    @State private var whole = false
+
     var body: some View {
         let pins = stops.compactMap(MapPin.init)
-        if store.online, !pins.isEmpty { PinMap(pins: pins).frame(height: 210).clipShape(.rect(cornerRadius: 20)) }
+        if store.online, !pins.isEmpty {
+            Button { whole = true } label: {
+                PinMap(pins: pins).allowsHitTesting(false).frame(height: 210)
+                    .overlay(alignment: .topTrailing) {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.paper)
+                            .frame(width: 32, height: 32).background(Color.ink.opacity(0.75), in: .circle).padding(10)
+                    }
+                    .clipShape(.rect(cornerRadius: 20)).contentShape(.rect)
+            }
+            .buttonStyle(.plain).accessibilityLabel("מפת היום")
+            .sheet(isPresented: $whole) {
+                NavigationStack {
+                    PinMap(pins: pins, live: true).ignoresSafeArea(edges: .bottom)
+                        .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("סגירה") { whole = false } } }
+                }
+            }
+            #if DEBUG
+            .onAppear { if store.isDemo, Demo.screen == "map" { whole = true } }
+            #endif
+        }
     }
 }
 
@@ -47,21 +72,25 @@ enum Framing {
 
 struct PinMap: UIViewRepresentable {
     let pins: [MapPin]
-    func makeUIView(context: Context) -> FramedMap { FramedMap() }
+    var live = false
+    func makeUIView(context: Context) -> FramedMap { FramedMap(live: live) }
     func updateUIView(_ v: FramedMap, context: Context) { v.show(pins) }
 }
 
-/// MapKit's own view. SwiftUI's Map frames its region once, on its first layout: opened while
-/// the screen was still sliding in, it was framed for a strip under the bar, and the day stayed
-/// out of sight below it. This one is framed when it has its size, again when the size or the
-/// stops change, and the bars of the screen around it do not count.
+/// MapKit's own view, for a frame that is ours to set: SwiftUI's Map takes a first region and
+/// is then on its own, and a real phone showed a day in Cologne as half of the Rhineland with
+/// the stops under its edge (Dec 24). This one is framed when it has its size, again when the
+/// size or the stops change, and the bars of the screen around it do not count.
 final class FramedMap: UIView, MKMapViewDelegate {
     let map = MKMapView()
     private var pins: [MapPin] = []
     private var framedAt = CGSize.zero
+    private let live: Bool
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    init(live: Bool = false) {
+        self.live = live
+        super.init(frame: .zero)
+        map.isUserInteractionEnabled = live
         let look = MKStandardMapConfiguration()
         look.pointOfInterestFilter = .excludingAll
         map.preferredConfiguration = look
@@ -92,7 +121,7 @@ final class FramedMap: UIView, MKMapViewDelegate {
         guard bounds.width > 100, bounds.height > 100, !pins.isEmpty else { return }
         map.frame = bounds
         framedAt = bounds.size
-        map.setVisibleMapRect(Framing.rect(pins.map(\.at)), edgePadding: .init(top: 30, left: 30, bottom: 30, right: 30), animated: animated)
+        map.setVisibleMapRect(Framing.rect(pins.map(\.at)), edgePadding: .init(top: 34, left: 34, bottom: live ? 70 : 44, right: 34), animated: animated)
     }
 
     func mapView(_ m: MKMapView, viewFor a: any MKAnnotation) -> MKAnnotationView? {
@@ -100,6 +129,7 @@ final class FramedMap: UIView, MKMapViewDelegate {
         let v = m.dequeueReusableAnnotationView(withIdentifier: "stop") as? NumberView ?? NumberView(annotation: a, reuseIdentifier: "stop")
         v.annotation = a
         v.show(a.number)
+        v.canShowCallout = live
         return v
     }
 

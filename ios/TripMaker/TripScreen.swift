@@ -45,7 +45,7 @@ struct TripScreen: View {
 
     private func content(_ d: TripDetail) -> some View {
         let t = d.trip, stops = d.stops(day: day)
-        return ScrollViewReader { whole in ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Color.clear.frame(height: 210).overlay { Cover(trip: t) }.clipped()
                     .overlay(LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom))
@@ -62,26 +62,12 @@ struct TripScreen: View {
                     if let s = t.start { Text(s.adding(day - 1).text("EEEEdMMMM")).font(.subheadline).foregroundStyle(Color.dim) }
                     Text(t.dayName(day) ?? "יום \(day)").font(.title3.bold())
                 }
-                if Demo.screen == "scrollold" { OldMap(stops: stops).id(day) } else { DayMap(stops: stops) }
+                DayMap(stops: stops, title: t.dayName(day) ?? "יום \(day)")
                 if stops.isEmpty { Text("עוד אין תחנות ביום הזה").foregroundStyle(Color.dim) }
                 VStack(spacing: 0) { ForEach(stops) { s in StopRow(stop: s, code: code, place: t.destination, isLast: s.id == stops.last?.id) } }
                 if let h = d.hotel(night: day) { HotelRow(hotel: h) }
                 if !files.isEmpty { mine }
-                #if DEBUG
-                if Demo.screen.hasPrefix("scroll") { Color.clear.frame(height: 900) }
-                Color.clear.frame(height: 1).id("end")
-                #endif
-            }.padding(16).id("top")
-        }
-        #if DEBUG
-        .task {
-            guard store.isDemo, Demo.screen.hasPrefix("scroll") else { return }
-            for _ in 1...2 {
-                try? await Task.sleep(for: .seconds(2)); withAnimation(.linear(duration: 1.2)) { whole.scrollTo("end", anchor: .bottom) }
-                try? await Task.sleep(for: .seconds(2)); withAnimation(.linear(duration: 1.2)) { whole.scrollTo("top", anchor: .top) }
-            }
-        }
-        #endif
+            }.padding(16)
         }
         .onAppear {
             guard !placed else { return }
