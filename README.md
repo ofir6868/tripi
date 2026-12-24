@@ -115,6 +115,14 @@ npm test           # כל הבדיקות שלא צריכות רשת, מפתח א
 | `LITEAPI_KEY` | מפתח LiteAPI — בלעדיו המערכת נופלת חזרה ל-`osm` ולא נשברת |
 | `HOTEL_GUEST_NATIONALITY` | לאום האורח לתמחור (ברירת מחדל `IL`) |
 
+**להפעלת המייל של "שכחתי סיסמה"** (בנוי וכבוי, 24.12.2026; הכול במסלולים החינמיים):
+
+1. ב-Resend: להוסיף את הדומיין `tripmaker.co.il`. היום מוגדר שם רק `practik.co.il`.
+2. ב-Cloudflare, ב-DNS של `tripmaker.co.il`: להוסיף את הרשומות ש-Resend מציג, בלי לגעת ברשומות של Email Routing (דרכן מגיע המייל ל-`privacy@`), ואז לאמת ב-Resend.
+3. ב-Resend: ליצור מפתח עם הרשאת שליחה בלבד, מוגבל לדומיין הזה.
+4. ב-Vercel, בפרויקט `tripmaker`, ל-Production: `RESEND_API_KEY` עם המפתח, ו-`MAIL_FROM` עם `TRIP MAKER <noreply@tripmaker.co.il>`. ואז deploy.
+5. לבדוק: `/api/auth/providers` מחזיר `reset: true`, ולבקש קישור לחשבון בדיקה עם כתובת שלנו. מסך הכניסה ומדיניות הפרטיות מתעדכנים לבד.
+
 ### התחברות עם Google
 
 ב-Google Cloud → OAuth client (Web application):
