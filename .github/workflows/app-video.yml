@@ -1,0 +1,60 @@
+# The screen recording for App Review: the iPhone app walked through in a simulator, at a
+# person's pace, on the real site as a guest who is deleted at the end (ios/TripMakerWalk).
+# Only by hand. The film goes to the branch app-video-<mac>, which holds nothing else.
+name: app-video
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: app-video
+  cancel-in-progress: true
+jobs:
+  film:
+    strategy:
+      fail-fast: false
+      matrix: { mac: [macos-15] }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          # a trip that starts today, around its noon: the clock in the picture is the real one
+          sudo systemsetup -settimezone America/New_York >/dev/null 2>&1; date
+          for i in 1 2 3 4 5 6; do
+            id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS-26")) | .value[] | select(.name | contains("Pro Max"))] | last | .udid // empty')
+            [ -n "$id" ] && break; sleep 10
+          done
+          echo "SIM=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
+          xcrun simctl spawn "$id" defaults write -g AppleLanguages -array he
+          xcrun simctl spawn "$id" defaults write -g AppleLocale he_IL
+          xcrun simctl shutdown "$id"; xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
+          xcodebuild build-for-testing -project ios/TripMaker.xcodeproj -scheme Walk -destination "id=$id" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > build.log 2>&1 || { grep -E 'error:' build.log || tail -40 build.log; exit 1; }
+      - name: film
+        run: |
+          set +e
+          xcrun simctl status_bar "$SIM" override --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          mkdir -p film
+          xcrun simctl io "$SIM" recordVideo --codec h264 --force film/raw.mov 2> rec.log & rec=$!
+          until grep -q 'Recording started' rec.log; do sleep 0.2; done
+          python3 -c 'import time; print("MARK film", time.time())' | tee film/marks.txt
+          xcodebuild test-without-building -project ios/TripMaker.xcodeproj -scheme Walk -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > walk.log 2>&1; ok=$?
+          kill -INT $rec; wait $rec || true
+          grep -E '^(MARK|HOURS|WHEELS|LEFT)' walk.log | tee -a film/marks.txt
+          grep -E 'error:|Test Case|\*\*' walk.log | sort -u
+          [ $ok = 0 ] || grep -A90 '^SEEN' walk.log | head -150
+          ls -la film
+          exit $ok
+      - name: hand it over
+        if: always()
+        run: |
+          mkdir -p film; cd film
+          git init -q -b film
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          [ ! -f raw.mov ] || split -b 45m raw.mov raw.part- && rm -f raw.mov
+          git add -A; git commit -qm "The app, filmed at ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:app-video-${{ matrix.mac }}
