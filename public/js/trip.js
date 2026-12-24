@@ -2624,6 +2624,13 @@
       publishToggle.disabled = false;
     };
 
+    addEventListener('tm:left-gallery', (e) => {
+      trip.is_public = false;
+      publishToggle.checked = false;
+      syncPublicUI();
+      TripPages.toast(e.detail, '', 7000);
+    });
+
     const syncLiked = () => {
       const on = !!likedTrips[trip.id];
       likeChip.classList.toggle('liked', on);

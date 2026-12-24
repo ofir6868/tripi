@@ -406,6 +406,8 @@ const TRIPMAKER = {
       err.until = data.until || null; // a paid source closed until this instant — the page can name the hour
       throw err;
     }
+    // the change was saved, and the trip no longer fits the gallery (routes/reports.js galleryGuard)
+    if (data && data.left_gallery) dispatchEvent(new CustomEvent('tm:left-gallery', { detail: data.left_gallery }));
     return data;
   },
   // the WhatsApp glyph every share button wears (the trip page inlines the same path)

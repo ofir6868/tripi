@@ -7,12 +7,15 @@
 //             (public/js/common.js hiddenPeople)
 //   take down /admin → דיווחים: the trip leaves the gallery and cannot be put back
 //             (trips.gallery_off), or everything that person published does (users.gallery_off)
-//   filter    checked before a trip enters the gallery (galleryRefusal, called by routes/trips.js)
+//   filter    read before a trip enters the gallery (galleryRefusal, called by routes/trips.js) and
+//             again after every change to one that is in it (galleryGuard): a word list always
+//             (lib/gallery-words.js), the AI's moderation on top for whoever lets the AI in
 const express = require('express');
 const { pool } = require('../lib/db');
 const { authRequired, authOptional, adminRequired } = require('../lib/auth');
 const { rateLimiter } = require('../lib/rate-limit');
 const push = require('../lib/push');
+const { badIn } = require('../lib/gallery-words');
 
 const router = express.Router();
 
@@ -129,37 +132,100 @@ router.post('/api/admin/reports/:tripId', authRequired, adminRequired, async (re
   }
 });
 
-// Why this trip may not enter the gallery now, or null. What we took down stays down; new
-// text is read by the provider's free moderation check, when its owner lets the AI in
-// (lib/ai-consent.js). A check that does not answer lets the trip through: the report
-// button is behind it.
-const REFUSED = 'הטיול הזה לא יכול להופיע בגלריה';
-async function galleryRefusal(tripId, userId) {
+// Everything a stranger can read on a published trip, each piece apart (lib/trips.js
+// viewerSafeItems and viewerSafeHotels say what they are not shown).
+async function shownText(tripId) {
   const { rows: [t] } = await pool.query(
-    `SELECT t.title, t.description, t.gallery_off OR COALESCE(o.gallery_off, false) OR COALESCE(me.gallery_off, false) AS off,
-            (SELECT string_agg(concat_ws(' ', i.title, i.note), E'\\n') FROM (SELECT title, note FROM trip_items WHERE trip_id = t.id ORDER BY day_number, sort_order LIMIT 200) i) AS stops
-       FROM trips t LEFT JOIN users o ON o.id = t.owner_id LEFT JOIN users me ON me.id = $2 WHERE t.id = $1`, [tripId, userId]);
+    `SELECT t.title, t.description, t.destination, t.country, t.destinations, t.day_titles, t.day_names, t.is_public,
+            t.gallery_off OR COALESCE(o.gallery_off, false) AS off,
+            COALESCE((SELECT json_agg(json_build_array(i.title, i.note, i.area, i.place_query, i.category, i.transit->>'from', i.transit->>'to', i.transit->>'carrier', i.transit->>'number') ORDER BY i.day_number, i.sort_order)
+                        FROM trip_items i WHERE i.trip_id = t.id), '[]') AS stops,
+            COALESCE((SELECT json_agg(h.name) FROM trip_hotels h WHERE h.trip_id = t.id), '[]') AS hotels
+       FROM trips t LEFT JOIN users o ON o.id = t.owner_id WHERE t.id = $1`, [tripId]);
   if (!t) return null;
-  if (t.off) return REFUSED;
-  if (!process.env.OPENAI_API_KEY || !(await require('../lib/ai-consent').allowed())) return null;
+  const names = [...Object.values(t.day_titles || {}), ...Object.values(t.day_names || {}).map((n) => n && n.t)];
+  const places = (Array.isArray(t.destinations) ? t.destinations : []).flatMap((d) => [d && d.name, d && d.country]);
+  const text = [t.title, t.description, t.destination, t.country, ...places, ...names, ...t.stops.flat(), ...t.hotels]
+    .filter((x) => typeof x === 'string' && x.trim());
+  return { off: t.off, is_public: t.is_public, text };
+}
+
+// The provider's free moderation check, which reads for meaning: only when whoever is asking
+// lets the AI in (lib/ai-consent.js), and a check that does not answer lets the trip through.
+// The word list below it needs nobody's yes, and the report button is behind both.
+async function aiObjects(text) {
+  if (!process.env.OPENAI_API_KEY || !(await require('../lib/ai-consent').allowed())) return false;
   try {
     const r = await fetch('https://api.openai.com/v1/moderations', {
       method: 'POST', signal: AbortSignal.timeout(5000),
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.OPENAI_API_KEY },
-      body: JSON.stringify({ model: 'omni-moderation-latest', input: [t.title, t.description, t.stops].filter(Boolean).join('\n').slice(0, 20000) }),
+      body: JSON.stringify({ model: 'omni-moderation-latest', input: text.join('\n').slice(0, 20000) }),
     });
     if (!r.ok) throw new Error(`moderation ${r.status}`);
     const cats = ((await r.json()).results || [])[0]?.category_scores || {};
     // a war museum and a memorial are stops, not violence: only what a gallery of trips has
     // no honest reason to hold
     const bad = ['hate', 'hate/threatening', 'harassment', 'harassment/threatening', 'sexual', 'sexual/minors', 'illicit/violent'];
-    return bad.some((k) => cats[k] > 0.7) ? 'משהו בטקסט של הטיול לא מתאים לגלריה. שנו אותו ונסו שוב' : null;
+    return bad.some((k) => cats[k] > 0.7);
   } catch (err) {
     console.error('gallery moderation:', err.message);
-    return null;
+    return false;
   }
+}
+
+// Why this trip may not enter the gallery now, or null. What we took down stays down; the
+// text is read against the word list always, and by the AI when it may (lib/gallery-words.js).
+const REFUSED = 'הטיול הזה לא יכול להופיע בגלריה';
+async function galleryRefusal(tripId, userId, { admin = false } = {}) {
+  const t = await shownText(tripId);
+  if (!t) return null;
+  const { rows: [me] } = await pool.query('SELECT gallery_off FROM users WHERE id = $1', [userId]);
+  if (!admin && (t.off || (me && me.gallery_off))) return REFUSED;
+  const word = badIn(t.text);
+  if (word) return `"${word}" לא מתאים לגלריה. שנו את הטקסט ונסו שוב`;
+  return (await aiObjects(t.text)) ? 'משהו בטקסט של הטיול לא מתאים לגלריה. שנו אותו ונסו שוב' : null;
+}
+
+// A trip that is already in the gallery is read again after every change to it, whichever of
+// the dozen routes made the change: here, before the answer leaves, and not in each of them.
+// One that no longer fits leaves the gallery; the change itself stands, and the answer says so
+// (`left_gallery`, shown by public/js/common.js api()).
+const EDIT = /^\/api\/trips\/(?:code\/(\d{6})(\/.*)?|(\d+))\/?$/;
+// changes a stranger never sees: nothing to read again
+const UNSEEN = /^\/(?:report|join|participants|invite|expenses|budget|checklist|files|votes?|weather|day-photos|day-recs|recs)\b/;
+// a change with none of these moved something and wrote nothing: the AI has no new words to read
+const SAID = ['title', 'note', 'description', 'name', 'area', 'place_query', 'destinations', 'transit', 'items', 'is_public'];
+function galleryGuard(req, res, next) {
+  const m = !['GET', 'HEAD', 'OPTIONS'].includes(req.method) && EDIT.exec(req.path);
+  if (!m || (m[2] && UNSEEN.test(m[2]))) return next();
+  const wordy = /^\/(?:plan|ai-edit|ai-import|moments)\b/.test(m[2] || '') || SAID.some((k) => req.body && req.body[k]);
+  const send = res.json.bind(res);
+  let said = false;
+  res.json = (body) => {
+    // a route that stumbles after it has answered must not answer twice: the first one stands
+    if (said) return res;
+    said = true;
+    const status = res.statusCode;
+    if (status >= 400) return send(body);
+    leaveIfUnfit(m[1], m[3], wordy)
+      .catch((err) => { console.error('gallery guard:', err.message); return null; })
+      .then((why) => res.status(status) && send(why && body && typeof body === 'object' && !Array.isArray(body)
+        ? { ...body, ...('is_public' in body ? { is_public: false } : {}), left_gallery: why } : body));
+    return res;
+  };
+  next();
+}
+async function leaveIfUnfit(code, id, wordy) {
+  const { rows: [t] } = await pool.query(`SELECT id FROM trips WHERE ${code ? 'share_code = $1' : 'id = $1::int'} AND is_public`, [code || id]);
+  if (!t) return null;
+  const { text } = await shownText(t.id);
+  const word = badIn(text);
+  if (!word && !(wordy && await aiObjects(text))) return null;
+  await pool.query('UPDATE trips SET is_public = false WHERE id = $1', [t.id]);
+  return word ? `הטיול ירד מהגלריה: "${word}" לא מתאים לה` : 'הטיול ירד מהגלריה: משהו בטקסט לא מתאים לה';
 }
 
 module.exports = router;
 module.exports.galleryRefusal = galleryRefusal;
+module.exports.galleryGuard = galleryGuard;
 module.exports.REASONS = REASONS;
