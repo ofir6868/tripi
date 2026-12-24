@@ -79,7 +79,24 @@ const FRIEND = {
   paint: `A ${FRIEND_BASE}. Painterly digital portrait, loose confident brush strokes, warm natural skin tones, soft rim light, calm and trustworthy, ${FRIEND_BG}`,
 };
 
+// Drafts for the App Store pictures: places edge to edge, and things alone on a key colour
+const PHOTO = 'Award-winning travel photograph, photorealistic, shot on a full frame camera, razor sharp, bright and vivid natural colors, clean simple composition with one clear subject and lots of open sky, no people, no text, no letters, no logo, no watermark, no frame';
+const KEY = 'isolated in the center, the whole object inside the frame with margin around it, on a perfectly flat solid magenta (#FF00FF) chroma key background, no floor, no shadow, no gradient, nothing else in the image, no text, no letters, no logo';
+const TOY = 'Premium 3D render, glossy smooth rounded toy-like shapes, big and chunky, joyful bright saturated candy colors, soft studio light with crisp highlights, extremely clean, high-end app advertising style';
+const STORE = {
+  lagoon: { w: 1920, h: 832, p: `Wide view of a breathtaking crystal clear turquoise lagoon in southern Thailand, glowing aqua water with the white sandy bottom visible, two tall green limestone cliffs at the far left and far right, open bright blue sky with a few white clouds in the middle, brilliant midday sun. ${PHOTO}` },
+  santorini: { w: 896, h: 1936, p: `Vertical view of Oia, Santorini at golden hour, white houses and bright blue domes cascading down the cliff in the lower half, deep blue sea, enormous glowing sky from vivid pink to orange and soft violet filling the whole upper half. ${PHOTO}` },
+  fuji: { w: 896, h: 1936, p: `Vertical view of snow capped Mount Fuji under a deep clear blue sky filling the whole upper half, a calm bright blue lake in the middle, dense pink cherry blossom trees in full bloom along the shore at the bottom, sunny spring morning. ${PHOTO}` },
+  blossom: { w: 1024, h: 1024, p: `A lush branch of pink cherry blossom in full bloom entering from the right side, photorealistic, sharp, sunlit, isolated on a perfectly flat solid green (#00FF00) chroma key background, no shadow, nothing else in the image, no text` },
+  bougain: { w: 1024, h: 1024, p: `A lush hanging branch full of vivid red and coral bougainvillea flowers with green leaves, photorealistic, sharp, sunlit, isolated on a perfectly flat solid green (#00FF00) chroma key background, no shadow, nothing else in the image, no text` },
+  boat: { w: 1344, h: 768, p: `A traditional wooden Thai longtail boat seen from the front three-quarter, long curved bow decorated with colorful ribbons in yellow, orange and blue, photorealistic, sharp, sunlit, ${KEY}` },
+  plane: { w: 1024, h: 1024, p: `One giant cute passenger airplane, white body with a bright orange tail and orange engines and turquoise stripes, seen from the front three-quarter below, flying up to the right, ${TOY}, ${KEY}` },
+  globe: { w: 1024, h: 1024, p: `One giant glossy globe of the Earth, turquoise oceans and bright lime green continents raised in relief, a small orange airplane circling it leaving a white curved trail, ${TOY}, ${KEY}` },
+  suitcase: { w: 1024, h: 1024, p: `One giant open bright orange suitcase with a tropical paradise bursting out of it: a turquoise wave, white sand, two tall green palm trees and a yellow sun umbrella, ${TOY}, ${KEY}` },
+};
+
 const SETS = {
+  store: { prompts: Object.fromEntries(Object.entries(STORE).map(([k, v]) => [k, v.p])), sizes: STORE, refs: [] },
   tzafi: { prompts: TZAFI_POSES, width: 768, height: 768 },
   friend: { prompts: FRIEND, width: 768, height: 768, refs: [] },
   months: { prompts: MONTHS, width: 1344, height: 768 },
@@ -103,7 +120,7 @@ async function main() {
     for (const seed of seeds) {
       // one picture that no provider can draw doesn't stop the others
       try {
-        const { file, cached, provider } = await draw({ prompt: set.prompts[name], width: set.width, height: set.height, seed, refs: set.refs || [REF] }, { dir: path.join(out, 'cache') });
+        const { file, cached, provider } = await draw({ prompt: set.prompts[name], width: set.sizes ? set.sizes[name].w : set.width, height: set.sizes ? set.sizes[name].h : set.height, seed, refs: set.refs || [REF] }, { dir: path.join(out, 'cache') });
         const named = path.join(dir, `${name}-s${seed}${path.extname(file)}`);
         fs.copyFileSync(file, named);
         console.log(`${setName}/${name} seed ${seed}: ${path.basename(named)} by ${provider}${cached ? ' (kept)' : ''}`);
