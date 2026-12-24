@@ -1850,8 +1850,9 @@ const TripModals = (() => {
             <span class="mx-row-end"><span class="mx-row-amt">${money(e.amount, cur)}</span>${FXC && e.orig_currency && e.orig_currency !== cur && +e.orig_amount > 0 ? `<span class="mx-orig">שולם ${esc(FXC.format(e.orig_amount, e.orig_currency))}</span>` : ''}${mineLine}</span>
           </button>`;
       };
+      // alone the page is already called "הוצאות" and the total is above: no second heading
       const listHtml = rows.length ? `
-        <div class="mx-sec-head"><h3>הוצאות</h3><span>${m.count === 1 ? 'הוצאה אחת' : `${m.count} הוצאות`}${solo ? '' : ` · ${money(m.spent, cur)}${m.people.length > 1 ? ` · ≈ ${money(m.spent / m.people.length, cur)} לאדם` : ''}`}</span></div>
+        ${solo ? '' : `<div class="mx-sec-head"><h3>הוצאות</h3><span>${m.count === 1 ? 'הוצאה אחת' : `${m.count} הוצאות`}${` · ${money(m.spent, cur)}${m.people.length > 1 ? ` · ≈ ${money(m.spent / m.people.length, cur)} לאדם` : ''}`}</span></div>`}
         ${groups.map((g) => `
           <div class="mx-day">${esc(dayTitle(g.k))}</div>
           <div class="mx-list glass">${g.list.map(rowHtml).join('')}</div>`).join('')}` : '';
