@@ -22,6 +22,16 @@ async function ask(path) {
   return r.json();
 }
 
+// How far the last upload got, and whether the team's own testers get a build by themselves.
+// States and yes or no: no tester or group is named.
+async function newest(app) {
+  const r = await ask(`builds?filter[app]=${app}&sort=-uploadedDate&limit=1&fields[builds]=version,processingState,usesNonExemptEncryption,buildBetaDetail&include=buildBetaDetail&fields[buildBetaDetails]=internalBuildState,externalBuildState`);
+  const b = r.data[0], d = (r.included || [])[0];
+  if (b) console.error(`Newest build ${b.attributes.version}: ${b.attributes.processingState}, team testers ${d ? d.attributes.internalBuildState : '?'}, outside testers ${d ? d.attributes.externalBuildState : '?'}, encryption question ${b.attributes.usesNonExemptEncryption === null ? 'open' : 'answered'}`);
+  const g = (await ask(`betaGroups?filter[app]=${app}&fields[betaGroups]=isInternalGroup,hasAccessToAllBuilds`)).data.map((x) => x.attributes);
+  console.error(`Groups: ${g.map((x) => (x.isInternalGroup ? `team (${x.hasAccessToAllBuilds ? 'every build by itself' : 'builds added by hand'})` : 'outside')).join(', ') || 'none'}`);
+}
+
 (async () => {
   const app = (await ask(`apps?filter[bundleId]=${BUNDLE}&fields[apps]=bundleId`)).data.find((a) => a.attributes.bundleId === BUNDLE);
   if (!app) stop(`The key works, but this team has no app ${BUNDLE}`);
@@ -32,5 +42,6 @@ async function ask(path) {
   const project = Math.max(...[...fs.readFileSync(`${__dirname}/../TripMaker.xcodeproj/project.pbxproj`, 'utf8').matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => +m[1]));
   const next = Math.max(project, ...builds.map((n) => n + 1));
   console.error(`The key works, the app is there. Builds at Apple: ${builds.join(', ') || 'none'}. This one: ${next}`);
+  await newest(app.id);
   console.log(`build=${next}`);
 })().catch((e) => stop(`Could not ask App Store Connect: ${e.code || e.name}`));
