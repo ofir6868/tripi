@@ -5456,7 +5456,7 @@ body.tt-on #participants-chip.is-solo { display: none; }
    chips — never dropdowns — for who paid and who it is split between.
    =================================================================== */
 .budget-page .bp-inner { padding-bottom: 110px; }
-.mx { display: flex; flex-direction: column; gap: 10px; }
+.mx { display: flex; flex-direction: column; gap: 10px; padding-bottom: 80px; } /* the last row clears "הוספת הוצאה" floating over it */
 .mx-me {
   display: flex; flex-direction: column; gap: 2px; padding: 16px 18px; border-radius: var(--radius-sm);
   border: 1px solid var(--glass-border); background: var(--glass);
