@@ -157,5 +157,26 @@ const { plausible } = require('../lib/pin-sweep');
     [{ area: 'זר', lat: 1, lon: 1 }]).changed, 0, 'with two destinations a stranger area places neither');
   assert.strictEqual(dests[1].lat, null, 'the input is not mutated');
 
+  // a booking office named after the bay is not the bay: Google listed the natural feature
+  // (address "Maya Bay, Thailand") and "Maya Bay Tours" in Tonsai village, whose address
+  // alone said "Phi Phi" — and the office won (live test trip, Dec 24)
+  {
+    const { pickGoogle, parseQuery } = require('../lib/places')._test;
+    const g = (id, name, lat, lon, addr) => ({ id, displayName: { text: name }, location: { latitude: lat, longitude: lon },
+      formattedAddress: addr, addressComponents: [{ types: ['country'], shortText: 'TH' }] });
+    const maya = pickGoogle([
+      g('bay', 'Maya Bay', 7.6782, 98.7657, 'Maya Bay, Thailand'),
+      g('office', 'Maya Bay Tours', 7.7390, 98.7732, 'Maya Bay Sleepaboard Office, Phi Phi Don, Ao Nang, Krabi 81000, Thailand'),
+    ], parseQuery('Maya Bay, Phi Phi Islands, Thailand'));
+    assert.strictEqual(maya.best.place_id, 'bay', 'the bay, not the tour office');
+    assert.ok(maya.good);
+    const hotel = pickGoogle([g('h', 'Ao Nang Beach Resort', 8.03, 98.82, 'Ao Nang, Krabi, Thailand')],
+      parseQuery('Ao Nang Beach Resort, Krabi, Thailand'));
+    assert.strictEqual(hotel.best.place_id, 'h', 'a resort asked for by name is still found');
+    const only = pickGoogle([g('o', 'Maya Bay Tours', 7.739, 98.773, 'Phi Phi Don, Krabi, Thailand')],
+      parseQuery('Maya Bay, Phi Phi Islands, Thailand'));
+    assert.strictEqual(only.best.place_id, 'o', 'with nothing else it is still a fallback');
+  }
+
   console.log('places-fallback-check: ok');
 })().catch((e) => { console.error(e); process.exit(1); });
