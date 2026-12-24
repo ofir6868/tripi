@@ -1,5 +1,4 @@
 import SwiftUI
-import MapKit
 
 struct TripScreen: View {
     @Environment(AppStore.self) private var store
@@ -46,13 +45,13 @@ struct TripScreen: View {
 
     private func content(_ d: TripDetail) -> some View {
         let t = d.trip, stops = d.stops(day: day)
-        return ScrollView {
+        return ScrollViewReader { whole in ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Color.clear.frame(height: 210).overlay { Cover(trip: t) }.clipped()
                     .overlay(LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom))
                     .overlay(alignment: .bottomLeading) {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(t.name).font(.title2.bold())
+                            Text(t.name).font(.title2.bold()).lineLimit(2).multilineTextAlignment(.leading)
                             Text(TripCard.line(t)).font(.subheadline).foregroundStyle(.white.opacity(0.85))
                         }.foregroundStyle(.white).padding(16)
                     }
@@ -63,12 +62,26 @@ struct TripScreen: View {
                     if let s = t.start { Text(s.adding(day - 1).text("EEEEdMMMM")).font(.subheadline).foregroundStyle(Color.dim) }
                     Text(t.dayName(day) ?? "יום \(day)").font(.title3.bold())
                 }
-                DayMap(stops: stops).id(day)
+                if Demo.screen == "scrollold" { OldMap(stops: stops).id(day) } else { DayMap(stops: stops) }
                 if stops.isEmpty { Text("עוד אין תחנות ביום הזה").foregroundStyle(Color.dim) }
                 VStack(spacing: 0) { ForEach(stops) { s in StopRow(stop: s, code: code, place: t.destination, isLast: s.id == stops.last?.id) } }
                 if let h = d.hotel(night: day) { HotelRow(hotel: h) }
                 if !files.isEmpty { mine }
-            }.padding(16)
+                #if DEBUG
+                if Demo.screen.hasPrefix("scroll") { Color.clear.frame(height: 900) }
+                Color.clear.frame(height: 1).id("end")
+                #endif
+            }.padding(16).id("top")
+        }
+        #if DEBUG
+        .task {
+            guard store.isDemo, Demo.screen.hasPrefix("scroll") else { return }
+            for _ in 1...2 {
+                try? await Task.sleep(for: .seconds(2)); withAnimation(.linear(duration: 1.2)) { whole.scrollTo("end", anchor: .bottom) }
+                try? await Task.sleep(for: .seconds(2)); withAnimation(.linear(duration: 1.2)) { whole.scrollTo("top", anchor: .top) }
+            }
+        }
+        #endif
         }
         .onAppear {
             guard !placed else { return }
@@ -123,31 +136,5 @@ struct HotelRow: View {
             VStack(alignment: .leading, spacing: 1) { Text("ישנים ב").font(.footnote).foregroundStyle(Color.dim); Text(hotel.name).font(.headline) }
             Spacer()
         }.padding(14).cardBack(16)
-    }
-}
-
-/// the day at a glance; no map at all beats an empty grid when there is no signal
-struct DayMap: View {
-    @Environment(AppStore.self) private var store
-    let stops: [Stop]
-    var body: some View {
-        let pins = stops.filter { $0.lat != nil && $0.lon != nil }
-        if store.online, !pins.isEmpty {
-            Map(initialPosition: region(pins), interactionModes: [.pan, .zoom]) {
-                ForEach(Array(pins.enumerated()), id: \.element.id) { i, s in
-                    Annotation(s.title, coordinate: CLLocationCoordinate2D(latitude: s.lat!, longitude: s.lon!)) {
-                        Text("\(i + 1)").font(.footnote.bold()).foregroundStyle(Color.onAmber).frame(width: 28, height: 28)
-                            .background(Color.amber, in: .circle).overlay(Circle().strokeBorder(.white.opacity(0.9), lineWidth: 2))
-                    }.annotationTitles(.hidden)
-                }
-            }
-            .mapStyle(.standard(pointsOfInterest: .excludingAll))
-            .frame(height: 210).clipShape(.rect(cornerRadius: 20))
-        }
-    }
-    private func region(_ pins: [Stop]) -> MapCameraPosition {
-        let a = pins.map { $0.lat! }, o = pins.map { $0.lon! }
-        return .region(MKCoordinateRegion(center: .init(latitude: (a.min()! + a.max()!) / 2, longitude: (o.min()! + o.max()!) / 2),
-                                          span: .init(latitudeDelta: max((a.max()! - a.min()!) * 1.9, 0.01), longitudeDelta: max((o.max()! - o.min()!) * 1.7, 0.01))))
     }
 }

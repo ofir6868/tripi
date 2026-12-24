@@ -11,7 +11,7 @@ struct TodayScreen: View {
                 let now = store.now(clock.date), day = Day(now)
                 ScrollView {
                     if let t = store.current(on: day) { underWay(t, day, now) }
-                    else if let t = store.next(after: day) { waiting(t, day) }
+                    else if let t = store.next(after: day) ?? store.undated { waiting(t, day) }
                     else { NoTrips(signIn: $signIn).containerRelativeFrame(.vertical) { h, _ in h * 0.9 } }
                 }.refreshable { await store.refreshNow() }
             }
@@ -51,7 +51,6 @@ struct TodayScreen: View {
     }
 
     private func waiting(_ t: TripSummary, _ day: Day) -> some View {
-        let n = day.days(to: t.start!)
         let d = store.details[t.shareCode]
         return VStack(alignment: .leading, spacing: 18) {
             Button { path = [t.shareCode] } label: {
@@ -59,8 +58,8 @@ struct TodayScreen: View {
                     .overlay(LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom))
                     .overlay(alignment: .bottomLeading) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(Say.ahead(n)).font(.system(size: 44, weight: .heavy)).foregroundStyle(Color.amber)
-                            Text(t.name).font(.title2.bold())
+                            Text(t.start.map { Say.ahead(day.days(to: $0)) } ?? "מתי נוסעים?").font(.system(size: 44, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.6).foregroundStyle(Color.amber)
+                            Text(t.name).font(.title2.bold()).lineLimit(2).multilineTextAlignment(.leading)
                             Text(TripCard.line(t)).font(.subheadline).foregroundStyle(.white.opacity(0.85))
                         }.foregroundStyle(.white).padding(20)
                     }
@@ -81,14 +80,14 @@ struct NextCard: View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("הבא בתור").font(.footnote.weight(.semibold)).opacity(0.75)
-                Text(stop.title).font(.title3.bold())
+                Text(stop.title).font(.title3.bold()).lineLimit(3)
                 if let l = StopRow.travel(stop) { Text(l).font(.subheadline).opacity(0.85) }
             }
             Spacer(minLength: 0)
             VStack(spacing: 0) {
                 Text(stop.hour ?? "").font(.title2.monospacedDigit().bold())
                 Text(left).font(.footnote).opacity(0.8)
-            }
+            }.fixedSize()
         }
         .foregroundStyle(Color.onAmber).padding(18)
         .background(LinearGradient(colors: [.amber, .amberDeep], startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 22))

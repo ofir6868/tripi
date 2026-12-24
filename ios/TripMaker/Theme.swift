@@ -45,7 +45,7 @@ struct Cover: View {
         ZStack {
             LinearGradient(colors: [Color(red: 0.17, green: 0.19, blue: 0.33), Color.card], startPoint: .top, endPoint: .bottom)
             if let image { Image(uiImage: image).resizable().scaledToFill() }
-            else { Text(trip.emoji ?? "").font(.system(size: 54)) }
+            else { Text(trip.emoji ?? "").font(.system(size: 46)).padding(.top, 14).frame(maxHeight: .infinity, alignment: .top) } // clear of the title
         }
         .task(id: trip.coverImage) { image = await store.pictures.image(trip.coverImage) }
         .accessibilityHidden(true)

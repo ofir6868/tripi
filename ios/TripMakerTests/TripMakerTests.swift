@@ -1,4 +1,5 @@
 import XCTest
+import MapKit
 @testable import TripMaker
 
 final class TripMakerTests: XCTestCase {
@@ -61,5 +62,67 @@ final class TripMakerTests: XCTestCase {
         // sha256("abc") in base64url, as routes/auth.js computes it
         XCTAssertEqual(SignIn.challenge("abc"), "ungWv48Bz-pBQUDeXa4iI7ADYaOWF3qctBD_YfIAFa0")
         XCTAssertEqual(SignIn.hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+    }
+
+    // MARK: the day's map
+
+    private let cologne = [(50.9413, 6.9583), (50.9408, 6.9600), (50.9372, 6.9625), (50.9392, 6.9606)].map { CLLocationCoordinate2D(latitude: $0.0, longitude: $0.1) }
+
+    func testADaysMapIsAsWideAsTheDay() {
+        func km(_ r: MKMapRect) -> Double { r.width / MKMapPointsPerMeterAtLatitude(MKMapPoint(x: r.midX, y: r.midY).coordinate.latitude) / 1000 }
+        let day = Framing.rect(cologne)
+        XCTAssertLessThan(km(day), 1.5)
+        cologne.forEach { XCTAssertTrue(day.contains(MKMapPoint($0))) }
+        // one stop: its own streets, in the middle
+        let one = Framing.rect([cologne[0]])
+        XCTAssertEqual(km(one), 0.7, accuracy: 0.05)
+        XCTAssertEqual(MKMapPoint(x: one.midX, y: one.midY).coordinate.latitude, 50.9413, accuracy: 0.0001)
+        // a wrong pin across the sea, or the airport at home, does not widen it
+        let newYork = CLLocationCoordinate2D(latitude: 40.7128, longitude: -74.0060)
+        XCTAssertEqual(km(Framing.rect(cologne + [newYork])), km(day), accuracy: 0.01)
+        // a real day trip is shown whole, and so are two stops however far
+        let bonn = CLLocationCoordinate2D(latitude: 50.7374, longitude: 7.0982)
+        XCTAssertTrue(Framing.rect(cologne + [bonn]).contains(MKMapPoint(bonn)))
+        XCTAssertTrue(Framing.rect([cologne[0], newYork]).contains(MKMapPoint(newYork)))
+        XCTAssertNil(MapPin(Stop(id: 1, dayNumber: 1, title: "בלי מיקום", lat: 0, lon: 0)))
+    }
+
+    /// laid out first as a sliver, then under a bar, as when the planner opens a trip: every
+    /// stop is still inside the picture
+    @MainActor func testEveryStopIsInThePictureWhateverTheScreenDoes() {
+        let host = UIViewController(), v = FramedMap(frame: CGRect(x: 16, y: 0, width: 370, height: 4))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        window.rootViewController = host; window.makeKeyAndVisible()
+        host.additionalSafeAreaInsets = UIEdgeInsets(top: 400, left: 0, bottom: 200, right: 0)
+        host.view.addSubview(v)
+        func check(_ what: String, _ c: [CLLocationCoordinate2D]) {
+            v.layoutIfNeeded()
+            let inside = v.bounds.insetBy(dx: 12, dy: 12)
+            for p in c {
+                let at = v.map.convert(p, toPointTo: v)
+                XCTAssertTrue(inside.contains(at), "\(what): \(at) of \(v.bounds.size)")
+            }
+            XCTAssertLessThan(v.map.region.span.latitudeDelta, 0.05, what)
+        }
+        v.show(cologne.map { MapPin(title: "", lat: $0.latitude, lon: $0.longitude) })
+        v.layoutIfNeeded()
+        v.frame = CGRect(x: 16, y: 60, width: 370, height: 210)
+        check("under the bar", cologne)
+        v.frame.origin.y = 500
+        check("moved", cologne)
+        let park = CLLocationCoordinate2D(latitude: 50.9583, longitude: 6.9733)
+        UIView.performWithoutAnimation { v.show([MapPin(title: "", lat: park.latitude, lon: park.longitude)]) }
+        v.frame.size.width = 371
+        check("another day, one stop", [park])
+    }
+
+    @MainActor func testATripWithNoDatesIsNotNoTrip() throws {
+        let store = AppStore(demo: true)
+        let bare = try detail(start: nil)
+        store.seed(nil, [bare])
+        XCTAssertEqual(store.undated?.shareCode, "123456")
+        XCTAssertNil(store.next(after: .today))
+        store.seed(nil, [try detail(start: nil, draft: true)])
+        XCTAssertNil(store.undated)
     }
 }

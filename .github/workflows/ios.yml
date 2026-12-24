@@ -63,7 +63,7 @@ jobs:
           mkdir -p shots
           for s in ${SCREENS:-today waiting trips trip account signin delete code new edit}; do
             xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -demo YES -screen $s
-            case $s in new|edit) sleep 16;; late) sleep 24;; *) sleep 9;; esac; [ "$(uname -m)" = arm64 ] || sleep 20
+            case $s in new|edit) sleep 16;; late|scroll|scrollold) sleep 24;; *) sleep 9;; esac; [ "$(uname -m)" = arm64 ] || sleep 20
             xcrun simctl io "$SIM" screenshot shots/$s.png
           done
           [ -z "$SCREENS" ] || exit 0

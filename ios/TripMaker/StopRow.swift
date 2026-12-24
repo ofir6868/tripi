@@ -1,5 +1,4 @@
 import SwiftUI
-import MapKit
 
 struct StopRow: View {
     @Environment(AppStore.self) private var store
@@ -28,18 +27,22 @@ struct StopRow: View {
                 }
                 if let line = Self.travel(stop) { Text(line).font(.subheadline).foregroundStyle(Color.paper) }
                 if !isPast, let n = stop.note, !n.isEmpty { Text(n).font(.subheadline).foregroundStyle(Color.dim).lineLimit(4) }
-                HStack(spacing: 8) {
-                    ForEach(stop.transit?.tickets ?? [], id: \.self) { t in
-                        if t.file != nil {
-                            Button { Task { shown = await store.ticket(t, code) } } label: { Label(t.name, systemImage: "ticket.fill").lineLimit(1) }.buttonStyle(Pill())
-                        }
-                    }
-                    if !isPast, !stop.isTravel, let u = directions { Button { openURL(u) } label: { Label("ניווט", systemImage: "arrow.triangle.turn.up.right.diamond.fill") }.buttonStyle(Pill()) }
-                }.padding(.top, 2)
+                // side by side when they fit, one under the other when they do not
+                ViewThatFits(in: .horizontal) { HStack(spacing: 8) { pills }; VStack(alignment: .leading, spacing: 8) { pills } }
+                    .padding(.top, 2)
             }.padding(.bottom, isLast ? 0 : 20)
         }
         .opacity(isPast ? 0.5 : 1)
         .sheet(item: $shown) { FilePreview(url: $0).ignoresSafeArea() }
+    }
+
+    @ViewBuilder private var pills: some View {
+        ForEach(stop.transit?.tickets ?? [], id: \.self) { t in
+            if t.file != nil {
+                Button { Task { shown = await store.ticket(t, code) } } label: { Label(t.name, systemImage: "ticket.fill").lineLimit(1) }.buttonStyle(Pill())
+            }
+        }
+        if !isPast, !stop.isTravel, let u = directions { Button { openURL(u) } label: { Label("ניווט", systemImage: "arrow.triangle.turn.up.right.diamond.fill") }.buttonStyle(Pill()) }
     }
 
     private var directions: URL? {

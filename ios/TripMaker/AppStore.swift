@@ -71,6 +71,9 @@ final class AppStore {
     func current(on day: Day) -> TripSummary? { trips.first { $0.isUnderWay(on: day) && !($0.isDraft ?? false) } }
     func next(after day: Day) -> TripSummary? { trips.filter { $0.isAhead(on: day) && !($0.isDraft ?? false) }.min { $0.start! < $1.start! } }
 
+    /// planned, with no dates yet: the newest, when nothing with a date is coming
+    var undated: TripSummary? { trips.filter { $0.start == nil && !($0.isDraft ?? false) }.max { $0.id < $1.id } }
+
     // MARK: fetching
 
     func refresh() {
