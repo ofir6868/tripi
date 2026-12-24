@@ -1,0 +1,12 @@
+{
+  "provider": "cloudflare",
+  "engine": "@cf/black-forest-labs/flux-2-klein-4b",
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "Vertical view of Oia, Santorini at golden hour. The white houses and bright blue church domes glow in warm light exactly in the middle of the picture, spread from the left edge to the right edge. Above them an enormous glowing sky in vivid pink, peach and orange fills the upper half. Below the houses a calm violet sea fills the lower part. Award-winning travel photograph, photorealistic, shot on a full frame camera, razor sharp, bright and vivid natural colors, clean simple composition with one clear subject and lots of open sky, no people, no text, no letters, no logo, no watermark, no frame",
+  "width": 896,
+  "height": 1936,
+  "seed": 7,
+  "refs": [],
+  "drawn": "2026-12-24T19:15:29.979Z",
+  "seconds": 4
+}

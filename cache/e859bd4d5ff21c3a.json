@@ -1,0 +1,12 @@
+{
+  "provider": "cloudflare",
+  "engine": "@cf/black-forest-labs/flux-2-klein-4b",
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "Vertical view of snow capped Mount Fuji exactly in the middle of the picture, very large, spread from the left edge to the right edge, with masses of vivid pink cherry blossom in full bloom around its foot from edge to edge. Above it a clean bright sky blue sky fills the whole upper half. Below, soft pink blossom fills the lower part. Sunny spring morning, joyful pink and blue. Award-winning travel photograph, photorealistic, shot on a full frame camera, razor sharp, bright and vivid natural colors, clean simple composition with one clear subject and lots of open sky, no people, no text, no letters, no logo, no watermark, no frame",
+  "width": 896,
+  "height": 1936,
+  "seed": 33,
+  "refs": [],
+  "drawn": "2026-12-24T19:15:51.874Z",
+  "seconds": 5
+}
