@@ -631,7 +631,7 @@ const TripChecklist = (() => {
         <section class="cl-sec glass${isCore ? ' core' : ''}${off ? ' collapsed' : ''}${pct === 100 ? ' complete' : ''}" data-sec="${esc(sec.name)}">
           <header class="cl-sec-head">
             <button type="button" class="cl-sec-toggle" aria-expanded="${!off}">
-              <span class="cl-sec-name">${isCore ? '⭐ ' : ''}${esc(sec.name)}</span>
+              <span class="cl-sec-name">${esc(sec.name)}</span>
               <span class="cl-sec-count">${p.done}/${p.total}</span>
               <span class="cl-sec-bar"><i style="--w:${pct}%"></i></span>
               <span class="cl-sec-chev">${ICON.chev}</span>
@@ -866,7 +866,7 @@ const TripChecklist = (() => {
       const people = participants();
       const due = dueInfo(it);
       TripPages.sheet('cl-item-sheet', {
-        title: core ? `⭐ ${esc(it.title)}` : 'פריט ברשימה',
+        title: core ? esc(it.title) : 'פריט ברשימה',
         sub: core ? 'אחד משלושת הפריטים החשובים — אפשר לסמן ולתייג, לא למחוק' : `${it.scope === 'shared' ? 'משותף — סימון אחד לכולם' : it.mine ? 'אישי ופרטי — רק אתם רואים' : 'אישי — כל משתתף מסמן לעצמו'}${it.source === 'ai' ? ' · הוצע על ידי ה-AI' : ''}`,
         cls: 'cl-sheet',
         // what a traveller touches on most items stays up top (name, note, what to do with it,

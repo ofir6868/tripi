@@ -10,6 +10,7 @@
 // Keys are the exact text as it reaches the page, trimmed. {0}, {1} stand for the parts a
 // script fills in (`${n} ימים` → "{0} ימים"); each filled part is translated too.
 const I18N_EN = {
+  "המסלול מוכן": "The itinerary is ready",
   "· עוד {0} ימים": "· in {0} days",
   "מתחברים שוב": "Sign in again",
   "עבר זמן מאז הפעם הקודמת. אחרי הכניסה הכול כאן, כמו שהשארתם.": "It's been a while. Sign in and everything is here, just as you left it.",

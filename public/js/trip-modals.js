@@ -1759,7 +1759,7 @@ const TripModals = (() => {
             ${lonely ? '<p class="mx-hint">כדי לחלק צריך עוד אנשים בטיול — מזמינים אותם מ״חברים״.</p>' : ''}
           </div>`;
       } else if (!m.transfers.length) {
-        settleHtml = '<div class="mx-even glass"><b>כולם מאוזנים 🎉</b><span>אף אחד לא חייב לאף אחד</span></div>';
+        settleHtml = '<div class="mx-even glass"><b>כולם מאוזנים</b><span>אף אחד לא חייב לאף אחד</span></div>';
       } else {
         settleHtml = `
           <div class="mx-xfers glass">
