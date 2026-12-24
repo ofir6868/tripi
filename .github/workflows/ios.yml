@@ -64,7 +64,7 @@ jobs:
           xcrun simctl spawn "$SIM" defaults write -g AppleLanguages -array he
           xcrun simctl spawn "$SIM" defaults write -g AppleLocale he_IL
           xcrun simctl shutdown "$SIM"; xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b
-          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3
           xcrun simctl install "$SIM" "$app"
           mkdir -p shots
           for s in ${SCREENS:-today waiting trips trip account signin delete code support new newfull consent building stop add dates chat edit map day4 undatedToday}; do

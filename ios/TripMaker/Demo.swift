@@ -233,3 +233,4 @@ enum Demo {
     }
 }
 #endif
+// store pictures
