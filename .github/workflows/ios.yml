@@ -7,13 +7,13 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: ios-ad-chat
+  group: ios-ad-chat2
   cancel-in-progress: true
 jobs:
   stills:
     strategy:
       fail-fast: false
-      matrix: { mac: [macos-15, macos-26, macos-15-intel] }
+      matrix: { mac: [macos-15, macos-26] }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:
@@ -42,9 +42,9 @@ jobs:
       - name: hand them over
         if: always()
         run: |
-          mkdir -p ad-shots/chat-${{ matrix.mac }}; cp /tmp/ad/* ad-shots/chat-${{ matrix.mac }}/ 2>/dev/null
+          mkdir -p ad-shots/chat2-${{ matrix.mac }}; cp /tmp/ad/* ad-shots/chat2-${{ matrix.mac }}/ 2>/dev/null
           # a wait of a hundred seconds is mostly the same picture
-          cd ad-shots/chat-${{ matrix.mac }}; p=; for f in $(ls *.png | sort); do h=$(md5 -q "$f"); [ "$h" = "$p" ] && rm "$f"; p=$h; done; cd ../..
+          cd ad-shots/chat2-${{ matrix.mac }}; p=; for f in $(ls *.png | sort); do h=$(md5 -q "$f"); [ "$h" = "$p" ] && rm "$f"; p=$h; done; cd ../..
           git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add ad-shots; git commit -qm "Stills for the ad, ${{ matrix.mac }}"
           for i in 1 2 3 4 5; do git push -q origin HEAD:${{ github.ref_name }} && break; sleep $((RANDOM % 8 + 3)); git pull -q --rebase origin ${{ github.ref_name }}; done
