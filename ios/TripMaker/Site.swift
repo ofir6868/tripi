@@ -5,7 +5,11 @@ import Security
 enum Site {
     static let host = "tripmaker.co.il"
     static let root = URL(string: "https://tripmaker.co.il")!
+    #if DEBUG && targetEnvironment(simulator)
+    static let agent = "TripMakerApp/1 Claude-Agent" // our own runs, left out of the visitor numbers
+    #else
     static let agent = "TripMakerApp/1"
+    #endif
     static func trip(_ code: String) -> URL { root.appending(path: "trip/\(code)") }
 
     struct Trouble: LocalizedError {
