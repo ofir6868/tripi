@@ -45,7 +45,7 @@ struct WebScreen: View {
             model.attach(store) { signIn = $0 }
             if !model.started || stale { stale = false; model.load(url) }
             #if DEBUG
-            if Shoot.step == "chat" { Task { for (wait, js) in Shoot.scenes { try? await Task.sleep(for: .seconds(wait)); _ = try? await model.view.evaluateJavaScript(js) } } }
+            if Shoot.step == "chat" { Task { for _ in 0..<40 { try? await Task.sleep(for: .seconds(2)); if let n = try? await model.view.evaluateJavaScript(Shoot.scene) as? Int, n == 1 { break } } } }
             if planning, store.isDemo, Demo.screen == "late" {
                 model.load(Site.trip(Demo.undated))
                 Task { try? await Task.sleep(for: .seconds(9)); open(Demo.undated) }

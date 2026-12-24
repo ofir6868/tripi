@@ -76,7 +76,7 @@ final class AdWalk: XCTestCase {
     func test6Chat() {
         open(["-shoot", "make"]); rest(25); snap("chat_make")
         open(["-shoot", "chat"])
-        for i in 0..<110 { rest(1); snap(String(format: "chat%03d", i), tree: i % 20 == 19) }
+        for i in 0..<150 { rest(1); snap(String(format: "chat%03d", i), tree: i % 20 == 19) }
         open(["-shoot", "trip"]); rest(12); snap("chat_trip")
         tap(app.buttons["יום 2"], "day 2"); rest(5); snap("chat_trip_d2")
         for i in 1...4 { drag(0.5, 0.72, 0.5, 0.42); snap("chat_trip_d2_down\(i)") }

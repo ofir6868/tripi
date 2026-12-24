@@ -148,12 +148,20 @@ enum Demo {
     static var step: String? { UserDefaults.standard.string(forKey: "shoot") }
     static var code: String? { UserDefaults.standard.string(forKey: "shoot_code") }
     /// the chat opens, a line is written in it, sent, and its card is approved when it comes
-    static let scenes: [(Double, String)] = [
-        (12, "document.getElementById('recs-btn').click(); 1"),
-        (6, "(() => { const t = document.querySelector('textarea.cp-input'); t.value = 'תוסיפו ארוחת ערב על החוף ביום 2 בשבע'; t.dispatchEvent(new Event('input', { bubbles: true })); })(); 1"),
-        (7, "document.querySelector('textarea.cp-input').form.requestSubmit(); 1"),
-        (5, "(() => { let n = 0; const i = setInterval(() => { const b = document.querySelector('.pc-accept'); if (b && ++n > 14) { clearInterval(i); b.click(); } }, 1000); })(); 1"),
-    ]
+    static let scene = """
+    (() => {
+      if (window.__ad || !document.getElementById('recs-btn') || typeof TripRecs === 'undefined') return 0;
+      window.__ad = 1; const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+      const till = async (f) => { for (let i = 0; i < 200; i++) { const x = f(); if (x) return x; await wait(.5); } };
+      (async () => {
+        await wait(5); document.getElementById('recs-btn').click();
+        const t = await till(() => document.querySelector('textarea.cp-input')); await wait(5);
+        t.value = 'תוסיפו ארוחת ערב על החוף ביום 2 בשבע'; t.dispatchEvent(new Event('input', { bubbles: true })); await wait(5);
+        t.form.requestSubmit();
+        await till(() => document.querySelector('.pc-accept')); await wait(12); document.querySelector('.pc-accept').click();
+      })(); return 1;
+    })()
+    """
     static func start(_ s: AppStore) {
         guard let step else { return }
         Task {
