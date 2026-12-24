@@ -15,6 +15,7 @@ for (const d of seo.DESTINATIONS) {
   if (GUIDES[d.slug]) {
     if (!html.includes('id="itinerary"')) fail(`${d.slug}: guide without its itinerary`);
     if (!html.includes('"TouristTrip"')) fail(`${d.slug}: guide without TouristTrip schema`);
+    for (const l of GUIDES[d.slug].sections.flatMap((s) => s.links || [])) if (!html.includes(`href="${l.url}"`)) fail(`${d.slug}: the link to ${l.url} did not land in its paragraph`);
     if (/undefined/.test(html)) fail(`${d.slug}: "undefined" in the page`);
   }
 }

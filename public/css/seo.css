@@ -173,6 +173,7 @@
 /* Anchors land under nothing fixed, but a jump that puts the heading flush against
    the viewport edge reads as if the section started mid-page. */
 .guide-sec { scroll-margin-top: 20px; }
+.guide-link { color: var(--paper); text-decoration: underline; text-decoration-color: rgb(var(--accent-rgb) / .5); text-underline-offset: 3px; }
 
 .guide-fig { margin: 22px 0; }
 .guide-fig img {
