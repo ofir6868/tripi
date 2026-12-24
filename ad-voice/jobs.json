@@ -1,0 +1,9 @@
+{
+  "model": "gemini-3.8-flash-tts",
+  "style": "A young Israeli in his twenties telling a friend about something he really likes. Native Israeli Hebrew, relaxed and warm, smiling, light energy, natural everyday pace. Conversational, not an announcer and not a commercial voice. A clear pause between the lines.",
+  "text": "סגרתם טיסה, ואין לכם מושג מה עושים שם?\n\nתגידו לאן, לכמה זמן, ומה אתם אוהבים.\n\nומקבלים מסלול שלם, יום אחרי יום.\n\nהגעתם? רואים מה הבא בתור, ואיפה זה על המפה.\n\nואם מתחשק משהו אחר? פשוט כותבים, והמסלול משתנה.\n\nהטיסה שלכם, התוכנית עלינו. טריפ מייקר.",
+  "takes": [
+    { "id": "charon-1", "voice": "Charon" },
+    { "id": "puck-1", "voice": "Puck" }
+  ]
+}

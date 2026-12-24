@@ -1,0 +1,27 @@
+# Branch only, never main: records the ad's narration. Starts when ad-voice/run.txt changes on this branch.
+name: ad-voice
+on:
+  push:
+    branches: ['claude/project-thread-jtcnl2']
+    paths: ['ad-voice/run.txt']
+permissions:
+  contents: write
+concurrency:
+  group: ad-voice
+jobs:
+  speak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: record
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node ad-voice/speak.mjs
+      - name: hand back
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ad-voice/out; git diff --cached --quiet && exit 0
+          git commit -qm "The ad's voice takes (branch only)"; git pull -q --rebase origin "$GITHUB_REF_NAME"; git push -q
