@@ -13,7 +13,7 @@ jobs:
   film:
     strategy:
       fail-fast: false
-      matrix: { mac: [macos-15] }
+      matrix: { mac: [macos-26, macos-15] }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:

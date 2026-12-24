@@ -73,7 +73,7 @@ final class ReviewWalk: XCTestCase {
             let clock = app.datePickers.firstMatch
             if tap(clock.buttons.firstMatch.exists ? clock.buttons.firstMatch : clock, "the time") {
                 rest(1.5)
-                let wheel = app.pickerWheels.matching(NSPredicate(format: "value CONTAINS 'השעה'")).firstMatch
+                let wheel = app.pickerWheels.element(boundBy: 0) // the minutes: the hours do not follow a drag
                 if wheel.waitForExistence(timeout: 8) {
                     print("WHEELS \(app.pickerWheels.allElementsBoundByIndex.map { "\($0.value ?? "")" })")
                     let c = wheel.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
