@@ -32,5 +32,16 @@ const want = { audience: 'app.id', nonce: 'n1' };
     process.env.APPLE_PRIVATE_KEY = pasted;
     assert.strictEqual(jwt.verify(apple._clientSecret('app.id'), ec.publicKey, { algorithms: ['ES256'] }).sub, 'app.id');
   }
+  // what Apple would say to our key, in one word
+  process.env.APPLE_BUNDLE_ID = 'app.id';
+  const real = global.fetch, now = Date.now;
+  for (const [error, word] of [['invalid_grant', 'accepted'], ['invalid_client', 'refused'], ['', 'unknown']]) {
+    global.fetch = async () => ({ ok: false, status: 400, json: async () => ({ error }) });
+    assert.strictEqual(await apple.keyState(), word);
+    const later = Date.now() + 11 * 60e3; Date.now = () => later;
+  }
+  process.env.APPLE_PRIVATE_KEY = 'half a key';
+  assert.strictEqual(await apple.keyState(), 'unreadable');
+  Object.assign(global, { fetch: real }); Date.now = now;
   console.log(`apple sign-in: Apple's word is taken, ${Object.keys(refused).length + 1} others are refused`);
 })().catch((err) => { console.error('✗', err.message); process.exit(1); });
