@@ -5,13 +5,14 @@
 // (tools/guide-trips/names.js). OpenStreetMap through Overpass first; what it does not
 // confirm is asked of Wikidata and Wikipedia. No key, no Google. Prints, never writes.
 //
-//   node tools/guide-trips/confirm.js [--shard 1/4] [slug …]
+//   node tools/guide-trips/confirm.js [--named] [--shard 1/4] [slug …]
+//     --named: only the stops that names.js lists, the ones the first look did not settle
 //     OK  pin | how far, what          MISS pin | the nearest things by that name
 const T = require('../../lib/guide-trips');
 const NAMES = require('./names');
 
 const UA = { 'User-Agent': 'TRIPMAKER-guide-pins/1.0 (https://tripmaker.co.il)' };
-const NEAR = 350, WIDE = 6000, BATCH = 10;
+const NEAR = 350, WIDE = 4000, BATCH = 6;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const km = (a, b) => {
   const r = Math.PI / 180;
@@ -41,7 +42,7 @@ const HOSTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi
 async function overpass(q) {
   for (let i = 0; i < 6; i++) {
     try {
-      const r = await fetch(HOSTS[i % HOSTS.length], { method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(90000) });
+      const r = await fetch(HOSTS[i % HOSTS.length], { method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(45000) });
       if (r.ok) { const d = await r.json(); if (!d.remark) return d.elements; } else if (process.env.DEBUG) console.log('overpass', i, r.status);
     } catch { /* the next one */ }
     await wait(3000);
@@ -52,7 +53,7 @@ const KEYS = '"^(name|name:en|alt_name|int_name|official_name|old_name|loc_name|
 const namesOf = (t) => Object.entries(t || {}).filter(([k]) => /^(name|alt_name|int_name|official_name|old_name|loc_name|short_name)(:|$)/.test(k)).flatMap(([, v]) => v.split(';'));
 
 async function look(pins, radius) {
-  const q = `[out:json][timeout:80];` + pins.map((p, i) => {
+  const q = `[out:json][timeout:40];` + pins.map((p, i) => {
     const rx = [...new Set(p.names.map(stem).filter((s) => s.length > 1))].join('|').replace(/"/g, '');
     const at = `${p.lat},${p.lon}`;
     return `make pin n="${i}";out;nwr(around:${radius},${at})[~${KEYS}~"${rx}",i];out center 60;`
@@ -98,6 +99,8 @@ async function wiki(p) {
 
 (async () => {
   const args = process.argv.slice(2);
+  const n = args.indexOf('--named');
+  const named = n >= 0 && !!args.splice(n, 1);
   const s = args.indexOf('--shard');
   const [part, of] = s >= 0 ? args.splice(s, 2)[1].split('/').map(Number) : [1, 1];
   const seen = new Set();
@@ -108,7 +111,9 @@ async function wiki(p) {
       if (it.lat == null || seen.has(key)) continue;
       seen.add(key);
       const name = it.place_query.split(',')[0];
-      pins.push({ slug, day: it.day_number, q: it.place_query, lat: it.lat, lon: it.lon, names: [name, ...(NAMES[it.place_query] || NAMES[name] || [])] });
+      const local = NAMES[it.place_query] || NAMES[name];
+      if (named && !local) continue;
+      pins.push({ slug, day: it.day_number, q: it.place_query, lat: it.lat, lon: it.lon, names: [name, ...(local || [])] });
     }
   }
   pins = pins.filter((_, i) => i % of === part - 1);
@@ -117,7 +122,7 @@ async function wiki(p) {
   for (let i = 0; i < pins.length; i += BATCH) {
     const some = pins.slice(i, i + BATCH);
     const r = await look(some, NEAR);
-    some.forEach((p, k) => { if (r && r[k].length) say('OK', p, r[k].sort((a, b) => b.inside - a.inside || a.km - b.km).slice(0, 2)); else open.push({ ...p, silent: !r }); });
+    some.forEach((p, k) => { if (r && r[k].length) say('OK', p, r[k].sort((a, b) => b.inside - a.inside || a.km - b.km).slice(0, 4)); else open.push({ ...p, silent: !r }); });
   }
   for (let i = 0; i < open.length; i += 5) {
     const some = open.slice(i, i + 5);

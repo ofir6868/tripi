@@ -1,8 +1,9 @@
 name: guide-pins-confirm
 
 # The stricter look at the guides' pins (tools/guide-trips/confirm.js): is there a place by
-# that name, in English or in the local language, where the pin stands? Four runners share
-# the pins. By hand, or by a push that says "[confirm]" or "[confirm: slug slug]".
+# that name, in English or in the local language, where the pin stands? Eight runners share
+# the pins. By hand, or by a push that says "[confirm]", "[confirm: slug slug]" or
+# "[confirm: --named]" (only the stops listed in names.js).
 on:
   push:
     paths: ['lib/guide-trips/**', 'tools/guide-trips/**']
@@ -20,7 +21,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[confirm')
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3, 4, 5, 6] }
+      matrix: { part: [1, 2, 3, 4, 5, 6, 7, 8] }
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -29,7 +30,7 @@ jobs:
         with: { node-version: 22 }
       - run: |
           slugs="$(printf '%s' "$MESSAGE" | sed -n 's/.*\[confirm:[[:space:]]*\([a-z -]*\)\].*/\1/p' | head -1)"
-          node tools/guide-trips/confirm.js --shard ${{ matrix.part }}/6 $slugs
+          node tools/guide-trips/confirm.js --shard ${{ matrix.part }}/8 $slugs
         env:
           DEBUG: 1
           MESSAGE: ${{ github.event.head_commit.message }}
