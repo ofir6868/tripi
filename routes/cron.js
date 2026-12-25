@@ -138,6 +138,8 @@ async function backup(_req, res) {
     res.set('Content-Type', 'application/octet-stream');
     res.set('Cache-Control', 'no-store');
     res.set('X-Backup-Counts', JSON.stringify(out.counts));
+    res.set('X-Backup-Sha256', out.sha256);
+    if (out.undecided.length) res.set('X-Backup-Undecided', out.undecided.join(','));
     return res.send(out.encrypted);
   } catch (err) {
     console.error('cron/backup failed —', err.message);
@@ -145,6 +147,18 @@ async function backup(_req, res) {
   }
 }
 router.get('/api/cron/backup', backupAuth, backup);
+
+// The backup actually restored, into a database made for it (lib/restore-drill.js). Row
+// counts only in the answer: it is printed in a public log.
+router.get('/api/cron/restore-drill', backupAuth, async (req, res) => {
+  try {
+    const out = await require('../lib/restore-drill').drill(/^[0-9a-f]{40}$/.test(req.query.commit || '') ? req.query.commit : undefined);
+    res.status(out ? 200 : 503).json(out || { error: 'DRILL_DATABASE_URL is not set' });
+  } catch (err) {
+    console.error('cron/restore-drill failed —', err.message);
+    res.status(500).json({ error: 'drill failed' });
+  }
+});
 
 module.exports = router;
 module.exports._test = { cronAuth, backupAuth };

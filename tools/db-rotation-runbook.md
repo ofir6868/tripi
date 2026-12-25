@@ -9,8 +9,8 @@ critical path.
 
 ## The moving parts (all in this repo)
 
-- **`.github/workflows/db-backup.yml`** (since 2026-12-11, the backup on Vercel) — daily at
-  06:10 UTC the repository's own workflow proves itself with a GitHub OIDC token, fetches
+- **`.github/workflows/db-backup.yml`** (since 2026-12-11, the backup on Vercel) — twice a day,
+  06:10 and 17:40 UTC (GitHub starts them hours late), the repository's own workflow proves itself with a GitHub OIDC token, fetches
   the dump from `GET /api/cron/backup` (gzip + encrypted with `DB_BACKUP_KEY` inside the
   app), and commits it to the escrow branch with the run's own `GITHUB_TOKEN`: latest, the
   last 14 days, one per month. Nothing to expire, no secret in GitHub. A failed run turns
@@ -47,12 +47,14 @@ critical path.
 | `RENDER_API_KEY` | lets the app rediscover the live instance after a rotation. Optional but makes rotation hands-off. |
 | `ROTATION_TOKEN` | bearer token for the manual `/api/rotation/*` endpoints. |
 | `RESTORE_FROM_ESCROW` | `1` = force a one-time restore over demo/seed data. Remove after. |
+| `DRILL_DATABASE_URL` | only while trying a restore: the separate database it goes into. |
 | `BACKUP_INTERVAL_HOURS` | backup cadence, default 24. |
 
 ## Normal life
 
-Nothing to do. The app backs itself up daily and restores itself on a fresh instance.
-Worst-case data loss is one backup interval (default 24h) around an unplanned instance
+Nothing to do. The app is backed up twice a day and restores itself on a fresh instance.
+Worst-case data loss is one backup interval (about half a day on Vercel, up to a day when
+GitHub is late) around an unplanned instance
 loss; a planned rotation loses only writes between the last backup and the cutover.
 
 ## When a free instance is about to expire (the one manual step Render forces)
@@ -74,6 +76,23 @@ time, so a new one can't be created until the old expires. About 35 minutes befo
 
 This step can be a person, or a scheduled Routine that drives the Render MCP tools. It is
 no longer in the data-safety path — the backup is already on GitHub before it runs.
+
+## Trying a restore (a drill)
+
+A backup nobody has restored is a hope. `lib/restore-drill.js` takes the file from GitHub,
+opens it with the real key, runs `applyDump` into a separate database and compares every row.
+It refuses the live server, and any database whose name doesn't start with `restore_drill`.
+
+1. Neon: a branch of the project (set it to expire by itself), and on it a database called
+   `restore_drill`.
+2. Vercel: `DRILL_DATABASE_URL` = that database's connection string, then a deploy.
+3. GitHub Actions: run `db-backup` by hand with **drill** on. Counts per table are printed; it
+   is green only when every row is identical.
+4. Remove the variable, or set it to `off`. The branch goes away on the day it was given.
+
+`node tools/restore-check.js` checks the same code against a throwaway local Postgres, and the
+`check` workflow runs it. A new table must be named in `TABLE_ORDER` or `NOT_BACKED_UP`
+(`lib/db-restore.js`), or `npm test` fails and the backup run turns red.
 
 ## The clean exit
 
