@@ -1,0 +1,33 @@
+name: guide-pins
+
+# The pins of the guides' ready trips (lib/guide-trips) against OpenStreetMap, whenever one
+# changes. It prints the pins with no place by that name near them; it never fails the push
+# and never writes: tools/guide-trips/pins.js says why.
+on:
+  push:
+    paths: ['lib/guide-trips/**']
+  workflow_dispatch:
+    inputs:
+      slugs:
+        description: 'only these guides, space separated (empty = all)'
+        required: false
+        default: ''
+
+concurrency:
+  group: guide-pins
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/guide-trips/pins.js $SLUGS
+        env:
+          SLUGS: ${{ inputs.slugs }}
