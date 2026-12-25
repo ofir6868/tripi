@@ -160,7 +160,15 @@ struct NewTripScreen: View {
             Text("לכמה זמן?").font(.title3.bold())
             HStack(spacing: 0) {
                 step("minus", "פחות ימים", plan.days > 1) { plan.days -= 1 }
-                Text(Say.days(plan.days)).font(.title3.bold().monospacedDigit()).contentTransition(.numericText()).frame(maxWidth: .infinity)
+                // the number is a list as well: a long trip is one choice, not twenty taps
+                Menu {
+                    Picker("מספר ימים", selection: $plan.days.animation(.snappy)) { ForEach(1...TripPlan.longest, id: \.self) { Text(Say.days($0)).tag($0) } }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(Say.days(plan.days)).font(.title3.bold().monospacedDigit()).contentTransition(.numericText())
+                        Image(systemName: "chevron.up.chevron.down").font(.footnote.bold()).foregroundStyle(Color.dim)
+                    }.frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+                }.buttonStyle(.plain).accessibilityLabel("מספר ימים").accessibilityValue(Say.days(plan.days))
                 step("plus", "עוד ימים", plan.days < TripPlan.longest) { plan.days += 1 }
             }.padding(6).cardBack(16)
             Button { writing = false; dating = true } label: {
