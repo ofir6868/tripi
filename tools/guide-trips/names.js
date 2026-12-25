@@ -265,7 +265,6 @@ module.exports = {
 
   // the town's name is in every name around: only these count ("!")
   "Amalfi Cathedral": ["!", "Duomo di Amalfi", "Cattedrale di Sant'Andrea", "Sant'Andrea", "Saint Andrew", "Cattedrale"],
-  "Sapa Bus Station": ["!", "Bến xe"],
   "Puerto Natales Airport": ["!", "Teniente Julio Gallardo", "Gallardo", "Aeropuerto"],
   "Puerto Natales Bus Terminal": ["!", "Rodoviario", "Terminal de Buses"],
   "Church of San Pedro de Atacama": ["!", "Iglesia San Pedro", "Iglesia de San Pedro", "Parroquia San Pedro", "Iglesia"],
