@@ -198,7 +198,7 @@ const TripPlan = (() => {
     if (!trip.invite_token) return '';
     return `
       <div class="plan-card pc-invite">
-        <div class="pc-head">נראה שהטיול מתגבש יפה 🎉</div>
+        <div class="pc-head">נראה שהטיול מתגבש יפה</div>
         <p class="pc-text-p">רוצים להזמין חברים לתכנן איתכם? הם נכנסים בקישור, נרשמים בשנייה — ועורכים את הטיול יחד אתכם.</p>
         <div class="pc-foot">
           <button type="button" class="btn btn-amber ic-wa">${TRIPMAKER.waIcon || '📱'} הזמנה בוואטסאפ</button>

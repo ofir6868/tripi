@@ -174,7 +174,7 @@ const TripChecklist = (() => {
       // the tick shows now and stays shown until its own answer, whatever answers first
       await write(`/items/${it.id}`, 'PATCH', { done: next }, ChecklistSync.setDone([it.id], next, { id: me(), name: myName() }));
       const p = progress(liveItems());
-      if (next && p.total && p.done === p.total && before < p.total) TripPages.toast('🎉 הכול מסומן — נסיעה טובה!', 'ok');
+      if (next && p.total && p.done === p.total && before < p.total) TripPages.toast('הכול מסומן — נסיעה טובה!', 'ok');
       TRIPMAKER.track?.('checklist_tick', { code: ctx.trip.share_code, done: next, scope: it.scope, key: it.key || null });
     } catch (e) {
       unlinger(it.id); // the overlay is gone with the failed write: the screen is the server's list again

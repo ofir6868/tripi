@@ -108,7 +108,7 @@ function Friends({ state }) {
                 {mx.transfers.length > xfers.length ? <p class="tt-note">ועוד {mx.transfers.length - xfers.length}…</p> : null}
               </div>
             )
-            : <p class="tt-note">כולם מאוזנים 🎉 אף אחד לא חייב לאף אחד</p>}
+            : <p class="tt-note">כולם מאוזנים, אף אחד לא חייב לאף אחד.</p>}
         {cap ? (
           <>
             <div class={`tt-meter ${tone}`}><i style={{ width: `${pct}%` }} /></div>

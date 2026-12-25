@@ -443,7 +443,7 @@ const TripModals = (() => {
       const title = done === total ? 'כל הלילות מסודרים'
         : done === 0 ? 'עוד לא סגרתם איפה ישנים' : `${done} מתוך ${total} לילות מסודרים`;
       const sub = done === total
-        ? 'אפשר לישון בשקט 🎉'
+        ? 'אפשר לישון בשקט'
         : `${runs.map((r) => rangeWord(r.from, r.to)).join(', ')} — עדיין פתוח`;
       return `
         <section class="hp-summary glass${done === total ? ' all-done' : ''}">
