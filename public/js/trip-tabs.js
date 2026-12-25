@@ -117,6 +117,7 @@ const TripTabs = (() => {
   function syncTabset(set) {
     const dated = !!ctx.state.trip.start_date;
     const list = typeof TripChecklist !== 'undefined' ? TripChecklist.summary() : null;
+    if (dated && typeof TripChecklist !== 'undefined') TripChecklist.headline();
     const begun = !!list && (list.done > 0 || list.total > 3); // three core items come with every trip
     set.querySelectorAll(':scope > .tt-panel').forEach((p) => {
       p.style.display = dated || (p.dataset.panel === 'checklist' && begun) ? '' : 'none';

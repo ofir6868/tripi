@@ -231,6 +231,7 @@ const TripChecklist = (() => {
     // the trip page can swap itself over to another trip without a navigation (a visitor
     // copying the one they are reading): whatever list was here belongs to the old one
     data = null;
+    topAsked = false;
     newSync();
     painters.clear();
     lingering.forEach((t) => clearTimeout(t));
@@ -252,8 +253,17 @@ const TripChecklist = (() => {
       prefetched = null;
       if (snap) syncer().seed(snap);
       else { await reload(); if (!data) { host.hidden = true; return; } }
-      ensureTop();
+      headline();
     })();
+  }
+  // The model's pick is for a widget someone sees: before there are dates the row is hidden
+  // (trip-tabs.js syncTabset), and asking anyway was a model call on every new trip that
+  // nobody read. The dates bring the row, and the row asks: once a page.
+  let topAsked = false;
+  function headline() {
+    if (topAsked || !data || !ctx.trip.start_date) return;
+    topAsked = true;
+    ensureTop();
   }
 
   // A headline item ticked here stays on screen for a beat (long enough to see the tick
@@ -1006,5 +1016,5 @@ const TripChecklist = (() => {
     TRIPMAKER.track?.('checklist_open', { code: ctx.trip.share_code });
   }
 
-  return { prefetch, initWidget, render, moreDesc, summary };
+  return { prefetch, initWidget, headline, render, moreDesc, summary };
 })();
