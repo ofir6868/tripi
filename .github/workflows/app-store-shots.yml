@@ -1,5 +1,6 @@
-# The pictures in ios/AppStore/screenshots to the App Store page of the version being prepared
-# (ios/tools/shots.js). Only by hand, and only from main. It never submits to App Review.
+# The eight pictures in ios/AppStore/screenshots, in
+# both iPhone sizes, to the App Store page of the version being prepared (ios/tools/shots.js).
+# Only by hand, and only from main. It never submits to App Review.
 # Same team key as testflight.yml: the secret ASC_PRIVATE_KEY, and its Key ID and Issuer ID
 # from the run's form or the secrets ASC_KEY_ID and ASC_ISSUER_ID.
 name: app-store-shots
@@ -7,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       replace:
-        description: Put these instead of pictures that are already there
+        description: Put these eight instead of the pictures that are on the page now
         type: boolean
         default: false
       key_id:
@@ -32,6 +33,8 @@ jobs:
           NO_TEAM: 1
           P8: ${{ secrets.ASC_PRIVATE_KEY }}
         run: sh ios/tools/ids.sh
+      - name: the script against a make-believe Apple
+        run: node ios/tools/shots.test.js
       - name: upload the pictures
         env:
           P8: ${{ secrets.ASC_PRIVATE_KEY }}
