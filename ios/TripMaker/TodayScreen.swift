@@ -31,6 +31,7 @@ struct TodayScreen: View {
         let next = stops.first { ($0.minutes ?? -1) > minute }
         return VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
+                Text("התכנון של היום").font(.title3.bold()).foregroundStyle(Color.amber).accessibilityAddTraits(.isHeader)
                 Text("\(day.text("EEEEdMMMM")) · יום \(n) מתוך \(t.length)").font(.subheadline).foregroundStyle(Color.dim)
                 Text(t.dayName(n) ?? t.name).font(.largeTitle.bold())
             }.padding(.top, 14)
