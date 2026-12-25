@@ -122,6 +122,14 @@ struct TripDetail: Codable, Hashable {
             .sorted { ($0.element.minutes ?? 9999, $0.offset) < ($1.element.minutes ?? 9999, $1.offset) }
             .map(\.element)
     }
+    /// the stop under way at this minute of the day: the last one that began, until the next one
+    /// begins. A stop has no closing hour, so it is held for two hours, or a journey until it arrives.
+    static func underWay(_ stops: [Stop], at minute: Int) -> Stop? {
+        guard let s = stops.last(where: { ($0.minutes ?? .max) <= minute }), let from = s.minutes else { return nil }
+        var until = from + 120
+        if let arr = s.transit?.arr, let m = Stop(id: 0, dayNumber: 0, timeLabel: arr, title: "").minutes { until = m > from ? m : m + 1440 }
+        return minute < until ? s : nil
+    }
     /// the first day with nothing in it
     var firstEmptyDay: Int? {
         let full = Set(items.map(\.dayNumber))

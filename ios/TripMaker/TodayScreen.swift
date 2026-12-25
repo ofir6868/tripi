@@ -29,6 +29,7 @@ struct TodayScreen: View {
         let c = Calendar.current.dateComponents([.hour, .minute], from: now)
         let minute = (c.hour ?? 0) * 60 + (c.minute ?? 0)
         let next = stops.first { ($0.minutes ?? -1) > minute }
+        let current = TripDetail.underWay(stops, at: minute)
         return VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("התכנון של היום").font(.title3.bold()).foregroundStyle(Color.amber).accessibilityAddTraits(.isHeader)
@@ -41,8 +42,8 @@ struct TodayScreen: View {
             else if stops.isEmpty { Text("יום פנוי").font(.headline).foregroundStyle(Color.dim) }
             VStack(spacing: 0) {
                 ForEach(stops) { s in
-                    StopRow(stop: s, code: t.shareCode, place: t.destination, isNext: s.id == next?.id,
-                            isPast: next != nil ? (s.minutes ?? 9999) < (next!.minutes ?? 0) && s.minutes != nil && s.minutes! < minute - 60 : false,
+                    StopRow(stop: s, code: t.shareCode, place: t.destination, isNow: s.id == current?.id, isNext: s.id == next?.id,
+                            isPast: next != nil && s.id != current?.id ? (s.minutes ?? 9999) < (next!.minutes ?? 0) && s.minutes != nil && s.minutes! < minute - 60 : false,
                             isLast: s.id == stops.last?.id)
                 }
             }

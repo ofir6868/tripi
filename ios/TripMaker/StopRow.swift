@@ -6,6 +6,7 @@ struct StopRow: View {
     let stop: Stop
     let code: String
     var place: String?
+    var isNow = false
     var isNext = false
     var isPast = false
     var isLast = false
@@ -16,14 +17,15 @@ struct StopRow: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(spacing: 0) {
                 Image(systemName: Self.icon(stop)).font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(isNext ? Color.onAmber : Color.amber).frame(width: 34, height: 34)
-                    .background(isNext ? Color.amber : Color.amber.opacity(0.14), in: .circle)
+                    .foregroundStyle(isFramed ? Color.onAmber : Color.amber).frame(width: 34, height: 34)
+                    .background(isFramed ? Color.amber : Color.amber.opacity(0.14), in: .circle)
                 if !isLast { Rectangle().fill(Color.line).frame(width: 2).frame(maxHeight: .infinity) }
             }
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    if let h = stop.hour { Text(h).font(.subheadline.monospacedDigit().weight(.semibold)).foregroundStyle(isNext ? Color.amber : Color.dim) }
+                    if let h = stop.hour { Text(h).font(.subheadline.monospacedDigit().weight(.semibold)).foregroundStyle(isFramed ? Color.amber : Color.dim) }
                     Text(stop.title).font(.headline).multilineTextAlignment(.leading)
+                        .accessibilityValue(isNow ? "עכשיו" : isNext ? "הבא בתור" : "")
                     Spacer(minLength: 0)
                     if edit != nil { Image(systemName: "chevron.forward").font(.caption.bold()).foregroundStyle(Color.dim.opacity(0.7)) }
                 }
@@ -32,12 +34,23 @@ struct StopRow: View {
                 // side by side when they fit, one under the other when they do not
                 ViewThatFits(in: .horizontal) { HStack(spacing: 8) { pills }; VStack(alignment: .leading, spacing: 8) { pills } }
                     .padding(.top, 2)
-            }.padding(.bottom, isLast ? 0 : 20)
+            }
+            .padding(isFramed ? 12 : 0)
+            .background { if isFramed { frame } }
+            .padding(.bottom, isLast ? 0 : 20)
         }
         .opacity(isPast ? 0.5 : 1)
         .contentShape(.rect).onTapGesture { edit?() }
         .accessibilityAction(named: "עריכה") { edit?() }
         .sheet(item: $shown) { FilePreview(url: $0).ignoresSafeArea() }
+    }
+
+    private var isFramed: Bool { isNow || isNext }
+    /// an amber frame around the stop that comes next, and a heavier, lit one around the one under way
+    private var frame: some View {
+        RoundedRectangle(cornerRadius: 18).fill(Color.amber.opacity(isNow ? 0.14 : 0))
+            .strokeBorder(Color.amber.opacity(isNow ? 1 : 0.6), lineWidth: isNow ? 3 : 1.5)
+            .shadow(color: Color.amber.opacity(isNow ? 0.45 : 0), radius: 10)
     }
 
     @ViewBuilder private var pills: some View {

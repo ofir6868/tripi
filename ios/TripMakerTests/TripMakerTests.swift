@@ -28,6 +28,22 @@ final class TripMakerTests: XCTestCase {
         XCTAssertNil(d.hotel(night: 3))
     }
 
+    func testTheStopUnderWay() {
+        func stop(_ id: Int, _ time: String?, arr: String? = nil) -> Stop {
+            Stop(id: id, dayNumber: 1, timeLabel: time, title: "תחנה", transit: arr.map { Transit(mode: "train", arr: $0) })
+        }
+        let day = [stop(1, "09:00"), stop(2, "10:00"), stop(3, "16:00", arr: "19:30"), stop(4, "23:00", arr: "01:00"), stop(5, nil)]
+        func at(_ h: Int, _ m: Int = 0) -> Int? { TripDetail.underWay(day, at: h * 60 + m)?.id }
+        XCTAssertNil(at(8, 59))
+        XCTAssertEqual(at(9), 1)
+        XCTAssertEqual(at(10), 2)
+        XCTAssertEqual(at(11, 59), 2)
+        XCTAssertNil(at(12)) // two hours on, nothing says it is still going
+        XCTAssertEqual(at(19, 29), 3)
+        XCTAssertNil(at(19, 30))
+        XCTAssertEqual(at(23, 59), 4)
+    }
+
     func testDaysAreDaysInEveryTimeZone() throws {
         let t = try detail(start: "2027-03-10T00:00:00.000Z").trip
         XCTAssertEqual(t.start, Day(y: 2027, m: 3, d: 10))
