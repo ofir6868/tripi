@@ -251,7 +251,7 @@ module.exports = {
   "Arenal Volcano National Park, La Fortuna, Costa Rica": [],
   "Monteverde, Monteverde, Costa Rica": [],
   "Monteverde Cloud Forest Reserve, Monteverde, Costa Rica": [],
-  "Parque Central, Antigua Guatemala, Guatemala": [],
+  'Parque Central, Antigua Guatemala, Guatemala': ['!', 'Catedral', 'Capitanes Generales', 'Plaza Mayor', 'Parque Central'],
   "Cerro de la Cruz, Antigua Guatemala, Guatemala": [],
   "Iglesia de La Merced, Antigua Guatemala, Guatemala": [],
   "Chichicastenango Market, Chichicastenango, Guatemala": [],

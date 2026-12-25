@@ -87,8 +87,17 @@ async function json(url) {
   }
   return {};
 }
+// Nominatim, one request a second by its rules: the same map, for when Overpass is busy
+let turn = Promise.resolve();
+const nominatim = (q, p) => { const r = turn.then(async () => { await wait(1100); return json(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&accept-language=en&namedetails=1&bounded=1&viewbox=${p.lon - 0.04},${p.lat + 0.04},${p.lon + 0.04},${p.lat - 0.04}&q=${encodeURIComponent(q)}`); }); turn = r.catch(() => {}); return r; };
 async function wiki(p) {
   const found = [];
+  for (const n of p.names.slice(0, 3)) {
+    for (const x of [].concat(await nominatim(n, p)).filter((y) => y && y.lat)) {
+      const names = [x.name, ...Object.values(x.namedetails || {})].filter(Boolean);
+      if (fits(p.names, names)) found.push({ name: x.name, kind: `nominatim ${x.type}`, lat: +x.lat, lon: +x.lon, km: km(p, { lat: +x.lat, lon: +x.lon }) });
+    }
+  }
   const g = await json(`https://en.wikipedia.org/w/api.php?action=query&format=json&list=geosearch&gscoord=${p.lat}|${p.lon}&gsradius=10000&gslimit=300`);
   for (const x of g.query?.geosearch || []) if (fits(p.names, [x.title])) found.push({ name: x.title, kind: 'wikipedia', lat: x.lat, lon: x.lon, km: x.dist / 1000 });
   for (const n of p.names.slice(0, 4)) {
