@@ -55,7 +55,7 @@ async function look(pins, radius) {
   const q = `[out:json][timeout:80];` + pins.map((p, i) => {
     const rx = [...new Set(p.names.map(stem).filter((s) => s.length > 1))].join('|').replace(/"/g, '');
     const at = `${p.lat},${p.lon}`;
-    return `make pin n="${i}";out;nwr(around:${radius},${at})[~${KEYS}~"${rx}",i];out tags center 60;`
+    return `make pin n="${i}";out;nwr(around:${radius},${at})[~${KEYS}~"${rx}",i];out center 60;`
       + (radius <= NEAR ? `is_in(${at})->.a;area.a[~${KEYS}~"${rx}",i];out tags 20;` : '');
   }).join('');
   const els = await overpass(q);
@@ -112,7 +112,7 @@ async function wiki(p) {
     }
   }
   pins = pins.filter((_, i) => i % of === part - 1);
-  const say = (w, p, list) => console.log(`${w} ${p.slug} d${p.day} | ${p.q} | ${p.lat},${p.lon} | ${list.slice(0, 4).map((h) => `${h.inside ? 'inside' : `${h.km.toFixed(2)}km ${h.lat.toFixed(4)},${h.lon.toFixed(4)}`} ${h.kind} "${String(h.name).slice(0, 44)}"`).join(' ; ') || 'nothing'}`);
+  const say = (w, p, list) => console.log(`${w} ${p.slug} d${p.day} | ${p.q} | ${p.lat},${p.lon} | ${list.slice(0, 4).map((h) => `${h.inside || h.lat == null ? 'inside' : `${h.km.toFixed(2)}km ${h.lat.toFixed(4)},${h.lon.toFixed(4)}`} ${h.kind} "${String(h.name).slice(0, 44)}"`).join(' ; ') || 'nothing'}`);
   const open = [];
   for (let i = 0; i < pins.length; i += BATCH) {
     const some = pins.slice(i, i + BATCH);
