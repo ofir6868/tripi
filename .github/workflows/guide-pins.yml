@@ -26,8 +26,20 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node tools/guide-trips/pins.js $SLUGS
+      # a push asks only about the pins it moved, or about all of the guides its message names
+      # ("[pins: rome sicily]"); a run by hand asks about them all
+      - run: |
+          named="$(printf '%s' "$MESSAGE" | sed -n 's/.*\[pins:[[:space:]]*\([a-z -]*\)\].*/\1/p' | head -1)"
+          [ -n "$named" ] && { SLUGS="$named"; BEFORE=""; }
+          old=""
+          if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE:lib/guide-trips/index.js" 2>/dev/null; then
+            mkdir -p /tmp/old && git archive "$BEFORE" lib/guide-trips | tar -x -C /tmp/old && old="--old /tmp/old/lib/guide-trips"
+          fi
+          node tools/guide-trips/pins.js $old $SLUGS
         env:
           SLUGS: ${{ inputs.slugs }}
+          BEFORE: ${{ github.event.before }}
+          MESSAGE: ${{ github.event.head_commit.message }}

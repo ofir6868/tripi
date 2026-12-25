@@ -5,9 +5,10 @@
 // Run by .github/workflows/guide-pins.yml when a trip changes, or by hand; not part of
 // `npm test`, because it needs the network and takes a while.
 //
-//   node tools/guide-trips/pins.js [slug …]     → one line for every pin worth a look
+//   node tools/guide-trips/pins.js [--old dir] [slug …]     → one line for every pin worth a look
 //
 // It judges and prints, and never writes: a namesake two streets away is for eyes.
+const path = require('path');
 const T = require('../../lib/guide-trips');
 
 const UA = { 'User-Agent': 'TRIPMAKER-guide-pins/1.0 (https://tripmaker.co.il)' };
@@ -38,8 +39,13 @@ async function json(url) {
   }
   return null;
 }
+// Photon turns the runners of GitHub away: after a few refusals it is not asked again
+let refused = 0;
 async function photon(q, pin) {
+  if (refused > 2) return null;
+  await wait(350);
   const r = await json(`https://photon.komoot.io/api/?limit=8&lang=en&lat=${pin.lat}&lon=${pin.lon}&zoom=12&location_bias_scale=0.2&q=${encodeURIComponent(q)}`);
+  refused = r ? 0 : refused + 1;
   return r && (r.features || []).map((f) => ({
     name: [f.properties.name, f.properties.street].filter(Boolean).join(' / '), kind: f.properties.osm_value,
     lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0],
@@ -57,8 +63,13 @@ async function nominatim(q, pin, box) {
 }
 
 (async () => {
-  const only = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const at = args.indexOf('--old');
+  const old = at >= 0 ? require(path.resolve(args.splice(at, 2)[1])) : null;
+  const only = args;
   const seen = new Map();
+  // --old: a folder with the trips as they were; a pin that has not moved is not asked again
+  if (old) for (const slug of old.slugs()) for (const it of old.get(slug).items) seen.set(`${it.place_query}|${it.lat}|${it.lon}`, 1);
   let ok = 0, look = 0;
   for (const slug of T.slugs().filter((s) => !only.length || only.includes(s))) {
     for (const it of T.get(slug).items) {
@@ -69,7 +80,6 @@ async function nominatim(q, pin, box) {
       const best = (list) => (list || []).map((p) => ({ ...p, km: km(it, p), like: likeness(own, p.name) }))
         .filter((p) => p.like >= 0.5).sort((a, b) => a.km - b.km)[0] || null;
       let hit = best(await photon(own, it));
-      await wait(350);
       if (!hit || hit.km > 0.35) {
         const more = best(await nominatim(own, it, 0.15)) || best(await nominatim(it.place_query, it));
         if (more && (!hit || more.km < hit.km)) hit = more;
