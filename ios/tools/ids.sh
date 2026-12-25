@@ -14,6 +14,6 @@ take() { # <name for later steps> <input> <secret's name> <secret's value>
 }
 take KEY_ID key_id ASC_KEY_ID "${S_KEY_ID:-}" '^[A-Z0-9]{10}$'
 take ISSUER_ID issuer_id ASC_ISSUER_ID "${S_ISSUER_ID:-}" '^[0-9a-fA-F-]{36}$'
-take TEAM team_id APPLE_TEAM_ID "${S_TEAM:-}" '^[A-Z0-9]{10}$'
+[ -n "${NO_TEAM:-}" ] || take TEAM team_id APPLE_TEAM_ID "${S_TEAM:-}" '^[A-Z0-9]{10}$'
 [ -n "${P8:-}" ] || { echo '::error::The secret ASC_PRIVATE_KEY is missing'; miss=1; }
 [ -z "$miss" ]

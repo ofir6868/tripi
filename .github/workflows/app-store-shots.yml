@@ -1,6 +1,7 @@
 # The pictures in ios/AppStore/screenshots to the App Store page of the version being prepared
 # (ios/tools/shots.js). Only by hand, and only from main. It never submits to App Review.
-# Same team key as testflight.yml: the secrets ASC_PRIVATE_KEY, ASC_KEY_ID, ASC_ISSUER_ID.
+# Same team key as testflight.yml: the secret ASC_PRIVATE_KEY, and its Key ID and Issuer ID
+# from the run's form or the secrets ASC_KEY_ID and ASC_ISSUER_ID.
 name: app-store-shots
 on:
   workflow_dispatch:
@@ -9,6 +10,10 @@ on:
         description: Put these instead of pictures that are already there
         type: boolean
         default: false
+      key_id:
+        description: Key ID of the team key (empty if it is in the secrets)
+      issuer_id:
+        description: Issuer ID (the same)
 permissions:
   contents: read
 concurrency:
@@ -24,7 +29,7 @@ jobs:
         env:
           S_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           S_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          S_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          NO_TEAM: 1
           P8: ${{ secrets.ASC_PRIVATE_KEY }}
         run: sh ios/tools/ids.sh
       - name: upload the pictures
