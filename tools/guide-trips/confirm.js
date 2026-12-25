@@ -40,7 +40,7 @@ const fits = (names, got) => names.some((n) => { const w = own(n); return got.so
 const ACCENTS = { a: 'áàâãäåāăą', c: 'çćč', d: 'đð', e: 'éèêëēėęě', g: 'ğ', i: 'íìîïīı', l: 'ł', n: 'ñńň', o: 'óòôõöøōő', r: 'ř', s: 'śšşș', t: 'ţț', u: 'úùûüūůű', y: 'ýÿ', z: 'źżž' };
 const stem = (name) => {
   const w = own(name).sort((a, b) => b.length - a.length)[0] || '';
-  return /[a-z]/.test(w) ? [...w.slice(0, 6)].map((x) => (ACCENTS[x] ? `(${[x, ...ACCENTS[x], ...ACCENTS[x].toUpperCase()].join('|')}).?` : x)).join('') : w;
+  return /[a-z]/.test(w) ? [...w.slice(0, 6)].map((x) => (ACCENTS[x] ? `(${[x, ...ACCENTS[x], ...ACCENTS[x].toUpperCase()].join('|')}).?` : x)).join("'?") : w;
 };
 
 const HOSTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
@@ -120,7 +120,7 @@ async function wiki(p) {
       const name = it.place_query.split(',')[0];
       const local = NAMES[it.place_query] || NAMES[name];
       if (named && !local) continue;
-      pins.push({ slug, day: it.day_number, q: it.place_query, lat: it.lat, lon: it.lon, names: [name, ...(local || [])] });
+      pins.push({ slug, day: it.day_number, q: it.place_query, lat: it.lat, lon: it.lon, names: local && local[0] === '!' ? local.slice(1) : [name, ...(local || [])] });
     }
   }
   pins = pins.filter((_, i) => i % of === part - 1);
