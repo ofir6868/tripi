@@ -416,7 +416,7 @@
 .month-build { padding-bottom: 0; }
 .month-build a { min-height: 44px; display: inline-flex; align-items: center; }
 
-/* guides: one button into the planner right under the facts, before the long read */
+/* guides: the one button, on the first screen of a phone: right under the title, above the facts */
 .guide-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 16px 0 22px !important; }
 .guide-quick .btn { min-height: 46px; }
 .guide-quick span { font-size: .85rem; color: var(--paper-dim); }
