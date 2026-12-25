@@ -65,6 +65,7 @@ const CHECKS = [
   'tools/proposal-roundtrip-check.js',
   'tools/leg-conflicts-check.js',
   'tools/travel-fit-check.js',
+  'tools/route-legs-check.js',
   'tools/day-recs-plan-check.js',
   'tools/dest-photos-check.js',
   'tools/trip-bases-check.js',

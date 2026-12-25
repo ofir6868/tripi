@@ -169,6 +169,7 @@ const TripMap = (() => {
     layers: '<svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>',
     film: '<svg viewBox="0 0 24 24"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="m17 10 5-3v10l-5-3"/></svg>',
     collapse: '<svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6l12 12"/></svg>',
+    walk: '<svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="1.6"/><path d="m9 21 2.4-6.2L9.5 12l1-5 3 .4 1.7 3.1L18 12"/><path d="m11.4 14.8 3 2.2 1 4"/><path d="M10.5 7 7.5 9l-.8 3"/></svg>',
     car: '<svg viewBox="0 0 24 24"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>',
   };
 
@@ -920,7 +921,7 @@ const TripMap = (() => {
         if (!el || !leg || leg.minutes < 1) return;
         el.innerHTML = `<span>${fmtMin(leg.minutes)}</span>`;
         el.classList.add('known');
-        el.title = `${fmtMin(leg.minutes)} נסיעה · ${leg.km} ק״מ`;
+        el.title = `${fmtMin(leg.minutes)} ${leg.walk ? 'הליכה' : 'נסיעה'} · ${leg.km} ק״מ`;
       });
     }).catch(() => { /* the arrows stay — the road is a bonus */ });
   }
@@ -1062,6 +1063,7 @@ const TripMap = (() => {
           if (!row) return;
           if (!leg || leg.minutes < 1) { row.remove(); return; }
           row.querySelector('.md-min').textContent = fmtMin(leg.minutes);
+          if (leg.walk) row.querySelector('.md-ic').innerHTML = IC.walk;
           row.title = `${leg.km} ק״מ`;
         };
         fill('prev', legs[di - 1]);
@@ -1480,7 +1482,7 @@ const TripMap = (() => {
         legs.forEach((leg, i) => {
           const el = box.querySelector(`.mp-leg[data-from="${stops[i].id}"]`);
           if (!el || !leg || leg.minutes < 1) return;
-          el.innerHTML = `${IC.car}<span>${fmtMin(leg.minutes)} · ${leg.km} ק״מ</span>`;
+          el.innerHTML = `${leg.walk ? IC.walk : IC.car}<span>${fmtMin(leg.minutes)} · ${leg.km} ק״מ</span>`;
           el.classList.add('known');
         });
       }).catch(() => { /* the dotted line stays — the road is a bonus */ });

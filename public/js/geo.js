@@ -119,7 +119,52 @@ const GEO = {
   // The answer also carries the road itself — `legs.geometry`, [lat, lon] pairs for
   // the whole chain — which the trip map draws under its pins: one request serves
   // the travel rows and the map line, instead of each asking for its own.
+  //
+  // Two stops a short walk apart are walked: the router only knows cars, and a car between
+  // the Colosseum and the Forum went round half of Rome (Dec 25 2026). Such a leg is
+  // `walk: true` with its time on foot, and a straight line on the map; `drive` keeps the
+  // car's minutes, which the "can't be reached in time" rule goes by on the server too.
+  WALK_KM: 1.2,
   routeCache: new Map(),
+  legsOf(points, route, waypoints) {
+    const rad = Math.PI / 180;
+    const apart = (a, b) => Math.hypot((b.lat - a.lat) * 111.2, (b.lon - a.lon) * 111.2 * Math.cos(a.lat * rad));
+    const at = points.map((p) => ({ lat: +p.lat, lon: +p.lon }));
+    const legs = route.legs.map((l, i) => {
+      const drive = Math.round(l.duration / 60);
+      const air = apart(at[i], at[i + 1]);
+      if (air <= this.WALK_KM) {
+        const km = air * 1.3; // streets are not a straight line
+        return { minutes: Math.round(km / 0.08), km: +km.toFixed(1), walk: true, drive };
+      }
+      return { minutes: drive, km: l.distance >= 9500 ? Math.round(l.distance / 1000) : +(l.distance / 1000).toFixed(1), drive };
+    });
+    const road = route.geometry && route.geometry.coordinates;
+    legs.geometry = null;
+    if (Array.isArray(road)) {
+      const line = [];
+      let from = 0;
+      legs.forEach((leg, i) => {
+        // where on the road this leg ends: the point nearest to the stop the router snapped to
+        const end = waypoints && waypoints[i + 1] && waypoints[i + 1].location;
+        let to = road.length - 1;
+        if (i < legs.length - 1 && end) {
+          // the first pass by the stop counts: a day that ends where it began passes it twice
+          let best = Infinity;
+          for (let k = from; k < road.length; k++) {
+            const d = Math.abs(road[k][0] - end[0]) + Math.abs(road[k][1] - end[1]);
+            if (d < best - 1e-9) { best = d; to = k; }
+            if (best < 2e-6) break;
+          }
+        }
+        if (leg.walk) line.push([at[i].lat, at[i].lon], [at[i + 1].lat, at[i + 1].lon]);
+        else for (let k = from; k <= to; k++) line.push([road[k][1], road[k][0]]);
+        from = to;
+      });
+      legs.geometry = line;
+    }
+    return legs;
+  },
   async routeLegs(points) {
     if (!points || points.length < 2) return [];
     const chain = points.map((p) => `${(+p.lon).toFixed(5)},${(+p.lat).toFixed(5)}`).join(';');
@@ -127,15 +172,10 @@ const GEO = {
     const promise = (async () => {
       const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${chain}?overview=full&geometries=geojson`);
       if (!res.ok) throw new Error('routing unavailable');
-      const route = (await res.json()).routes?.[0];
+      const data = await res.json();
+      const route = data.routes?.[0];
       if (!route || !route.legs) throw new Error('no route');
-      const legs = route.legs.map((l) => ({
-        minutes: Math.round(l.duration / 60),
-        km: l.distance >= 9500 ? Math.round(l.distance / 1000) : +(l.distance / 1000).toFixed(1),
-      }));
-      const coords = route.geometry && route.geometry.coordinates;
-      legs.geometry = Array.isArray(coords) ? coords.map(([lon, lat]) => [lat, lon]) : null;
-      return legs;
+      return this.legsOf(points, route, data.waypoints);
     })();
     this.routeCache.set(chain, promise);
     try { return await promise; } catch (err) { this.routeCache.delete(chain); throw err; }

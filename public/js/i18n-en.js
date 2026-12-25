@@ -2656,6 +2656,7 @@ const I18N_EN = {
   "שאלות נפוצות": "Frequently asked questions",
   "מכירים מישהו שמתכנן טיול?": "Know someone planning a trip?",
   "שלחו לו את טריפ מייקר: דקה אחת, ויש לו מסלול מלא וקוד שמכניס את כל החבורה לאותו עמוד.": "Send them TripMaker: one minute, and they have a full itinerary and a code that brings the whole group onto the same page.",
+  "הליכה": "Walk",
   // a trip opened from a guide (js/seo-sticky.js, trip.js tuneCard)
   "זה המסלול מהמדריך": "This is the guide's itinerary",
   "ספרו לי עוד, ואני מתאים אותו לכם": "Tell me more, and I'll fit it to you",
