@@ -262,7 +262,14 @@ module.exports = [
       await list();
       const land = (name) => page.locator('.dv-land', { hasText: name }).first();
       const press = async (name, which, times = 1) => {
-        for (let i = 0; i < times; i++) await land(name).locator(`.dv-stay-btn[data-step="${which}"]`).click();
+        const btn = `.dv-stay-btn[data-step="${which}"]`;
+        await land(name).locator(btn).click({ trial: true });
+        // the taps of one change come within its half second, as a thumb does it. Through the
+        // driver a slow runner spread them over two changes, and the scene read the trip
+        // between them ("7 ימים", Dec 25 2026: twice on main with nothing broken)
+        await page.evaluate(([country, sel, n]) => {
+          for (let i = 0; i < n; i++) [...document.querySelectorAll('.dv-land')].find((x) => x.textContent.includes(country)).querySelector(sel).click();
+        }, [name, btn, times]);
         await page.locator('.tm-undo.in').waitFor(); await sleep(300);
       };
       // two more days in Thailand: Laos, its bed and its flight's reminder go two days later
