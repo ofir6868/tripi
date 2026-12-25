@@ -45,6 +45,19 @@ for (const f of SERVER) {
 console.log(`requires: ${dyn.length ? dyn.length + ' not by literal name' : 'all by literal name'}`);
 for (const d of dyn) { failed++; console.log(`  ✗ ${d} — write require('./file') so the Vercel bundle includes it`); }
 
+// The pages ship as written, with no build step, and one operator an older browser does not
+// know keeps its whole file from loading: `||=` (Chrome 85) in trip-recs.js left a TV set
+// with three trips that never got a single stop (Dec 22 2026). `?.` and `??` are in from 80.
+const NEW_SYNTAX = /(\|\||&&|\?\?)=(?!=)/;
+const late = [];
+for (const f of files.filter((x) => path.relative(ROOT, x).startsWith(path.join('public', 'js')) && !x.includes(path.join('js', 'ui')))) {
+  fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
+    if (NEW_SYNTAX.test(line.replace(/\/\/.*$/, ''))) late.push(`${path.relative(ROOT, f)}:${i + 1}`);
+  });
+}
+console.log(`old browsers: ${late.length ? late.length + ' lines they cannot read' : 'every page script parses'}`);
+for (const l of late) { failed++; console.log(`  ✗ ${l} — write a = a || b, not a ||= b`); }
+
 const CHECKS = [
   'tools/opening-hours-check.js',
   'tools/gallery-words-check.js',
@@ -59,6 +72,7 @@ const CHECKS = [
   'tools/trip-days-check.js',
   'tools/town-names-check.js',
   'tools/guide-route-check.js',
+  'tools/guide-trips-check.js',
   'tools/docs-classify-check.js',
   'tools/ai-tools-check.js',
   'tools/ai-thinking-check.js',

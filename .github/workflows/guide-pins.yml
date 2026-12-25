@@ -5,7 +5,7 @@ name: guide-pins
 # and never writes: tools/guide-trips/pins.js says why.
 on:
   push:
-    paths: ['lib/guide-trips/**']
+    paths: ['lib/guide-trips/**', '!lib/guide-trips/index.js', '!lib/guide-trips/trip.js']
   workflow_dispatch:
     inputs:
       slugs:

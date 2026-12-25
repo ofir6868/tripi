@@ -123,6 +123,7 @@ app.use(require('./routes/reports').galleryGuard); // a published trip is read a
 app.use(require('./routes/auth'));
 app.use(require('./routes/trips'));
 app.use(require('./routes/trip-files'));
+app.use(require('./routes/guide-trips'));
 app.use(require('./routes/admin'));
 app.use(require('./routes/reports'));
 app.use(require('./routes/ai'));

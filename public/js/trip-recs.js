@@ -873,7 +873,7 @@ const TripRecs = (() => {
     const byDay = {};
     for (const it of ctx.state.items) {
       counts[it.day_number] = (counts[it.day_number] || 0) + 1;
-      (byDay[it.day_number] ||= []).push(it);
+      (byDay[it.day_number] = byDay[it.day_number] || []).push(it);
     }
     const areas = [...new Set(Array.from({ length: trip.days }, (_, i) => ctx.defaultArea(i + 1)).filter(Boolean))];
     const multi = areas.length > 1;

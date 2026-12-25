@@ -154,6 +154,39 @@ module.exports = [
     },
   },
   {
+    name: 'guide-trip', said: 'הכפתור במדריך פותח את המסלול שלו כטיול לעריכה, בלי הרשמה ובלי שאלות, ולחיצה שנייה מחזירה לאותו טיול',
+    async run({ phone, route, onDay, open, must, sleep, BASE, db }) {
+      const page = await phone(null);
+      // a reader who was never asked about the AI: nothing here may ask
+      await page.addInitScript(() => { try { localStorage.removeItem('tm_ai_ok'); } catch { /* about:blank */ } });
+      const press = async () => {
+        await page.goto(`${BASE}/destinations/rome`);
+        await page.locator('.guide-quick a[data-guide-trip]').first().click();
+        await page.waitForURL(/\/trip\/\d{6}/, { timeout: 15_000 });
+        await page.locator('.cal-day-list .cal-devt[data-item]').first().waitFor();
+        return page.url().match(/\/trip\/(\d{6})/)[1];
+      };
+      const code = await press();
+      await sleep(2600);
+      must(!(await page.locator('.modal-backdrop:visible, .ask-backdrop:visible').count()), 'על הטיול שנפתח יש חלון');
+      const trip = { share_code: code };
+      const { rows: [made] } = await db.query('SELECT t.days, count(i.id)::int AS stops, count(i.lat)::int AS pins, count(DISTINCT i.day_number)::int AS full FROM trips t JOIN trip_items i ON i.trip_id = t.id WHERE t.share_code = $1 GROUP BY t.days', [code]);
+      must(made && made.full === made.days, `יש ${made?.days} ימים, ורק ב-${made?.full} מהם יש תחנות`);
+      must(made.pins === made.stops, `${made.stops - made.pins} תחנות בלי מקום על המפה`);
+      const days = await route(page, trip);
+      must(Object.keys(days).length === made.days && Object.values(days).every((d) => d.length), 'יום בלי תחנות על המסך');
+      await onDay(page, 1);
+      const first = page.locator('.cal-day-list .cal-devt[data-item]').first();
+      await first.click(); await page.locator('.sm-edit').click(); await page.locator('.se-save').waitFor();
+      await page.locator('#se-time').fill('08:10');
+      await page.locator('.se-save').click(); await sleep(1200);
+      await open(page, trip); await onDay(page, 1);
+      must(/08:10/.test(await first.innerText()), `שינינו שעה ל-08:10, ואחרי טעינה כתוב "${(await first.innerText()).replace(/\s+/g, ' ')}"`);
+      const again = await press();
+      must(again === code, 'לחיצה שנייה במדריך פתחה עוד עותק במקום הטיול שכבר ערכנו');
+    },
+  },
+  {
     name: 'stop-edit', said: 'שעה, הערה ועלות ששמרנו בעריכת תחנה נשארות אחרי טעינה',
     async run({ person, romeTrip, phone, open, onDay, must, sleep }) {
       const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);

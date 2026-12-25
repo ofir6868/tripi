@@ -2943,7 +2943,7 @@
       el.innerHTML = `
         <div class="tune-head">
           <img class="tune-tz" src="/img/tzafi/friend-face-2ffff6f0.webp" alt="" width="40" height="40" decoding="async">
-          <div class="tune-txt"><b>בניתי את המסלול בלי לשאול כלום</b><small>ספרו לי עוד, ואני מכוונן אותו</small></div>
+          <div class="tune-txt">${ps.guide ? '<b>זה המסלול מהמדריך</b><small>ספרו לי עוד, ואני מתאים אותו לכם</small>' : '<b>בניתי את המסלול בלי לשאול כלום</b><small>ספרו לי עוד, ואני מכוונן אותו</small>'}</div>
           <button type="button" class="tune-x" aria-label="לסגור">
             <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
           </button>
@@ -3058,8 +3058,9 @@
         try { localStorage.setItem(KEY, '1'); } catch { /* asked again next build */ }
       }, delay);
     }
-    // (two seconds: landing from the deck is the end they chose, and this is its moment)
-    if (landRoute && canEdit && tripItems.length) landingShare(2000);
+    // (two seconds: landing from the deck is the end they chose, and this is its moment. A
+    // guide's route was read before it was opened: it lands on its days with nothing over them)
+    if (landRoute && canEdit && tripItems.length && !trip.plan_state?.guide) landingShare(2000);
 
     // ---- the build that was left on its way (see routeBuild above) ----
     // The bar where the days will be, in the long trip's look; the trip read again every few

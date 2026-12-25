@@ -421,6 +421,14 @@
 .guide-quick .btn { min-height: 46px; }
 .guide-quick span { font-size: .85rem; color: var(--paper-dim); }
 @media (max-width: 720px) { .guide-quick .btn { width: 100%; justify-content: center; } }
+/* the guide's route is on its way to being a trip: the button says so in place */
+a[data-guide-trip].is-busy { cursor: progress; opacity: .92; }
+a[data-guide-trip].is-busy::before {
+  content: ''; flex: none; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid currentColor; border-inline-end-color: transparent; animation: guideOpen .8s linear infinite;
+}
+@keyframes guideOpen { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { a[data-guide-trip].is-busy::before { animation-duration: 2.4s; } }
 
 /* the "build this trip" bar on a wide screen: a small card in the bottom corner, shown and
    hidden by the same script. Readers on a computer went through whole guides with no
