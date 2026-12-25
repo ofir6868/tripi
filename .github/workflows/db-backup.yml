@@ -1,4 +1,4 @@
-# The daily database backup, with nothing that can expire.
+# The database backup, twice a day, with nothing that can expire.
 #
 # The app used to push its own backup to this branch with a personal GitHub token; the
 # token expired and the escrow went silent from 2026-09-05 until 2026-12-11, with nobody
@@ -11,13 +11,26 @@
 # Retention: latest + one file a day for the last 14 days + one a month for 90 days (an
 # account somebody deleted must not live on here for good: lib/legal.js says 90). The
 # branch is rewritten as a single commit each run, so it stays small however long it runs.
-# 06:10 UTC: just after Vercel's daily cron has woken the Neon database anyway.
+# Twice a day since 2026-12-25, so a lost database costs about half a day and not a whole one.
+# GitHub starts a public repository's schedule when it has room, 5-8 hours late here: 06:10
+# UTC runs around 14:00 in Israel, and 17:40 is meant for the night. The later run of a day
+# replaces that day's file. Each run wakes the free Neon database for about five minutes.
+#
+# What is in the file is decided in lib/db-restore.js (TABLE_ORDER). By hand, with "drill"
+# on, the run also restores the file it just saved into a separate database and compares
+# every row (lib/restore-drill.js, tools/db-rotation-runbook.md).
 # A failed run turns red and GitHub mails the repository owner — silence is not an option.
 name: db-backup
 on:
   schedule:
     - cron: '10 6 * * *'
+    - cron: '40 17 * * *'
   workflow_dispatch:
+    inputs:
+      drill:
+        description: 'also restore it into DRILL_DATABASE_URL and compare'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['.github/workflows/db-backup.yml']
@@ -61,10 +74,17 @@ jobs:
           size=$(stat -c %s dump.enc)
           magic=$(head -c 8 dump.enc)
           [ "$magic" = "Salted__" ] && [ "$size" -gt 1000 ] || { echo "::error::that is not an encrypted dump ($size bytes)"; exit 1; }
+          # the bytes the app sealed and opened again are the bytes we hold
+          want=$(grep -i '^x-backup-sha256:' headers.txt | cut -d' ' -f2- | tr -d '\r' || true)
+          [ -z "$want" ] || [ "$want" = "$(sha256sum dump.enc | cut -d' ' -f1)" ] || { echo "::error::the dump changed on the way here"; exit 1; }
+          # Vercel cuts an answer at 4.5 MB: say so while there is still time
+          if [ "$size" -gt 3500000 ]; then echo "::warning::the dump is $size bytes, and the app can't send more than 4,500,000"; fi
+          echo "undecided=$(grep -i '^x-backup-undecided:' headers.txt | cut -d' ' -f2- | tr -d '\r')" >> "$GITHUB_OUTPUT"
           counts=$(grep -i '^x-backup-counts:' headers.txt | cut -d' ' -f2- | tr -d '\r')
           echo "counts=$counts" >> "$GITHUB_OUTPUT"
           echo "size=$size" >> "$GITHUB_OUTPUT"
       - name: commit it to the backup branch
+        id: commit
         if: steps.fetch.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -79,8 +99,8 @@ jobs:
           mkdir -p backups/daily
           cp ../dump.enc backups/latest.json.enc
           cp ../dump.enc "backups/daily/tripi-db-${day}.json.enc"
-          # the monthly copy keeps the name the old in-app backup used
-          if [ "$(date -u +%d)" = "01" ]; then cp ../dump.enc "backups/tripi-db-${day}-$(date -u +%H%M).json.enc"; fi
+          # the monthly copy keeps the name the old in-app backup used, one a month
+          if [ "$(date -u +%d)" = "01" ] && ! ls backups/tripi-db-"${day}"-*.json.enc >/dev/null 2>&1; then cp ../dump.enc "backups/tripi-db-${day}-$(date -u +%H%M).json.enc"; fi
           ls -1 backups/daily/*.json.enc | sort -r | tail -n +15 | xargs -r rm -f
           # files from before the current key (KEY_SINCE above) leave the branch
           for f in backups/daily/tripi-db-*.json.enc backups/tripi-db-*.json.enc; do
@@ -101,3 +121,23 @@ jobs:
           git commit --quiet -m "Escrow: automated dump $(date -u +%Y-%m-%dT%H:%MZ) (${SIZE} bytes) ${COUNTS}"
           git push --quiet --force origin "fresh:${BRANCH}"
           echo "::notice::backup committed: ${SIZE} bytes ${COUNTS}"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: restore it into a separate database and compare
+        if: inputs.drill && steps.fetch.outputs.skip != '1'
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -eu
+          token=$(curl -fsS --max-time 30 -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | jq -r .value)
+          code=$(curl -sS --max-time 290 -o drill.json -w '%{http_code}' \
+            -H "Authorization: Bearer $token" "${BACKUP_URL%/backup}/restore-drill?commit=$SHA")
+          jq . drill.json || cat drill.json
+          [ "$code" = "200" ] && [ "$(jq -r .identical drill.json)" = "true" ] || { echo "::error::the restore did not give back the same rows (HTTP $code)"; exit 1; }
+      - name: every table is in the backup, or left out on purpose
+        if: steps.fetch.outputs.undecided != ''
+        env:
+          UNDECIDED: ${{ steps.fetch.outputs.undecided }}
+        run: |
+          echo "::error::the backup is saved, without these tables nobody decided about: $UNDECIDED. Add them to TABLE_ORDER or NOT_BACKED_UP in lib/db-restore.js"
+          exit 1

@@ -11,7 +11,7 @@
 | קוד | GitHub `ofir6868/tripi` (ציבורי) | החשבון האישי של הבעלים |
 | אירוח | Vercel, פרויקט `tripmaker` (team "ofir's projects", תוכנית Hobby), פריסה מ-`main` | הבעלים הוא החבר היחיד ב-team |
 | מסד נתונים | Neon `tripmaker-db` דרך ה-Marketplace של Vercel (חינמי, 100 CU-h בחודש) | דרך חשבון Vercel |
-| גיבוי מסד | escrow מוצפן בענף `db-rotation-backups` של הריפו, מ-workflow יומי (`.github/workflows/db-backup.yml`) | מפתח הפענוח `DB_BACKUP_KEY` שמור **רק** במשתני הסביבה של Vercel |
+| גיבוי מסד | escrow מוצפן בענף `db-rotation-backups` של הריפו, מ-workflow שרץ פעמיים ביום (`.github/workflows/db-backup.yml`) | מפתח הפענוח `DB_BACKUP_KEY` שמור **רק** במשתני הסביבה של Vercel |
 | דומיין `tripmaker.co.il` | רשם **MyNames**, נרשם 2026-08-21, שנתי | החשבון של הבעלים ב-MyNames |
 | DNS | Cloudflare (nameservers של Cloudflare), הדומיין מחובר לפרויקט ב-Vercel | החשבון האישי של הבעלים |
 | AI | OpenAI (`OPENAI_API_KEY`); הבעלים בחר להישאר עליו (2026-11-02) | |
@@ -26,10 +26,13 @@
   וגם את המזהה של PostHog, ואורח שחזר נספר כאדם חדש. מאז השרת מזהה אותו (`lib/way-back.js`), והוא נספר
   תחת אותו `user_<id>`. לא להשוות אחוזי חזרה מלפני התאריך לאחריו. כל זיהוי כזה הוא אירוע
   `came_back_recognized` (`guest`, `days_away`). מי שרק גלש ולא תכנן עדיין נספר מחדש, ובכוונה: אין לו מזהה אצלנו.
-- **הגיבוי** רץ מ-2026-12-11 ב-GitHub Actions (`.github/workflows/db-backup.yml`), כל יום ב-06:10 UTC:
+- **הגיבוי** רץ מ-2026-12-11 ב-GitHub Actions (`.github/workflows/db-backup.yml`), פעמיים ביום (06:10 ו-17:40 UTC, ו-GitHub מאחר בשעות):
   הריצה מזדהה ב-OIDC, מושכת מ-`/api/cron/backup` דאמפ מכווץ ומוצפן ב-`DB_BACKUP_KEY` (המפתח לא יוצא
   מ-Vercel), ושומרת אותו בענף `db-rotation-backups` עם ה-`GITHUB_TOKEN` של הריצה — בלי טוקן אישי שפג.
   נשמרים: האחרון, 14 ימים אחרונים, ואחד לכל חודש. ריצה שנכשלת נצבעת אדום ו-GitHub שולח מייל.
+  **טבלה חדשה** חייבת להיכנס ל-`TABLE_ORDER` או ל-`NOT_BACKED_UP` עם סיבה (`lib/db-restore.js`), אחרת `npm test` והריצה
+  עצמה נצבעים אדום. עד 2026-12-25 גובו רק 14 טבלאות, בלי צ'קליסטים ובלי צ'אט התכנון. שחזור מלא למסד נפרד, עם השוואת
+  כל שורה: `lib/restore-drill.js`, והוראות ב-`tools/db-rotation-runbook.md`.
   לפני כן הגיבוי היה תלוי בטוקן אישי שפג, ולא נשמר אף גיבוי בין 2026-09-05 ל-2026-12-11.
 - `DB_BACKUP_KEY` צריך להישמר גם מחוץ ל-Vercel (מנהל סיסמאות), אחרת גיבוי שקיים לא נפתח
   אם הגישה ל-Vercel אובדת.
