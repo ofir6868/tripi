@@ -4670,6 +4670,11 @@ textarea.imp-text:focus { outline: none; border-color: rgb(var(--accent-rgb) / .
 }
 .nb-food-cta:hover { transform: translateY(-1px); box-shadow: 0 18px 36px -12px rgb(var(--accent-deep-rgb) / .85); }
 .nb-food-emoji { font-size: 1.9rem; line-height: 1; }
+.nb-food-emoji > .ic { width: 22px; height: 22px; color: var(--amber); display: block; }
+/* the two ways out (restaurants, Chabad) as one quiet pair of rows above the places */
+.nb-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nb-ways .nb-food-cta { padding: 12px; gap: 10px; }
+.nb-ways .nb-food-txt b { font-size: .95rem; }
 .nb-food-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .nb-food-txt b { font-size: 1.12rem; font-weight: 800; }
 .nb-food-txt span { font-size: .82rem; font-weight: 600; opacity: .8; }
@@ -4695,8 +4700,8 @@ textarea.imp-text:focus { outline: none; border-color: rgb(var(--accent-rgb) / .
 .nb-thumb i { font-size: 1.7rem; }
 .nb-rank {
   position: absolute; top: 10px; inset-inline-start: 10px; width: 30px; height: 30px; border-radius: 50%;
-  display: grid; place-items: center; font-weight: 800; font-size: .95rem; color: var(--on-accent);
-  background: linear-gradient(135deg, var(--amber), var(--amber-deep)); box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
+  display: grid; place-items: center; font-weight: 800; font-size: .95rem; color: var(--paper);
+  background: rgb(var(--ink-0-rgb) / .72); border: 1px solid rgba(255, 255, 255, .22); box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
 }
 .nb-body { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 10px; min-width: 0; flex: 1; }
 .nb-name { font-weight: 800; font-size: 1.06rem; line-height: 1.25; }

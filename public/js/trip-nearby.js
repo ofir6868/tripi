@@ -29,6 +29,8 @@ const TripNearby = (() => {
     pin: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>',
     route: TRIPMAKER.routeIcon,
     globe: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg>',
+    food: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v20"/><path d="M4 2v6a3 3 0 0 0 6 0V2"/><path d="M17 22V2c-2.2 0-4 2.7-4 6v5h4"/></svg>',
+    shul: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 17H4z"/><path d="M12 21 4 7h16z"/></svg>',
     phone: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg>',
   };
 
@@ -385,7 +387,7 @@ const TripNearby = (() => {
     if (os) out.push(`<span class="nb-b ${os.open ? (os.soon ? 'warn' : 'ok') : 'shut'}">${esc(full ? os.text : os.open ? (os.soon ? 'נסגר בקרוב' : 'פתוח עכשיו') : 'סגור עכשיו')}</span>`);
     if (p.chabad) out.push('<span class="nb-b kosher">בית חב״ד</span>');
     if (p.kosher) out.push('<span class="nb-b kosher" title="לפי שם המקום, התיאור או ביקורות — כדאי לוודא תעודת כשרות">✡ כשר</span>');
-    if (p.he) out.push(`<span class="nb-b he" title="ביקורות שנכתבו במקור בעברית, מתוך אלה שגוגל מציג">🇮🇱 ${p.he > 1 ? `${p.he} ביקורות בעברית` : 'ביקורת בעברית'}</span>`);
+    if (p.he) out.push(`<span class="nb-b he" title="ביקורות שנכתבו במקור בעברית, מתוך אלה שגוגל מציג">${p.he > 1 ? `${p.he} ביקורות בעברית` : 'ביקורת בעברית'}</span>`);
     if (inTrip(p)) out.push('<span class="nb-b plan">כבר במסלול</span>');
     if (p.status === 'CLOSED_TEMPORARILY') out.push('<span class="nb-b shut">סגור זמנית</span>');
     return out.join('');
@@ -480,6 +482,8 @@ const TripNearby = (() => {
     if (st.locating) note = '<span class="nb-dim">מאתרים את המיקום שלכם…</span>';
     else if (o) note = `<span>${esc(o.label)}</span>${st.gpsMiss ? ` <span class="nb-dim">· ${esc(st.gpsMiss)}</span>` : ''}`;
     if (st.far && st.mode === 'gps') note += ' <span class="nb-dim">· רחוק מהמסלול של היום</span>';
+    // before or after the trip there is only the plan to go by: the note says where
+    if (!liveDay()) return `<div class="nb-where"><div class="nb-where-note" role="status">${note}${o && st.mode === 'plan' ? ` <span class="nb-dim">· יום ${planDay()}</span>` : ''}</div></div>`;
     return `
       <div class="nb-where">
         <div class="seg nb-seg" role="group" aria-label="לפי מה לחפש">
@@ -520,20 +524,24 @@ const TripNearby = (() => {
   function paintSights(inner) {
     const list = st.sights;
     let html = whereBar();
-    html += `<button type="button" class="nb-food-cta" data-act="food">
-      <span class="nb-food-emoji" aria-hidden="true">🍽️</span>
-      <span class="nb-food-txt"><b>מסעדות באזור</b><span>הכי מדורגות · סינון כשר · לפי סוג אוכל</span></span>
-      <span class="nb-food-go" aria-hidden="true">‹</span>
-    </button>
-    <button type="button" class="nb-food-cta is-quiet" data-act="jewish">
-      <span class="nb-food-emoji" aria-hidden="true">🕍</span>
-      <span class="nb-food-txt"><b>חב״ד ובתי כנסת</b><span>לארוחת שישי, לתפילה, לכתובת קרובה</span></span>
-      <span class="nb-food-go" aria-hidden="true">‹</span>
-    </button>`;
-    html += '<h3 class="nb-h">3 דברים לעשות עכשיו</h3>';
+    // two quiet rows: the places below are what this screen is for, so nothing above them
+    // is orange (weak-screens: two full oranges and an explanation over and under)
+    html += `<div class="nb-ways">
+      <button type="button" class="nb-food-cta is-quiet" data-act="food">
+        <span class="nb-food-emoji" aria-hidden="true">${ICON.food}</span>
+        <span class="nb-food-txt"><b>מסעדות באזור</b></span>
+        <span class="nb-food-go" aria-hidden="true">‹</span>
+      </button>
+      <button type="button" class="nb-food-cta is-quiet" data-act="jewish">
+        <span class="nb-food-emoji" aria-hidden="true">${ICON.shul}</span>
+        <span class="nb-food-txt"><b>חב״ד ובתי כנסת</b></span>
+        <span class="nb-food-go" aria-hidden="true">‹</span>
+      </button>
+    </div>`;
+    html += `<h3 class="nb-h">${liveDay() ? '3 דברים לעשות עכשיו' : '3 המומלצים באזור'}</h3>`;
     if (st.error) html += problem(st.error);
     else if (!list) html += skeleton(3, 'nb-card');
-    else if (!list.length) html += '<div class="nb-empty"><p>לא מצאנו כאן אטרקציות מדורגות. אולי מסעדה? 🍽️</p></div>';
+    else if (!list.length) html += '<div class="nb-empty"><p>לא מצאנו כאן אטרקציות מדורגות. אולי מסעדה?</p></div>';
     else {
       // the three on top are three the itinerary doesn't already hold, when there are three
       const fresh = list.filter((p) => !inTrip(p));
@@ -547,8 +555,8 @@ const TripNearby = (() => {
       }
     }
     html += list && list.source === 'wikipedia'
-      ? '<p class="nb-foot">גוגל לא זמין כרגע, אז הרשימה מוויקיפדיה: מקומות שיש עליהם ערך, לפי כמה אנשים קראו עליהם בחודש האחרון. בלי דירוגים ושעות — כדאי לבדוק בגוגל מפות לפני שיוצאים.</p>'
-      : '<p class="nb-foot">דירוגים, שעות וביקורות מגוגל מפות. הדירוג מתחשב גם בכמות המדרגים — ובביקורות שנכתבו בעברית.</p>';
+      ? '<p class="nb-foot">מוויקיפדיה, כי גוגל לא זמין כרגע: בלי דירוגים ושעות.</p>'
+      : '<p class="nb-foot">מגוגל מפות</p>';
     inner.innerHTML = html;
   }
 
@@ -581,7 +589,7 @@ const TripNearby = (() => {
       </div>
       <div class="nb-chips" role="group" aria-label="סוג אוכל">
         <button type="button" data-cuisine="" class="${!st.cuisine ? 'on' : ''}">הכל</button>
-        ${K.CUISINES.map((c) => `<button type="button" data-cuisine="${c.key}" class="${st.cuisine === c.key ? 'on' : ''}">${c.emoji} ${esc(c.label)}</button>`).join('')}
+        ${K.CUISINES.map((c) => `<button type="button" data-cuisine="${c.key}" class="${st.cuisine === c.key ? 'on' : ''}">${esc(c.label)}</button>`).join('')}
       </div>`;
     if (st.error) html += problem(st.error);
     else if (waiting && !foodList().length) html += skeleton(5, 'nb-row');
@@ -598,8 +606,8 @@ const TripNearby = (() => {
     const fromOsmList = (st.food[''] || []).source === 'osm';
     html += `<p class="nb-foot">${st.kosherOnly || (st.food[''] || []).some((p) => p.kosher)
       ? `סימון "כשר" לפי ${fromOsmList ? 'OpenStreetMap או שם המקום' : 'שם המקום, התיאור או ביקורות'} — הוא רמז ולא תעודה, כדאי לוודא במקום. ` : ''}${fromOsmList
-      ? 'גוגל לא זמין כרגע, אז המסעדות מ-OpenStreetMap — בלי דירוגים, לפי מרחק.'
-      : 'דירוגים וביקורות מגוגל מפות; מקומות שישראלים כתבו עליהם בעברית עולים בדירוג.'}</p>`;
+      ? 'מ-OpenStreetMap, כי גוגל לא זמין כרגע: בלי דירוגים, לפי מרחק.'
+      : 'מגוגל מפות'}</p>`;
     inner.innerHTML = html;
   }
 
@@ -620,12 +628,14 @@ const TripNearby = (() => {
       html += `<div class="nb-list">${top.map(row).join('')}</div>`;
       if (o) html += `<p class="nb-foot"><a href="${esc(gm('Chabad'))}" target="_blank" rel="noopener">${ICON.gmaps} עוד בתי חב״ד בגוגל מפות</a></p>`;
     }
-    html += '<p class="nb-foot">הרשימה מ-OpenStreetMap, מהקרוב לרחוק. זמני תפילה וארוחות שבת משתנים, אז כדאי להתקשר או לכתוב לבית חב״ד לפני שמגיעים.</p>';
+    html += '<p class="nb-foot">מ-OpenStreetMap. זמני תפילה וארוחות שבת משתנים: כדאי להתקשר לפני שמגיעים.</p>';
     inner.innerHTML = html;
   }
 
   function paint() {
     if (!slots) return;
+    const title = slots.page && slots.page.querySelector('.tp-title');
+    if (title) title.textContent = liveDay() ? 'מה עושים עכשיו' : 'מה יש לעשות שם';
     let inner = slots.body.querySelector('.nb');
     if (!inner) {
       slots.body.innerHTML = '<div class="tp-inner nb"></div>';
@@ -785,7 +795,10 @@ const TripNearby = (() => {
   function render(s) {
     slots = s;
     wire(s.body);
-    if (!st.origin && !st.locating && !st.error) { paint(); locate(st.startMode || 'gps'); }
+    // not a trip day (a month before, or after): "around you" is home, not the trip, so the
+    // places come from where the plan puts day 1 and the phone's location isn't asked for
+    // (2026-12-25: opened before the trip it listed places near Tel Aviv, 991 km away)
+    if (!st.origin && !st.locating && !st.error) { paint(); locate(liveDay() ? (st.startMode || 'gps') : 'plan'); }
     else paint();
   }
 
@@ -813,10 +826,10 @@ const TripNearby = (() => {
     el.className = 'nb-banner glass';
     el.setAttribute('aria-label', 'מה עושים עכשיו באזור');
     el.innerHTML = `
-      <div class="nb-banner-txt"><b>📍 יום ${day} בטיול</b><span>מה עושים עכשיו באזור?</span></div>
+      <div class="nb-banner-txt"><b>יום ${day} בטיול</b><span>מה עושים עכשיו באזור?</span></div>
       <div class="nb-banner-acts">
         <button type="button" class="btn btn-amber" data-nb="sights">מה יש לעשות כאן</button>
-        <button type="button" class="btn btn-ghost" data-nb="food">🍽️ מסעדות</button>
+        <button type="button" class="btn btn-ghost" data-nb="food">מסעדות</button>
       </div>`;
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-nb]');
@@ -898,8 +911,7 @@ const TripNearby = (() => {
     };
     slots = null;
     TripPages.register('nearby', {
-      title: '📍 מה עושים עכשיו',
-      sub: 'הכי מומלצים סביבכם — לפי דירוגי גוגל ומה שישראלים כתבו',
+      title: 'מה עושים עכשיו',
       render,
       // the header's back arrow leaves the food list for the sights first, then the page
       back: () => {
