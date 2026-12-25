@@ -35,10 +35,12 @@ const own = (name) => { const w = fold(name).split(' ').filter((x) => x.length >
 const same = (a, b) => a === b || (a.length > 4 && b.length > 4 && (a.startsWith(b.slice(0, 5)) || b.startsWith(a.slice(0, 5)))) || (!/[a-z]/.test(a) && a.length > 1 && b.includes(a));
 // every telling word of one of the names, in one of the names the found place carries
 const fits = (names, got) => names.some((n) => { const w = own(n); return got.some((g) => { const f = fold(g).split(' '); return w.every((x) => f.some((y) => same(x, y))); }); });
-// the longest telling word, loose on its vowels and accents, for Overpass to look by
+// the longest telling word, open to accents, for Overpass to look by (its regex goes by bytes,
+// so an accented letter is an alternative and not a class)
+const ACCENTS = { a: 'áàâãäåāăą', c: 'çćč', d: 'đð', e: 'éèêëēėęě', g: 'ğ', i: 'íìîïīı', l: 'ł', n: 'ñńň', o: 'óòôõöøōő', r: 'ř', s: 'śšşș', t: 'ţț', u: 'úùûüūůű', y: 'ýÿ', z: 'źżž' };
 const stem = (name) => {
   const w = own(name).sort((a, b) => b.length - a.length)[0] || '';
-  return /[a-z]/.test(w) ? w.slice(0, 6).replace(/[^bdfghjkmpqrtvwx0-9]/g, '.{1,3}') : w;
+  return /[a-z]/.test(w) ? [...w.slice(0, 6)].map((x) => (ACCENTS[x] ? `(${[x, ...ACCENTS[x], ...ACCENTS[x].toUpperCase()].join('|')}).?` : x)).join('') : w;
 };
 
 const HOSTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
@@ -122,7 +124,7 @@ async function wiki(p) {
     }
   }
   pins = pins.filter((_, i) => i % of === part - 1);
-  const say = (w, p, list) => console.log(`${w} ${p.slug} d${p.day} | ${p.q} | ${p.lat},${p.lon} | ${list.slice(0, 4).map((h) => `${h.inside || h.lat == null ? 'inside' : `${h.km.toFixed(2)}km ${h.lat.toFixed(4)},${h.lon.toFixed(4)}`} ${h.kind} "${String(h.name).slice(0, 44)}"`).join(' ; ') || 'nothing'}`);
+  const say = (w, p, list) => console.log(`${w} ${p.slug} d${p.day} | ${p.q} | ${p.lat},${p.lon} | ${list.slice(0, 6).map((h) => `${h.inside || h.lat == null ? 'inside' : `${h.km.toFixed(2)}km ${h.lat.toFixed(4)},${h.lon.toFixed(4)}`} ${h.kind} "${String(h.name).slice(0, 44)}"`).join(' ; ') || 'nothing'}`);
   const open = [];
   for (let i = 0; i < pins.length; i += BATCH) {
     const some = pins.slice(i, i + BATCH);

@@ -16,7 +16,7 @@ const km = (a, b) => {
 };
 const min = (t) => +t.slice(0, 2) * 60 + +t.slice(3);
 
-let stops = 0;
+let stops = 0, bare = 0;
 for (const d of seo.DESTINATIONS) {
   const { slug } = d;
   assert.ok(guideTrips.has(slug), `${slug}: a guide with no trip`);
@@ -31,9 +31,11 @@ for (const d of seo.DESTINATIONS) {
       const at = `${slug} day ${day.day}, "${it.title}"`;
       assert.ok(/^([01]\d|2[0-3]):[0-5]\d$/.test(it.time_label), `${at}: ${it.time_label}`);
       assert.ok(KINDS.has(it.category), `${at}: ${it.category}`);
+      // a stop we could not place stands in the day with no pin and no name to look it up by
+      if (it.lat == null) { bare++; assert.ok(it.lon == null && !it.place_query, `${at}: half a place`); return; }
       assert.ok(Math.abs(it.lat) <= 90 && Math.abs(it.lon) <= 180 && (it.lat || it.lon), `${at}: no pin`);
       for (const w of `${it.title}`.match(/[A-Za-z][A-Za-z ]+/g) || []) assert.ok(LATIN.test(w.trim()), `${at}: not in Hebrew`);
-      const before = of[i - 1];
+      const before = of.slice(0, i).filter((x) => x.lat != null).pop();
       if (!before) return;
       assert.ok(min(it.time_label) > min(before.time_label), `${at}: before the stop above it`);
       const ride = it.category === guideTrips.KINDS.t || before.category === guideTrips.KINDS.t;
@@ -50,5 +52,6 @@ for (const d of seo.DESTINATIONS) {
   assert.ok(!page.includes('seo-cta'), `${slug}: a second kind of build button`);
   stops += items.length;
 }
+assert.ok(bare <= stops / 50, `${bare} stops with no pin`);
 assert.strictEqual(guideTrips.slugs().length, seo.DESTINATIONS.length, 'a trip with no guide');
-console.log(`guide-trips: ${seo.DESTINATIONS.length} guides open as a trip, ${stops} stops`);
+console.log(`guide-trips: ${seo.DESTINATIONS.length} guides open as a trip, ${stops} stops, ${bare} with no pin`);

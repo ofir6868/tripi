@@ -73,6 +73,7 @@ async function nominatim(q, pin, box) {
   let ok = 0, look = 0;
   for (const slug of T.slugs().filter((s) => !only.length || only.includes(s))) {
     for (const it of T.get(slug).items) {
+      if (it.lat == null) continue;
       const key = `${it.place_query}|${it.lat}|${it.lon}`;
       if (seen.has(key)) continue;
       seen.set(key, 1);
