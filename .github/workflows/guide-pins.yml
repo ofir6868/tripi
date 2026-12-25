@@ -14,7 +14,7 @@ on:
         default: ''
 
 concurrency:
-  group: guide-pins
+  group: guide-pins-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -34,6 +34,8 @@ jobs:
       - run: |
           named="$(printf '%s' "$MESSAGE" | sed -n 's/.*\[pins:[[:space:]]*\([a-z -]*\)\].*/\1/p' | head -1)"
           [ -n "$named" ] && { SLUGS="$named"; BEFORE=""; }
+          # a new branch has no "before" of its own: it is compared to main
+          case "$BEFORE" in 0000000*) BEFORE="$(git rev-parse origin/main)";; esac
           old=""
           if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE:lib/guide-trips/index.js" 2>/dev/null; then
             mkdir -p /tmp/old && git archive "$BEFORE" lib/guide-trips | tar -x -C /tmp/old && old="--old /tmp/old/lib/guide-trips"
