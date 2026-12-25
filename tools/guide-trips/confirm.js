@@ -12,6 +12,8 @@ const T = require('../../lib/guide-trips');
 const NAMES = require('./names');
 
 const UA = { 'User-Agent': 'TRIPMAKER-guide-pins/1.0 (https://tripmaker.co.il)' };
+// being inside a district or a time zone of that name says nothing about the pin
+const AREA = /administrative|political|statistical|timezone|region|province|metropolis|municipality|district|city|town|suburb|quarter|religious|local_authority|historic$|geomorph|island|coastline|^$/;
 const NEAR = 350, WIDE = 4000, BATCH = 6;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const km = (a, b) => {
@@ -27,6 +29,7 @@ const fold = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,
 const KIND = new Set(('the and of at in de del della delle dei di da do la le les las los el il al a national park beach old new town city great grand central main royal '
   + 'temple museum market harbour harbor port station railway train bus terminal airport international square street bridge church cathedral basilica monastery palace castle '
   + 'fortress tower river lake mount mountain hill island islands bay waterfall waterfalls falls viewpoint view point cable car garden gardens gallery village center centre area '
+  + 'calle via rua rue chiesa church convento laguna mirador hot springs biological station reserve parque aeropuerto muelle puerto terminal bahnhof hacienda finca '
   + 'pier ferry stop house walls gate cave caves playa praia plaza san santa saint st').split(' '));
 const own = (name) => { const w = fold(name).split(' ').filter((x) => x.length > 1 || !/[a-z]/.test(x)); const k = w.filter((x) => !KIND.has(x)); return k.length ? k : w; };
 const same = (a, b) => a === b || (a.length > 4 && b.length > 4 && (a.startsWith(b.slice(0, 5)) || b.startsWith(a.slice(0, 5)))) || (!/[a-z]/.test(a) && a.length > 1 && b.includes(a));
@@ -56,7 +59,7 @@ async function look(pins, radius) {
   const q = `[out:json][timeout:40];` + pins.map((p, i) => {
     const rx = [...new Set(p.names.map(stem).filter((s) => s.length > 1))].join('|').replace(/"/g, '');
     const at = `${p.lat},${p.lon}`;
-    return `make pin n="${i}";out;nwr(around:${radius},${at})[~${KEYS}~"${rx}",i];out center 60;`
+    return `make pin n="${i}";out;nwr(around:${radius},${at})[~${KEYS}~"${rx}",i];out center 250;`
       + (radius <= NEAR ? `is_in(${at})->.a;area.a[~${KEYS}~"${rx}",i];out tags 20;` : '');
   }).join('');
   const els = await overpass(q);
@@ -69,7 +72,9 @@ async function look(pins, radius) {
     if (!fits(pins[at].names, names)) continue;
     const c = e.center || e;
     const t = e.tags;
-    out[at].push({ name: t['name:en'] || t.name || names[0], inside: e.type === 'area', kind: t.tourism || t.historic || t.natural || t.leisure || t.amenity || t.railway || t.aeroway || t.place || t.waterway || t.highway || t.shop || t.boundary || t.building || '', lat: c.lat, lon: c.lon, km: c.lat ? km(pins[at], c) : 0 });
+    const kind = t.tourism || t.historic || t.natural || t.leisure || t.amenity || t.railway || t.aeroway || t.place || t.waterway || t.highway || t.shop || t.boundary || t.building || '';
+    if (e.type === 'area' && AREA.test(kind)) continue;
+    out[at].push({ name: t['name:en'] || t.name || names[0], inside: e.type === 'area', kind, lat: c.lat, lon: c.lon, km: c.lat ? km(pins[at], c) : 0 });
   }
   return out;
 }
