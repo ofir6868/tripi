@@ -12,6 +12,7 @@ API = os.environ.get('COLAB_API', 'https://colaboratory.googleapis.com/mcp'); SI
 RATE = {'T4': 1.32}  # units an hour, read 2026-12-26
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '120')); WAIT_MIN = int(os.environ.get('WAIT_MINUTES', '200'))
 RUN = 'gh-' + (os.environ.get('RUN_ID') or uuid.uuid4().hex[:10]); GPUS = 1  # that Google gives at once, tried 2026-12-26
+FIRST = os.environ.get('FIRST') == 'true'  # next in line, whoever came before
 BUSY = ('recondition', 'xhausted', 'EXHAUSTED', 'too many', 'uota')
 _tok = {'t': '', 'end': 0}
 def log(*a): print('%5.0f' % (time.time() - T0), *a, flush=True)
@@ -68,7 +69,7 @@ def ahead():
     L = [r['name'] for r in call('list_runtimes').get('runtimes', []) if r.get('runtimeSpec', {}).get('variant') == 'VARIANT_GPU']
     if len(L) >= GPUS: return 'the GPU is taken by another run'
     me = os.environ.get('RUN_ID', ''); repo = os.environ.get('GITHUB_REPOSITORY')
-    if not (repo and me.isdigit()): return ''
+    if FIRST or not (repo and me.isdigit()): return ''
     try:
         J = requests.get(GITHUB + f'/repos/{repo}/actions/workflows/colab-render.yml/runs', params=dict(status='in_progress', per_page=50), headers={'authorization': 'Bearer ' + os.environ.get('GH_TOKEN', '')}, timeout=60).json()['workflow_runs']
     except Exception: return ''
@@ -90,7 +91,7 @@ def machine(accs):
         m = (time.time() - T0) / 60
         if m > WAIT_MIN: raise SystemExit('Google gave no GPU machine for %d minutes' % m)
         if m - said >= 10: said = m; log('WAITING, looking again every minute:', why or 'Google has no GPU to give right now')
-        time.sleep(45 + 30 * random.random())
+        time.sleep(15 if FIRST else 45 + 30 * random.random())
 
 def main(job, out, accs='L4,T4'):
     assert os.path.exists(job + '/run.sh'), 'the job has no run.sh'
