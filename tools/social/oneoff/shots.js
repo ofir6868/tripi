@@ -6,7 +6,7 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/6
 const mask = () => { document.querySelectorAll('[title*="קוד הטיול"]').forEach((e) => e.remove()); document.querySelectorAll('.toast,.install-banner,#install-banner,.push-card,.cookie-banner,#ask-ai-pill').forEach((e) => e.remove()); };
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
-  const ctx0 = async () => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: UA, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', colorScheme: 'dark', serviceWorkers: 'block' });
+  const ctx0 = async (w = 390, h = 844) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: UA, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', colorScheme: 'dark', serviceWorkers: 'block' });
     await ctx.addInitScript(() => { try { localStorage.setItem('tm_trips_seen', JSON.stringify(Array(5).fill(location.pathname))); localStorage.setItem('tm_analytics_optout', '1'); } catch {} }); return ctx; };
   const job = async (name, f) => { try { await f(); console.log('ok', name); } catch (e) { console.log('FAILED', name, e.message.slice(0, 600)); } };
   const meta = {};
@@ -14,7 +14,7 @@ const mask = () => { document.querySelectorAll('[title*="קוד הטיול"]').f
   const scrollRun = async (p, n, from, to, step) => { let k = 0; for (let y = from; y <= to; y += step) { await p.evaluate((v) => window.scrollTo({ top: v, behavior: 'instant' }), y); await p.waitForTimeout(60); await p.screenshot({ path: `${OUT}/${n}-${String(k++).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 94 }); } meta[n] = { from, step, count: k }; };
   const box = async (p, sel) => p.evaluate((s) => [...document.querySelectorAll(s)].map((e) => { const r = e.getBoundingClientRect(); return [s, e.textContent.trim().slice(0, 40), r.x, r.y + scrollY, r.width, r.height]; }), sel);
   await Promise.all([
-    job('paris', async () => {
+    job('paris', async () => { if (process.env.DAYS) return;
       const ctx = await ctx0(); const p = await ctx.newPage(); p.on('pageerror', (e) => console.log('pageerror', e.message.slice(0, 200)));
       await p.goto(`${BASE}/itineraries/7/open`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await p.waitForSelector('.stop-card', { timeout: 45000 });
       let code = p.url().match(/\d{6}/)[0]; const raw = (u, method = 'GET', body) => p.evaluate(async ([u, m, d]) => { const k = localStorage.getItem('tripmaker_token'); const r = await fetch(u, { method: m, headers: { ...(d ? { 'Content-Type': 'application/json' } : {}), ...(k ? { Authorization: `Bearer ${k}` } : {}) }, body: d ? JSON.stringify(d) : undefined }); return [r.status, await r.json().catch(() => null)]; }, [u, method, body]); const api = (path, method, body) => raw(`/api/trips/code/${code}${path}`, method, body);
@@ -53,13 +53,13 @@ const mask = () => { document.querySelectorAll('[title*="קוד הטיול"]').f
       } finally { console.log('gone', JSON.stringify(await raw('/api/me/delete', 'POST', { confirm: true })).slice(0, 80)); }
     }),
     Promise.resolve() && job('days-skip', async () => { if (!process.env.DAYS) return;
-      const ctx = await ctx0(); const p = await ctx.newPage(); await p.goto(`${BASE}/days-off`, { waitUntil: 'load', timeout: 60000 }); await p.waitForTimeout(2500); await p.evaluate(mask);
+      const ctx = await ctx0(430, 932); const p = await ctx.newPage(); await p.goto(`${BASE}/days-off`, { waitUntil: 'load', timeout: 60000 }); await p.waitForTimeout(2500); await p.evaluate(mask);
       meta.days = [].concat(await box(p, '.do-card'), await box(p, '.do-card-end a'), await box(p, '.do-step button'), await box(p, '.do-n'), await box(p, '.do-strip li'));
       const [less, more] = [p.locator('.do-step button').nth(0), p.locator('.do-step button').nth(1)];
       for (let i = 0; i < 4; i++) await less.click(); for (let n = 0; n <= 4; n++) { await p.waitForTimeout(500); await snap(p, `days-n${n}`); if (n < 4) await more.click(); }
       await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.waitForTimeout(400);
       await p.evaluate(() => { const l = document.querySelector('.do-list'); meta = 0; }).catch(() => {});
-      const max = await p.evaluate(() => { const r = document.querySelector('.do-list').getBoundingClientRect(); return Math.round(r.bottom + scrollY - 700); }); await scrollRun(p, 'days', 0, Math.min(max, 1100), 20);
+      const max = await p.evaluate(() => { const r = document.querySelector('.do-list').getBoundingClientRect(); return Math.round(r.bottom + scrollY - 700); }); await scrollRun(p, 'days', 0, Math.min(max, 1100), 12);
       await p.evaluate(() => window.scrollTo(0, 0)); const cards = p.locator('.do-card'); for (let i = 0; i < await cards.count(); i++) { await cards.nth(i).scrollIntoViewIfNeeded(); }
       await p.evaluate(() => { [...document.querySelectorAll('body *')].filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position)).forEach((e) => { e.style.setProperty('visibility', 'hidden', 'important'); }); });
       for (let i = 0; i < await cards.count(); i++) await cards.nth(i).screenshot({ path: `${OUT}/days-card-${i}.png` });
