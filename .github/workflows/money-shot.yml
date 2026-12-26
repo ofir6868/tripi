@@ -1,0 +1,26 @@
+name: money-shot
+on:
+  push:
+    branches: ['claude/project-thread-fyh5xu']
+    paths: ['tools/social/oneoff/money-shot.js', '.github/workflows/money-shot.yml']
+permissions:
+  contents: read
+jobs:
+  shoot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm ci --no-audit --no-fund
+          sudo apt-get install -y -q fonts-noto-color-emoji
+          cd tools/visual && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - env: { NODE_PATH: tools/visual/node_modules }
+        run: |
+          node tools/preview/server.js > server.log 2>&1 &
+          sleep 3; node tools/social/oneoff/money-shot.js shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots, retention-days: 3 }
