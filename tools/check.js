@@ -93,6 +93,7 @@ const CHECKS = [
   'tools/weather-watch-check.js',
   'tools/rain-check.js',
   'tools/seo-check.js',
+  'tools/db-asleep-check.js',
   'tools/i18n-check.js',
   'tools/ltr-check.js',
   'tools/holidays-check.js',

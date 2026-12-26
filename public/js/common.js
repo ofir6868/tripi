@@ -1476,7 +1476,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Only for someone who has used the app (a token, guests included): the banner speaks
   // to people with trips. Asked by every page view, it was the one database read an
   // anonymous visitor or a crawler made on the pages that otherwise need none
-  // (api/index.js NO_DB), and each such read woke the free Neon compute for 5 minutes.
+  // (api/index.js needsDb), and each such read woke the free Neon compute for 5 minutes.
   if (!location.pathname.startsWith('/admin') && TRIPMAKER.token) {
     checkSystemAnnouncement();
   }
