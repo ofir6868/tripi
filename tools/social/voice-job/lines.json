@@ -1,32 +1,12 @@
 [
  {
-  "name": "j36",
-  "model": "gemini-3.6-flash",
-  "listen": [
-   "sceneA.mp3",
-   "sceneB.mp3",
-   "crowd.mp3"
-  ],
-  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. The first two files are two casts of the same Hebrew film dub, same script: a dry tired backpacker (Adam) says 'אני רוצה מקום בלי ישראלים', 'טיסה', 'אוטובוס', 'סירה', 'אופנוע', 'ברגל', 'סוף סוף'; then his loud warm neighbour (Nadav) says 'אחי! יש לך מטען?', 'טריפ מייקר יתכנן לכם את הטיול', 'ישראלים, יהיו שם בכל מקרה'; then Adam says the last line again. The third file is crowd shouts. Listen to all of it. For every line of every file give: start time, exactly what is heard (write it in Hebrew, and say if a word is wrong, swallowed or stressed wrongly), native Israeli accent 1-10, acting 1-10, glitch yes/no. Then: does each voice sound like a guy in his early twenties, which take is better for each single line, does Nadav sound truly Israeli and funny, and which crowd shouts sound real. Be blunt and short.",
-  "config": {
-   "thinkingConfig": {
-    "thinkingLevel": "low"
+  "name": "legs",
+  "model": "gemini-3.1-flash-tts-preview",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "Perform short single word lines in Hebrew. One native Israeli guy, 22, just out of the army, low relaxed dry male voice, deadpan humour, everyday street Hebrew. He counts the legs of a horrible journey and each one breaks him a bit more. Keep it real and understated, like a friend telling you his week, never theatrical, never an announcer. Say every word clearly, full voice, no whispering. Read only the transcript aloud, never the notes. Leave one full second of silence between lines.\n\n# TRANSCRIPT\n[confident, dry, short] טיסה.\n[less sure, dry, short] אוטובוס.\n[sick of it, dry, short] סירה.\n[bouncing on a bad road, voice wobbling, annoyed, loud over an engine but not screaming] אופנוע.\n[out of breath, beaten, but clear and audible] ברגל.\n[second take: annoyed, voice shaken by the bumps, medium loud] אופנוע.\n[second take: exhausted sigh, then the word, clear] ברגל.\n[happy yell to a friend across a yard at night, natural, not a show] מי רוצה שקשוקה?"
    }
-  }
- },
- {
-  "name": "j35",
-  "model": "gemini-3.5-flash",
-  "listen": [
-   "sceneA.mp3",
-   "sceneB.mp3",
-   "crowd.mp3"
-  ],
-  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. The first two files are two casts of the same Hebrew film dub, same script: a dry tired backpacker (Adam) says 'אני רוצה מקום בלי ישראלים', 'טיסה', 'אוטובוס', 'סירה', 'אופנוע', 'ברגל', 'סוף סוף'; then his loud warm neighbour (Nadav) says 'אחי! יש לך מטען?', 'טריפ מייקר יתכנן לכם את הטיול', 'ישראלים, יהיו שם בכל מקרה'; then Adam says the last line again. The third file is crowd shouts. Listen to all of it. For every line of every file give: start time, exactly what is heard (write it in Hebrew, and say if a word is wrong, swallowed or stressed wrongly), native Israeli accent 1-10, acting 1-10, glitch yes/no. Then: does each voice sound like a guy in his early twenties, which take is better for each single line, does Nadav sound truly Israeli and funny, and which crowd shouts sound real. Be blunt and short.",
-  "config": {
-   "thinkingConfig": {
-    "thinkingLevel": "low"
-   }
-  }
+  ]
  }
 ]
