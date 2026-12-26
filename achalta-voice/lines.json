@@ -1,0 +1,18 @@
+[
+ {
+  "name": "3.8-flash",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "mix4.mp3"
+  ],
+  "ask": "Soundtrack of a 21 second Hebrew comedy Reel with clay characters, no picture. Picture for each part: 0-9 s a video call, cutting between a mother in a quiet room (heard through a phone) and her son at a loud beach party in Thailand, pretending to be asleep in a hostel. ~9.5 s she says 'תסתובב': the music stops with a record scratch, only sea and one cricket remain, he slowly turns (cloth rustle), sees her behind him, screams 'איך מצאת אותי?!'. ~12.8 s she says 'שלחת לי לינק.' and lifts her phone, the camera flies into the screen. ~15.2 s 'אכלת?' and she shoves a schnitzel in his mouth (crunch). 16.1 s the party is back, she dances, and a deep narrator says 'כל הטיול בלינק אחד. תחשבו טוב למי שולחים.' then about a second of breath before the video loops. You are a sound mixer with a native Israeli ear. List: (1) every word that is hard to understand, with time; (2) for each voice, whether it sounds like a real person, 1-10; (3) loudness problems between voice, music and effects, with times; (4) any effect that sounds wrong for the described picture; (5) at most three changes that matter. If something is fine say fine. Short."
+ },
+ {
+  "name": "3.7-flash",
+  "model": "gemini-3.7-flash",
+  "listen": [
+   "mix4.mp3"
+  ],
+  "ask": "Soundtrack of a 21 second Hebrew comedy Reel with clay characters, no picture. Picture for each part: 0-9 s a video call, cutting between a mother in a quiet room (heard through a phone) and her son at a loud beach party in Thailand, pretending to be asleep in a hostel. ~9.5 s she says 'תסתובב': the music stops with a record scratch, only sea and one cricket remain, he slowly turns (cloth rustle), sees her behind him, screams 'איך מצאת אותי?!'. ~12.8 s she says 'שלחת לי לינק.' and lifts her phone, the camera flies into the screen. ~15.2 s 'אכלת?' and she shoves a schnitzel in his mouth (crunch). 16.1 s the party is back, she dances, and a deep narrator says 'כל הטיול בלינק אחד. תחשבו טוב למי שולחים.' then about a second of breath before the video loops. You are a sound mixer with a native Israeli ear. List: (1) every word that is hard to understand, with time; (2) for each voice, whether it sounds like a real person, 1-10; (3) loudness problems between voice, music and effects, with times; (4) any effect that sounds wrong for the described picture; (5) at most three changes that matter. If something is fine say fine. Short."
+ }
+]
