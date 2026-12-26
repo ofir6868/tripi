@@ -17,6 +17,12 @@ on:
         options: [look, fill in]
       build:
         description: Build number to put on the version (empty for the newest Apple has processed)
+      name:
+        description: App name to put instead of the one there now (empty to keep it)
+      subtitle:
+        description: Subtitle to put instead of the one there now (empty to keep it)
+      name_if_taken:
+        description: Name to try if Apple says the first one is taken
       replace:
         description: Put the store pictures instead of the ones on the page now
         type: boolean
@@ -51,6 +57,9 @@ jobs:
           KEY_FILE: ${{ runner.temp }}/key.p8
           FILL: ${{ inputs.what == 'fill in' && 'yes' || 'no' }}
           BUILD: ${{ inputs.build }}
+          NAME: ${{ inputs.name }}
+          SUBTITLE: ${{ inputs.subtitle }}
+          NAME_IF_TAKEN: ${{ inputs.name_if_taken }}
         run: node ios/tools/page.js
       - name: the pictures
         if: inputs.what == 'fill in'

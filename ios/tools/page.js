@@ -109,19 +109,30 @@ const short = (s) => (s ? (s.length > 40 ? `${s.slice(0, 40)}…` : s) : '(empty
     const a = loc.attributes;
     say(`Name: ${a.name || '(empty)'} | subtitle: ${a.subtitle || '(empty)'} | privacy address: ${a.privacyPolicyUrl || '(empty)'}`);
     if (!FILL) return;
-    for (const [k, v] of [['name', L.app.name], ['subtitle', L.app.subtitle], ['privacyPolicyUrl', L.app.privacyPolicyUrl]]) {
-      if (a[k]) continue; // what the owner wrote stays
+    // NAME and SUBTITLE from the run replace what stands there; anything else only fills a gap
+    const force = { name: process.env.NAME, subtitle: process.env.SUBTITLE };
+    const taken = process.env.NAME_IF_TAKEN || L.app.nameIfTaken;
+    for (const [k, v] of [['name', force.name || L.app.name], ['subtitle', force.subtitle || L.app.subtitle], ['privacyPolicyUrl', L.app.privacyPolicyUrl]]) {
+      if (a[k] === v || (a[k] && !force[k])) continue; // what the owner wrote stays
       await step(k, async () => {
         try {
           await api('PATCH', `appInfoLocalizations/${loc.id}`, { data: { type: 'appInfoLocalizations', id: loc.id, attributes: { [k]: v } } });
-          say(`${k}: set to ${v}`);
+          say(`${k}: set to ${v} (was ${a[k] || 'empty'})`);
         } catch (e) {
           if (k !== 'name' || !(e instanceof Refused)) throw e;
-          warn(`name "${v}" refused (${e.message}); trying "${L.app.nameIfTaken}"`);
-          await api('PATCH', `appInfoLocalizations/${loc.id}`, { data: { type: 'appInfoLocalizations', id: loc.id, attributes: { name: L.app.nameIfTaken } } });
-          say(`name: set to ${L.app.nameIfTaken}`);
+          warn(`name "${v}" refused (${e.message}); trying "${taken}"`);
+          await api('PATCH', `appInfoLocalizations/${loc.id}`, { data: { type: 'appInfoLocalizations', id: loc.id, attributes: { name: taken } } });
+          say(`name: set to ${taken}`);
         }
       });
+    }
+  });
+
+  if (FILL && (process.env.NAME || process.env.SUBTITLE)) await step('Read back', async () => {
+    const infos = (await api('GET', `apps/${app.id}/appInfos?fields[appInfos]=appStoreState`)).data;
+    for (const i of infos) {
+      const l = (await api('GET', `appInfos/${i.id}/appInfoLocalizations?fields[appInfoLocalizations]=locale,name,subtitle`)).data;
+      for (const x of l) say(`Apple now has (${i.attributes.appStoreState}, ${x.attributes.locale}): name "${x.attributes.name}", subtitle "${x.attributes.subtitle}"`);
     }
   });
 
@@ -139,7 +150,7 @@ const short = (s) => (s ? (s.length > 40 ? `${s.slice(0, 40)}…` : s) : '(empty
     const empty = {};
     for (const k of F) {
       const now = loc.attributes[k];
-      say(`${k}: ${!now ? '(empty)' : now === L.version[k] ? 'as in listing.json' : `other text: ${short(now)}`}`);
+      say(`${k}: ${!now ? '(empty)' : now === L.version[k] ? 'as in listing.json' : `other text: ${short(now)}`}${k === 'keywords' && now ? ` [${now}]` : ''}`);
       if (!now) empty[k] = L.version[k];
     }
     if (FILL && Object.keys(empty).length) {
