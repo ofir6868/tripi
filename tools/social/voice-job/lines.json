@@ -1,39 +1,28 @@
 [
  {
-  "name": "t-al1",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Alnilam",
-  "turns": [
-   {
-    "text": "טריפ מייקר יתכנן לכם את הטיול.",
-    "style": "very deep thick chesty bass male voice, warm gravel, film trailer narrator, native Israeli, brisk natural pace, no pauses, the whole sentence in two seconds, serious, falling ending"
+  "name": "x36",
+  "model": "gemini-3.6-flash",
+  "listen": [
+   "mix.mp3"
+  ],
+  "ask": "mix.mp3 is the soundtrack of a 23.4 second looping Hebrew comedy Reel. 0-2.6 s the hero speaks over a quiet guitar; 2.75-7.3 s five fast cuts with rhythmic music and a real sound for each place: airplane cabin, night bus in Asia with a horn, river boat, motorbike uphill, jungle on foot, no speech; 7.3-10.9 s silence and relief; then a neighbour; 13.7-16.6 s a village party; 16.7-22.5 s a deep trailer narrator says two lines; then a breath before it loops. Write every Hebrew word you hear with its start time and speaker. Is the narrator clearly another man than the hero, deep and thick, natural or sped up? Is there enough air between his two lines, and between his last line and the first line when it loops? For the five places: recognisable by sound, 1-10 each. Any clicks, distortion or harsh sounds with times. Short and blunt.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
    }
-  ]
+  }
  },
  {
-  "name": "t-al2",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Alnilam",
-  "turns": [
-   {
-    "text": "ישראלים יהיו שם בכל מקרה.",
-    "style": "very deep thick chesty bass male voice, warm gravel, film trailer narrator, native Israeli, brisk natural pace, no pauses, the whole sentence in two seconds, serious, falling ending, dry as a law of nature"
+  "name": "x35",
+  "model": "gemini-3.5-flash",
+  "listen": [
+   "mix.mp3"
+  ],
+  "ask": "mix.mp3 is the soundtrack of a 23.4 second looping Hebrew comedy Reel. 0-2.6 s the hero speaks over a quiet guitar; 2.75-7.3 s five fast cuts with rhythmic music and a real sound for each place: airplane cabin, night bus in Asia with a horn, river boat, motorbike uphill, jungle on foot, no speech; 7.3-10.9 s silence and relief; then a neighbour; 13.7-16.6 s a village party; 16.7-22.5 s a deep trailer narrator says two lines; then a breath before it loops. Write every Hebrew word you hear with its start time and speaker. Is the narrator clearly another man than the hero, deep and thick, natural or sped up? Is there enough air between his two lines, and between his last line and the first line when it loops? For the five places: recognisable by sound, 1-10 each. Any clicks, distortion or harsh sounds with times. Short and blunt.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
    }
-  ]
- },
- {
-  "name": "t-ch",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "טריפ מייקר יתכנן לכם את הטיול.",
-    "style": "very deep thick chesty bass male voice, warm gravel, film trailer narrator, native Israeli, brisk natural pace, no pauses, the whole sentence in two seconds, serious, falling ending"
-   },
-   {
-    "text": "ישראלים יהיו שם בכל מקרה.",
-    "style": "very deep thick chesty bass male voice, warm gravel, film trailer narrator, native Israeli, brisk natural pace, no pauses, the whole sentence in two seconds, serious, falling ending, dry as a law of nature"
-   }
-  ]
+  }
  }
 ]
