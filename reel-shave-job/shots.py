@@ -68,7 +68,7 @@ class Show:
         lk = kf(t, [(0, (0, -.6, 1.3)), (.35, (0, -.6, 1.3)), (.55, (0, .82, .78)), (.95, (0, .82, .78)), (1.08, (-.40, .45, .78)), (1.36, (-.40, .45, .78)), (1.48, (.40, .48, .78)), (1.8, (.40, .48, .78))]); f = kf(t, [(0, dict(mouthSmile=.55, mouthPress=.0, eyeSquint=.1)), (.45, dict(mouthSmile=.45, mouthPress=.1)), (1.1, dict(mouthSmile=.10, mouthPress=.35, browInnerUp=.55, eyeWide=.2)), (1.8, dict(mouthPress=.55, mouthFrown=.2, browInnerUp=.75, eyeWide=.35))]); s.A['yotam'].pose(t, lk, .42, (5, 0, 0), face=f)
     # ---------------------------------------------------------------- D: what he sees
     def shot_D(s, t):
-        k = ez((t-.35)/.7); s.look((0, 1.20, 1.36), tuple(np.array((0, .82, .74))*(1-k)+np.array((0, .22, .80))*k), 24+0*k, (0, .84, .77) if k < .5 else (0, .30, .78), 4, t=t); s.A['yotam'].h.root.hide_render = True
+        k = ez((t-.35)/.7); s.look((0, 1.20, 1.36), tuple(np.array((0, .48, .77))*(1-k)+np.array((0, .22, .80))*k), 24+0*k, (0, .84, .77) if k < .5 else (0, .30, .78), 4, t=t); s.A['yotam'].h.root.hide_render = True
         for k_, a in s.A.items():
             if k_ == 'yotam': a.pose(t); [setattr(o, 'hide_render', True) for o in [a.h.root, a.h.head, *a.h.root.children_recursive]]; continue
             sx = 1; sw = .02*math.sin(t*9+a.seed); a.pose(t, (0, .2, 1.25) if a.seed % 2 else (.0, -.2, .9), .6, (10, 0, 0), face=mix(dict(mouthSmile=.5), talk(t, a.seed % 5*.2, (.6, .9, .5, .8, .6), .2) if a.seed % 2 else {}))

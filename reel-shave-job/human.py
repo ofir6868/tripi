@@ -311,7 +311,7 @@ class Human:
         for ob, u, d, _ in s.garments+[x for x in (getattr(s, 'legs', None), getattr(s, 'shoe', None)) if x]: s._set(ob, s._lbs(s.V[u]+d, u))
         h = BI['head']; M4 = np.eye(4); M4[:3, :3] = D[h]; M4[:3, 3] = p[h]; s.head.matrix_local = Matrix(M4.tolist()); s.Mh = M4
         gz = P.get('gaze', (0, 0)); gz = gz if isinstance(gz[0], (tuple, list)) else (gz, gz)
-        for (ob, c, r), g in zip(s.eyes, gz): ob.location = c-s.headC; ob.rotation_euler = (R(g[1]), 0, R(g[0]))
+        for (ob, c, r), g in zip(s.eyes, gz): ob.location = c-s.headC; ob.rotation_euler = (R(-g[1]), 0, R(g[0]))
         for ob, X_, W_, act in getattr(s, 'draped', []):
             o_ = s.H-s.hip; Mx = np.einsum('nb,bij->nij', W_, s.D[act]); tr_ = W_@(s.p[act]-np.einsum('bij,bj->bi', s.D[act], o_[act])); s._set(ob, np.einsum('nij,nj->ni', Mx, X_-s.hip)+tr_)
         for ob, X0, tr, bc in s.hairs:
