@@ -2,8 +2,10 @@
 # ios/tools/shots.js): "look" says what stands there; "fill in" also sets the build, manual
 # release, name, subtitle, categories, empty texts, a free price with Israel alone if none was
 # chosen, and puts the store pictures on a page that has none (or instead of the old ones, if
-# that box is ticked). Only by hand, and only from main. It never submits to App Review, and
+# that box is ticked). Only by hand, and only from main. Only "submit" sends to App Review; it
 # leaves the reviewer's account, the privacy answers and the age rating to the owner.
+# "submit" sends the version to App Review as it stands (ios/tools/submit.js), and answers
+# no open question for the owner.
 # Same team key as testflight.yml: the secret ASC_PRIVATE_KEY, and its Key ID and Issuer ID
 # from the run's form or the secrets ASC_KEY_ID and ASC_ISSUER_ID.
 name: app-store-page
@@ -14,7 +16,7 @@ on:
         description: What to do
         type: choice
         default: look
-        options: [look, fill in]
+        options: [look, fill in, submit]
       build:
         description: Build number to put on the version (empty for the newest Apple has processed)
       name:
@@ -89,5 +91,10 @@ jobs:
           KEY_FILE: ${{ runner.temp }}/key.p8
           REPLACE: ${{ inputs.replace && 'yes' || 'no' }}
         run: node ios/tools/shots.js
+      - name: send to App Review
+        if: inputs.what == 'submit'
+        env:
+          KEY_FILE: ${{ runner.temp }}/key.p8
+        run: node ios/tools/submit.js
       - if: always()
         run: rm -f "$RUNNER_TEMP/key.p8"
