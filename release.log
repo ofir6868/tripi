@@ -1,0 +1,408 @@
+Command line invocation:
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/xcodebuild build -project ios/TripMaker.xcodeproj -scheme TripMaker -configuration Release -destination generic/platform=iOS -derivedDataPath ddr CODE_SIGNING_ALLOWED=NO
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'TripMaker' in project 'TripMaker' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/tripi/tripi/ios/TripMaker/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: c4725736d644b8627bc8f8598584b4aa
+Build description path: /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/XCBuildData/c4725736d644b8627bc8f8598584b4aa.xcbuilddata
+ClangStatCache /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk /Users/runner/work/tripi/tripi/ddr/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache
+    cd /Users/runner/work/tripi/tripi/ios/TripMaker.xcodeproj
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -o /Users/runner/work/tripi/tripi/ddr/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache
+
+CreateBuildDirectory /Users/runner/work/tripi/tripi/ddr/Build/Products
+    cd /Users/runner/work/tripi/tripi/ios/TripMaker.xcodeproj
+    builtin-create-build-directory /Users/runner/work/tripi/tripi/ddr/Build/Products
+
+CreateBuildDirectory /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex
+    cd /Users/runner/work/tripi/tripi/ios/TripMaker.xcodeproj
+    builtin-create-build-directory /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex
+
+CreateBuildDirectory /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos
+    cd /Users/runner/work/tripi/tripi/ios/TripMaker.xcodeproj
+    builtin-create-build-directory /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker-95f164c4884563d68d22b9881f7a6ce9-VFS-iphoneos/all-product-headers.yaml
+    cd /Users/runner/work/tripi/tripi/ios/TripMaker.xcodeproj
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker-95f164c4884563d68d22b9881f7a6ce9-VFS-iphoneos/all-product-headers.yaml
+
+CreateBuildDirectory /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+    cd /Users/runner/work/tripi/tripi/ios/TripMaker.xcodeproj
+    builtin-create-build-directory /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/ExplicitPrecompiledModules
+    cd /Users/runner/work/tripi/tripi/ios/TripMaker.xcodeproj
+    builtin-create-build-directory /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+CreateBuildDirectory /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
+    cd /Users/runner/work/tripi/tripi/ios/TripMaker.xcodeproj
+    builtin-create-build-directory /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker.hmap (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker.hmap
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker.DependencyStaticMetadataFileList (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker.DependencyMetadataFileList (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-project-headers.hmap (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-own-target-headers.hmap (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-generated-files.hmap (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-all-target-headers.hmap (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-all-non-framework-target-headers.hmap (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker_const_extract_protocols.json (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.SwiftFileList (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.SwiftConstValuesFileList (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.LinkFileList (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker-OutputFileMap.json (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker-OutputFileMap.json
+
+MkDir /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /bin/mkdir -p /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app
+
+MkDir /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_output/unthinned (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /bin/mkdir -p /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_output/unthinned
+
+MkDir /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_output/thinned (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /bin/mkdir -p /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/runner/work/tripi/tripi/ios/TripMaker/Assets.xcassets (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/tripi/tripi/ios/TripMaker/Assets.xcassets --compile /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_dependencies --output-partial-info-plist /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_generated_info.plist --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --development-region he --target-device iphone --minimum-deployment-target 17.0 --platform iphoneos --bundle-identifier il.co.tripmaker.app --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources/GeneratedAssetSymbols.h
+/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CpResource /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/places.json /Users/runner/work/tripi/tripi/ios/TripMaker/places.json (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/runner/work/tripi/tripi/ios/TripMaker/places.json /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app
+
+CpResource /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/PrivacyInfo.xcprivacy /Users/runner/work/tripi/tripi/ios/TripMaker/PrivacyInfo.xcprivacy (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Users/runner/work/tripi/tripi/ios/TripMaker/PrivacyInfo.xcprivacy /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app
+
+CopyStringsFile /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/he.lproj/InfoPlist.strings /Users/runner/work/tripi/tripi/ios/TripMaker/he.lproj/InfoPlist.strings (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copyStrings --validate --outputencoding binary --outfilename InfoPlist.strings --outdir /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/he.lproj -- /Users/runner/work/tripi/tripi/ios/TripMaker/he.lproj/InfoPlist.strings
+/Users/runner/work/tripi/tripi/ios/TripMaker/he.lproj/InfoPlist.strings:1:1: note: detected encoding of input file as Unicode (UTF-8) (in target 'TripMaker' from project 'TripMaker')
+
+CompileAssetCatalogVariant thinned /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app /Users/runner/work/tripi/tripi/ios/TripMaker/Assets.xcassets (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.6.app/Contents/Developer/usr/bin/actool /Users/runner/work/tripi/tripi/ios/TripMaker/Assets.xcassets --compile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_dependencies_thinned --output-partial-info-plist /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --development-region he --target-device iphone --minimum-deployment-target 17.0 --platform iphoneos
+/* com.apple.actool.compilation-results */
+/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_generated_info.plist_thinned
+/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_output/thinned/AppIcon60x60@2x.png
+/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_output/thinned/AppIcon76x76@2x~ipad.png
+/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_output/thinned/Assets.car
+
+
+SwiftDriver TripMaker normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-SwiftDriver -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TripMaker -O -whole-module-optimization @/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -target arm64-apple-ios17.0 -g -module-cache-path /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos -F /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos -c -num-threads 3 -Xcc -ivfsstatcache -Xcc /Users/runner/work/tripi/tripi/ddr/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache -output-file-map /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-generated-files.hmap -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-own-target-headers.hmap -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-project-headers.hmap -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker-Swift.h -working-directory /Users/runner/work/tripi/tripi/ios -no-emit-module-separately-wmo
+
+SwiftDriver\ Compilation TripMaker normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-Swift-Compilation -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TripMaker -O -whole-module-optimization @/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -target arm64-apple-ios17.0 -g -module-cache-path /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos -F /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos -c -num-threads 3 -Xcc -ivfsstatcache -Xcc /Users/runner/work/tripi/tripi/ddr/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache -output-file-map /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-generated-files.hmap -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-own-target-headers.hmap -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-project-headers.hmap -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker-Swift.h -working-directory /Users/runner/work/tripi/tripi/ios -no-emit-module-separately-wmo
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/ptrcheck-PAB2LAMO68Y3VRRHLEJD19SJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_stdarg-AVBI623SW8LX5EAUJ95DPAFMT.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_float-AFE0QARO9SHQD60Y5AUVM5GR4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/SwiftShims-1P2JXP669D4TOOKCEL9ZQSE1F.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_AvailabilityInternal-EIHOGFOCU5FZIKWSMB471V7WE.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_StoreKit_SwiftUI-BMW13RH53S0TAVG76Z4CGNLHG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/DeveloperToolsSupport-D2OI17NXW6VYICS00QCA570Y7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_DarwinFoundation1-AFVUYVRN8TNT02BL0X13GWV83.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/ptrauth-UD6NIKU5Y8YW1ZK6FUSSVHE7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_stdbool-3LEZ87WLPKCUAC1E88D0YDU8G.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_SwiftConcurrencyShims-D3GB517K7TMBGOGS2J3GY5F7T.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_limits-AY8J5WWJC2OSF8X1Z8GA2O3YX.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/ExtensionFoundation-3SN1MTQGSV8ABB851N17VGRB0.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_stddef-DNEB4ZBGL02BFR34KL909MUC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_DarwinFoundation2-4OZG5OCQPIHIKVT03WDBBSGCP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_stdint-ASA78QUOGUSWQG46XUJMJ5G4I.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_tgmath-7QWW4T33WNJMLUAPC5CEDMXZP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/sys_types-CN8U3Q2L5XOLVH5LFQN7PB5KK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_intrinsics-B80TNA9H93YJWAMV2795QR5WF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_DarwinFoundation3-4NORZ2KHK7WYTGTZQK7AZ9BC5.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_stdatomic-9SKJ9Y2CUB2V8TMIY9RWY94RA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_inttypes-E8UEWEKC7D4RRK596GQOEFNO8.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/simd-E2I06R0YX14B7C9GZ5ANDQSS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Darwin-3N1UGIBHH740PIRFZ85JXBZ40.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/MachO-4OIK17Z4FW5OU5ZVWWWD6BLTZ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/ObjectiveC-9FTC2YYACD2AQBEXCGJP3XXY4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Spatial-7Z93U2WH9L7RQ3P1IO84XLEBY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/os_object-445N55G7DW27YQASU9AY05DY9.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/os_workgroup-NR53322MQV4RPKYE4Y1M1R5M.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Dispatch-2N177Z9G7VZ4BM8JQ0OIE92XI.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/dnssd-30NFSEFRXKK8LG06HCWA7LHDW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/XPC-6BJZEU4UZ1EC0CLAXDR4TIZIG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreFoundation-DRVLC1D7WIPN9EKVCIP0O4121.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/os-DS936DHFW3KCYHX5XCU9H6ZV3.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Security-1UQ937DP3W0AJ2QK2T041MCHW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CFNetwork-1QUXA9ZQXLZZLCHTWLGO10R2J.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/AddressBook-B341FKW2S7VSUTVNP7VJIB9NM.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreGraphics-6V7FFIU4TLQFTM6YWREZDP011.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Foundation-2SOLYUIT7BGPB9QY7M31VDU9C.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreText-BH9PHUW2RRCKZJVKSGAT4QM15.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/ImageIO-1TMM3W24V5MR6JS9A6JREKNIH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/OSLog-3V32ZCNYEWCOG2U3CWHHJODL4.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Symbols-32JLK51YBS14YYE0XLQAVD7VY.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreTransferable-B1R8W591EKWZ0W7B1NHD80G37.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreData-7X4S9QIA8HWRL65Q0Q1BTBRJC.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Network-BT7UI03NJYNF4YRO9R1GPMZC1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/BackgroundAssets-GD1K0OAFMAIECF4W0AMV0FZ2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Accessibility-12S9RUMEFYSH56O0K5EKM3V8D.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/FileProvider-9P4P6C9WI38DKWGKRIZUF0ILS.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/DataDetection-11I2WNZ3DEXQ3OT725TU5YL2B.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/UniformTypeIdentifiers-CEBMDVN19CIC6CVZ2ZP17DAHU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/IOSurface-44L4DQEIFOOQM85QW4YNYG6D2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/LocalAuthentication-3G565SLEVAMNGHULM9A83XH8P.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/QuickLookThumbnailing-47871FAZGIP1263ZICNXXCRV1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Metal-ANRXX6IRT1DQEQB8Q07LBAY8X.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/UIUtilities-9SXAOBO4LATS325P4SWO9XWNL.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/UserNotifications-EPVA6DFC4WGBAZNL46HDUO2ZG.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/OpenGLES-4MBM713FL6FJI5BHXQ5ET22XK.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_LocationEssentials-2M0LL5MSWBBP2WD6O60WX5P5Y.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreVideo-CAAS0JM6KWZ7SQ82DFNWRLUQD.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreLocation-5WF3SVHXX9HNVEKZO1B534S6F.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreImage-195JP4PI5UD9W8NWI735RV2BW.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/QuartzCore-6WAPHETBMM4CWCKM1U4AA6774.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/EventKit-E4GPNKOBCKG8KEGA3ESG5H0DJ.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/SwiftUICore-1UGDZTRXS8V1AB5A82J675458.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/UIKit-CVMN42VTD1DICNCZ0O7QEYTYU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/EventKitUI-DOJG7GD0D4E50ON2IJPJ79SW2.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/PDFKit-DEU3U8V1K3I56COJZD8OWLFLU.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/SwiftUI-B4YCZ077YAWUHJ8PPSSRFITPA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/ExtensionKit-74KG7VEH89DAZACSW6MAKNWP1.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/QuickLook-55S39C7I403U51FHGKI69GGHF.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/MapKit-C7NS3225K8YM6989JHP6SBOXP.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/StoreKit-2N3HDLK4OA0KN49ZUHOW79HBA.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/SafariServices-BBFY0J90FNSSQWON3YIR4MWD7.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/WebKit-6JGHMS6KF49BREY7CAOPQQBFH.pcm
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/AuthenticationServices-BAG2CYUUCS4K8ZT96WMN11TQA.pcm
+
+SwiftCompile normal arm64 Compiling\ AccountScreen.swift,\ App.swift,\ AppStore.swift,\ DayMap.swift,\ Demo.swift,\ FilePreview.swift,\ Model.swift,\ NewTrip.swift,\ Pictures.swift,\ Places.swift,\ Reminders.swift,\ SignIn.swift,\ Site.swift,\ StopRow.swift,\ StopSheet.swift,\ Theme.swift,\ TodayScreen.swift,\ TripScreen.swift,\ TripsScreen.swift,\ WebScreen.swift,\ GeneratedAssetSymbols.swift /Users/runner/work/tripi/tripi/ios/TripMaker/AccountScreen.swift /Users/runner/work/tripi/tripi/ios/TripMaker/App.swift /Users/runner/work/tripi/tripi/ios/TripMaker/AppStore.swift /Users/runner/work/tripi/tripi/ios/TripMaker/DayMap.swift /Users/runner/work/tripi/tripi/ios/TripMaker/Demo.swift /Users/runner/work/tripi/tripi/ios/TripMaker/FilePreview.swift /Users/runner/work/tripi/tripi/ios/TripMaker/Model.swift /Users/runner/work/tripi/tripi/ios/TripMaker/NewTrip.swift /Users/runner/work/tripi/tripi/ios/TripMaker/Pictures.swift /Users/runner/work/tripi/tripi/ios/TripMaker/Places.swift /Users/runner/work/tripi/tripi/ios/TripMaker/Reminders.swift /Users/runner/work/tripi/tripi/ios/TripMaker/SignIn.swift /Users/runner/work/tripi/tripi/ios/TripMaker/Site.swift /Users/runner/work/tripi/tripi/ios/TripMaker/StopRow.swift /Users/runner/work/tripi/tripi/ios/TripMaker/StopSheet.swift /Users/runner/work/tripi/tripi/ios/TripMaker/Theme.swift /Users/runner/work/tripi/tripi/ios/TripMaker/TodayScreen.swift /Users/runner/work/tripi/tripi/ios/TripMaker/TripScreen.swift /Users/runner/work/tripi/tripi/ios/TripMaker/TripsScreen.swift /Users/runner/work/tripi/tripi/ios/TripMaker/WebScreen.swift /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources/GeneratedAssetSymbols.swift /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/SwiftUICore.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/GeoToolbox.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/OSLog.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/QuickLook.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/BackgroundAssets.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Swift.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/WebKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/os.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_QuickLook_SwiftUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CryptoKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_StoreKit_SwiftUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/EventKitUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/QuartzCore.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/UIKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_Concurrency.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/LocalAuthentication.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_DarwinFoundation1.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/PDFKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Foundation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_DarwinFoundation3.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_Builtin_float.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/FileProvider.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/AuthenticationServices.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/ExtensionFoundation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/ObjectiveC.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/StoreKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Distributed.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_StringProcessing.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/SwiftUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Dispatch.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Darwin.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/XPC.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreImage.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/DeveloperToolsSupport.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Accessibility.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Spatial.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Symbols.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Network.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/EventKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/QuickLookThumbnailing.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/MapKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Observation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_WebKit_SwiftUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/simd.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Combine.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_MapKit_SwiftUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreTransferable.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreFoundation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreVideo.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/SafariServices.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/LightweightCodeRequirements.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_DarwinFoundation2.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreLocation.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreText.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/UniformTypeIdentifiers.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/ExtensionKit.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/System.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/DataDetection.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/Metal.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/_AuthenticationServices_SwiftUI.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreData.swiftmodule/arm64e-apple-ios.swiftmodule /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos/prebuilt-modules/26.5/CoreGraphics.swiftmodule/arm64e-apple-ios.swiftmodule /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_SwiftConcurrencyShims-D3GB517K7TMBGOGS2J3GY5F7T.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/LocalAuthentication-3G565SLEVAMNGHULM9A83XH8P.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/EventKitUI-DOJG7GD0D4E50ON2IJPJ79SW2.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/AuthenticationServices-BAG2CYUUCS4K8ZT96WMN11TQA.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_intrinsics-B80TNA9H93YJWAMV2795QR5WF.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/SwiftUI-B4YCZ077YAWUHJ8PPSSRFITPA.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/MachO-4OIK17Z4FW5OU5ZVWWWD6BLTZ.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_stddef-DNEB4ZBGL02BFR34KL909MUC.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Spatial-7Z93U2WH9L7RQ3P1IO84XLEBY.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/OSLog-3V32ZCNYEWCOG2U3CWHHJODL4.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_DarwinFoundation1-AFVUYVRN8TNT02BL0X13GWV83.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/ptrcheck-PAB2LAMO68Y3VRRHLEJD19SJ.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/MapKit-C7NS3225K8YM6989JHP6SBOXP.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/AddressBook-B341FKW2S7VSUTVNP7VJIB9NM.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Network-BT7UI03NJYNF4YRO9R1GPMZC1.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/WebKit-6JGHMS6KF49BREY7CAOPQQBFH.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Accessibility-12S9RUMEFYSH56O0K5EKM3V8D.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/DeveloperToolsSupport-D2OI17NXW6VYICS00QCA570Y7.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/ptrauth-UD6NIKU5Y8YW1ZK6FUSSVHE7.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/ImageIO-1TMM3W24V5MR6JS9A6JREKNIH.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_stdatomic-9SKJ9Y2CUB2V8TMIY9RWY94RA.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/XPC-6BJZEU4UZ1EC0CLAXDR4TIZIG.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/BackgroundAssets-GD1K0OAFMAIECF4W0AMV0FZ2.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/QuickLookThumbnailing-47871FAZGIP1263ZICNXXCRV1.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/QuartzCore-6WAPHETBMM4CWCKM1U4AA6774.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_stdbool-3LEZ87WLPKCUAC1E88D0YDU8G.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/StoreKit-2N3HDLK4OA0KN49ZUHOW79HBA.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_inttypes-E8UEWEKC7D4RRK596GQOEFNO8.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreImage-195JP4PI5UD9W8NWI735RV2BW.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/sys_types-CN8U3Q2L5XOLVH5LFQN7PB5KK.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_DarwinFoundation3-4NORZ2KHK7WYTGTZQK7AZ9BC5.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_LocationEssentials-2M0LL5MSWBBP2WD6O60WX5P5Y.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/SwiftShims-1P2JXP669D4TOOKCEL9ZQSE1F.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreVideo-CAAS0JM6KWZ7SQ82DFNWRLUQD.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreLocation-5WF3SVHXX9HNVEKZO1B534S6F.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreGraphics-6V7FFIU4TLQFTM6YWREZDP011.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_float-AFE0QARO9SHQD60Y5AUVM5GR4.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Symbols-32JLK51YBS14YYE0XLQAVD7VY.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/ObjectiveC-9FTC2YYACD2AQBEXCGJP3XXY4.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_stdarg-AVBI623SW8LX5EAUJ95DPAFMT.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/ExtensionKit-74KG7VEH89DAZACSW6MAKNWP1.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Security-1UQ937DP3W0AJ2QK2T041MCHW.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/ExtensionFoundation-3SN1MTQGSV8ABB851N17VGRB0.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/os_object-445N55G7DW27YQASU9AY05DY9.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/os-DS936DHFW3KCYHX5XCU9H6ZV3.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/UIKit-CVMN42VTD1DICNCZ0O7QEYTYU.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/simd-E2I06R0YX14B7C9GZ5ANDQSS.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/dnssd-30NFSEFRXKK8LG06HCWA7LHDW.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/FileProvider-9P4P6C9WI38DKWGKRIZUF0ILS.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/IOSurface-44L4DQEIFOOQM85QW4YNYG6D2.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/UIUtilities-9SXAOBO4LATS325P4SWO9XWNL.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_StoreKit_SwiftUI-BMW13RH53S0TAVG76Z4CGNLHG.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_stdint-ASA78QUOGUSWQG46XUJMJ5G4I.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/DataDetection-11I2WNZ3DEXQ3OT725TU5YL2B.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/OpenGLES-4MBM713FL6FJI5BHXQ5ET22XK.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Metal-ANRXX6IRT1DQEQB8Q07LBAY8X.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_limits-AY8J5WWJC2OSF8X1Z8GA2O3YX.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/PDFKit-DEU3U8V1K3I56COJZD8OWLFLU.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Dispatch-2N177Z9G7VZ4BM8JQ0OIE92XI.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/SwiftUICore-1UGDZTRXS8V1AB5A82J675458.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/QuickLook-55S39C7I403U51FHGKI69GGHF.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/SafariServices-BBFY0J90FNSSQWON3YIR4MWD7.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Darwin-3N1UGIBHH740PIRFZ85JXBZ40.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreFoundation-DRVLC1D7WIPN9EKVCIP0O4121.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/UniformTypeIdentifiers-CEBMDVN19CIC6CVZ2ZP17DAHU.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreData-7X4S9QIA8HWRL65Q0Q1BTBRJC.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/EventKit-E4GPNKOBCKG8KEGA3ESG5H0DJ.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/os_workgroup-NR53322MQV4RPKYE4Y1M1R5M.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreTransferable-B1R8W591EKWZ0W7B1NHD80G37.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/UserNotifications-EPVA6DFC4WGBAZNL46HDUO2ZG.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CFNetwork-1QUXA9ZQXLZZLCHTWLGO10R2J.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Foundation-2SOLYUIT7BGPB9QY7M31VDU9C.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_DarwinFoundation2-4OZG5OCQPIHIKVT03WDBBSGCP.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/CoreText-BH9PHUW2RRCKZJVKSGAT4QM15.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_AvailabilityInternal-EIHOGFOCU5FZIKWSMB471V7WE.pcm /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/_Builtin_tgmath-7QWW4T33WNJMLUAPC5CEDMXZP.pcm /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker-dependencies-1.json (in target 'TripMaker' from project 'TripMaker')
+
+CompileSwift normal arm64 (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+
+SwiftDriverJobDiscovery normal arm64 Compiling AccountScreen.swift, App.swift, AppStore.swift, DayMap.swift, Demo.swift, FilePreview.swift, Model.swift, NewTrip.swift, Pictures.swift, Places.swift, Reminders.swift, SignIn.swift, Site.swift, StopRow.swift, StopSheet.swift, Theme.swift, TodayScreen.swift, TripScreen.swift, TripsScreen.swift, WebScreen.swift, GeneratedAssetSymbols.swift (in target 'TripMaker' from project 'TripMaker')
+
+SwiftDriver\ Compilation\ Requirements TripMaker normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TripMaker -O -whole-module-optimization @/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.SwiftFileList -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -target arm64-apple-ios17.0 -g -module-cache-path /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex -Xfrontend -serialize-debugging-options -swift-version 5 -I /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos -F /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos -c -num-threads 3 -Xcc -ivfsstatcache -Xcc /Users/runner/work/tripi/tripi/ddr/SDKStatCaches.noindex/iphoneos26.5-23F81a-688ef53f1462e2c8f657fdc38a81448fee66e23052a0157c865c76b268046726.sdkstatcache -output-file-map /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/tripi/tripi/ddr/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-generated-files.hmap -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-own-target-headers.hmap -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker-project-headers.hmap -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/include -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker-Swift.h -working-directory /Users/runner/work/tripi/tripi/ios -no-emit-module-separately-wmo
+
+SwiftMergeGeneratedHeaders /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources/TripMaker-Swift.h /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker-Swift.h (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker-Swift.h -o /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/DerivedSources/TripMaker-Swift.h
+
+Copy /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.swiftmodule/arm64-apple-ios.swiftmodule /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.swiftmodule (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.swiftmodule /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.swiftmodule/arm64-apple-ios.swiftmodule
+
+Copy /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.swiftmodule/arm64-apple-ios.swiftdoc /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.swiftdoc (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.swiftdoc /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.swiftmodule/arm64-apple-ios.swiftdoc
+
+Copy /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.swiftmodule/arm64-apple-ios.abi.json /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.abi.json (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.abi.json /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.swiftmodule/arm64-apple-ios.abi.json
+
+Copy /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.swiftmodule/Project/arm64-apple-ios.swiftsourceinfo /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.swiftsourceinfo (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.swiftsourceinfo /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.swiftmodule/Project/arm64-apple-ios.swiftsourceinfo
+
+Ld /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/TripMaker normal (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0 -isysroot /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk -Os -L/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos -L/Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos -F/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/EagerLinkingTBDs/Release-iphoneos -F/Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos -filelist /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker_lto.o -Xlinker -dependency_info -Xlinker /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphoneos -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.swiftmodule @/Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker-linker-args.resp -o /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/TripMaker
+
+LinkAssetCatalog /Users/runner/work/tripi/tripi/ios/TripMaker/Assets.xcassets (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-linkAssetCatalog --thinned /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_output/thinned --thinned-dependencies /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_dependencies_thinned --thinned-info-plist-content /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_generated_info.plist_thinned --unthinned /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_output/unthinned --unthinned-dependencies /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_dependencies_unthinned --unthinned-info-plist-content /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_generated_info.plist_unthinned --output /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app --plist-output /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_generated_info.plist
+note: Emplaced /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/AppIcon60x60@2x.png (in target 'TripMaker' from project 'TripMaker')
+note: Emplaced /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/Assets.car (in target 'TripMaker' from project 'TripMaker')
+note: Emplaced /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/AppIcon76x76@2x~ipad.png (in target 'TripMaker' from project 'TripMaker')
+
+ProcessInfoPlistFile /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/Info.plist /Users/runner/work/tripi/tripi/ios/Config/Info.plist (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-infoPlistUtility /Users/runner/work/tripi/tripi/ios/Config/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/PkgInfo -expandbuildsettings -format binary -platform iphoneos -additionalcontentfile /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/assetcatalog_generated_info.plist -requiredArchitecture arm64 -o /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/Info.plist
+
+ExtractAppIntentsMetadata (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.zjnL9F/Metal.xctoolchain --module-name TripMaker --sdk-root /Applications/Xcode_26.6.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.5.sdk --xcode-version 17F113 --platform-family iOS --deployment-target 17.0 --bundle-identifier il.co.tripmaker.app --output /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app --target-triple arm64-apple-ios17.0 --binary-file /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/TripMaker --dependency-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker_dependency_info.dat --stringsdata-file /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.SwiftFileList --metadata-file-list /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/Objects-normal/arm64/TripMaker.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-26 18:10:11.319 appintentsmetadataprocessor[9210:31741] Starting appintentsmetadataprocessor export
+2026-12-26 18:10:11.360 appintentsmetadataprocessor[9210:31741] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-swiftStdLibTool --copy --verbose --scan-executable /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/TripMaker --scan-folder /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/Frameworks --scan-folder /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/PlugIns --scan-folder /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/SystemExtensions --scan-folder /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/Extensions --platform iphoneos --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.6.109.0.zjnL9F/Metal.xctoolchain --toolchain /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os --back-deploy-swift-span
+Ignoring --strip-bitcode because --sign was not passed
+
+GenerateDSYMFile /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app.dSYM /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/TripMaker (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/dsymutil /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/TripMaker -o /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app.dSYM
+
+AppIntentsSSUTraining (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/Info.plist --temp-dir-path /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/ssu --bundle-id il.co.tripmaker.app --product-path /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app --extracted-metadata-path /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/Metadata.appintents --metadata-file-list /Users/runner/work/tripi/tripi/ddr/Build/Intermediates.noindex/TripMaker.build/Release-iphoneos/TripMaker.build/TripMaker.DependencyMetadataFileList --source-file /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app/Info.plist --archive-ssu-assets
+2026-12-26 18:10:11.535 appintentsnltrainingprocessor[9274:31884] Parsing options for appintentsnltrainingprocessor
+2026-12-26 18:10:11.536 appintentsnltrainingprocessor[9274:31884] Starting AppIntents SSU YAML Generation
+2026-12-26 18:10:11.545 appintentsnltrainingprocessor[9274:31884] No AppShortcuts found - Skipping.
+
+RegisterExecutionPolicyException /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-RegisterExecutionPolicyException /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app
+
+Validate /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-validationUtility /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app -validate-for-store -shallow-bundle -infoplist-subpath Info.plist
+
+Touch /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /usr/bin/touch -c /Users/runner/work/tripi/tripi/ddr/Build/Products/Release-iphoneos/TripMaker.app
+
+** BUILD SUCCEEDED **
+
