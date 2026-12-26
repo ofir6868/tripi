@@ -1,0 +1,31 @@
+{
+  "base": "https://tripmaker.co.il",
+  "engine": "chromium",
+  "startedAt": "2026-12-25T05:28:45.796Z",
+  "finishedAt": "2026-12-25T05:28:56.480Z",
+  "ownerTrip": "229190",
+  "results": [
+    {
+      "scene": "screens",
+      "path": "/my",
+      "shots": [],
+      "console": [],
+      "failedRequests": [],
+      "findings": [
+        {
+          "where": "screens",
+          "rule": "R2",
+          "kind": "overlap",
+          "detail": "a.my-next \"30 ימים ליציאה הטיול הבא · בתכנון רומא ב\" ⟷ button.mt-more.mn-more \"פעולות לרומא בארבעה ימים\"",
+          "box": [
+            16,
+            340
+          ]
+        }
+      ],
+      "broken": [],
+      "steps": [],
+      "webgl": true
+    }
+  ]
+}

@@ -1,0 +1,192 @@
+{
+  "base": "https://tripmaker.co.il",
+  "engine": "chromium",
+  "startedAt": "2026-12-24T05:41:58.270Z",
+  "finishedAt": "2026-12-24T05:42:24.031Z",
+  "ownerTrip": "307076",
+  "results": [
+    {
+      "scene": "screens",
+      "path": "/my",
+      "shots": [],
+      "console": [],
+      "failedRequests": [],
+      "findings": [
+        {
+          "where": "screens",
+          "rule": "R2",
+          "kind": "overlap",
+          "detail": "a.my-next \"30 ימים ליציאה הטיול הבא · בתכנון רומא ב\" ⟷ button.mt-more.mn-more \"פעולות לרומא בארבעה ימים\"",
+          "box": [
+            16,
+            340
+          ]
+        }
+      ],
+      "broken": [],
+      "steps": [],
+      "webgl": true
+    },
+    {
+      "scene": "trip-owner-fresh-photos",
+      "path": "/trip/307076",
+      "shots": [
+        {
+          "tag": "t300ms",
+          "file": "trip-owner-fresh-photos--t300ms.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              351,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              439
+            ],
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "t1200ms",
+          "file": "trip-owner-fresh-photos--t1200ms.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              306
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": false,
+              "shown": true
+            },
+            "tabset": [
+              380,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "t2500ms",
+          "file": "trip-owner-fresh-photos--t2500ms.jpg",
+          "probe": {
+            "scrollY": 329,
+            "h1": [
+              -111,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -329,
+              306
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              51,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "t4500ms",
+          "file": "trip-owner-fresh-photos--t4500ms.jpg",
+          "probe": {
+            "scrollY": 329,
+            "h1": [
+              -111,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -329,
+              306
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              51,
+              38
+            ]
+          }
+        },
+        {
+          "tag": "t7000ms",
+          "file": "trip-owner-fresh-photos--t7000ms.jpg",
+          "probe": {
+            "scrollY": 329,
+            "h1": [
+              -111,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              -329,
+              306
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              51,
+              38
+            ]
+          }
+        }
+      ],
+      "console": [],
+      "failedRequests": [],
+      "findings": [],
+      "broken": [],
+      "steps": [
+        "/api/trips/code/307076 200 done 2252ms (headers 2251ms)",
+        "/api/trips/code/307076/photos 200 done 6275ms (headers 5240ms)",
+        "/api/trips/code/307076 200 done 11341ms (headers 11337ms)"
+      ],
+      "webgl": true
+    }
+  ]
+}
