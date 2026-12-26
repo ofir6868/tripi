@@ -52,8 +52,10 @@ assert os.path.getsize(o + '/video.mp4') == 3_000_000 and 'frame 1' in out, out
 assert [x for x in LOG if x[0] == 'create_runtime'] == [('create_runtime', 'L4'), ('create_runtime', 'T4')]
 assert LOG[-1][0] == 'delete_runtime' and 'machine deleted' in out
 assert 'secret-project' not in out and '123456789012' not in out
-out, why = run(job('echo boom; exit 3'), W + '/o2')
-assert 'failed on the machine' in why and 'boom' in out and LOG[-1][0] == 'delete_runtime', (out, why)
+out, why = run(job('echo boom; echo half > out/half; exit 3'), W + '/o2')
+assert 'failed on the machine' in why and 'boom' in out and LOG[-1][0] == 'delete_runtime' and open(W + '/o2/half').read() == 'half\n', (out, why)
+R.MAX_MIN = 0.02; out, why = run(job('echo a > out/a; sleep 20'), W + '/o4'); R.MAX_MIN = 120
+assert 'out of time' in why and os.path.exists(W + '/o4/a'), (out, why)
 # in line: an older run first, then Google has nothing twice, then it renders; the direct upload is used where it works
 full[0] = 2; put[0] = 1; older[0] = 1; out, why = run(job('echo hi > out/p'), W + '/o3')
 assert not why and '1 older runs are first' in out and open(W + '/o3/p').read() == 'hi\n' and 'direct PUT 201' in out, (out, why)

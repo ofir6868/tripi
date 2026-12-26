@@ -22,9 +22,10 @@ git ls-remote --heads "$URL" 'render-out-*' | sed 's#.*refs/heads/##' | while re
   if [ $(( $(date +%s) - $(date -d "$D" +%s) )) -gt 43200 ]; then git push -q "$URL" --delete "$B" && echo "old result removed: $B" || true; fi
 done
 git clone -q --depth 1 -b "${JOB%%:*}" "$URL" "$RUNNER_TEMP/job"
-OUT="$RUNNER_TEMP/out"; python tools/social/colab/render.py "$RUNNER_TEMP/job/${JOB#*:}" "$OUT" "${GPU:-L4,T4}"
+RC=0; OUT="$RUNNER_TEMP/out"; python tools/social/colab/render.py "$RUNNER_TEMP/job/${JOB#*:}" "$OUT" "${GPU:-L4,T4}" || RC=$?
+[ -d "$OUT" ] || exit 1
 cd "$OUT"; find . -size +95M -print -delete | sed 's/^/too big for GitHub, left out: /'
 echo '{"git":{"deploymentEnabled":false}}' > vercel.json
 BR="render-out-$RUN_ID"
 git init -q -b "$BR"; git config user.name tripmaker-render; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-git add -A; git commit -qm "render [skip ci]"; git push -q --force "$URL" "$BR"; echo "RENDER_OK on the branch $BR"
+git add -A; git commit -qm "render [skip ci]"; git push -q --force "$URL" "$BR"; [ $RC = 0 ] || { echo "RENDER_PARTIAL on the branch $BR"; exit 1; }; echo "RENDER_OK on the branch $BR"
