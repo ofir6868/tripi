@@ -1,0 +1,77 @@
+[
+ {
+  "name": "he",
+  "list": {
+   "language_code": "he-IL",
+   "page_size": 100
+  }
+ },
+ {
+  "name": "p31-kore-puck",
+  "model": "gemini-3.1-flash-tts-preview",
+  "turns": [
+   {
+    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nNoa: Security screener at Ben Gurion airport, woman around 45, last hour of a twelve hour shift. Bored, flat, dry, slightly nasal, no smile, zero mercy. She has asked this question nine hundred times today and never raises her voice. Native Israeli, everyday spoken Hebrew, swallowed syllables.\nMoti: Israeli man around 45 in a loud holiday shirt, talks fast and big, thinks he is charming. He stole towels from the hotel. He starts cocky and smooth and falls apart within seconds: sweating, voice cracking, then a loud broken confession. Native Israeli, everyday spoken Hebrew, a touch over the top like a sitcom.\n\n# SCENE\nAn airport security desk. She asks one routine question. He crumbles and confesses to everything although she asked nothing else.\n\n# DIRECTOR'S NOTES\nVery big contrast: she is dead flat and slow, he is loud and falling apart. Leave a clear pause between lines.\n\n# TRANSCRIPT\nNoa: [flat and fast, reciting it by rote, no interest at all, falling tone] ארזת לבד?\nMoti: [instant answer, far too quick, cocky and flirty, big fake smile] לבד לבד, נשמה!\nNoa: [one slow unimpressed low mm-hm, she does not believe a word] אהה.\nMoti: [panics at once, words tumble out, voice cracks upward] טוב, טוב! לקחתי מגבת. מהמלון.\nNoa: [bored, short, dry: go on] נו.\nMoti: [tiny cracked whisper, ashamed, almost crying] שתי מגבות.\nMoti: [total breakdown, shouting his confession at the top of his lungs, desperate wail] וגם את החלוק!!!\nNoa: [dead flat, tired sigh first, completely unmoved] אדוני. שאלתי רק אם ארזת לבד.\nNoa: [same flat tired woman, now talking to camera, dry, with the tiniest hint of a smile] לארוז, תארזו לבד. את הטיול, נתכנן לכם."
+   }
+  ],
+  "speakers": {
+   "Noa": "Kore",
+   "Moti": "Puck"
+  }
+ },
+ {
+  "name": "lite-gacrux-fenrir",
+  "model": "gemini-3.8-flash-lite-tts",
+  "turns": [
+   {
+    "text": "ארזת לבד? <long pause>",
+    "speaker": "A",
+    "style": "flat and fast, reciting it by rote, no interest at all, falling tone"
+   },
+   {
+    "text": "לבד לבד, נשמה! <long pause>",
+    "speaker": "B",
+    "style": "instant answer, far too quick, cocky and flirty, big fake smile"
+   },
+   {
+    "text": "אהה. <long pause>",
+    "speaker": "A",
+    "style": "one slow unimpressed low mm-hm, she does not believe a word"
+   },
+   {
+    "text": "טוב, טוב! לקחתי מגבת. מהמלון. <long pause>",
+    "speaker": "B",
+    "style": "panics at once, words tumble out, voice cracks upward"
+   },
+   {
+    "text": "נו. <long pause>",
+    "speaker": "A",
+    "style": "bored, short, dry: go on"
+   },
+   {
+    "text": "שתי מגבות. <long pause>",
+    "speaker": "B",
+    "style": "tiny cracked whisper, ashamed, almost crying"
+   },
+   {
+    "text": "וגם את החלוק!!! <long pause>",
+    "speaker": "B",
+    "style": "total breakdown, shouting his confession at the top of his lungs, desperate wail"
+   },
+   {
+    "text": "אדוני. שאלתי רק אם ארזת לבד. <long pause>",
+    "speaker": "A",
+    "style": "dead flat, tired sigh first, completely unmoved"
+   },
+   {
+    "text": "לארוז, תארזו לבד. את הטיול, נתכנן לכם. <long pause>",
+    "speaker": "A",
+    "style": "same flat tired woman, now talking to camera, dry, with the tiniest hint of a smile"
+   }
+  ],
+  "speakers": {
+   "A": "Gacrux",
+   "B": "Fenrir"
+  }
+ }
+]
