@@ -17,12 +17,15 @@ const mask = () => { document.querySelectorAll('[title*="קוד הטיול"]').f
     job('paris', async () => {
       const ctx = await ctx0(); const p = await ctx.newPage(); p.on('pageerror', (e) => console.log('pageerror', e.message.slice(0, 200)));
       await p.goto(`${BASE}/itineraries/7/open`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await p.waitForSelector('.stop-card', { timeout: 45000 });
-      const code = p.url().match(/\d{6}/)[0]; const api = (path, method = 'GET', body) => p.evaluate(async ([u, m, d]) => { const r = await fetch(u, { method: m, headers: d ? { 'Content-Type': 'application/json' } : {}, body: d ? JSON.stringify(d) : undefined }); return [r.status, await r.json().catch(() => null)]; }, [`/api/trips/code/${code}${path}`, method, body]);
-      let [st, j] = await api(''); console.log(st, 'canEdit', j.canEdit, 'days', j.trip.days, JSON.stringify(j.items.map((i) => [i.id, i.day_number, i.time_label, i.title])));
+      let code = p.url().match(/\d{6}/)[0]; const raw = (u, method = 'GET', body) => p.evaluate(async ([u, m, d]) => { const k = localStorage.getItem('tripmaker_token'); const r = await fetch(u, { method: m, headers: { ...(d ? { 'Content-Type': 'application/json' } : {}), ...(k ? { Authorization: `Bearer ${k}` } : {}) }, body: d ? JSON.stringify(d) : undefined }); return [r.status, await r.json().catch(() => null)]; }, [u, method, body]); const api = (path, method, body) => raw(`/api/trips/code/${code}${path}`, method, body);
+      const g = await raw('/api/auth/guest', 'POST', {}); await p.evaluate((t) => localStorage.setItem('tripmaker_token', t), g[1].token);
+      const cl = await api('/clone', 'POST', {}); console.log('clone', cl[0], Object.keys(cl[1] || {}).length); code = String(cl[1].share_code || cl[1].code || (cl[1].trip && cl[1].trip.share_code)); await p.goto(`${BASE}/trip/${code}`, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('.stop-card', { timeout: 45000 });
+      try {
+      let [st, j] = await api(''); console.log('GOT', st, 'canEdit', j.canEdit, 'days', j.trip.days, JSON.stringify(j.items.map((i) => [i.id, i.day_number, i.time_label, i.title])));
       const l = j.items.find((i) => /לובר/.test(i.title)); const d0 = new Date('2027-03-09T12:00:00Z'); d0.setUTCDate(d0.getUTCDate() - (l.day_number - 1)); const d1 = new Date(d0); d1.setUTCDate(d1.getUTCDate() + j.trip.days - 1); const iso = (d) => d.toISOString().slice(0, 10);
       console.log('dates', JSON.stringify(await api('/dates', 'PUT', { start_date: iso(d0), end_date: iso(d1) })).slice(0, 300));
       const hrs = await api('/hours'); console.log('hours', JSON.stringify(hrs[1] && hrs[1].stops && hrs[1].stops[l.id]));
-      const day = async (n) => { await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForSelector('.stop-card', { timeout: 45000 }); await p.waitForTimeout(7000); await p.evaluate(mask);
+      const day = async (n) => { await p.goto('about:blank'); await p.goto(`${BASE}/trip/${code}`, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('.stop-card', { timeout: 45000 }); await p.waitForTimeout(7000); await p.evaluate(mask);
         if (await p.locator(`.cds-btn[data-day="${n}"]`).count() === 0) { const t = p.getByRole('button', { name: /לפי יום/ }); if (await t.count()) await t.first().click(); await p.waitForTimeout(800); }
         await p.locator(`.cds-btn[data-day="${n}"]`).first().click(); await p.waitForTimeout(4500); await p.evaluate(mask); };
       await day(l.day_number); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(500);
@@ -47,8 +50,9 @@ const mask = () => { document.querySelectorAll('[title*="קוד הטיול"]').f
       await p.evaluate(() => document.querySelectorAll('[data-xv]').forEach((e) => { e.style.visibility = e.dataset.xv.trim(); }));
       await job('sheet-open', async () => { await c2.click({ position: { x: 200, y: 175 } }); await p.waitForTimeout(2200); await snap(p, 'sheet-open'); });
       await day(l.day_number); await snap(p, 'tue-after');
+      } finally { console.log('gone', JSON.stringify(await raw('/api/me/delete', 'POST', { confirm: true })).slice(0, 80)); }
     }),
-    job('days', async () => {
+    Promise.resolve() && job('days-skip', async () => { if (!process.env.DAYS) return;
       const ctx = await ctx0(); const p = await ctx.newPage(); await p.goto(`${BASE}/days-off`, { waitUntil: 'load', timeout: 60000 }); await p.waitForTimeout(2500); await p.evaluate(mask);
       meta.days = [].concat(await box(p, '.do-card'), await box(p, '.do-card-end a'), await box(p, '.do-step button'), await box(p, '.do-n'), await box(p, '.do-strip li'));
       const [less, more] = [p.locator('.do-step button').nth(0), p.locator('.do-step button').nth(1)];
