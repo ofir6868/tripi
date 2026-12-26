@@ -1,137 +1,45 @@
 [
  {
-  "name": "a38-sulafat-algieba",
-  "model": "gemini-3.8-flash-tts",
-  "turns": [
-   {
-    "text": "חזק או חלש?",
-    "style": "Tiny sweet native Israeli grandmother, 72, soft honeyed slightly cracked voice, smiling, fully native Israeli accent. Sing-song, like offering a cookie.",
-    "speaker": "Rosa"
-   },
-   {
-    "text": "חזק. הכי חזק שיש.",
-    "style": "Native Israeli guy, 24, fresh out of the army, deep macho chest voice, fully native Israeli accent, everyday street Hebrew. Slow, cocky, showing off.",
-    "speaker": "Tomer"
-   },
-   {
-    "text": "זה הכול? אני לא מרגיש כלו... אָאָק!",
-    "style": "Native Israeli guy, 24, fresh out of the army, deep macho chest voice, fully native Israeli accent, everyday street Hebrew. Bored, half laughing at her, then cut off mid-word by a sudden stab of pain, a short strangled yelp.",
-    "speaker": "Tomer"
-   },
-   {
-    "text": "נעים?",
-    "style": "Tiny sweet native Israeli grandmother, 72, soft honeyed slightly cracked voice, smiling, fully native Israeli accent. Caring, innocent.",
-    "speaker": "Rosa"
-   },
-   {
-    "text": "מאוד!",
-    "style": "The same guy with only a tiny, high, strangled squeak left, through clenched teeth, in terrible pain, pretending to enjoy it.",
-    "speaker": "Tomer"
-   },
-   {
-    "text": "יופי.",
-    "style": "Tiny sweet native Israeli grandmother, 72, soft honeyed slightly cracked voice, smiling, fully native Israeli accent. Satisfied, to herself.",
-    "speaker": "Rosa"
-   },
-   {
-    "text": "אמא! הוא מוכן!",
-    "style": "Tiny sweet native Israeli grandmother, 72, soft honeyed slightly cracked voice, smiling, fully native Israeli accent. Calls loudly and cheerfully to the back room, stretching the word the way Israeli grandmothers call.",
-    "speaker": "Rosa"
-   },
-   {
-    "text": "חלש! חלש חלש חלש!",
-    "style": "The same guy, high panicked begging, very fast, tripping over his words.",
-    "speaker": "Tomer"
-   }
-  ],
-  "speakers": {
-   "Rosa": "Sulafat",
-   "Tomer": "Algieba"
-  }
- },
- {
-  "name": "a38l-vinde-fenrir",
-  "model": "gemini-3.8-flash-lite-tts",
-  "turns": [
-   {
-    "text": "חזק או חלש?",
-    "style": "Tiny sweet native Israeli grandmother, 72, soft honeyed slightly cracked voice, smiling, fully native Israeli accent. Sing-song, like offering a cookie.",
-    "speaker": "Rosa"
-   },
-   {
-    "text": "חזק. הכי חזק שיש.",
-    "style": "Native Israeli guy, 24, fresh out of the army, deep macho chest voice, fully native Israeli accent, everyday street Hebrew. Slow, cocky, showing off.",
-    "speaker": "Tomer"
-   },
-   {
-    "text": "זה הכול? אני לא מרגיש כלו... אָאָק!",
-    "style": "Native Israeli guy, 24, fresh out of the army, deep macho chest voice, fully native Israeli accent, everyday street Hebrew. Bored, half laughing at her, then cut off mid-word by a sudden stab of pain, a short strangled yelp.",
-    "speaker": "Tomer"
-   },
-   {
-    "text": "נעים?",
-    "style": "Tiny sweet native Israeli grandmother, 72, soft honeyed slightly cracked voice, smiling, fully native Israeli accent. Caring, innocent.",
-    "speaker": "Rosa"
-   },
-   {
-    "text": "מאוד!",
-    "style": "The same guy with only a tiny, high, strangled squeak left, through clenched teeth, in terrible pain, pretending to enjoy it.",
-    "speaker": "Tomer"
-   },
-   {
-    "text": "יופי.",
-    "style": "Tiny sweet native Israeli grandmother, 72, soft honeyed slightly cracked voice, smiling, fully native Israeli accent. Satisfied, to herself.",
-    "speaker": "Rosa"
-   },
-   {
-    "text": "אמא! הוא מוכן!",
-    "style": "Tiny sweet native Israeli grandmother, 72, soft honeyed slightly cracked voice, smiling, fully native Israeli accent. Calls loudly and cheerfully to the back room, stretching the word the way Israeli grandmothers call.",
-    "speaker": "Rosa"
-   },
-   {
-    "text": "חלש! חלש חלש חלש!",
-    "style": "The same guy, high panicked begging, very fast, tripping over his words.",
-    "speaker": "Tomer"
-   }
-  ],
-  "speakers": {
-   "Rosa": "Vindemiatrix",
-   "Tomer": "Fenrir"
-  }
- },
- {
-  "name": "a25-sulafat-algieba",
-  "model": "gemini-2.5-flash-preview-tts",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis born in Israel, spoken street Hebrew with a fully native Israeli accent (Israeli r, no trace of English), real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, about 72, who gives massages on the beach. Honeyed, soft, a little cracked with age, musical, always smiling. She never raises her voice and never notices the damage she does. The sweeter she is, the scarier it gets.\nTomer: Israeli guy, 24, fresh out of the army, travelling, full of himself. Starts deep, slow and macho, chest voice, showing off to his friend. After one crack in his back only a tiny strangled squeak is left of him.\n\n# SCENE\nA massage hut on a beach. She asks one simple question. He shows off. She breaks him, lovingly.\n\n# DIRECTOR'S NOTES\nHuge contrast between his voice before and after. Everyday swallowed Israeli Hebrew, quick, nothing announced or theatrical-foreign. Leave a clear pause of a second between lines.\n\n# TRANSCRIPT\nRosa: [sweet, sing-song, like offering a cookie] חזק או חלש?\nTomer: [deep, slow, cocky, showing off] חזק. הכי חזק שיש.\nTomer: [bored, macho, half laughing at her, then cut off in the middle of the last word] זה הכול? אני לא מרגיש כלוּ... אָאָק!\nRosa: [caring, soft, innocent] נעים?\nTomer: [tiny high strangled squeak through clenched teeth, in terrible pain and pretending to enjoy it] מאוד!\nRosa: [satisfied, soft, to herself] יופי.\nRosa: [calls loudly and cheerfully over her shoulder to the back room, stretched like Israeli grandmothers call] אמא! הוא מוכן!\nTomer: [high panicked begging, falling over his own words] חלש! חלש חלש חלש!"
-   }
-  ],
-  "speakers": {
-   "Rosa": "Sulafat",
-   "Tomer": "Algieba"
-  }
- },
- {
-  "name": "a25-vinde-fenrir",
-  "model": "gemini-2.5-flash-preview-tts",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis born in Israel, spoken street Hebrew with a fully native Israeli accent (Israeli r, no trace of English), real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, about 72, who gives massages on the beach. Honeyed, soft, a little cracked with age, musical, always smiling. She never raises her voice and never notices the damage she does. The sweeter she is, the scarier it gets.\nTomer: Israeli guy, 24, fresh out of the army, travelling, full of himself. Starts deep, slow and macho, chest voice, showing off to his friend. After one crack in his back only a tiny strangled squeak is left of him.\n\n# SCENE\nA massage hut on a beach. She asks one simple question. He shows off. She breaks him, lovingly.\n\n# DIRECTOR'S NOTES\nHuge contrast between his voice before and after. Everyday swallowed Israeli Hebrew, quick, nothing announced or theatrical-foreign. Leave a clear pause of a second between lines.\n\n# TRANSCRIPT\nRosa: [sweet, sing-song, like offering a cookie] חזק או חלש?\nTomer: [deep, slow, cocky, showing off] חזק. הכי חזק שיש.\nTomer: [bored, macho, half laughing at her, then cut off in the middle of the last word] זה הכול? אני לא מרגיש כלוּ... אָאָק!\nRosa: [caring, soft, innocent] נעים?\nTomer: [tiny high strangled squeak through clenched teeth, in terrible pain and pretending to enjoy it] מאוד!\nRosa: [satisfied, soft, to herself] יופי.\nRosa: [calls loudly and cheerfully over her shoulder to the back room, stretched like Israeli grandmothers call] אמא! הוא מוכן!\nTomer: [high panicked begging, falling over his own words] חלש! חלש חלש חלש!"
-   }
-  ],
-  "speakers": {
-   "Rosa": "Vindemiatrix",
-   "Tomer": "Fenrir"
-  }
- },
- {
-  "name": "j1",
-  "model": "gemini-3.8-flash",
+  "name": "j36",
+  "model": "gemini-3.6-flash",
   "listen": [
+   "a25-sulafat-algieba.mp3",
+   "a25-vinde-fenrir.mp3",
    "b.mp3",
    "n.mp3"
   ],
-  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. b.mp3: two actors. Lines expected in order: a very relaxed young man with cucumbers on his eyes says 'לי חלש' twice; then an ancient tiny Israeli great-grandmother says 'חזק או חלש?' twice, menacing and delighted. n.mp3: a narrator closing a commercial: 'בטיול שלכם, אתם קובעים את הקצב.' For every take give: start and end time in seconds, the exact Hebrew you hear, accent (native Israeli, or foreign / American: say exactly which sound gives it away), mispronounced or mis-stressed words, acting and comedy 1-10, any glitch. Say which take of each pair is better. Short and concrete."
+  "ask": "You are a demanding Israeli casting director with a perfect native Hebrew ear. This is a 3D animated comedy Reel: a tiny sweet granny gives massages on the beach and breaks a cocky young guy.\na25-sulafat-algieba.mp3 and a25-vinde-fenrir.mp3 are two casts of the same scene. Lines in order: granny 'חזק או חלש?' / guy (macho, showing off) 'חזק. הכי חזק שיש.' / guy (bored, then cut off by pain, yelp) 'זה הכול? אני לא מרגיש כלו... אאק!' / granny 'נעים?' / guy (tiny strangled squeak) 'מאוד!' / granny 'יופי.' / granny calling 'אמא! הוא מוכן!' / guy (panicked begging) 'חלש! חלש חלש חלש!'\nb.mp3: a relaxed guy says 'לי חלש' twice, then an ancient great-grandmother says 'חזק או חלש?' twice.\nn.mp3: a narrator: 'בטיול שלכם, אתם קובעים את הקצב.'\nFor EVERY line in EVERY file give: start-end seconds, the exact Hebrew you hear, accent (native Israeli, or foreign / American: say exactly which sound gives it away), mis-stressed words, acting 1-10. Then: which cast is better for granny, which for the guy, which take of each pair in b, and whether each voice passes as born in Israel (yes/no). Concrete and short, one row per line.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
+   }
+  }
+ },
+ {
+  "name": "j35",
+  "model": "gemini-3.5-flash",
+  "listen": [
+   "n.mp3",
+   "b.mp3",
+   "a25-vinde-fenrir.mp3",
+   "a25-sulafat-algieba.mp3"
+  ],
+  "ask": "You are a demanding Israeli casting director with a perfect native Hebrew ear. This is a 3D animated comedy Reel: a tiny sweet granny gives massages on the beach and breaks a cocky young guy.\na25-sulafat-algieba.mp3 and a25-vinde-fenrir.mp3 are two casts of the same scene. Lines in order: granny 'חזק או חלש?' / guy (macho, showing off) 'חזק. הכי חזק שיש.' / guy (bored, then cut off by pain, yelp) 'זה הכול? אני לא מרגיש כלו... אאק!' / granny 'נעים?' / guy (tiny strangled squeak) 'מאוד!' / granny 'יופי.' / granny calling 'אמא! הוא מוכן!' / guy (panicked begging) 'חלש! חלש חלש חלש!'\nb.mp3: a relaxed guy says 'לי חלש' twice, then an ancient great-grandmother says 'חזק או חלש?' twice.\nn.mp3: a narrator: 'בטיול שלכם, אתם קובעים את הקצב.'\nFor EVERY line in EVERY file give: start-end seconds, the exact Hebrew you hear, accent (native Israeli, or foreign / American: say exactly which sound gives it away), mis-stressed words, acting 1-10. Then: which cast is better for granny, which for the guy, which take of each pair in b, and whether each voice passes as born in Israel (yes/no). Concrete and short, one row per line.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
+   }
+  }
+ },
+ {
+  "name": "j37",
+  "model": "gemini-3.7-flash",
+  "listen": [
+   "a25-sulafat-algieba.mp3",
+   "a25-vinde-fenrir.mp3",
+   "b.mp3",
+   "n.mp3"
+  ],
+  "ask": "You are a demanding Israeli casting director with a perfect native Hebrew ear. This is a 3D animated comedy Reel: a tiny sweet granny gives massages on the beach and breaks a cocky young guy.\na25-sulafat-algieba.mp3 and a25-vinde-fenrir.mp3 are two casts of the same scene. Lines in order: granny 'חזק או חלש?' / guy (macho, showing off) 'חזק. הכי חזק שיש.' / guy (bored, then cut off by pain, yelp) 'זה הכול? אני לא מרגיש כלו... אאק!' / granny 'נעים?' / guy (tiny strangled squeak) 'מאוד!' / granny 'יופי.' / granny calling 'אמא! הוא מוכן!' / guy (panicked begging) 'חלש! חלש חלש חלש!'\nb.mp3: a relaxed guy says 'לי חלש' twice, then an ancient great-grandmother says 'חזק או חלש?' twice.\nn.mp3: a narrator: 'בטיול שלכם, אתם קובעים את הקצב.'\nFor EVERY line in EVERY file give: start-end seconds, the exact Hebrew you hear, accent (native Israeli, or foreign / American: say exactly which sound gives it away), mis-stressed words, acting 1-10. Then: which cast is better for granny, which for the guy, which take of each pair in b, and whether each voice passes as born in Israel (yes/no). Concrete and short, one row per line."
  }
 ]
