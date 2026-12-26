@@ -2144,7 +2144,7 @@ const TripModals = (() => {
         fit();
         loadRate();
         box.querySelector('.mx-amount').addEventListener('click', (ev) => { if (ev.target !== amtIn) amtIn.focus(); });
-        if (!e) setTimeout(() => amtIn.focus(), 60);
+        if (!e) TRIPMAKER.focusFirst(amtIn, box);
 
         const done = () => TripPages.closeSheet(() => { onDone?.(); ctx.refresh(); });
 

@@ -530,7 +530,21 @@
     renderDesc();
 
     // itinerary grouped by day (weatherByDate is filled by loadWeather when dates align)
-    let tripItems = items.slice();
+    // A stop deleted as the page was being left: its delete and this load are on the road
+    // together, and whichever is first at the server decides what it answers. What was
+    // deleted here in the last minute stays deleted (found 2026-12-26: refresh with
+    // "ביטול" still up, and the stop was back).
+    const GONE_KEY = `tm_gone_${trip.share_code}`;
+    const goneHere = () => {
+      try { return Object.fromEntries(Object.entries(JSON.parse(sessionStorage.getItem(GONE_KEY) || '{}')).filter(([, at]) => Date.now() - at < 60_000)); } catch { return {}; }
+    };
+    const setGone = (id, on) => {
+      const all = goneHere();
+      if (on) all[id] = Date.now(); else delete all[id];
+      try { sessionStorage.setItem(GONE_KEY, JSON.stringify(all)); } catch { /* storage blocked */ }
+    };
+    const goneAtLoad = goneHere();
+    let tripItems = items.filter((x) => !goneAtLoad[x.id]);
     let weatherByDate = {};
     let weatherFor = null; // where the days were when the weather was last asked for
     let weatherTimer = null;
@@ -902,6 +916,7 @@
       const short = name.length > 26 ? `${name.slice(0, 24).trim()}…` : name;
       const putBack = () => {
         pendingGone.delete(item.id);
+        setGone(item.id, false);
         if (tripItems.some((x) => x.id === item.id)) return;
         tripItems = [...tripItems, item];
         sortItems();
@@ -911,6 +926,7 @@
       TMMotion.undoToast(`"${short}" נמחקה`, {
         onUndo: putBack,
         onExpire: () => {
+          setGone(item.id, true);
           deleteItem(item, { keepalive: true })
             .then(() => pendingGone.delete(item.id))
             .catch((err) => {
@@ -2738,7 +2754,8 @@
       // one swap, same repaint path as every other edit
       replaceItems: (list) => {
         // a stop whose undo is still counting down stays gone
-        tripItems = list.filter((x) => !pendingGone.has(x.id));
+        const gone = goneHere();
+        tripItems = list.filter((x) => !pendingGone.has(x.id) && !gone[x.id]);
         sortItems();
         syncDraftShare(); // a route that has just been built can be sent at once
         // new stops, new ids: the closed-door marks and the photos are asked for again

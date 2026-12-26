@@ -332,6 +332,15 @@ const TRIPMAKER = {
       await fetch('/api/auth/leave', { method: 'POST', keepalive: true });
     } catch { /* no signal: the mark is gone */ }
   },
+  // the field a sheet opens on, once it has settled — unless the finger was quicker and is
+  // already in another one: on a slow phone the late focus took what was being typed with it,
+  // and an expense was saved without its name (found 2026-12-26 by tools/qa/promises)
+  focusFirst(field, box, ms = 60) {
+    setTimeout(() => {
+      const at = document.activeElement;
+      if (field && !(at && at !== field && box.contains(at) && at.matches('input, textarea, select'))) field.focus();
+    }, ms);
+  },
   async muteHere(token) {
     try {
       localStorage.removeItem('tm_push_synced');
@@ -1061,7 +1070,7 @@ function openAuthModal(onSuccess, mode = 'login', reason = 'unspecified') {
   // a desktop gets the cursor in the first field; a phone does not, or the
   // keyboard would cover the sheet (and the Google button) before it is read
   if (window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) {
-    setTimeout(() => wrap.querySelector(mode === 'register' ? '#auth-name' : '#auth-email')?.focus(), 60);
+    TRIPMAKER.focusFirst(wrap.querySelector(mode === 'register' ? '#auth-name' : '#auth-email'), wrap);
   }
 }
 

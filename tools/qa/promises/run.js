@@ -83,6 +83,12 @@ async function api(who, pathname, { method = 'GET', body } = {}) {
   if (!r.ok) throw new Error(`${method} ${pathname} → ${r.status} ${text.slice(0, 160)}`);
   return JSON.parse(text);
 }
+// the database busy with one row for a while: `const free = await hold('SELECT … FOR UPDATE')`
+async function hold(sql, params) {
+  const c = new Client({ connectionString: DB }); await c.connect();
+  await c.query('BEGIN'); await c.query(sql, params);
+  return async () => { await c.query('COMMIT'); await c.end(); };
+}
 const iso = (d) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' });
 const plus = (n) => iso(new Date(Date.now() + n * 86400e3));
 async function romeTrip(who, { draft = false, startIn = 30, plan_state } = {}) {
@@ -173,7 +179,7 @@ async function keep(p) {
   const t0 = Date.now();
   const res = { name: p.name, said: p.said, ok: true };
   try {
-    await p.run({ S, api, person, romeTrip, phone: (who, o) => phone(who, S, o), open, route, has, onDay, expired, ask, says, must, sleep, plus, RECS, TURN, OP, BASE, db, pushes: () => fs.readFileSync(PUSHES, 'utf8').trim().split('\n').filter(Boolean), mails: (to) => fs.readFileSync(MAILS, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.to[0] === to) });
+    await p.run({ S, api, person, romeTrip, phone: (who, o) => phone(who, S, o), open, route, has, onDay, expired, hold, ask, says, must, sleep, plus, RECS, TURN, OP, BASE, db, pushes: () => fs.readFileSync(PUSHES, 'utf8').trim().split('\n').filter(Boolean), mails: (to) => fs.readFileSync(MAILS, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.to[0] === to) });
   } catch (e) {
     res.ok = false;
     // a step that could not be taken is a broken promise too: a person would be stuck there
