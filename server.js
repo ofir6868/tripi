@@ -119,6 +119,7 @@ app.use(express.static(path.join(__dirname, 'public'), {
 // original registration order — keep it that way. The ordering that actually bites
 // is inside routes/trips.js, where /api/trips/suggested, /search and /code/:code
 // must stay ahead of /api/trips/:id or the bare :id param swallows them.
+app.use(require('./lib/public-trips').watch); // the public pages' copy follows a change to a published trip
 app.use(require('./routes/reports').galleryGuard); // a published trip is read again after each change
 app.use(require('./routes/auth'));
 app.use(require('./routes/trips'));

@@ -70,6 +70,8 @@ async function tick(_req, res) {
     run('reminders', () => require('../lib/reminders').tick()),
     run('forget-deleted', () => require('../lib/delete-account').forgetInAnalytics()),
     run('api-budget-sweep', () => require('../lib/api-budget').sweep()),
+    // the database is awake: the public pages' copy of the published trips is renewed from it
+    run('public-trips', () => require('../lib/public-trips').refresh()),
     // the full schema + sweep pass that cold starts now skip once a deploy has run it
     // (lib/db-bootstrap.js) — the daily tick keeps "every boot" sweeps close to continuous
     run('schema', () => require('../lib/db-bootstrap').runFull()),
@@ -100,6 +102,7 @@ router.post('/api/cron/pins', cronAuth, pinsOnly);
 async function momentsOnly(_req, res) {
   const results = await Promise.all([
     run('moments', async () => { const n = await require('../lib/reminders').momentsTick(); return n; }),
+    run('public-trips', () => require('../lib/public-trips').refresh()),
   ]);
   res.json({ ok: true, ran: Object.fromEntries(results) });
 }

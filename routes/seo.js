@@ -1,5 +1,6 @@
 const express = require('express');
 const { pool } = require('../lib/db');
+const publicTrips = require('../lib/public-trips');
 const seo = require('../lib/seo');
 const legal = require('../lib/legal');
 const about = require('../lib/about');
@@ -22,9 +23,10 @@ const DAY = 60 * 60 * 24;
 // than anywhere else: a day-old page must not ask for a day-old stylesheet
 //
 // Vercel-CDN-Cache-Control lets Vercel's own edge keep the page too, so a crawler walking
-// the destination pages is answered there instead of waking a function — and, for
-// /destinations/:slug, the database. Vercel drops that cache on every deploy, so a new
-// commit's asset stamps are never served from an old copy.
+// the destination pages is answered there instead of waking a function. Vercel drops that
+// cache on every deploy, so a new commit's asset stamps are never served from an old copy;
+// the trips on these pages come from lib/public-trips.js, so the miss that follows a deploy
+// does not wake the database.
 const edge = (res) => res.set('Vercel-CDN-Cache-Control', `max-age=${DAY}`);
 const send = (res, html) => edge(res).set('Cache-Control', `public, max-age=${DAY}`).type('html').send(stampAssets(html));
 // Published-trip pages change when their owner edits or unpublishes, so they keep an hour.
@@ -32,21 +34,9 @@ const HOUR = 60 * 60;
 const sendHour = (res, html) => res.set('Vercel-CDN-Cache-Control', `max-age=${HOUR}`)
   .set('Cache-Control', `public, max-age=${HOUR}`).type('html').send(stampAssets(html));
 
-// Published trips with enough stops to be a page (seo.MIN_STOPS) — the same rule the
-// page itself uses for noindex. Best-effort: the sitemap still answers without the database.
-async function indexableTrips(limit) {
-  try {
-    const { rows } = await pool.query(
-      `SELECT t.id, to_char(t.created_at, 'YYYY-MM-DD') AS lastmod
-       FROM trips t
-       WHERE t.is_public = true AND NOT t.is_draft
-         AND (SELECT count(*) FROM trip_items i WHERE i.trip_id = t.id) >= $1
-       ORDER BY t.likes DESC, t.id DESC LIMIT $2`,
-      [seo.MIN_STOPS, limit]
-    );
-    return rows;
-  } catch { return []; }
-}
+// Published trips with enough stops to be a page (seo.MIN_STOPS): the same rule the page
+// itself uses for noindex. Best-effort: the sitemap still answers without the database.
+const indexableTrips = (limit) => publicTrips.withStops(seo.MIN_STOPS, limit).catch(() => []);
 
 router.get('/sitemap.xml', async (_req, res) => {
   const trips = await indexableTrips(2000);
@@ -84,69 +74,40 @@ router.get('/destinations/:slug', async (req, res, next) => {
   const d = seo.BY_SLUG.get(req.params.slug);
   if (!d) return next();
   // public trips for this place give the page something a guide can't: real
-  // itineraries. Best-effort — the page reads fine without the database.
-  let trips = [];
-  try {
-    const { rows } = await pool.query(
-      `SELECT id, owner_id, title, destination, country, description, cover_image, days, emoji
-       FROM trips WHERE is_public = true AND NOT is_draft AND (destination ILIKE $1 OR country ILIKE $1)
-       ORDER BY likes DESC, id LIMIT 4`,
-      [`%${d.dest}%`]
-    );
-    trips = rows;
-  } catch { /* render without trips */ }
+  // itineraries. Best-effort: the page reads fine without them.
+  const trips = await publicTrips.forPlace(d.dest).catch(() => []);
   send(res, seoEn.hasEn(d) ? withEn(seo.renderDestination(d, trips), `/destinations/${d.slug}`, seoEn.pathEn(d)) : seo.renderDestination(d, trips));
 });
 
 // The gallery as crawlable pages (lib/seo.js, "Published trips as pages"). Only a
 // published, non-draft trip answers; anything else is a plain 404, so a numeric id
 // reveals nothing about trips that aren't public.
-const TRIP_COLS = 'id, owner_id, title, destination, country, description, cover_image, days, emoji, likes';
+// The list and the stops come from lib/public-trips.js, which holds what a gallery viewer
+// already sees and nothing else (no notes, prices, coordinates).
 router.get('/itineraries', async (_req, res) => {
-  let trips = [];
-  try {
-    const { rows } = await pool.query(
-      `SELECT ${TRIP_COLS} FROM trips t
-       WHERE t.is_public = true AND NOT t.is_draft
-         AND (SELECT count(*) FROM trip_items i WHERE i.trip_id = t.id) >= $1
-       ORDER BY t.likes DESC, t.id DESC LIMIT 60`,
-      [seo.MIN_STOPS]
-    );
-    trips = rows;
-  } catch { /* render the empty state */ }
+  const trips = await publicTrips.withStops(seo.MIN_STOPS, 60).catch(() => []); // [] renders the empty state
   sendHour(res, seo.renderItineraryHub(trips));
 });
 
-async function publicTrip(idParam) {
-  if (!/^\d{1,9}$/.test(idParam)) return null;
-  const { rows } = await pool.query(
-    `SELECT ${TRIP_COLS}, share_code FROM trips WHERE id = $1 AND is_public = true AND NOT is_draft`,
-    [Number(idParam)]
-  );
-  return rows[0] || null;
-}
+const tripId = (param) => (/^\d{1,9}$/.test(param) ? Number(param) : null);
 
 router.get('/itineraries/:id', async (req, res, next) => {
-  let t;
-  try { t = await publicTrip(req.params.id); } catch (err) { return next(err); }
-  if (!t) return next();
-  delete t.share_code; // the page never carries it — only /open below uses it
-  // stop titles, times and areas only: a gallery viewer already sees these, and nothing
-  // else (no notes, prices, coordinates) goes into a page a search engine keeps
-  const { rows: items } = await pool.query(
-    `SELECT day_number, time_label, title, area FROM trip_items
-     WHERE trip_id = $1 ORDER BY day_number, time_label NULLS LAST, sort_order, id LIMIT 400`,
-    [t.id]
-  );
-  sendHour(res, seo.renderItinerary(t, items));
+  const id = tripId(req.params.id);
+  let found;
+  try { found = id === null ? null : await publicTrips.byId(id); } catch (err) { return next(err); }
+  if (!found) return next();
+  sendHour(res, seo.renderItinerary(found.trip, found.items));
 });
 
 // "Open in the app" from an itinerary page: the app's trip page is keyed by the share
 // code, which the itinerary page leaves out of its HTML. Public trips only; not cached at
 // the edge (a trip unpublished later must stop resolving), and robots.txt keeps crawlers out.
 router.get('/itineraries/:id/open', async (req, res, next) => {
-  let t;
-  try { t = await publicTrip(req.params.id); } catch (err) { return next(err); }
+  const id = tripId(req.params.id);
+  let t = null;
+  try {
+    if (id !== null) ({ rows: [t] } = await pool.query('SELECT share_code FROM trips WHERE id = $1 AND is_public = true AND NOT is_draft', [id]));
+  } catch (err) { return next(err); }
   if (!t) return next();
   res.set('Cache-Control', 'no-store').set('X-Robots-Tag', 'noindex').redirect(302, `/trip/${encodeURIComponent(t.share_code)}${req.query.copy === '1' ? '?copy=1' : ''}`);
 });

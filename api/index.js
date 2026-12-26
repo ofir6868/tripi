@@ -8,58 +8,31 @@
 // only the misses, quietly steals '/' and robots.txt from routes/pages.js and routes/seo.js:
 // a static file always wins over a rewrite, so the home page would arrive unstamped and
 // without its SEO markup.)
-const fs = require('fs');
-const path = require('path');
 const { app, boot } = require('../server');
 const { reportOnce } = require('../lib/background');
+const { noteWake } = require('../lib/db-wake');
 
-// What may skip the wait. A file in public/ and the pages routes/pages.js sends straight
-// from disk never touch the database, so they must not stand in line behind it: before
-// this, a cold instance held /plan and every one of its scripts until the schema check
-// had answered, and on 2026-11-03 that was 8–10 s for a plain .js file. Listed once per
-// instance from the files themselves, so a new asset needs no edit here.
-const PUBLIC = path.join(__dirname, '..', 'public');
-// Beside the files: the pages that are built from code alone (routes/seo.js, the legal
-// pages, the admin shells) and the two API answers that need no table. Each of these
-// used to start the database boot on a cold instance, which kept the free Neon compute
-// awake for anyone — mostly crawlers and uptime checks — who asked for them.
-const { AUDIENCES, AI_PAGE } = require('../lib/seo');
-const NO_DB = new Set([
-  '/', '/plan', '/my', '/reset', '/shell/trip', '/admin', '/admin/google', '/admin/connectors',
-  '/about', '/en/about', '/llms.txt', '/holidays', '/terms', '/privacy', '/accessibility', '/credits', '/destinations', '/sitemap.xml',
-  '/where-to-fly', ...require('../lib/seo-months').ORDER.map((k) => `/where-to-fly/${k}`),
-  ...[...Object.values(AUDIENCES), AI_PAGE].map((a) => `/${a.slug}`),
-  '/api/analytics/config',
-  // answered from the environment alone (routes/push.js, routes/auth.js)
-  '/api/push/key', '/api/auth/providers',
-  // (the flight routes used to be here; they now count every LiteAPI call in api_usage
-  // and keep the answers in api_cache — lib/liteapi.js — so they wait for the boot)
-]);
-(function walk(dir, prefix) {
-  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (ent.isDirectory()) walk(path.join(dir, ent.name), `${prefix}${ent.name}/`);
-    else NO_DB.add(`${prefix}${ent.name}`);
-  }
-})(PUBLIC, '/');
-// the HTML files themselves are served through routes/pages.js, never as files
-for (const p of [...NO_DB]) if (p.endsWith('.html')) NO_DB.delete(p);
-
+// Who waits for the database, and so wakes it: only what reads it. The free Neon compute is
+// billed for at least five minutes on every wake.
+//
+// Outside /api/ that is two addresses: a shared trip's page and the button that opens a
+// published trip. This used to be the other way round, a list of the pages that need no
+// database with everything else waiting for it. A page nobody added to the list woke it
+// (/split, /routes/…), and so did every address that does not exist: bots try /backup, /old,
+// /wp, /2023 around the clock, and each on a cold instance cost five minutes of compute to
+// answer 404. The guides, /itineraries and the sitemap show published trips, and read them
+// from a copy (lib/public-trips.js); when that copy is missing their own query wakes it.
+//
+// In /api/ everything waits except the answers that come from the environment alone
+// (routes/push.js, routes/auth.js, routes/analytics.js) and the health check, which asks the
+// database only with ?db=1 (routes/health.js).
+const API_NO_DB = new Set(['/api/analytics/config', '/api/push/key', '/api/auth/providers']);
 const needsDb = (req) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') return true;
   const [p, q = ''] = (req.url || '/').split('?');
-  // the health check answers from the process alone unless it is asked about the
-  // database (?db=1) — see routes/health.js
-  if (p === '/api/health') return /(^|&)db=1(&|$)/.test(q);
-  // the English home page and the mirrored stylesheets are built from files alone too
-  if (p === '/en' || p === '/en/' || p.startsWith('/ltr/css/')) return false;
-  // the host's own scripts (/_vercel/insights/…) reach us only when that feature is off, and
-  // a file that is not in public/ is not anywhere: both are a plain 404. They used to wait
-  // for — and wake — the database first, on every page view and for every bot trying /x.php
-  if (p.startsWith('/_vercel/') || (!p.startsWith('/api/') && /\.[a-z][a-z0-9]{1,5}$/i.test(p))) return false;
-  if (/^\/holidays\/[\w-]+$/.test(p)) return false;
-  // so are the English guides: static text, no published trips under them
-  if (p === '/en/destinations' || /^\/en\/destinations\/[\w-]+$/.test(p)) return false;
-  return !NO_DB.has(p);
+  const read = req.method === 'GET' || req.method === 'HEAD';
+  if (!p.startsWith('/api/')) return read && /^\/(?:trip\/[^/]+|itineraries\/\d+\/open)\/?$/.test(p);
+  if (read && p === '/api/health') return /(^|&)db=1(&|$)/.test(q);
+  return !(read && API_NO_DB.has(p));
 };
 
 module.exports = async (req, res) => {
@@ -68,6 +41,8 @@ module.exports = async (req, res) => {
   // instance waits for it once, not once per request. It never rejects — a database that
   // is down is logged and answered honestly by /api/health?db=1.
   reportOnce(); // once per instance: does this host keep background work alive?
+  noteWake(req, res); // was the database asleep until this request? (lib/db-wake.js)
   if (needsDb(req)) await boot();
   app(req, res);
 };
+module.exports.needsDb = needsDb; // tools/db-asleep-check.js
