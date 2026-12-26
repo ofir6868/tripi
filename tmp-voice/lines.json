@@ -1,0 +1,57 @@
+[
+ {
+  "name": "lead-1",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "מלצר, אפשר עוד משהו?",
+    "style": "quietly calling the waiter, polite, plotting something"
+   }
+  ],
+  "model": "gemini-3.8-flash-tts"
+ },
+ {
+  "name": "lead-2",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "מה? מתחלקים שווה.",
+    "style": "mouth full, mock innocent, amused"
+   }
+  ],
+  "model": "gemini-3.8-flash-tts"
+ },
+ {
+  "name": "friend-1",
+  "voice": "Puck",
+  "turns": [
+   {
+    "text": "מתחלקים שווה?",
+    "style": "cheerful, suggesting it to friends at a restaurant"
+   }
+  ],
+  "model": "gemini-3.8-flash-tts"
+ },
+ {
+  "name": "group-a",
+  "voice": "Zubenelgenubi",
+  "turns": [
+   {
+    "text": "שווה!",
+    "style": "happy, agreeing at once"
+   }
+  ],
+  "model": "gemini-3.8-flash-tts"
+ },
+ {
+  "name": "group-b",
+  "voice": "Leda",
+  "turns": [
+   {
+    "text": "שווה!",
+    "style": "happy, agreeing at once"
+   }
+  ],
+  "model": "gemini-3.8-flash-tts"
+ }
+]
