@@ -4,6 +4,11 @@ O_,W,H,spp,a,st=sys.argv[1],*map(int,sys.argv[2:7]); S=Show('H',W,H,spp); os.mak
 while q: o=q.pop(); keep.add(o.name); q+=list(o.children)
 for o in bpy.data.objects:
     if o.name not in keep: o.visible_camera=False
+if os.environ.get('DEV')=='GPU':
+    c=bpy.context.preferences.addons['cycles'].preferences; c.compute_device_type='OPTIX'; c.get_devices(); G=[d for d in c.devices if d.type!='CPU']
+    if not G: c.compute_device_type='CUDA'; c.get_devices(); G=[d for d in c.devices if d.type!='CPU']
+    for d in c.devices: d.use=d.type!='CPU'
+    S.sc.cycles.device='GPU'; print('DEVICE',[d.name for d in G],flush=True)
 r=S.sc.render; r.film_transparent=True; S.cam.data.dof.use_dof=False
 for i in range(a,round(DUR['H']*FPS),st):
     p='%s/H_%03d.png'%(O_,i)
