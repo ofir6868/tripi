@@ -1,0 +1,4 @@
+00:00.613  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+GPU OPTIX ['NVIDIA L4']
+01:48.794  render           | Saved: '/content/job/tex/cloudR.exr'
+PLATE /content/job/tex/cloudR.exr
