@@ -1,0 +1,65 @@
+00:00.554  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+GPU OPTIX
+SET s9 3.1s
+00:07.463  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_000 4.7s
+00:10.658  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_001 3.2s
+00:14.167  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_002 3.4s
+00:17.888  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_003 3.6s
+00:21.623  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_004 3.7s
+00:25.558  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_005 3.8s
+00:29.522  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_006 3.9s
+00:33.487  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_007 3.9s
+00:37.424  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_008 3.9s
+00:41.432  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_009 3.9s
+00:45.427  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_010 3.9s
+00:49.409  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_011 3.9s
+00:53.354  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_012 3.9s
+00:57.249  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_013 3.9s
+01:01.196  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_014 3.9s
+01:04.265  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_015 3.3s
+01:07.882  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_016 3.4s
+01:11.064  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_017 3.1s
+01:14.190  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_018 3.0s
+01:17.334  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_019 3.1s
+01:20.819  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_020 3.4s
+01:24.548  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_021 3.7s
+01:28.475  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_022 3.9s
+01:32.607  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_023 4.1s
+01:36.247  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_024 3.6s
+01:39.768  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_025 3.4s
+01:43.548  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_026 3.7s
+01:47.727  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_027 4.2s
+01:51.551  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_028 3.7s
+01:54.941  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_029 3.3s
+01:58.620  render           | Saved: '/tmp/a/r3769.exr'
+FRAME fr/s9_030 3.6s

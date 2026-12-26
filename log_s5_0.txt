@@ -1,0 +1,59 @@
+00:00.673  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+GPU OPTIX
+SET s5 2.5s
+00:05.226  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_000 3.0s
+00:08.672  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_001 3.4s
+00:11.211  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_002 2.4s
+00:14.476  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_003 3.3s
+00:17.142  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_004 2.5s
+00:20.323  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_005 3.1s
+00:22.760  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_006 2.7s
+00:26.139  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_007 3.8s
+00:30.079  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_008 3.5s
+00:33.484  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_009 2.6s
+00:35.853  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_010 2.4s
+00:38.366  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_011 2.5s
+00:41.664  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_012 3.2s
+00:44.078  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_013 2.3s
+00:46.870  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_014 2.8s
+00:50.174  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_015 3.3s
+00:53.732  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_016 3.5s
+00:57.435  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_017 3.6s
+01:01.269  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_018 3.8s
+01:05.187  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_019 3.9s
+01:09.145  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_020 3.9s
+01:13.076  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_021 3.9s
+01:17.069  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_022 3.9s
+01:21.059  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_023 3.9s
+01:25.041  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_024 3.9s
+01:28.995  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_025 3.9s
+01:32.909  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_026 3.9s
+01:36.847  render           | Saved: '/tmp/a/r3494.exr'
+FRAME fr/s5_027 3.8s

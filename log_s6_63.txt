@@ -1,0 +1,97 @@
+00:01.809  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+GPU OPTIX
+SET s6 5.5s
+00:15.826  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_063 9.6s
+00:21.782  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_064 5.7s
+00:27.114  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_065 5.1s
+00:31.599  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_066 4.3s
+00:35.821  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_067 4.1s
+00:40.001  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_068 4.0s
+00:44.180  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_069 4.0s
+00:48.343  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_070 4.0s
+00:52.544  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_071 4.1s
+00:56.741  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_072 4.0s
+01:00.958  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_073 4.1s
+01:05.185  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_074 4.1s
+01:09.333  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_075 4.0s
+01:13.568  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_076 4.1s
+01:17.837  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_077 4.1s
+01:22.161  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_078 4.2s
+01:26.473  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_079 4.2s
+01:30.786  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_080 4.1s
+01:35.104  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_081 4.2s
+01:39.420  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_082 4.2s
+01:43.710  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_083 4.2s
+01:47.942  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_084 4.1s
+01:52.252  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_085 4.2s
+01:56.469  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_086 4.1s
+02:00.789  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_087 4.2s
+02:05.061  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_088 4.1s
+02:09.319  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_089 4.2s
+02:13.553  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_090 4.1s
+02:17.810  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_091 4.1s
+02:22.063  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_092 4.1s
+02:26.284  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_093 4.1s
+02:30.439  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_094 4.0s
+02:34.705  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_095 4.1s
+02:38.929  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_096 4.1s
+02:43.143  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_097 4.1s
+02:47.426  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_098 4.1s
+02:51.669  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_099 4.1s
+02:55.834  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_100 4.1s
+03:00.143  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_101 4.2s
+03:04.420  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_102 4.1s
+03:08.677  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_103 4.1s
+03:12.971  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_104 4.1s
+03:17.292  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_105 4.2s
+03:21.569  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_106 4.1s
+03:25.873  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_107 4.2s
+03:30.038  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_108 4.0s
+03:33.830  render           | Saved: '/tmp/a/r1231.exr'
+FRAME fr/s6_109 3.7s

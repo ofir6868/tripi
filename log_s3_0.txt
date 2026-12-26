@@ -1,0 +1,53 @@
+00:00.580  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+GPU OPTIX
+SET s3 2.6s
+00:05.303  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_000 2.8s
+00:07.787  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_001 2.4s
+00:10.989  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_002 3.1s
+00:14.507  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_003 3.4s
+00:18.322  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_004 3.7s
+00:22.087  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_005 3.6s
+00:24.659  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_006 2.5s
+00:26.762  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_007 2.0s
+00:29.932  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_008 3.1s
+00:33.482  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_009 3.4s
+00:37.336  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_010 3.8s
+00:40.059  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_011 2.6s
+00:42.185  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_012 2.1s
+00:45.203  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_013 2.9s
+00:48.635  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_014 3.3s
+00:50.823  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_015 2.3s
+00:53.308  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_016 2.8s
+00:56.085  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_017 2.1s
+00:58.200  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_018 2.0s
+01:00.297  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_019 2.0s
+01:02.366  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_020 2.0s
+01:04.478  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_021 2.0s
+01:06.600  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_022 2.0s
+01:08.700  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_023 2.0s
+01:10.801  render           | Saved: '/tmp/a/r4190.exr'
+FRAME fr/s3_024 2.0s
