@@ -38,14 +38,15 @@ def ask(x):
     elif x.get('listen'):
         parts = [{'text': x['ask']}]
         for f in x['listen']: parts += [{'text': 'FILE ' + os.path.basename(f)}, {'inlineData': {'mimeType': 'audio/mp3' if f.endswith('.mp3') else 'audio/wav', 'data': base64.b64encode(open(os.path.join(x['_dir'], f), 'rb').read()).decode()}}]
-        url, b = API + x['model'] + ':generateContent', {'contents': [{'role': 'user', 'parts': parts}], 'generationConfig': {'temperature': .2}}
+        url, b = API + x['model'] + ':generateContent', {'contents': [{'role': 'user', 'parts': parts}], 'generationConfig': {'temperature': .2, **x.get('config', {})}}
     elif x.get('design'):
         d = dict(x['design']); url, b = ROOT + 'voices', {'store': True, 'voice': {'type': 'prompted', 'prompted': {'input': d.pop('input')}, **d}}
     elif str(x.get('voice', '')).startswith('voice_') or x.get('api') == 'interactions': url, b = ROOT + 'interactions', inter(x)
     else: url, b = API + x['model'] + ':generateContent', body(x)
     r = urllib.request.Request(url, json.dumps(b).encode() if b else None, {'x-goog-api-key': os.environ['KEY'], 'Content-Type': 'application/json'})
     try: return json.load(urllib.request.urlopen(r, timeout=180))
-    except urllib.error.HTTPError as e:
+    except (TimeoutError, urllib.error.URLError) as e:
+        if not isinstance(e, urllib.error.HTTPError): return {'fail': 'no answer: ' + type(e).__name__}
         try: j = json.load(e)['error']
         except ValueError: j = {}
         why = [d.get('reason') for d in j.get('details', []) if d.get('reason')]
