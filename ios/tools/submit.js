@@ -59,10 +59,10 @@ async function api(method, p, body) {
     const ev = it.relationships && it.relationships.appEvent && it.relationships.appEvent.data;
     if (!ev) continue;
     const e = (all.included || []).find((x) => x.type === 'appEvents' && x.id === ev.id);
-    const ends = ((e && e.attributes.territorySchedules) || []).map((t) => Date.parse(t.eventEnd || t.publishStart || 0));
-    if (!ends.length || ends.some((t) => t > Date.now())) { console.error(`In-app event "${e ? e.attributes.referenceName : '?'}" stays in the submission`); continue; }
+    const starts = ((e && e.attributes.territorySchedules) || []).map((t) => Date.parse(t.publishStart || 0));
+    if (starts.length && starts.every((t) => t > Date.now())) { console.error(`In-app event "${e ? e.attributes.referenceName : '?'}" stays in the submission`); continue; }
     await api('DELETE', `reviewSubmissionItems/${it.id}`);
-    console.error(`In-app event "${e ? e.attributes.referenceName : '?'}": its dates have passed, taken off this submission (the event itself is kept)`);
+    console.error(`In-app event "${e ? e.attributes.referenceName : '?'}": its publish date has passed, which Apple refuses; taken off this submission (the event itself is kept)`);
   }
   await api('PATCH', `reviewSubmissions/${sub.id}`, { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
   const s = (await api('GET', `reviewSubmissions/${sub.id}?fields[reviewSubmissions]=state,submittedDate`)).data.attributes;
