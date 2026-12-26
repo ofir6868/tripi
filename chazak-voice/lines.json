@@ -1,0 +1,56 @@
+[
+ {
+  "name": "a-sulafat-algieba",
+  "model": "gemini-3.1-flash-tts-preview",
+  "turns": [
+   {
+    "text": "Perform this short comedy scene in Hebrew. Two native Israelis born in Israel, spoken street Hebrew with a fully native Israeli accent (Israeli r, no trace of English), real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, about 72, who gives massages on the beach. Honeyed, soft, a little cracked with age, musical, always smiling. She never raises her voice and never notices the damage she does. The sweeter she is, the scarier it gets.\nTomer: Israeli guy, 24, fresh out of the army, travelling, full of himself. Starts deep, slow and macho, chest voice, showing off to his friend. After one crack in his back only a tiny strangled squeak is left of him.\n\n# SCENE\nA massage hut on a beach. She asks one simple question. He shows off. She breaks him, lovingly.\n\n# DIRECTOR'S NOTES\nHuge contrast between his voice before and after. Everyday swallowed Israeli Hebrew, quick, nothing announced or theatrical-foreign. Leave a clear pause of a second between lines.\n\n# TRANSCRIPT\nRosa: [sweet, sing-song, like offering a cookie] חזק או חלש?\nTomer: [deep, slow, cocky, showing off] חזק. הכי חזק שיש.\nTomer: [bored, macho, half laughing at her, then cut off in the middle of the last word] זה הכול? אני לא מרגיש כלוּ... אָאָק!\nRosa: [caring, soft, innocent] נעים?\nTomer: [tiny high strangled squeak through clenched teeth, in terrible pain and pretending to enjoy it] מאוד!\nRosa: [satisfied, soft, to herself] יופי.\nRosa: [calls loudly and cheerfully over her shoulder to the back room, stretched like Israeli grandmothers call] אמא! הוא מוכן!\nTomer: [high panicked begging, falling over his own words] חלש! חלש חלש חלש!"
+   }
+  ],
+  "speakers": {
+   "Rosa": "Sulafat",
+   "Tomer": "Algieba"
+  }
+ },
+ {
+  "name": "b-umbriel-gacrux",
+  "model": "gemini-3.1-flash-tts-preview",
+  "turns": [
+   {
+    "text": "Perform these lines in Hebrew. Two native Israelis born in Israel, spoken street Hebrew with a fully native Israeli accent, real sitcom timing. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nGur: Israeli guy, 24, lying on a massage bed with cucumbers on his eyes, totally relaxed, half asleep, lazy low voice, does not care about anything.\nSavta: a tiny ancient Israeli great-grandmother, about 95. Very old, dry, creaky, raspy little voice, slow, breathy, and quietly terrifying.\n\n# TRANSCRIPT\nGur: [half asleep, lazy, content] לי חלש.\nGur: [very relaxed, stretched, barely moving his lips] לי... חלש.\nSavta: [ancient, creaky, slow, delighted, menacing] חזק... או חלש?\nSavta: [ancient, creaky, raspy, a little quicker, looking forward to it] חזק או חלש?"
+   }
+  ],
+  "speakers": {
+   "Gur": "Umbriel",
+   "Savta": "Gacrux"
+  }
+ },
+ {
+  "name": "n-charon",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "בטיול שלכם, אתם קובעים את הקצב.",
+    "style": "Native Israeli male narrator born in Israel, about 45, fully native Israeli accent with an Israeli r and no trace of English, deep warm chest voice, close to the microphone, relaxed, dry, a small smile. Natural spoken Israeli Hebrew, like a good Israeli radio commercial. Short pause at the comma."
+   }
+  ]
+ },
+ {
+  "name": "a-vinde-fenrir",
+  "model": "gemini-3.1-flash-tts-preview",
+  "turns": [
+   {
+    "text": "Perform this short comedy scene in Hebrew. Two native Israelis born in Israel, spoken street Hebrew with a fully native Israeli accent (Israeli r, no trace of English), real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, about 72, who gives massages on the beach. Honeyed, soft, a little cracked with age, musical, always smiling. She never raises her voice and never notices the damage she does. The sweeter she is, the scarier it gets.\nTomer: Israeli guy, 24, fresh out of the army, travelling, full of himself. Starts deep, slow and macho, chest voice, showing off to his friend. After one crack in his back only a tiny strangled squeak is left of him.\n\n# SCENE\nA massage hut on a beach. She asks one simple question. He shows off. She breaks him, lovingly.\n\n# DIRECTOR'S NOTES\nHuge contrast between his voice before and after. Everyday swallowed Israeli Hebrew, quick, nothing announced or theatrical-foreign. Leave a clear pause of a second between lines.\n\n# TRANSCRIPT\nRosa: [sweet, sing-song, like offering a cookie] חזק או חלש?\nTomer: [deep, slow, cocky, showing off] חזק. הכי חזק שיש.\nTomer: [bored, macho, half laughing at her, then cut off in the middle of the last word] זה הכול? אני לא מרגיש כלוּ... אָאָק!\nRosa: [caring, soft, innocent] נעים?\nTomer: [tiny high strangled squeak through clenched teeth, in terrible pain and pretending to enjoy it] מאוד!\nRosa: [satisfied, soft, to herself] יופי.\nRosa: [calls loudly and cheerfully over her shoulder to the back room, stretched like Israeli grandmothers call] אמא! הוא מוכן!\nTomer: [high panicked begging, falling over his own words] חלש! חלש חלש חלש!"
+   }
+  ],
+  "speakers": {
+   "Rosa": "Vindemiatrix",
+   "Tomer": "Fenrir"
+  }
+ },
+ {
+  "name": "models",
+  "models": 1
+ }
+]
