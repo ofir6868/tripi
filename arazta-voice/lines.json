@@ -1,67 +1,54 @@
 [
  {
-  "name": "p31-gacrux-sadachbia",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nNoa: Security screener at Ben Gurion airport, woman around 45, last hour of a twelve hour shift. Bored, flat, dry, slightly nasal, no smile, zero mercy. She has asked this question nine hundred times today and never raises her voice. Native Israeli, everyday spoken Hebrew, swallowed syllables.\nMoti: Israeli man around 45 in a loud holiday shirt, talks fast and big, thinks he is charming. He stole towels from the hotel. He starts cocky and smooth and falls apart within seconds: sweating, voice cracking, then a loud broken confession. Native Israeli, everyday spoken Hebrew, a touch over the top like a sitcom.\n\n# SCENE\nAn airport security desk. She asks one routine question. He crumbles and confesses to everything although she asked nothing else.\n\n# DIRECTOR'S NOTES\nVery big contrast: she is dead flat and slow, he is loud and falling apart. Leave a clear pause between lines.\n\n# TRANSCRIPT\nNoa: [quick, flat, by rote, slightly nasal, no interest at all] ארזת לבד?\nMoti: [answers instantly, very fast and clipped, cocky and charming, big fake grin] לבד לבד, נשמה!\nNoa: [one slow unimpressed low mm-hm, she does not believe a word] אהה.\nMoti: [panics at once, words tumble out, voice cracks upward] טוב, טוב! לקחתי מגבת. מהמלון.\nNoa: [bored, short, dry: go on] נו.\nMoti: [tiny cracked whisper, ashamed, almost crying] שתי מגבות.\nMoti: [total breakdown, shouting his confession at the top of his lungs, desperate wail] וגם את החלוק!!!\nNoa: [dead flat, tired sigh first, completely unmoved] אדוני. שאלתי רק אם ארזת לבד.\nNoa: [same flat tired woman, now talking to camera, dry, with the tiniest hint of a smile] לארוז, תארזו לבד. את הטיול, נתכנן לכם."
-   }
+  "name": "her-3.8-flash",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "her3.mp3",
+   "her4.mp3",
+   "her6.mp3",
+   "her1.mp3",
+   "her5.mp3",
+   "her2.mp3"
   ],
-  "speakers": {
-   "Noa": "Gacrux",
-   "Moti": "Sadachbia"
-  }
+  "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate actress reading the same five Hebrew lines for an animated comedy Reel: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Character: airport security screener, 45, end of a 12 hour shift, bored, flat, dry, slightly nasal, zero mercy, native Israeli. Listen to every file fully. For each: accent (native Israeli or foreign / American / robotic; say exactly where), mispronounced or mis-stressed words (ארזת should be a-RAZ-ta), how flat and tired versus acted, how funny the deadpan is, any glitch. Scores 1-10 for: native accent, character fit, comedy, naturalness. Then rank all, best first, and say honestly if none is good enough. Be concrete and short."
  },
  {
-  "name": "p31-pulcherrima-fenrir",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nNoa: Security screener at Ben Gurion airport, woman around 45, last hour of a twelve hour shift. Bored, flat, dry, slightly nasal, no smile, zero mercy. She has asked this question nine hundred times today and never raises her voice. Native Israeli, everyday spoken Hebrew, swallowed syllables.\nMoti: Israeli man around 45 in a loud holiday shirt, talks fast and big, thinks he is charming. He stole towels from the hotel. He starts cocky and smooth and falls apart within seconds: sweating, voice cracking, then a loud broken confession. Native Israeli, everyday spoken Hebrew, a touch over the top like a sitcom.\n\n# SCENE\nAn airport security desk. She asks one routine question. He crumbles and confesses to everything although she asked nothing else.\n\n# DIRECTOR'S NOTES\nVery big contrast: she is dead flat and slow, he is loud and falling apart. Leave a clear pause between lines.\n\n# TRANSCRIPT\nNoa: [quick, flat, by rote, slightly nasal, no interest at all] ארזת לבד?\nMoti: [answers instantly, very fast and clipped, cocky and charming, big fake grin] לבד לבד, נשמה!\nNoa: [one slow unimpressed low mm-hm, she does not believe a word] אהה.\nMoti: [panics at once, words tumble out, voice cracks upward] טוב, טוב! לקחתי מגבת. מהמלון.\nNoa: [bored, short, dry: go on] נו.\nMoti: [tiny cracked whisper, ashamed, almost crying] שתי מגבות.\nMoti: [total breakdown, shouting his confession at the top of his lungs, desperate wail] וגם את החלוק!!!\nNoa: [dead flat, tired sigh first, completely unmoved] אדוני. שאלתי רק אם ארזת לבד.\nNoa: [same flat tired woman, now talking to camera, dry, with the tiniest hint of a smile] לארוז, תארזו לבד. את הטיול, נתכנן לכם."
-   }
+  "name": "her-3.7-flash",
+  "model": "gemini-3.7-flash",
+  "listen": [
+   "her3.mp3",
+   "her4.mp3",
+   "her2.mp3",
+   "her5.mp3",
+   "her6.mp3",
+   "her1.mp3"
   ],
-  "speakers": {
-   "Noa": "Pulcherrima",
-   "Moti": "Fenrir"
-  }
+  "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate actress reading the same five Hebrew lines for an animated comedy Reel: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Character: airport security screener, 45, end of a 12 hour shift, bored, flat, dry, slightly nasal, zero mercy, native Israeli. Listen to every file fully. For each: accent (native Israeli or foreign / American / robotic; say exactly where), mispronounced or mis-stressed words (ארזת should be a-RAZ-ta), how flat and tired versus acted, how funny the deadpan is, any glitch. Scores 1-10 for: native accent, character fit, comedy, naturalness. Then rank all, best first, and say honestly if none is good enough. Be concrete and short."
  },
  {
-  "name": "p31-erinome-zubenelgenubi",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nNoa: Security screener at Ben Gurion airport, woman around 45, last hour of a twelve hour shift. Bored, flat, dry, slightly nasal, no smile, zero mercy. She has asked this question nine hundred times today and never raises her voice. Native Israeli, everyday spoken Hebrew, swallowed syllables.\nMoti: Israeli man around 45 in a loud holiday shirt, talks fast and big, thinks he is charming. He stole towels from the hotel. He starts cocky and smooth and falls apart within seconds: sweating, voice cracking, then a loud broken confession. Native Israeli, everyday spoken Hebrew, a touch over the top like a sitcom.\n\n# SCENE\nAn airport security desk. She asks one routine question. He crumbles and confesses to everything although she asked nothing else.\n\n# DIRECTOR'S NOTES\nVery big contrast: she is dead flat and slow, he is loud and falling apart. Leave a clear pause between lines.\n\n# TRANSCRIPT\nNoa: [quick, flat, by rote, slightly nasal, no interest at all] ארזת לבד?\nMoti: [answers instantly, very fast and clipped, cocky and charming, big fake grin] לבד לבד, נשמה!\nNoa: [one slow unimpressed low mm-hm, she does not believe a word] אהה.\nMoti: [panics at once, words tumble out, voice cracks upward] טוב, טוב! לקחתי מגבת. מהמלון.\nNoa: [bored, short, dry: go on] נו.\nMoti: [tiny cracked whisper, ashamed, almost crying] שתי מגבות.\nMoti: [total breakdown, shouting his confession at the top of his lungs, desperate wail] וגם את החלוק!!!\nNoa: [dead flat, tired sigh first, completely unmoved] אדוני. שאלתי רק אם ארזת לבד.\nNoa: [same flat tired woman, now talking to camera, dry, with the tiniest hint of a smile] לארוז, תארזו לבד. את הטיול, נתכנן לכם."
-   }
+  "name": "him-3.8-flash",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "him3.mp3",
+   "him4.mp3",
+   "him6.mp3",
+   "him1.mp3",
+   "him5.mp3",
+   "him2.mp3"
   ],
-  "speakers": {
-   "Noa": "Erinome",
-   "Moti": "Zubenelgenubi"
-  }
+  "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate actor reading the same four Hebrew lines for an animated comedy Reel: 'לבד לבד, נשמה' (cocky, too quick) / 'טוב, טוב! לקחתי מגבת. מהמלון' (panics) / 'שתי מגבות' (tiny cracked whisper) / 'וגם את החלוק!!!' (total breakdown, shouting). Character: Israeli man, 45, loud holiday shirt, thinks he is charming, falls apart in seconds, sitcom style, native Israeli. Listen to every file fully. For each: accent (native Israeli or foreign / American / robotic; say exactly where), mispronounced words, does he sound like a grown man throughout or like a squeaky cartoon, does the arc cocky-panic-whisper-shout work, how funny, any glitch. Scores 1-10 for: native accent, character fit, comedy, naturalness. Then rank all, best first, and say honestly if none is good enough. Be concrete and short."
  },
  {
-  "name": "p31-despina-algenib",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nNoa: Security screener at Ben Gurion airport, woman around 45, last hour of a twelve hour shift. Bored, flat, dry, slightly nasal, no smile, zero mercy. She has asked this question nine hundred times today and never raises her voice. Native Israeli, everyday spoken Hebrew, swallowed syllables.\nMoti: Israeli man around 45 in a loud holiday shirt, talks fast and big, thinks he is charming. He stole towels from the hotel. He starts cocky and smooth and falls apart within seconds: sweating, voice cracking, then a loud broken confession. Native Israeli, everyday spoken Hebrew, a touch over the top like a sitcom.\n\n# SCENE\nAn airport security desk. She asks one routine question. He crumbles and confesses to everything although she asked nothing else.\n\n# DIRECTOR'S NOTES\nVery big contrast: she is dead flat and slow, he is loud and falling apart. Leave a clear pause between lines.\n\n# TRANSCRIPT\nNoa: [quick, flat, by rote, slightly nasal, no interest at all] ארזת לבד?\nMoti: [answers instantly, very fast and clipped, cocky and charming, big fake grin] לבד לבד, נשמה!\nNoa: [one slow unimpressed low mm-hm, she does not believe a word] אהה.\nMoti: [panics at once, words tumble out, voice cracks upward] טוב, טוב! לקחתי מגבת. מהמלון.\nNoa: [bored, short, dry: go on] נו.\nMoti: [tiny cracked whisper, ashamed, almost crying] שתי מגבות.\nMoti: [total breakdown, shouting his confession at the top of his lungs, desperate wail] וגם את החלוק!!!\nNoa: [dead flat, tired sigh first, completely unmoved] אדוני. שאלתי רק אם ארזת לבד.\nNoa: [same flat tired woman, now talking to camera, dry, with the tiniest hint of a smile] לארוז, תארזו לבד. את הטיול, נתכנן לכם."
-   }
+  "name": "him-3.7-flash",
+  "model": "gemini-3.7-flash",
+  "listen": [
+   "him3.mp3",
+   "him4.mp3",
+   "him2.mp3",
+   "him5.mp3",
+   "him6.mp3",
+   "him1.mp3"
   ],
-  "speakers": {
-   "Noa": "Despina",
-   "Moti": "Algenib"
-  }
- },
- {
-  "name": "p31-sulafat-umbriel",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nNoa: Security screener at Ben Gurion airport, woman around 45, last hour of a twelve hour shift. Bored, flat, dry, slightly nasal, no smile, zero mercy. She has asked this question nine hundred times today and never raises her voice. Native Israeli, everyday spoken Hebrew, swallowed syllables.\nMoti: Israeli man around 45 in a loud holiday shirt, talks fast and big, thinks he is charming. He stole towels from the hotel. He starts cocky and smooth and falls apart within seconds: sweating, voice cracking, then a loud broken confession. Native Israeli, everyday spoken Hebrew, a touch over the top like a sitcom.\n\n# SCENE\nAn airport security desk. She asks one routine question. He crumbles and confesses to everything although she asked nothing else.\n\n# DIRECTOR'S NOTES\nVery big contrast: she is dead flat and slow, he is loud and falling apart. Leave a clear pause between lines.\n\n# TRANSCRIPT\nNoa: [quick, flat, by rote, slightly nasal, no interest at all] ארזת לבד?\nMoti: [answers instantly, very fast and clipped, cocky and charming, big fake grin] לבד לבד, נשמה!\nNoa: [one slow unimpressed low mm-hm, she does not believe a word] אהה.\nMoti: [panics at once, words tumble out, voice cracks upward] טוב, טוב! לקחתי מגבת. מהמלון.\nNoa: [bored, short, dry: go on] נו.\nMoti: [tiny cracked whisper, ashamed, almost crying] שתי מגבות.\nMoti: [total breakdown, shouting his confession at the top of his lungs, desperate wail] וגם את החלוק!!!\nNoa: [dead flat, tired sigh first, completely unmoved] אדוני. שאלתי רק אם ארזת לבד.\nNoa: [same flat tired woman, now talking to camera, dry, with the tiniest hint of a smile] לארוז, תארזו לבד. את הטיול, נתכנן לכם."
-   }
-  ],
-  "speakers": {
-   "Noa": "Sulafat",
-   "Moti": "Umbriel"
-  }
+  "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate actor reading the same four Hebrew lines for an animated comedy Reel: 'לבד לבד, נשמה' (cocky, too quick) / 'טוב, טוב! לקחתי מגבת. מהמלון' (panics) / 'שתי מגבות' (tiny cracked whisper) / 'וגם את החלוק!!!' (total breakdown, shouting). Character: Israeli man, 45, loud holiday shirt, thinks he is charming, falls apart in seconds, sitcom style, native Israeli. Listen to every file fully. For each: accent (native Israeli or foreign / American / robotic; say exactly where), mispronounced words, does he sound like a grown man throughout or like a squeaky cartoon, does the arc cocky-panic-whisper-shout work, how funny, any glitch. Scores 1-10 for: native accent, character fit, comedy, naturalness. Then rank all, best first, and say honestly if none is good enough. Be concrete and short."
  }
 ]
