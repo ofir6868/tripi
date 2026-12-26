@@ -85,7 +85,7 @@ class Reel:
         k = s.k; K = s.kind; E = s.S.get('ev', {}); D = s.S['dur']; l = s.lip(i) or (0, .5); tr = math.sin(i*2.1)*.5+math.sin(i*5.3)*.5; boil(i//2); getattr(s, K)(t, i, k, E, D, l, tr)
     # ---------------------------------------------------------------- her side of the call
     def call(s, t, i, k, E, D, l, tr):
-        m = s.m; T = {'s1': 0, 's3': 3.3, 's5': 6.8, 's7': 9.2}[k]+t; c = [(1, .25, .65), (.2, .7, 1), (1, .7, .3), (.6, .3, 1)][int(T*2.033) % 4]; s.fl.data.color = c; s.fl.data.energy = 90 if k != 's7' or t < .2 else 30
+        m = s.m; T = {'s1': 0, 's3': 3.3, 's5': 6.8, 's7': 9.2}[k]+t; c = [(1, .25, .65), (.2, .7, 1), (1, .7, .3), (.6, .3, 1)][int(T*2.033) % 4]; s.fl.data.color = c; s.fl.data.energy = 90 if k != 's7' or t < .04 else 30
         q = dict(lid=33, lidlow=-34, brow=.02, browbend=.06, browtilt=2); base = dict(w=.115, curve=.0); d, z, x = 2.75, 1.99, 0; roll = 0; mv = .012*math.sin(T*2.3)
         if k == 's1': u = 1-(1-min(1, t/.4))**3; q.update(lid=34, brow=.03+.03*l[0], pitch=-2+3*u, yaw=2, roll=-3, gaze=(0, 2)); d = 2.55-.25*u
         if k == 's3': u = ov(t, .02, .3); q.update(lid=33-15*u, lidlow=-34+8*u, brow=.0, brow2=.0+.075*u, yaw=-5, roll=4*u, pitch=3, gaze=(3, 0)); d = 2.42
@@ -112,7 +112,7 @@ class Reel:
         yaw = -8+92*tn*(1-sn)+4*sn; g = ((-10, 0) if t < .10 else (30, 2)) if t < b else (0, 0)
         if t < b: h.pose(yaw=yaw, pitch=1, roll=-3, gaze=g, lid=76, lidlow=-66, brow=.075, browtilt=-25, mouth=dict(w=.145, curve=-.02, open=.085, teeth=1, gap=True, wob=.004, wph=i), flush=.25); s.phone()
         else:
-            j = math.sin(min(1, (t-b)/.30)*math.pi); h.pose(yaw=yaw, pitch=-9*sn, roll=4*tr, gaze=(0, 2), lid=84, lidlow=-74, brow=.10, browtilt=-30, mouth=lipm(s.lip(i), dict(w=.17, curve=-.04, open=.12, teeth=.3), .28, .36, .10, .23), flush=.6, dz=.10*j, squash=-.07*max(l[0], j*.6), shake=(.014*tr, .006*math.sin(i*3.7)))
+            j = math.sin(min(1, (t-b)/.30)*math.pi); h.pose(yaw=yaw, pitch=-9*sn, roll=4*tr, gaze=(0, 2), lid=84, lidlow=-74, brow=.10, browtilt=-30, mouth=lipm(s.lip(i), dict(w=.18, curve=-.04, open=.20, teeth=.3), .28, .40, .11, .24), flush=.6, dz=.10*j, squash=-.07*max(l[0], j*.6), shake=(.014*tr, .006*math.sin(i*3.7)))
             v = ov(t, b, .22, 1.8); h.arm(1, mix((.62, -.2, .8), (.74, -.42, 2.20), v), mix((.74, 0, 1.0), (.98, -.10, 1.55), v), 165); s.ph.location = (-.60-.55*(t-b), -.98, 1.63+1.1*(t-b)-4.2*(t-b)**2); s.ph.rotation_euler = (R(8+420*(t-b)), R(160*(t-b)), R(-30)); h.arm(-1, mix((-.58, -.80, 1.36), (-.76, -.42, 2.24), v), mix((-.90, -.20, .86), (-.98, -.10, 1.55), v), 165)
         h.sweat(s.tears(t, 6, 12, .25)); bl = 1.62 < t < 1.74
         m.pose(yaw=-14, pitch=4, roll=5-2*sn, gaze=(-9, -5), lid=-30 if bl else 33, lidlow=-30, brow=.035+.03*sn, browbend=.075, browtilt=-9, mouth=dict(w=.155, curve=.062))
