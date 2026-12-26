@@ -1,32 +1,14 @@
 [
  {
-  "name": "her-3.8-flash",
-  "model": "gemini-3.8-flash",
-  "listen": [
-   "her3.mp3",
-   "her4.mp3",
-   "her6.mp3",
-   "her1.mp3",
-   "her5.mp3",
-   "her2.mp3"
-  ],
-  "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate actress reading the same five Hebrew lines for an animated comedy Reel: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Character: airport security screener, 45, end of a 12 hour shift, bored, flat, dry, slightly nasal, zero mercy, native Israeli. Listen to every file fully. For each: accent (native Israeli or foreign / American / robotic; say exactly where), mispronounced or mis-stressed words (ארזת should be a-RAZ-ta), how flat and tired versus acted, how funny the deadpan is, any glitch. Scores 1-10 for: native accent, character fit, comedy, naturalness. Then rank all, best first, and say honestly if none is good enough. Be concrete and short.",
-  "config": {
-   "thinkingConfig": {
-    "thinkingLevel": "low"
-   }
-  }
- },
- {
   "name": "her-3.7-flash",
   "model": "gemini-3.7-flash",
   "listen": [
-   "her3.mp3",
-   "her4.mp3",
    "her2.mp3",
-   "her5.mp3",
+   "her1.mp3",
+   "her4.mp3",
    "her6.mp3",
-   "her1.mp3"
+   "her3.mp3",
+   "her5.mp3"
   ],
   "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate actress reading the same five Hebrew lines for an animated comedy Reel: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Character: airport security screener, 45, end of a 12 hour shift, bored, flat, dry, slightly nasal, zero mercy, native Israeli. Listen to every file fully. For each: accent (native Israeli or foreign / American / robotic; say exactly where), mispronounced or mis-stressed words (ארזת should be a-RAZ-ta), how flat and tired versus acted, how funny the deadpan is, any glitch. Scores 1-10 for: native accent, character fit, comedy, naturalness. Then rank all, best first, and say honestly if none is good enough. Be concrete and short.",
   "config": {
@@ -36,15 +18,51 @@
   }
  },
  {
-  "name": "him-3.8-flash",
-  "model": "gemini-3.8-flash",
+  "name": "her-3.6-flash",
+  "model": "gemini-3.6-flash",
   "listen": [
-   "him3.mp3",
-   "him4.mp3",
+   "her6.mp3",
+   "her1.mp3",
+   "her2.mp3",
+   "her3.mp3",
+   "her5.mp3",
+   "her4.mp3"
+  ],
+  "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate actress reading the same five Hebrew lines for an animated comedy Reel: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Character: airport security screener, 45, end of a 12 hour shift, bored, flat, dry, slightly nasal, zero mercy, native Israeli. Listen to every file fully. For each: accent (native Israeli or foreign / American / robotic; say exactly where), mispronounced or mis-stressed words (ארזת should be a-RAZ-ta), how flat and tired versus acted, how funny the deadpan is, any glitch. Scores 1-10 for: native accent, character fit, comedy, naturalness. Then rank all, best first, and say honestly if none is good enough. Be concrete and short.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
+   }
+  }
+ },
+ {
+  "name": "her-3.5-flash",
+  "model": "gemini-3.5-flash",
+  "listen": [
+   "her6.mp3",
+   "her2.mp3",
+   "her1.mp3",
+   "her5.mp3",
+   "her3.mp3",
+   "her4.mp3"
+  ],
+  "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate actress reading the same five Hebrew lines for an animated comedy Reel: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Character: airport security screener, 45, end of a 12 hour shift, bored, flat, dry, slightly nasal, zero mercy, native Israeli. Listen to every file fully. For each: accent (native Israeli or foreign / American / robotic; say exactly where), mispronounced or mis-stressed words (ארזת should be a-RAZ-ta), how flat and tired versus acted, how funny the deadpan is, any glitch. Scores 1-10 for: native accent, character fit, comedy, naturalness. Then rank all, best first, and say honestly if none is good enough. Be concrete and short.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
+   }
+  }
+ },
+ {
+  "name": "him-3.6-flash",
+  "model": "gemini-3.6-flash",
+  "listen": [
    "him6.mp3",
    "him1.mp3",
+   "him2.mp3",
+   "him3.mp3",
    "him5.mp3",
-   "him2.mp3"
+   "him4.mp3"
   ],
   "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate actor reading the same four Hebrew lines for an animated comedy Reel: 'לבד לבד, נשמה' (cocky, too quick) / 'טוב, טוב! לקחתי מגבת. מהמלון' (panics) / 'שתי מגבות' (tiny cracked whisper) / 'וגם את החלוק!!!' (total breakdown, shouting). Character: Israeli man, 45, loud holiday shirt, thinks he is charming, falls apart in seconds, sitcom style, native Israeli. Listen to every file fully. For each: accent (native Israeli or foreign / American / robotic; say exactly where), mispronounced words, does he sound like a grown man throughout or like a squeaky cartoon, does the arc cocky-panic-whisper-shout work, how funny, any glitch. Scores 1-10 for: native accent, character fit, comedy, naturalness. Then rank all, best first, and say honestly if none is good enough. Be concrete and short.",
   "config": {
@@ -54,15 +72,15 @@
   }
  },
  {
-  "name": "him-3.7-flash",
-  "model": "gemini-3.7-flash",
+  "name": "him-3.5-flash",
+  "model": "gemini-3.5-flash",
   "listen": [
-   "him3.mp3",
-   "him4.mp3",
-   "him2.mp3",
-   "him5.mp3",
    "him6.mp3",
-   "him1.mp3"
+   "him2.mp3",
+   "him1.mp3",
+   "him5.mp3",
+   "him3.mp3",
+   "him4.mp3"
   ],
   "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate actor reading the same four Hebrew lines for an animated comedy Reel: 'לבד לבד, נשמה' (cocky, too quick) / 'טוב, טוב! לקחתי מגבת. מהמלון' (panics) / 'שתי מגבות' (tiny cracked whisper) / 'וגם את החלוק!!!' (total breakdown, shouting). Character: Israeli man, 45, loud holiday shirt, thinks he is charming, falls apart in seconds, sitcom style, native Israeli. Listen to every file fully. For each: accent (native Israeli or foreign / American / robotic; say exactly where), mispronounced words, does he sound like a grown man throughout or like a squeaky cartoon, does the arc cocky-panic-whisper-shout work, how funny, any glitch. Scores 1-10 for: native accent, character fit, comedy, naturalness. Then rank all, best first, and say honestly if none is good enough. Be concrete and short.",
   "config": {
