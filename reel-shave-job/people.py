@@ -29,22 +29,22 @@ def bun(h, m, at, r=.034, n=2600):
     X = np.array(X); hc = bpy.data.hair_curves.new('bun'); hc.add_curves([10]*n); hc.attributes['position'].data.foreach_set('vector', (X-h.headC).astype(np.float32).ravel()); ra = hc.attributes.get('radius') or hc.attributes.new('radius', 'FLOAT', 'POINT'); ra.data.foreach_set('value', np.full(n*10, .00025, np.float32)); o = bpy.data.objects.new('bun', hc); bpy.context.scene.collection.objects.link(o); hc.materials.append(m); o.parent = h.head
     core = mat('buncore', '#1a100c', .8)[0]; bpy.ops.mesh.primitive_uv_sphere_add(radius=r*.93); c = bpy.context.active_object; c.data.materials.append(core); c.scale = (1, .85, .95); c.location = np.array(at)-h.headC; c.parent = h.head
 def yotam():
-    h = Human('yotam', dict(W0, muscle=.42, weight=.40, race=(.75, .25, 0), head=1.09), {'nose/nose-hump-incr': .35, 'nose/nose-scale-horiz-decr': .25, 'eyes/eye-scale-incr': 1.0, 'cheek/cheek-bones-incr': .3, 'mouth/mouth-scale-horiz-incr': .35, 'head/head-oval': .5, 'neck/neck-scale-horiz-decr': .2}, dict(skin='#cf9a76', iris='#6a4526', stubble=.36, irisa=31, flush=.2, hairline=.060))
+    h = Human('yotam', dict(W0, muscle=.42, weight=.40, race=(.75, .25, 0), head=1.09), {'nose/nose-hump-incr': .35, 'nose/nose-scale-horiz-decr': .25, 'eyes/eye-scale-incr': 1.0, 'cheek/cheek-bones-incr': .3, 'mouth/mouth-scale-horiz-incr': .35, 'head/head-oval': .5, 'neck/neck-scale-horiz-decr': .2}, dict(skin='#cf9a76', iris='#402817', stubble=.36, irisa=31, flush=.2, hairline=.060))
     h.garment('#d9a441', sleeve=.62); m = hair_mat('yh', .88, .45, .3); L = lambda p: .058+.020*smooth(h.ec[2]+.05, h.top, p[:, 2])-.028*smooth(h.ec[2]+.03, h.ec[2]-.03, p[:, 2])
     h.strands(14000, L, comb_curly(h), h._scalp, m, radius=.00011, segs=14, clump=.85, nclump=420, curl=.0075, curlf=42, lift=.5, jitter=.2, grav=.35, seed=3)
     brows(h, m, 1.15, 1500, 1.1); beard(h, m, 9000, .0058, .00008); return h
 def omer():
-    h = Human('omer', dict(W0, muscle=.72, weight=.62, race=(1, 0, 0), head=1.07), {'head/head-square': .55, 'chin/chin-width-incr': .4, 'nose/nose-scale-horiz-incr': .35, 'eyes/eye-scale-incr': .5, 'neck/neck-scale-horiz-incr': .3}, dict(skin='#c98d68', iris='#3f2a1a', stubble=.55, flush=.22, hairline=.062, scalp=.72))
+    h = Human('omer', dict(W0, muscle=.72, weight=.62, race=(1, 0, 0), head=1.07), {'head/head-square': .55, 'chin/chin-width-incr': .4, 'nose/nose-scale-horiz-incr': .35, 'eyes/eye-scale-incr': .5, 'neck/neck-scale-horiz-incr': .3}, dict(skin='#c98d68', iris='#3f2a1a', stubble=.55, flush=.22, hairline=.062, scalp=.86))
     h.garment('#23262b', sleeve=.6); m = hair_mat('oh', 1., .3, .4)
     h.strands(9000, lambda p: np.full(len(p), .007)+.006*smooth(h.ec[2]+.06, h.top, p[:, 2]), comb_short(h), h._scalp, m, radius=.00008, segs=4, clump=.15, lift=.9, jitter=.25, grav=0, seed=4)
-    brows(h, m, 1.2, 1700, 1.35, .003); beard(h, m, 15000, .010, .00010); return h
+    brows(h, m, 1.2, 1700, 1.35, .003); beard(h, m, 22000, .011, .00012); return h
 def itay():
-    h = Human('itay', dict(W0, muscle=.5, weight=.36, race=(1, 0, 0), head=1.07), {'head/head-rectangular': .5, 'nose/nose-scale-vert-incr': .4, 'eyes/eye-scale-incr': .5, 'chin/chin-height-incr': .3}, dict(skin='#d6a27f', iris='#5b6b4a', stubble=.25, flush=.24, hairline=.066, scalp=.8, scalpcol='#3a2415'))
+    h = Human('itay', dict(W0, muscle=.5, weight=.36, race=(1, 0, 0), head=1.07), {'head/head-rectangular': .5, 'nose/nose-scale-vert-incr': .4, 'eyes/eye-scale-incr': .5, 'chin/chin-height-incr': .3}, dict(skin='#d6a27f', iris='#5b6b4a', stubble=.34, flush=.24, hairline=.066, scalp=.8, scalpcol='#3a2415'))
     h.garment('#e8e0cf', sleeve=.72, neck=-.012, v=.075); m = hair_mat('ih', .72, .5, .3); at = (0, h.ec[1]+.178, h.top-.022)
     h.strands(12000, lambda p: np.linalg.norm(p-np.array(at), axis=1)*1.02, comb_bun(h), h._scalp, m, radius=.00010, segs=9, clump=.35, nclump=700, lift=.12, jitter=.06, grav=0, seed=6, taper=.8); bun(h, m, at)
-    brows(h, m, 1.0, 1200, 1.); beard(h, m, 14000, .013, .00009); return h
+    brows(h, m, 1.0, 1200, 1.); beard(h, hair_mat('ihb', .82, .5, .3), 20000, .011, .00010); return h
 def roni():
-    h = Human('roni', dict(W0, male=.0, muscle=.45, weight=.42, race=(.9, .1, 0), head=1.08), {'eyes/eye-scale-incr': .6, 'mouth/mouth-scale-horiz-incr': .2, 'head/head-oval': .5, 'chin/chin-width-decr': .2}, dict(skin='#d9a583', iris='#4c6a5a', lash=.5, lip='#b4574e', lipk=.8, flush=.28, hairline=.060, scalp=.8, scalpcol='#4a2c18', eyek=1.))
+    h = Human('roni', dict(W0, male=.0, muscle=.45, weight=.42, race=(.9, .1, 0), head=1.08), {'eyes/eye-scale-incr': .6, 'mouth/mouth-scale-horiz-incr': .2, 'head/head-oval': .5, 'chin/chin-width-decr': .2}, dict(skin='#d9a583', iris='#4c6a5a', lash=.5, lip='#b4574e', lipk=.8, flush=.28, hairline=.052, scalp=.97, scalpcol='#3a2114', eyek=1.))
     h.garment('#b5473a', kind='tight', ease=.008, sleeve=.36, neck=.006, tilt=27); m = hair_mat('rh', .66, .55, .3)
     h.strands(15000, lambda p: .27+.05*smooth(h.ec[2], h.top, p[:, 2]), comb_long(h, .014), h._scalp, m, radius=.00011, segs=20, clump=.6, nclump=260, curl=.0055, curlf=13, lift=.10, jitter=.04, grav=.0, seed=7, keepout=.007)
     brows(h, m, .9, 900, .75, .006, .001); return h

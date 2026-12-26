@@ -32,7 +32,7 @@ HERO = (0, 1.24, 1.33)
 class Show:
     def __init__(s, shot, W, H, spp):
         s.sc = sc = C.reset(4); C.set_res(sc, W, H, spp); sc.cycles.transparent_max_bounces = 24; sc.cycles.sample_clamp_indirect = 3; sc.cycles.adaptive_threshold = .03
-        s.shot = shot; s.tower = shot in 'FGH'; room(); table(); s.L = lights(); s.O = set_table(s.tower); who = dict(A='all', C=('yotam', 'omer', 'roni'), D='all', E=('yotam', 'omer', 'roni'), F='all', G=('yotam',), H='all')[shot]; s.A = {k: Actor(k) for k in SEAT if who == 'all' or k in who}
+        s.shot = shot; s.tower = shot in 'FG'; room(); table(); s.L = lights(); s.key = spot('AREA', (.25, -.15, 1.95), (0, 1.2, 1.30), 9 if shot in 'AFH' else 1.5, (1, .86, .70), .25); s.O = set_table(s.tower); who = dict(A='all', C=('yotam', 'omer', 'roni'), D='all', E=('yotam', 'omer', 'roni'), F='all', G=('yotam',), H='all')[shot]; SEAT.update(omer=((-.63, .50), 70), roni=((.63, .55), -68)) if shot == 'F' else None; s.A = {k: Actor(k) for k in SEAT if who == 'all' or k in who}
         sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; s.cam = C.add_camera(sc, (0, 0, 0), (0, 0, 0), 32); s.cam.data.dof.use_dof = True; s.cam.data.dof.aperture_blades = 7; getattr(s, 'setup_'+shot, lambda: None)()
     def look(s, loc, to, lens, focus=None, f=2.8, roll=0, shake=1., t=0):
         n = lambda a, p: shake*a*(math.sin(t*2.1+p)+.6*math.sin(t*4.7+p*2)+.3*math.sin(t*9.1+p)); L_ = Vector(loc)+Vector((n(.0035, 1), n(.002, 2), n(.003, 3))); T_ = Vector(to)+Vector((n(.002, 4), 0, n(.002, 5))); s.cam.location = L_; q = (T_-L_).to_track_quat('-Z', 'Y').to_euler(); q.rotate_axis('Z', R(roll)); s.cam.rotation_euler = q; s.cam.data.lens = lens; s.cam.data.dof.focus_distance = (Vector(focus or to)-L_).length; s.cam.data.dof.aperture_fstop = f
@@ -44,12 +44,12 @@ class Show:
     # ---------------------------------------------------------------- A: "splitting evenly?" "evenly!"
     G_ = dict(omer='R', maya='R', itay='R', roni='L', shaked='L')
     def setup_A(s):
-        for k, sd in s.G_.items(): s.A[k].hold(s.O['glasses'][k], sd, (.070, .036, 0), 'up')
+        for k, sd in s.G_.items(): s.A[k].hold(s.O['glasses'][k], sd, (.078, .046, 0), 'up')
     def glass(s, k, p):
         """hand round a wine glass whose bowl is at world p"""
-        a, sd = s.A[k], s.G_[k]; sx = 1 if sd == 'L' else -1; return dict(at=np.array(a.loc(p))+np.array([sx*.035, .072, -.005]), dir=(-sx*.45, -.89, .05), palm=(-sx*.89, .45, 0), curl=(.55, .62, .62, .62, .62), pole=(sx*.75, .3, -.6))
+        a, sd = s.A[k], s.G_[k]; sx = 1 if sd == 'L' else -1; return dict(at=np.array(a.loc(p))+np.array([sx*.035, .072, -.005]), dir=(-sx*.45, -.89, .22), palm=(-sx*.89, .45, 0), curl=(.45, .55, .55, .58, .60), pole=(sx*.75, .3, -.6))
     def shot_A(s, t):
-        c = kf(t, [(0, (.13, -2.10, 1.60)), (3.3, (.06, -1.66, 1.50))]); s.look(c, (0, .62, 1.05), 33, (0, .75, 1.25), 5.6, t=t); up = 1.62; r = lambda d: back((t-up-d)/.42)
+        c = kf(t, [(0, (.10, -2.02, 1.60)), (1.75, (.07, -1.86, 1.56)), (3.2, (.03, -1.02, 1.47))]); s.look(c, kf(t, [(0, (0, .62, 1.05)), (1.75, (0, .62, 1.05)), (3.2, (0, .90, 1.06))]), 33, (0, .75, 1.25), 5.6, t=t); up = 1.62; r = lambda d: back((t-up-d)/.42)
         lo = dict(omer=(-.33, .30, 1.02), roni=(.32, .36, 1.02), maya=(-.35, -.34, 1.02), shaked=(.36, -.30, 1.02), itay=(-.36, -.98, 1.00)); hi = dict(omer=(-.17, .42, 1.27), roni=(.17, .44, 1.28), maya=(-.17, .02, 1.24), shaked=(.18, .06, 1.25), itay=(-.20, -.50, 1.20)); dl = dict(omer=.06, roni=.0, maya=.10, shaked=.04, itay=.13)
         yes = lambda d: mix(talk(t, up+d, (.75, 1.1), .24), dict(mouthSmile=.5*ez((t-up)/.3)))
         for k in s.G_:
@@ -58,7 +58,7 @@ class Show:
             else: oth = None
             sd = s.G_[k]; kw = {'hand'+sd: s.glass(k, p), 'hand'+('L' if sd == 'R' else 'R'): kf(t, [(1.35, oth), (1.75, dict(at=(.245, -.285, .25), dir=(-.35, -.9, -.1), palm=(-.25, 0, -1)))]) if oth and False else oth}
             s.A[k].pose(t, lk, .72 if k != 'omer' else .8, (7+4*g, 0, 0), face=mix(f, yes(dl[k])), nod=0, **kw)
-        s.A['yotam'].pose(t, kf(t, [(0, (-.6, .5, 1.3)), (1.5, (-.5, .4, 1.3)), (2.1, (0, .2, 1.3)), (2.6, (0, .84, .8))]), .6, (6-2*ez((t-1.8)/.5), 0, 0), face=kf(t, [(0, dict(mouthSmile=.65, eyeSquint=.25)), (1.6, dict(mouthSmile=.65, eyeSquint=.25)), (2.15, dict(eyeWide=.6, browInnerUp=.6, mouthSmile=.25, jawOpen=.08)), (3.2, dict(eyeWide=.5, browInnerUp=.7, jawOpen=.10))]))
+        s.A['yotam'].pose(t, kf(t, [(0, (-.6, .5, 1.3)), (1.5, (-.5, .4, 1.3)), (2.0, (0, -.8, 1.36))]), .7, (6-2*ez((t-1.8)/.5), 0, 0), face=kf(t, [(0, dict(mouthSmile=.65, eyeSquint=.25)), (1.6, dict(mouthSmile=.65, eyeSquint=.25)), (2.05, dict(eyeWide=.95, browInnerUp=.8, browOuterUp=.35, mouthSmile=.45, jawOpen=.05)), (3.2, dict(eyeWide=.95, browInnerUp=1., browOuterUp=.3, mouthSmile=.12, mouthStretch=.35, jawOpen=.07))]))
     # ---------------------------------------------------------------- C: his smile dies
     def bg(s, t, cheer=1.):
         for k, x in (('omer', -1), ('roni', 1)):
@@ -89,12 +89,12 @@ class Show:
             c = T[i % 3]; d = norm(rs.randn(3)+np.array([0, 0, .25])); a = rs.uniform(.004, .035); b = a+rs.uniform(.008, .034); S = o.data.splines[0].points; S[0].co = (*(c+d*a), 1); S[1].co = (*(c+d*b+np.array([0, 0, -.2*b*b*3])), 1)
         s.spl.location = T[0]+np.array([0, -.03, .03]); s.spl.data.energy = 5+3*rs.rand()
     def shot_F(s, t):
-        k = 1-(1-min(1, t/1.5))**3; s.look(tuple(np.array((.20, -.10, 1.10))*(1-k)+np.array((.10, -1.52-.10*t, 1.46))*k), tuple(np.array((.06, .80, 1.03))*(1-k)+np.array((0, .66, 1.06))*k), 34-3*k, (0, .72, 1.05), 5.6, t=t); s.sparks(t); T = (0, .80, 1.04)
+        k = 1-(1-min(1, t/2.1))**2.4; s.look(tuple(np.array((.20, -.10, 1.10))*(1-k)+np.array((.04, -1.42-.04*t, 1.45))*k), tuple(np.array((.0, .80, 1.03))*(1-k)+np.array((0, .72, 1.06))*k), 34-1*k, (0, .72, 1.05), 5.6, t=t); s.sparks(t); T = (0, .80, 1.04)
         for q, a in s.A.items():
             if q == 'yotam': continue
             kw = {}
-            if q in s.forks: sx = 1 if s.forks[q] == 'L' else -1; kw['hand'+s.forks[q]] = dict(at=(sx*.13, -.30, .54), dir=(-sx*.55, -.35, .45), palm=(-sx*.55, .75, .1), curl=(.7, .72, .8, .85, .85), pole=(sx*.7, .2, -.75))
-            a.pose(.0, T if q != 'itay' else (0, .9, 1.25), .8, (5, 0, 0), live=0, face=dict(eyeWide=.95, browInnerUp=.7, browOuterUp=.5, jawOpen=.22+.10*(a.seed % 3)), **kw)
+            if q in s.forks: sx = 1 if s.forks[q] == 'L' else -1; kw['hand'+s.forks[q]] = dict(at=(sx*.17, -.36, .43), dir=(-sx*.55, -.45, .35), palm=(-sx*.55, .75, .1), curl=(.7, .72, .8, .85, .85), pole=(sx*.7, .2, -.75))
+            a.pose(.0, (0, .42, 1.12) if q != 'itay' else (0, .9, 1.25), .8, (11, 0, 0), live=0, face=dict(eyeWide=.95, browInnerUp=.7, browOuterUp=.5, jawOpen=.22+.10*(a.seed % 3)), **kw)
         s.A['yotam'].pose(t, (.05, -1.2, 1.45), .5, (3, 0, 0), tilt=3, face=dict(mouthSmile=.85, eyeSquint=.30, browOuterUp=.25, cheekSquint=.4), handL=dict(at=(.30, -.34, .245)), handR=dict(at=(-.30, -.34, .245)))
     # ---------------------------------------------------------------- G: "what? we're splitting evenly."
     def setup_G(s):
@@ -104,8 +104,8 @@ class Show:
     def setup_F_sparks(s): s.sp = [tube([(0, 0, 0), (0, 0, .01)], .0007, M('E#ffd48a:90'), res=1) for _ in range(90)]; s.spl = spot('POINT', (0, 0, 0), (0, 0, 1), 6, (1, .80, .50), .02)
     def shot_G(s, t):
         s.sparks(t); s.look(kf(t, [(0, (-.08, -.06, 1.30)), (2.4, (-.05, .08, 1.30))]), (-.02, 1.22, 1.215), 46, (0, 1.17, 1.33), 2.4, t=t); ch = math.sin(t*6.283*2.3); on = 1-ez((t-.70)/.15)+ez((t-1.95)/.2)
-        f = mix(dict(jawOpen=.10*on*(1+ch), mouthPress=.25*on, jawLeft=.35*on*math.sin(t*6.283*1.15), cheekPuff=.12, browOuterUp=.55*ez((t-.6)/.2), browInnerUp=.35*ez((t-.6)/.2), eyeWide=.18*ez((t-.6)/.2), mouthSmileLeft=.35+.45*ez((t-1.85)/.3), mouthSmileRight=.15+.15*ez((t-1.85)/.3)), talk(t, .74, (.95,), .22, .8), talk(t, 1.08, (.45, .75, .5, .8, .7, .9), .145, .8))
-        sh = 7*ez((t-.7)/.25)*(1-ez((t-1.75)/.4)); s.A['yotam'].pose(t, kf(t, [(0, (-.3, .3, .9)), (.35, (-.3, .3, .9)), (.55, (-.12, -1., 1.36)), (2.4, (-.12, -1., 1.36))]), .62, (4, 0, 0), face=f, tilt=-4*ez((t-.7)/.3), puff=((1, .030+.004*ch*on), (-1, .012)), shrug=sh, handR=dict(at=(-.235, -.27, .40+.05*ez((t-.7)/.25)), dir=(.62, -.62, .10), palm=(.60, .72, .10), curl=(.75, .84, .84, .84, .84), pole=(-.8, .25, -.6)), handL=dict(at=np.array((.245, -.285, .25))*(1-sh/7)+np.array((.30, -.33, .47))*sh/7, dir=(.25, -.85, .25), palm=(.1, -.2, 1) if sh > .5 else (-.25, 0, -1), curl=.18))
+        f = mix(dict(jawOpen=.10*on*(1+ch), mouthPress=.25*on, jawLeft=.35*on*math.sin(t*6.283*1.15), cheekPuff=.12, browOuterUpLeft=.75*ez((t-.6)/.2), browOuterUpRight=.2, browDownRight=.25*ez((t-.6)/.2), eyeSquint=.22*ez((t-1.8)/.3), mouthSmileLeft=.45+.50*ez((t-1.85)/.3), mouthSmileRight=.30+.35*ez((t-1.85)/.3), mouthDimpleLeft=.5*ez((t-1.85)/.3)), talk(t, .74, (.95,), .22, .8), talk(t, 1.08, (.45, .75, .5, .8, .7, .9), .145, .8))
+        sh = 7*ez((t-.7)/.25)*(1-ez((t-1.75)/.4)); s.A['yotam'].pose(t, kf(t, [(0, (-.3, .3, .9)), (.35, (-.3, .3, .9)), (.55, (-.12, -1., 1.36)), (2.4, (-.12, -1., 1.36))]), .62, (4, 0, 0), face=f, tilt=-4*ez((t-.7)/.3), puff=((1, .046+.006*ch*on), (-1, .018)), shrug=sh, handR=dict(at=(-.235, -.27, .40+.05*ez((t-.7)/.25)), dir=(.62, -.62, .10), palm=(.60, .72, .10), curl=(.75, .84, .84, .84, .84), pole=(-.8, .25, -.6)), handL=dict(at=np.array((.245, -.285, .25))*(1-sh/7)+np.array((.30, -.33, .47))*sh/7, dir=(.25, -.85, .25), palm=(.1, -.2, 1) if sh > .5 else (-.25, 0, -1), curl=.18))
     # ---------------------------------------------------------------- H: the phone turns over in front of the table, the table waits behind it for frame 0
     def setup_H(s):
         from phone import phone
@@ -118,11 +118,19 @@ class Show:
         K = [(0, (.50, 0, -.95)), (.95, (.80, 0, 0)), (1.35, (.80, 0, 0)), (2.0, (1.06, 0, -.17)), (2.75, (1.06, 0, -.17)), (3.35, (1.06, 0, .02)), (4.35, (1.06, 0, .02)), (4.85, (.66, 0, -.145)), (out_, (.67, 0, -.14)), (T, (.55, 0, -1.0))]
         h, x, y = kf(t, K, lambda k: 1-(1-k)**3 if t < .95 else (k**2.2 if t > out_ else ez(k))); yaw = -540*(1-out(t/1.25)) if t < 1.25 else (200*((t-out_)/(T-out_))**1.7 if t > out_ else 9*math.sin((t-1.25)*1.1)*(1 if 1 else 0)); pit = kf(t, [(0, 24), (1.1, 0), (out_, 0), (T, -26)]); rol = kf(t, [(0, -16), (1.1, 0), (out_, 0), (T, 14)])
         s.ph.scale = (h*vh,)*3; s.ph.location = L0-Z*d+X*(x*vh)+Y*(y*vh); s.ph.rotation_quaternion = q@Quaternion((0, 0, 1), R(rol))@Quaternion((1, 0, 0), R(pit))@Quaternion((0, 1, 0), R(yaw))
-        i = int(round(24*ez((t-2.75)/.62))); s.tex.image = s.img[i]
+        i = int(round(24*ez((t-2.75)/.62))); s.tex.image = s.img[i]; s.ui = i
         for o, p in zip(s.k, ((-.55, .75, .55), (.75, .10, .10), (.1, -.6, .5))): o.location = L0-Z*d+X*p[0]+Y*p[1]+Z*p[2]; o.rotation_euler = (o.location-(L0-Z*d)).to_track_quat('Z', 'Y').to_euler()
         for o in s.k: o.data.energy = dict(k0=5., k1=7., k2=2.2)[o.name]*(1-ez((t-out_-.15)/.4))
         r = ez((t-out_-.05)/.55); cam.data.dof.focus_distance = d*(1-r)+(Vector((0, .75, 1.25))-L0).length*r; cam.data.dof.aperture_fstop = 5.6*r+(1-r)*3.2
+def track(W=1080, H=1920):
+    """screen corners per frame of H, so the real app pixels go in sharp afterwards: phone.json {frame: [ui image, facing, 4 corners]}"""
+    import json; from bpy_extras.object_utils import world_to_camera_view as wc
+    S = Show('H', W, H, 4); o = {}
+    for i in range(round(DUR['H']*FPS)):
+        S.frame(i); g = S.ph; M = g.matrix_world; a, b, z = g['sw']/2, g['sh']/2, g['sz']; P = [wc(S.sc, S.cam, M@Vector(p)) for p in ((-a, b, z), (a, b, z), (a, -b, z), (-a, -b, z))]; n = (M.to_3x3()@Vector((0, 0, 1))).normalized(); f = n.dot((S.cam.location-M@Vector((0, 0, z))).normalized()); o[i] = [S.ui, f, [(p.x*W, (1-p.y)*H) for p in P]]
+    json.dump(dict(r=S.ph['sr']/S.ph['sw'], f=o), open('phone.json', 'w'))
 if __name__ == '__main__':
+    if sys.argv[1] == 'track': track(); sys.exit()
     O_, W, H, spp, shot, a, st = sys.argv[1], *map(int, sys.argv[2:5]), sys.argv[5], int(sys.argv[6]), int(sys.argv[7]); n = round(DUR[shot]*FPS); e = int(sys.argv[8]) if len(sys.argv) > 8 else n; S = Show(shot, W, H, spp); os.makedirs(O_, exist_ok=True)
     for i in range(a, min(e, n), st):
         p = '%s/%s_%03d.png' % (O_, shot, i)

@@ -160,7 +160,7 @@ class Human:
     def _beard(s, V):
         """0..1 where a beard grows (jaw, chin, moustache), clean around the lips."""
         m, n = s.mouthc, s.nosep; x = np.abs(V[:, 0]); z = V[:, 2]; y = V[:, 1]; ed = s.ed; ear = .92*ed*1.18
-        ey = s.ec[1]; line = np.interp(x, [0, ed*.30, ed*.50], [m[2]+.0245, m[2]+.018, m[2]+.004])+np.interp(y, [ey+.028, ey+.052, ey+.074, ey+.086], [0, .010, .030, .075]); k = smooth(.004, -.004, z-line)*smooth(m[2]-.085, m[2]-.062, z)
+        ey = s.ec[1]; line = np.interp(x, [0, ed*.22, ed*.38, ed*.60], [m[2]+.0165, m[2]+.0135, m[2]+.000, m[2]-.010])+np.interp(y, [ey+.036, ey+.058, ey+.076, ey+.088], [0, .012, .036, .080]); k = smooth(.005, -.005, z-line)*smooth(m[2]-.085, m[2]-.062, z)
         k = k*smooth(s.ec[1]+.104, s.ec[1]+.090, y); lip = np.exp(-(((x)/(ed*.45))**2+((z-m[2])/.0105)**2)**2*1.2)*(y < m[1]+.03); return k*(1-np.clip(lip*1.3, 0, 1))*(1-uvmask('lips'))
     def _scalp(s, V):
         """0..1 where head hair grows."""

@@ -22,7 +22,7 @@ def card(w, h, r, z, m, parent, back=False, at=(0, 0)):
 def phone(tex='tex'):
     g = empty(); org, _, b = mat('ph_orange', '#ee5f1c', .34, Metallic=.35, Coat_Weight=.5, Coat_Roughness=.12); met, _, _ = mat('ph_metal', '#ff7a35', .24, Metallic=.9); blk, _, _ = mat('ph_glass', '#050507', .05, Coat_Weight=1.); dk, _, _ = mat('ph_dark', '#0b0c10', .12, Coat_Weight=.8)
     slab(W_P, H_, R_P, -D_P/2, D_P/2, met, .010, g); slab(W_P-.022, H_-.022, R_P-.011, -D_P/2-.0012, -D_P/2+.006, org, .001, g); slab(W_P-.012, H_-.012, R_P-.006, D_P/2-.004, D_P/2+.0012, blk, .001, g)
-    m, nt, b = mat('ph_screen', '#000000', .10, Coat_Weight=.6, Coat_Roughness=.03); N, L = nt.nodes, nt.links; t = N.new('ShaderNodeTexImage'); t.extension = 'EXTEND'; I = [bpy.data.images.load(os.path.abspath('%s/s%02d.jpg' % (tex, i))) for i in range(25)]; t.image = I[0]; L.new(t.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.; b.inputs['Specular IOR Level'].default_value = .25; b.inputs['Coat Weight'].default_value = .25
+    m, nt, b = mat('ph_screen', '#000000', .10); N, L = nt.nodes, nt.links; t = N.new('ShaderNodeTexImage'); t.extension = 'EXTEND'; I = [bpy.data.images.load(os.path.abspath('%s/s%02d.jpg' % (tex, i))) for i in range(25)]; t.image = I[0]; L.new(t.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.; b.inputs['Specular IOR Level'].default_value = 0.
     card(W_P-.030, H_-.030, R_P-.015, D_P/2+.0018, m, g); g['h'] = 1.
     lm, nt, b = mat('ph_logo', '#000000', .3); N, L = nt.nodes, nt.links; t2 = N.new('ShaderNodeTexImage'); t2.image = bpy.data.images.load(os.path.abspath(tex+'/logo.png')); L.new(t2.outputs[0], b.inputs['Base Color']); L.new(t2.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = .35
     card(.215, .215, .046, -D_P/2-.0018, lm, g, True, (0, -.075))
@@ -32,4 +32,5 @@ def phone(tex='tex'):
         ball(.012, (x, y, -D_P/2-.0205), dk, (1, 1, .35), parent=g)
     ball(.009, (-.13, .41, -D_P/2-.0165), M('E#ffe2b0:1.2'), (1, 1, .3), parent=g); ball(.006, (-.13, .365, -D_P/2-.0165), dk, (1, 1, .3), parent=g)
     for x, y, l in ((-1, .24, .035), (-1, .15, .062), (-1, .07, .062), (1, .13, .098)): boxm((.006, l, .018), (x*(W_P/2+.0008), y, 0), met, .0025, parent=g)
+    g['sw'], g['sh'], g['sr'], g['sz'] = W_P-.030, H_-.030, R_P-.015, D_P/2+.0018
     return g, t, I
