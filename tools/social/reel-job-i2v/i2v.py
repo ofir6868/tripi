@@ -3,7 +3,12 @@ import os, gc, time, torch, numpy as np, subprocess
 from diffusers import WanTransformer3DModel, GGUFQuantizationConfig, AutoencoderKLWan
 E=os.environ.get; DEV=E('DEV','cuda'); DT=getattr(torch,E('DT','float16')); OUT=E('OUT','out'); CFG=E('CFG','cfg'); T=time.time(); os.makedirs(OUT,exist_ok=True)
 def log(*a): print(round(time.time()-T),*a,flush=True)
-D=torch.load('shots.pt'); s=[1-i/4 for i in range(5)]; S=[5*x/(1+4*x) for x in s]      # shift 5, steps 1000 937 833 625
+D=torch.load('shots.pt'); WH=E('WH'); NS=int(E('NS','1')); import torch.nn.functional as F_
+if E('ONLY'): D={k:D[k] for k in E('ONLY').split(',')}
+if WH:
+    w_,h_=map(int,WH.split('x')); rs=lambda x:None if x is None else F_.interpolate(x.permute(2,0,1)[None].float(),size=(h_,w_),mode='bicubic',antialias=True).clamp(0,255).round().byte()[0].permute(1,2,0)
+    for d in D.values(): d['first'],d['last']=rs(d['first']),rs(d['last'])
+D={f'{k}-{n+1}':dict(d,seed=d['seed']+1000*n) for k,d in D.items() for n in range(NS)}; s=[1-i/4 for i in range(5)]; S=[5*x/(1+4*x) for x in s]      # shift 5, steps 1000 937 833 625
 A=lambda x: torch.tensor(x).view(1,-1,1,1,1)
 def vae(): v=AutoencoderKLWan.from_pretrained(CFG+'/vae',torch_dtype=torch.float32).to(DEV); v.enable_tiling(); return v
 v=vae(); mean,std=A(v.config.latents_mean),A(v.config.latents_std)
