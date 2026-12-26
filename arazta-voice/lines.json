@@ -1,41 +1,80 @@
 [
  {
-  "name": "f1-gacrux-sadachbia",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew, with real sitcom timing. Read aloud only the lines after the brackets.\n\n# AUDIO PROFILE\nNoa, 45, airport security screener, hour eleven of her shift, feet hurt, chewing gum. Dry, bored, flat, a little nasal, low chest voice. She has asked this question nine hundred times today. She never raises her voice, never smiles, never helps him out. Her power is that she does not care. Everyday spoken Israeli Hebrew, native accent, lazy consonants, swallowed syllables, sentences that drop at the end.\nMoti, 45, big Israeli guy back from a hotel in Eilat, loud holiday shirt, sunglasses on his head. A grown man with a full chest voice, NOT a cartoon. He thinks he is charming. His suitcase is full of stolen hotel towels and he is a terrible liar. Everyday spoken Israeli Hebrew, native accent, a bit over the top like a sitcom. Even when he shouts, it is a real man losing it, from the chest, voice breaking.\n\n# SCENE\nSecurity desk at Ben Gurion airport. She asks one routine question. He falls apart and confesses to everything, although she asked nothing else.\n\n# DIRECTOR'S NOTES\nThe joke is the contrast: she stays dead flat, he goes from slick to a wreck in five seconds. Lines are fast and tight, no dragging inside a line. Leave a clean one second pause between lines. The scene is played 2 times in a row; the second time is a little bigger and a little faster.\n\n# TRANSCRIPT\nNoa: [quick, flat, by rote, does not even look up, question dies at the end] ארזת לבד?\nMoti: [cuts her off, very fast, slick, winking, all in one breath] לבד לבד, נשמה.\nNoa: [short closed-mouth mm-hm, she does not buy it] אהה.\nMoti: [cracks immediately, breathless, words fall over each other, no pause before the confession] טוב, טוב! לקחתי מגבת! מהמלון!\nNoa: [one bored syllable: go on] נו.\nMoti: [caves in, hoarse guilty whisper, but every word clear] שתי מגבות.\nMoti: [explodes, loud desperate confession from the chest, almost relieved to get it out, stretches the last word] וגם את החלוק!\nNoa: [long tired breath through the nose, then completely flat, no emotion at all, slightly slower on the last two words] אדוני... שאלתי רק אם ארזת לבד.\nNoa: [still flat and dry, now to the camera, moving along at normal talking speed, a tiny warm half smile on the second sentence] לארוז תארזו לבד. את הטיול נתכנן לכם.\nNoa: [quick, flat, by rote, does not even look up, question dies at the end] ארזת לבד?\nMoti: [cuts her off, very fast, slick, winking, all in one breath] לבד לבד, נשמה.\nNoa: [short closed-mouth mm-hm, she does not buy it] אהה.\nMoti: [cracks immediately, breathless, words fall over each other, no pause before the confession] טוב, טוב! לקחתי מגבת! מהמלון!\nNoa: [one bored syllable: go on] נו.\nMoti: [caves in, hoarse guilty whisper, but every word clear] שתי מגבות.\nMoti: [explodes, loud desperate confession from the chest, almost relieved to get it out, stretches the last word] וגם את החלוק!\nNoa: [long tired breath through the nose, then completely flat, no emotion at all, slightly slower on the last two words] אדוני... שאלתי רק אם ארזת לבד.\nNoa: [still flat and dry, now to the camera, moving along at normal talking speed, a tiny warm half smile on the second sentence] לארוז תארזו לבד. את הטיול נתכנן לכם."
-   }
+  "name": "takes-3.5-flash",
+  "model": "gemini-3.5-flash",
+  "listen": [
+   "h1-a.mp3",
+   "h1-b.mp3",
+   "h1-c.mp3",
+   "m1-a.mp3",
+   "m1-b.mp3",
+   "m1-c.mp3",
+   "h2-a.mp3",
+   "h2-b.mp3",
+   "h2-c.mp3",
+   "m2-a.mp3",
+   "m2-b.mp3",
+   "m2-c.mp3",
+   "h3-a.mp3",
+   "h3-b.mp3",
+   "h3-c.mp3",
+   "m3-a.mp3",
+   "m3-b.mp3",
+   "m3-c.mp3",
+   "m4-a.mp3",
+   "m4-b.mp3",
+   "m4-c.mp3",
+   "h5-a.mp3",
+   "h5-b.mp3",
+   "h5-c.mp3",
+   "e-a.mp3",
+   "e-b.mp3",
+   "e-c.mp3"
   ],
-  "speakers": {
-   "Noa": "Gacrux",
-   "Moti": "Sadachbia"
+  "ask": "You are a demanding Israeli comedy director with a native Hebrew ear, choosing takes for a 17 second animated Reel. Same two actors, three takes (a, b, c) of each line. Woman = bored airport security screener, dead flat, zero mercy. Man = 45, holiday shirt, slick liar who falls apart. Lines: h1: ארזת לבד?; m1: לבד לבד, נשמה.; h2: אהה (mm-hm); m2: טוב, טוב! לקחתי מגבת! מהמלון!; h3: נו.; m3: שתי מגבות. (whisper); m4: וגם את החלוק! (shout); h5: אדוני... שאלתי רק אם ארזת לבד.; e: לארוז תארזו לבד. את הטיול נתכנן לכם.. For every line listen to its three takes and say in one short sentence each: are ALL words clear and correctly pronounced (write exactly what you hear, in Hebrew letters), does it sound like a real Israeli talking or acted/robotic, is it funny. Then give the best take per line as 'h1: b' and so on. Note any glitch, wrong word, foreign accent. Do not be polite.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
+   }
   }
  },
  {
-  "name": "f2-gacrux-sadachbia",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew, with real sitcom timing. Read aloud only the lines after the brackets.\n\n# AUDIO PROFILE\nNoa, 45, airport security screener, hour eleven of her shift, feet hurt, chewing gum. Dry, bored, flat, a little nasal, low chest voice. She has asked this question nine hundred times today. She never raises her voice, never smiles, never helps him out. Her power is that she does not care. Everyday spoken Israeli Hebrew, native accent, lazy consonants, swallowed syllables, sentences that drop at the end.\nMoti, 45, big Israeli guy back from a hotel in Eilat, loud holiday shirt, sunglasses on his head. A grown man with a full chest voice, NOT a cartoon. He thinks he is charming. His suitcase is full of stolen hotel towels and he is a terrible liar. Everyday spoken Israeli Hebrew, native accent, a bit over the top like a sitcom. Even when he shouts, it is a real man losing it, from the chest, voice breaking.\n\n# SCENE\nSecurity desk at Ben Gurion airport. She asks one routine question. He falls apart and confesses to everything, although she asked nothing else.\n\n# DIRECTOR'S NOTES\nThe joke is the contrast: she stays dead flat, he goes from slick to a wreck in five seconds. Lines are fast and tight, no dragging inside a line. Leave a clean one second pause between lines. The scene is played 2 times in a row; the second time is a little bigger and a little faster.\n\n# TRANSCRIPT\nNoa: [quick, flat, by rote, does not even look up, question dies at the end] ארזת לבד?\nMoti: [cuts her off, very fast, slick, winking, all in one breath] לבד לבד, נשמה.\nNoa: [short closed-mouth mm-hm, she does not buy it] אהה.\nMoti: [cracks immediately, breathless, words fall over each other, no pause before the confession] טוב, טוב! לקחתי מגבת! מהמלון!\nNoa: [one bored syllable: go on] נו.\nMoti: [caves in, hoarse guilty whisper, but every word clear] שתי מגבות.\nMoti: [explodes, loud desperate confession from the chest, almost relieved to get it out, stretches the last word] וגם את החלוק!\nNoa: [long tired breath through the nose, then completely flat, no emotion at all, slightly slower on the last two words] אדוני... שאלתי רק אם ארזת לבד.\nNoa: [still flat and dry, now to the camera, moving along at normal talking speed, a tiny warm half smile on the second sentence] לארוז תארזו לבד. את הטיול נתכנן לכם.\nNoa: [quick, flat, by rote, does not even look up, question dies at the end] ארזת לבד?\nMoti: [cuts her off, very fast, slick, winking, all in one breath] לבד לבד, נשמה.\nNoa: [short closed-mouth mm-hm, she does not buy it] אהה.\nMoti: [cracks immediately, breathless, words fall over each other, no pause before the confession] טוב, טוב! לקחתי מגבת! מהמלון!\nNoa: [one bored syllable: go on] נו.\nMoti: [caves in, hoarse guilty whisper, but every word clear] שתי מגבות.\nMoti: [explodes, loud desperate confession from the chest, almost relieved to get it out, stretches the last word] וגם את החלוק!\nNoa: [long tired breath through the nose, then completely flat, no emotion at all, slightly slower on the last two words] אדוני... שאלתי רק אם ארזת לבד.\nNoa: [still flat and dry, now to the camera, moving along at normal talking speed, a tiny warm half smile on the second sentence] לארוז תארזו לבד. את הטיול נתכנן לכם."
-   }
+  "name": "takes-3.6-flash",
+  "model": "gemini-3.6-flash",
+  "listen": [
+   "h1-a.mp3",
+   "h1-b.mp3",
+   "h1-c.mp3",
+   "m1-a.mp3",
+   "m1-b.mp3",
+   "m1-c.mp3",
+   "h2-a.mp3",
+   "h2-b.mp3",
+   "h2-c.mp3",
+   "m2-a.mp3",
+   "m2-b.mp3",
+   "m2-c.mp3",
+   "h3-a.mp3",
+   "h3-b.mp3",
+   "h3-c.mp3",
+   "m3-a.mp3",
+   "m3-b.mp3",
+   "m3-c.mp3",
+   "m4-a.mp3",
+   "m4-b.mp3",
+   "m4-c.mp3",
+   "h5-a.mp3",
+   "h5-b.mp3",
+   "h5-c.mp3",
+   "e-a.mp3",
+   "e-b.mp3",
+   "e-c.mp3"
   ],
-  "speakers": {
-   "Noa": "Gacrux",
-   "Moti": "Sadachbia"
-  }
- },
- {
-  "name": "q1",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Tiny guilty mutters in Hebrew from people waiting in an airport line, each caught with a stolen hotel towel. Under the breath, native spoken Israeli Hebrew, funny because they are so ashamed. Read aloud only the lines after the brackets. One second pause between lines.\n\n# AUDIO PROFILE\nSavta: an Israeli grandmother, 78, sweet, embarrassed, slightly trembling voice.\nYoni: a guy of 22, mumbling, caught.\n\n# TRANSCRIPT\nSavta: [muttering, embarrassed] אוי, לא נעים.\nYoni: [mumbling, guilty] רק אחת.\nSavta: [quietly, to herself, ashamed] אוי, לא נעים, לא נעים.\nYoni: [caught, under his breath] אמא'לה.\nSavta: [whispering an excuse] היא קטנה."
+  "ask": "You are a demanding Israeli comedy director with a native Hebrew ear, choosing takes for a 17 second animated Reel. Same two actors, three takes (a, b, c) of each line. Woman = bored airport security screener, dead flat, zero mercy. Man = 45, holiday shirt, slick liar who falls apart. Lines: h1: ארזת לבד?; m1: לבד לבד, נשמה.; h2: אהה (mm-hm); m2: טוב, טוב! לקחתי מגבת! מהמלון!; h3: נו.; m3: שתי מגבות. (whisper); m4: וגם את החלוק! (shout); h5: אדוני... שאלתי רק אם ארזת לבד.; e: לארוז תארזו לבד. את הטיול נתכנן לכם.. For every line listen to its three takes and say in one short sentence each: are ALL words clear and correctly pronounced (write exactly what you hear, in Hebrew letters), does it sound like a real Israeli talking or acted/robotic, is it funny. Then give the best take per line as 'h1: b' and so on. Note any glitch, wrong word, foreign accent. Do not be polite.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
    }
-  ],
-  "speakers": {
-   "Savta": "Vindemiatrix",
-   "Yoni": "Zubenelgenubi"
   }
  }
 ]
