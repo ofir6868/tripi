@@ -205,6 +205,9 @@
 .guide-table td { color: var(--paper-dim); font-weight: 300; }
 .guide-table td:first-child { color: var(--paper); font-weight: 600; }
 .guide-table tbody tr:last-child td { border-bottom: 0; }
+.guide-table.is-two { min-width: 0; }
+.is-two td + td { color: var(--paper); }
+.is-two small { display: block; font-size: .86rem; color: var(--paper-dim); }
 
 .guide-warn {
   padding: 14px 18px; margin: 18px 0 !important;
