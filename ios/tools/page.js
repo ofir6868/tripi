@@ -39,7 +39,7 @@ async function api(method, p, body) {
   if (r.status === 404 && method === 'GET') return null;
   if (!r.ok) {
     const e = await r.json().catch(() => ({}));
-    throw new Refused(`${r.status} ${(e.errors || []).map((x) => x.detail || x.title).join('; ')}`);
+    throw new Refused(`${r.status} ${(e.errors || []).map((x) => x.detail || x.title).join('; ').slice(0, 400)}`);
   }
   return r.status === 204 ? null : r.json();
 }
@@ -176,9 +176,16 @@ const short = (s) => (s ? (s.length > 40 ? `${s.slice(0, 40)}…` : s) : '(empty
     }
     say('Countries: not chosen yet');
     if (!FILL) return;
+    // Apple wants every country said, yes or no
+    const all = [];
+    for (let next = 'territories?limit=200&fields[territories]=currency'; next;) {
+      const r = await api('GET', next.replace('https://api.appstoreconnect.apple.com/v1/', ''));
+      all.push(...r.data.map((t) => t.id)); next = r.links && r.links.next;
+    }
+    if (!L.territories.every((t) => all.includes(t))) { warn(`Apple's list of countries has no ${L.territories.join(', ')}`); return; }
     await api('POST', 'v2/appAvailabilities', {
-      data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: false }, relationships: { app: { data: { type: 'apps', id: app.id } }, territoryAvailabilities: { data: L.territories.map((_, i) => ({ type: 'territoryAvailabilities', id: `\${t${i}}` })) } } },
-      included: L.territories.map((id, i) => ({ type: 'territoryAvailabilities', id: `\${t${i}}`, attributes: { available: true }, relationships: { territory: { data: { type: 'territories', id } } } })),
+      data: { type: 'appAvailabilities', attributes: { availableInNewTerritories: false }, relationships: { app: { data: { type: 'apps', id: app.id } }, territoryAvailabilities: { data: all.map((_, i) => ({ type: 'territoryAvailabilities', id: `\${t${i}}` })) } } },
+      included: all.map((id, i) => ({ type: 'territoryAvailabilities', id: `\${t${i}}`, attributes: { available: L.territories.includes(id) }, relationships: { territory: { data: { type: 'territories', id } } } })),
     });
     say(`Countries: set to ${L.territories.join(', ')} alone`);
   });
