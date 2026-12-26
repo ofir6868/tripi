@@ -31,6 +31,7 @@ jobs:
           workload_identity_provider: projects/661407540725/locations/global/workloadIdentityPools/github/providers/github-repos
           service_account: seo-bot@seo-bot-013481.iam.gserviceaccount.com
           token_format: access_token
+          access_token_scopes: 'https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/generative-language.retriever'
       - name: speak
         env:
           TOKEN: ${{ steps.google.outputs.access_token }}
