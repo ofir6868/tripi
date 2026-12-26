@@ -1,12 +1,12 @@
 [
  {
-  "name": "end3",
+  "name": "slow1",
   "model": "gemini-3.8-flash-tts",
   "voice": "Charon",
   "turns": [
    {
-    "text": "פשוט כותבים, והמסלול משתנה.\n\nהטיסה שלכם, התוכנית עלינו.\n\nטריפ מייקר! עכשיו באפ סטור!\n\nטריפ מייקר! עכשיו באפ סטור!",
-    "style": "low relaxed male voice, warm and friendly, talking to a friend, a small smile, light lift of energy on the last words, full clear voice to the end of each line, natural pace"
+    "text": "סגרתם טיסה, ואין לכם מושג מה עושים שם?\n\nתגידו לאן.\n\nלכמה זמן.\n\nומה אתם אוהבים.\n\nומקבלים מסלול שלם, יום אחרי יום.\n\nהגעתם? רואים מה הבא בתור.\n\nואיפה זה על המפה.\n\nואם מתחשק משהו אחר?\n\nפשוט כותבים, מאשרים,\n\nוהמסלול משתנה.\n\nהטיסה שלכם, התוכנית עלינו.",
+    "style": "low relaxed male voice, warm and friendly, talking to a friend, light everyday energy, unhurried, every word clear, a full pause between the lines"
    }
   ]
  }
