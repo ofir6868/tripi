@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 
 const BUNDLE = 'il.co.tripmaker.app';
-const EDITABLE = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'];
+const EDITABLE = ['READY_FOR_REVIEW', 'PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY'];
 const stop = (why) => { console.log(`::error::${why}`); process.exit(1); };
 const b64 = (x) => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
 function token() {

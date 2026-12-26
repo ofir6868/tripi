@@ -69,6 +69,7 @@ jobs:
         env: { P8: "${{ secrets.ASC_PRIVATE_KEY }}" }
         run: sh ios/tools/key.sh "$RUNNER_TEMP/key.p8"
       - name: the page
+        if: inputs.what != 'submit'
         env:
           KEY_FILE: ${{ runner.temp }}/key.p8
           FILL: ${{ inputs.what == 'fill in' && 'yes' || 'no' }}
