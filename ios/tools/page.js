@@ -225,17 +225,43 @@ const short = (s) => (s ? (s.length > 40 ? `${s.slice(0, 40)}…` : s) : '(empty
     const has = (k) => (d[k] ? 'yes' : 'no');
     // the notes may name the demo account, and this log is public: only sealed, for whoever holds the key
     if (process.env.SEAL_KEY && d.notes) say(`Notes, sealed: ${seal(d.notes)}`);
-    if (FILL && process.env.NOTES_FILE && fs.existsSync(process.env.NOTES_FILE)) {
-      const notes = fs.readFileSync(process.env.NOTES_FILE, 'utf8').trim();
-      if (notes && notes !== d.notes) {
+    // new notes come with the run with {{EMAIL}} and {{PASSWORD}} in place of the demo account,
+    // which is taken from the notes that stand there now: the account never passes through the run
+    if (FILL && process.env.NOTES) {
+      const was = (k) => ((d.notes || '').match(new RegExp(`^${k}: *(.+)$`, 'm')) || [])[1];
+      let notes = process.env.NOTES.replace(/\r/g, '').trim();
+      for (const [ph, k] of [['{{EMAIL}}', 'Email'], ['{{PASSWORD}}', 'Password']]) {
+        if (!notes.includes(ph)) continue;
+        if (!was(k)) throw new Error(`the notes there now have no "${k}:" line to keep, so the new notes were not put`);
+        notes = notes.split(ph).join(was(k).trim());
+      }
+      if (/\{\{[A-Z]+\}\}/.test(notes)) throw new Error('the new notes still have a {{…}} in them, and were not put');
+      if (notes !== d.notes) {
         await api('PATCH', `appStoreReviewDetails/${r.data.id}`, { data: { type: 'appStoreReviewDetails', id: r.data.id, attributes: { notes } } });
         const back = (await api('GET', `appStoreVersions/${V}/appStoreReviewDetail`)).data.attributes.notes;
         say(`Notes: replaced (${notes.length} letters), Apple reads back ${back === notes ? 'the same text' : 'a different text!'}`);
       }
     }
     say(`Reviewer details: contact name ${has('contactFirstName')}, phone ${has('contactPhone')}, email ${has('contactEmail')}, demo user ${has('demoAccountName')}, password ${has('demoAccountPassword')}, sign-in needed ${d.demoAccountRequired}, notes ${d.notes ? `${d.notes.length} letters${/build 4|גרסה 4/i.test(d.notes) ? ', they mention build 4' : ''}` : 'none'}`);
-    const att = await api('GET', `appStoreReviewDetails/${r.data.id}/appStoreReviewAttachments?fields[appStoreReviewAttachments]=fileName`).catch(() => null);
-    if (att) say(`Reviewer attachments: ${att.data.map((x) => x.attributes.fileName).join(', ') || 'none'}`);
+    // a film for the reviewer, in two runs, so that the film itself never passes through this
+    // public run: the first reserves it and gives Apple's upload addresses sealed, the bytes go
+    // to Apple from elsewhere, and the second says they are there (ATTACH_DONE and ATTACH_MD5)
+    if (FILL && process.env.ATTACH_NAME && process.env.SEAL_KEY) {
+      const made = await api('POST', 'appStoreReviewAttachments', { data: { type: 'appStoreReviewAttachments', attributes: { fileName: process.env.ATTACH_NAME, fileSize: +process.env.ATTACH_SIZE }, relationships: { appStoreReviewDetail: { data: { type: 'appStoreReviewDetails', id: r.data.id } } } } });
+      say(`Reviewer film: reserved, upload sealed: ${seal(JSON.stringify({ id: made.data.id, ops: made.data.attributes.uploadOperations }))}`);
+    }
+    if (FILL && process.env.ATTACH_DONE) {
+      const id = process.env.ATTACH_DONE;
+      await api('PATCH', `appStoreReviewAttachments/${id}`, { data: { type: 'appStoreReviewAttachments', id, attributes: { uploaded: true, sourceFileChecksum: process.env.ATTACH_MD5 } } });
+      for (let i = 0; i < 24; i++) {
+        const a = (await api('GET', `appStoreReviewAttachments/${id}?fields[appStoreReviewAttachments]=fileName,assetDeliveryState`)).data.attributes;
+        const st = (a.assetDeliveryState || {}).state;
+        if (st === 'COMPLETE' || st === 'FAILED' || i === 23) { say(`Reviewer film ${a.fileName}: ${st}${st === 'FAILED' ? ` ${JSON.stringify(a.assetDeliveryState.errors || [])}` : ''}`); break; }
+        await new Promise((ok) => setTimeout(ok, 5000));
+      }
+    }
+    const att = await api('GET', `appStoreReviewDetails/${r.data.id}/appStoreReviewAttachments?fields[appStoreReviewAttachments]=fileName,fileSize,assetDeliveryState`).catch(() => null);
+    if (att) say(`Reviewer attachments: ${att.data.map((x) => `${x.attributes.fileName} (${x.attributes.fileSize} bytes, ${(x.attributes.assetDeliveryState || {}).state})`).join(', ') || 'none'}`);
   });
 
   await step('Age rating', async () => {

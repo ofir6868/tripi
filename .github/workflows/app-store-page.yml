@@ -25,6 +25,16 @@ on:
         description: Keywords to put instead of the ones there now (empty to keep them)
       seal_key:
         description: A public key to seal the reviewer notes with, for reading them (empty to skip)
+      notes:
+        description: New reviewer notes, with {{EMAIL}} and {{PASSWORD}} for the demo account there now
+      attach_name:
+        description: Reserve a reviewer film of this file name (with attach_size and seal_key)
+      attach_size:
+        description: Its size in bytes
+      attach_done:
+        description: The reserved film's id, once its bytes are at Apple (with attach_md5)
+      attach_md5:
+        description: The film's md5
       name_if_taken:
         description: Name to try if Apple says the first one is taken
       replace:
@@ -66,7 +76,11 @@ jobs:
           NAME_IF_TAKEN: ${{ inputs.name_if_taken }}
           KEYWORDS: ${{ inputs.keywords }}
           SEAL_KEY: ${{ inputs.seal_key }}
-          NOTES_FILE: ios/AppStore/review-notes.txt
+          NOTES: ${{ inputs.notes }}
+          ATTACH_NAME: ${{ inputs.attach_name }}
+          ATTACH_SIZE: ${{ inputs.attach_size }}
+          ATTACH_DONE: ${{ inputs.attach_done }}
+          ATTACH_MD5: ${{ inputs.attach_md5 }}
         run: node ios/tools/page.js
       - name: the pictures
         if: inputs.what == 'fill in'
