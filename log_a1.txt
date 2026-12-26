@@ -1,0 +1,148 @@
+00:26.590  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+GPU OPTIX ['NVIDIA L4']
+00:37.090  render           | Saved: '/content/job/fr/a_0001.png'
+RENDERED /content/job/fr/a_0001.png in 10.2s
+00:42.972  render           | Saved: '/content/job/fr/a_0003.png'
+RENDERED /content/job/fr/a_0003.png in 5.9s
+00:48.850  render           | Saved: '/content/job/fr/a_0005.png'
+RENDERED /content/job/fr/a_0005.png in 5.9s
+00:54.669  render           | Saved: '/content/job/fr/a_0007.png'
+RENDERED /content/job/fr/a_0007.png in 5.8s
+01:00.368  render           | Saved: '/content/job/fr/a_0009.png'
+RENDERED /content/job/fr/a_0009.png in 5.7s
+01:06.003  render           | Saved: '/content/job/fr/a_0011.png'
+RENDERED /content/job/fr/a_0011.png in 5.6s
+01:11.812  render           | Saved: '/content/job/fr/a_0013.png'
+RENDERED /content/job/fr/a_0013.png in 5.8s
+01:17.514  render           | Saved: '/content/job/fr/a_0015.png'
+RENDERED /content/job/fr/a_0015.png in 5.7s
+01:23.316  render           | Saved: '/content/job/fr/a_0017.png'
+RENDERED /content/job/fr/a_0017.png in 5.8s
+01:29.252  render           | Saved: '/content/job/fr/a_0019.png'
+RENDERED /content/job/fr/a_0019.png in 5.9s
+01:35.349  render           | Saved: '/content/job/fr/a_0021.png'
+RENDERED /content/job/fr/a_0021.png in 6.1s
+01:41.532  render           | Saved: '/content/job/fr/a_0023.png'
+RENDERED /content/job/fr/a_0023.png in 6.2s
+01:47.601  render           | Saved: '/content/job/fr/a_0025.png'
+RENDERED /content/job/fr/a_0025.png in 6.1s
+01:53.751  render           | Saved: '/content/job/fr/a_0027.png'
+RENDERED /content/job/fr/a_0027.png in 6.1s
+02:00.066  render           | Saved: '/content/job/fr/a_0029.png'
+RENDERED /content/job/fr/a_0029.png in 6.3s
+02:06.192  render           | Saved: '/content/job/fr/a_0031.png'
+RENDERED /content/job/fr/a_0031.png in 6.1s
+02:12.207  render           | Saved: '/content/job/fr/a_0033.png'
+RENDERED /content/job/fr/a_0033.png in 6.0s
+02:18.951  render           | Saved: '/content/job/fr/a_0035.png'
+RENDERED /content/job/fr/a_0035.png in 6.7s
+02:26.312  render           | Saved: '/content/job/fr/a_0037.png'
+RENDERED /content/job/fr/a_0037.png in 7.4s
+02:34.354  render           | Saved: '/content/job/fr/a_0039.png'
+RENDERED /content/job/fr/a_0039.png in 8.0s
+02:42.723  render           | Saved: '/content/job/fr/a_0041.png'
+RENDERED /content/job/fr/a_0041.png in 8.4s
+02:51.645  render           | Saved: '/content/job/fr/a_0043.png'
+RENDERED /content/job/fr/a_0043.png in 8.9s
+03:01.131  render           | Saved: '/content/job/fr/a_0045.png'
+RENDERED /content/job/fr/a_0045.png in 9.5s
+03:10.204  render           | Saved: '/content/job/fr/a_0047.png'
+RENDERED /content/job/fr/a_0047.png in 9.1s
+03:19.533  render           | Saved: '/content/job/fr/a_0049.png'
+RENDERED /content/job/fr/a_0049.png in 9.3s
+03:29.288  render           | Saved: '/content/job/fr/a_0051.png'
+RENDERED /content/job/fr/a_0051.png in 9.7s
+03:38.876  render           | Saved: '/content/job/fr/a_0053.png'
+RENDERED /content/job/fr/a_0053.png in 9.6s
+03:48.255  render           | Saved: '/content/job/fr/a_0055.png'
+RENDERED /content/job/fr/a_0055.png in 9.4s
+03:57.877  render           | Saved: '/content/job/fr/a_0057.png'
+RENDERED /content/job/fr/a_0057.png in 9.6s
+04:07.992  render           | Saved: '/content/job/fr/a_0059.png'
+RENDERED /content/job/fr/a_0059.png in 10.1s
+04:18.088  render           | Saved: '/content/job/fr/a_0061.png'
+RENDERED /content/job/fr/a_0061.png in 10.1s
+04:28.276  render           | Saved: '/content/job/fr/a_0063.png'
+RENDERED /content/job/fr/a_0063.png in 10.2s
+04:37.408  render           | Saved: '/content/job/fr/a_0065.png'
+RENDERED /content/job/fr/a_0065.png in 9.1s
+04:46.026  render           | Saved: '/content/job/fr/a_0067.png'
+RENDERED /content/job/fr/a_0067.png in 8.6s
+04:54.709  render           | Saved: '/content/job/fr/a_0069.png'
+RENDERED /content/job/fr/a_0069.png in 8.7s
+05:03.194  render           | Saved: '/content/job/fr/a_0071.png'
+RENDERED /content/job/fr/a_0071.png in 8.5s
+05:12.390  render           | Saved: '/content/job/fr/a_0073.png'
+RENDERED /content/job/fr/a_0073.png in 9.2s
+05:22.803  render           | Saved: '/content/job/fr/a_0075.png'
+RENDERED /content/job/fr/a_0075.png in 10.4s
+05:32.430  render           | Saved: '/content/job/fr/a_0077.png'
+RENDERED /content/job/fr/a_0077.png in 9.6s
+05:42.372  render           | Saved: '/content/job/fr/a_0079.png'
+RENDERED /content/job/fr/a_0079.png in 9.9s
+05:52.529  render           | Saved: '/content/job/fr/a_0081.png'
+RENDERED /content/job/fr/a_0081.png in 10.1s
+06:02.532  render           | Saved: '/content/job/fr/a_0083.png'
+RENDERED /content/job/fr/a_0083.png in 10.0s
+06:12.517  render           | Saved: '/content/job/fr/a_0085.png'
+RENDERED /content/job/fr/a_0085.png in 10.0s
+06:22.516  render           | Saved: '/content/job/fr/a_0087.png'
+RENDERED /content/job/fr/a_0087.png in 10.0s
+06:32.546  render           | Saved: '/content/job/fr/a_0089.png'
+RENDERED /content/job/fr/a_0089.png in 10.0s
+06:42.557  render           | Saved: '/content/job/fr/a_0091.png'
+RENDERED /content/job/fr/a_0091.png in 10.0s
+06:52.500  render           | Saved: '/content/job/fr/a_0093.png'
+RENDERED /content/job/fr/a_0093.png in 9.9s
+07:01.362  render           | Saved: '/content/job/fr/a_0095.png'
+RENDERED /content/job/fr/a_0095.png in 8.9s
+07:09.813  render           | Saved: '/content/job/fr/a_0097.png'
+RENDERED /content/job/fr/a_0097.png in 8.4s
+07:18.199  render           | Saved: '/content/job/fr/a_0099.png'
+RENDERED /content/job/fr/a_0099.png in 8.4s
+07:26.475  render           | Saved: '/content/job/fr/a_0101.png'
+RENDERED /content/job/fr/a_0101.png in 8.3s
+07:34.872  render           | Saved: '/content/job/fr/a_0103.png'
+RENDERED /content/job/fr/a_0103.png in 8.4s
+07:43.688  render           | Saved: '/content/job/fr/a_0105.png'
+RENDERED /content/job/fr/a_0105.png in 8.8s
+07:52.505  render           | Saved: '/content/job/fr/a_0107.png'
+RENDERED /content/job/fr/a_0107.png in 8.8s
+08:01.647  render           | Saved: '/content/job/fr/a_0109.png'
+RENDERED /content/job/fr/a_0109.png in 9.1s
+08:10.651  render           | Saved: '/content/job/fr/a_0111.png'
+RENDERED /content/job/fr/a_0111.png in 9.0s
+08:19.713  render           | Saved: '/content/job/fr/a_0113.png'
+RENDERED /content/job/fr/a_0113.png in 9.1s
+08:28.813  render           | Saved: '/content/job/fr/a_0115.png'
+RENDERED /content/job/fr/a_0115.png in 9.1s
+08:37.956  render           | Saved: '/content/job/fr/a_0117.png'
+RENDERED /content/job/fr/a_0117.png in 9.1s
+08:47.133  render           | Saved: '/content/job/fr/a_0119.png'
+RENDERED /content/job/fr/a_0119.png in 9.2s
+08:56.231  render           | Saved: '/content/job/fr/a_0121.png'
+RENDERED /content/job/fr/a_0121.png in 9.1s
+09:05.380  render           | Saved: '/content/job/fr/a_0123.png'
+RENDERED /content/job/fr/a_0123.png in 9.1s
+09:14.591  render           | Saved: '/content/job/fr/a_0125.png'
+RENDERED /content/job/fr/a_0125.png in 9.2s
+09:23.857  render           | Saved: '/content/job/fr/a_0127.png'
+RENDERED /content/job/fr/a_0127.png in 9.3s
+09:32.997  render           | Saved: '/content/job/fr/a_0129.png'
+RENDERED /content/job/fr/a_0129.png in 9.1s
+09:42.125  render           | Saved: '/content/job/fr/a_0131.png'
+RENDERED /content/job/fr/a_0131.png in 9.1s
+09:51.311  render           | Saved: '/content/job/fr/a_0133.png'
+RENDERED /content/job/fr/a_0133.png in 9.2s
+10:00.373  render           | Saved: '/content/job/fr/a_0135.png'
+RENDERED /content/job/fr/a_0135.png in 9.1s
+10:09.586  render           | Saved: '/content/job/fr/a_0137.png'
+RENDERED /content/job/fr/a_0137.png in 9.2s
+10:18.713  render           | Saved: '/content/job/fr/a_0139.png'
+RENDERED /content/job/fr/a_0139.png in 9.1s
+10:26.734  render           | Saved: '/content/job/fr/a_0141.png'
+RENDERED /content/job/fr/a_0141.png in 8.0s
+10:34.575  render           | Saved: '/content/job/fr/a_0143.png'
+RENDERED /content/job/fr/a_0143.png in 7.8s
+10:43.262  render           | Saved: '/content/job/fr/a_0145.png'
+RENDERED /content/job/fr/a_0145.png in 8.7s
