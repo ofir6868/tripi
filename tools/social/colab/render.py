@@ -108,12 +108,17 @@ def bench(job, out, accs):
         why = ahead()
         if not why: break
         if time.time() - T0 > WAIT_MIN * 60: raise SystemExit('never our turn')
-        log('WAITING:', why); time.sleep(15)
+        time.sleep(10)
     S = call('list_runtime_specs').get('runtimeSpecs', [])
     log('listed for this account:', ', '.join('%s %s %s' % (s['key']['accelerator'], s['key']['shape'][6:], 'yes' if s.get('eligible') else 'no') for s in S if s['key']['variant'] == 'VARIANT_GPU'))
-    for acc in accs.split(','):
-        r = create(acc, 1); t = time.time(); log('BENCH', acc, r.get('fail', 'given'))
-        if 'fail' in r: continue
+    todo = accs.split(','); n = 0; end = time.time() + 360  # a slot that was just given back can be refused for a while, so ask in rounds
+    while todo and (n == 0 or time.time() < end):
+        n += 1; got = None
+        for acc in todo:
+            r = create(acc, n); t = time.time(); log('BENCH round', n, acc, r.get('fail', 'given'))
+            if 'fail' not in r: got = acc; break
+        if not got: time.sleep(15); continue
+        todo.remove(got)
         try: work(r['name'], job, out + '/' + acc, t); u = units(); log('BENCH', acc, '%.2f units an hour with %s machines' % (u.get('rate', -1), u.get('machines', '?')))
         except SystemExit as e: log('BENCH', acc, 'stopped:', e)
         finally: delete(r['name']); log('BENCH', acc, '%.1f min' % ((time.time() - t) / 60))
