@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           if [ -z "$JOB" ]; then
             curl -s -H "Authorization: Bearer $TOKEN" "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200" \
-              | jq -r 'if .error then "GOOGLE_SAYS \(.error.code) \(.error.status) \([.error.details[]? | .reason, .metadata.activationUrl | select(.)] | unique | join(" "))" else "OK " + ([.models[].name | select(test("tts"))] | join(" ")) end'
+              | jq -r 'if .error then "GOOGLE_SAYS \(.error.code) \(.error.status) \([.error.details[]? | .reason, .metadata.activationUrl | select(.)] | unique | join(" ")) \(.error.message)" else "OK " + ([.models[].name | select(test("tts"))] | join(" ")) end'
             exit 0
           fi
           URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
