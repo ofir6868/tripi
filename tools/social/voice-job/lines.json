@@ -1,51 +1,46 @@
 [
  {
-  "name": "p31-algenib",
-  "model": "gemini-3.1-flash-tts-preview",
+  "name": "t-algenib",
+  "model": "gemini-3.8-flash-lite-tts",
   "voice": "Algenib",
   "turns": [
    {
-    "text": "Read two lines in Hebrew as the closing voice over of a cinematic travel film trailer.\n\n# AUDIO PROFILE\nThe narrator: Israeli man around 50, native Hebrew, the voice of big film trailers and radio. Very deep, thick, chesty bass voice, warm gravel, close to the microphone. Slow, calm, heavy with authority. Everyday Israeli pronunciation, never robotic, never sing song, no foreign accent.\n\n# DIRECTOR'S NOTES\nThe joke is that he says the second line with complete seriousness, dry as a law of nature. Lower pitch than usual, relaxed throat, falling endings. Leave one full second of silence between the two lines. Read only the transcript aloud, never the notes.\n\n# TRANSCRIPT\n[deep, warm, confident] טריפ מייקר יתכנן לכם את הטיול.\n[even lower, slower, dead serious, a tiny pause after the first word] ישראלים, יהיו שם בכל מקרה."
+    "text": "טריפ מייקר יתכנן לכם את הטיול.",
+    "style": "very deep thick bass male voice, big film trailer narrator around 50, close microphone, warm gravel, slow, confident, native Israeli Hebrew, falling ending"
+   },
+   {
+    "text": "ישראלים, יהיו שם בכל מקרה.",
+    "style": "same narrator, even lower and slower, dead serious, dry, as a law of nature, tiny pause after the first word, falling ending"
    }
   ]
  },
  {
-  "name": "p31-charon",
-  "model": "gemini-3.1-flash-tts-preview",
+  "name": "t-charon",
+  "model": "gemini-3.8-flash-lite-tts",
   "voice": "Charon",
   "turns": [
    {
-    "text": "Read two lines in Hebrew as the closing voice over of a cinematic travel film trailer.\n\n# AUDIO PROFILE\nThe narrator: Israeli man around 50, native Hebrew, the voice of big film trailers and radio. Very deep, thick, chesty bass voice, warm gravel, close to the microphone. Slow, calm, heavy with authority. Everyday Israeli pronunciation, never robotic, never sing song, no foreign accent.\n\n# DIRECTOR'S NOTES\nThe joke is that he says the second line with complete seriousness, dry as a law of nature. Lower pitch than usual, relaxed throat, falling endings. Leave one full second of silence between the two lines. Read only the transcript aloud, never the notes.\n\n# TRANSCRIPT\n[deep, warm, confident] טריפ מייקר יתכנן לכם את הטיול.\n[even lower, slower, dead serious, a tiny pause after the first word] ישראלים, יהיו שם בכל מקרה."
-   }
-  ]
- },
- {
-  "name": "lite-algenib",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Algenib",
-  "turns": [
+    "text": "טריפ מייקר יתכנן לכם את הטיול.",
+    "style": "very deep thick bass male voice, big film trailer narrator around 50, close microphone, warm gravel, slow, confident, native Israeli Hebrew, falling ending"
+   },
    {
-    "text": "Read two lines in Hebrew as the closing voice over of a cinematic travel film trailer.\n\n# AUDIO PROFILE\nThe narrator: Israeli man around 50, native Hebrew, the voice of big film trailers and radio. Very deep, thick, chesty bass voice, warm gravel, close to the microphone. Slow, calm, heavy with authority. Everyday Israeli pronunciation, never robotic, never sing song, no foreign accent.\n\n# DIRECTOR'S NOTES\nThe joke is that he says the second line with complete seriousness, dry as a law of nature. Lower pitch than usual, relaxed throat, falling endings. Leave one full second of silence between the two lines. Read only the transcript aloud, never the notes.\n\n# TRANSCRIPT\n[deep, warm, confident] טריפ מייקר יתכנן לכם את הטיול.\n[even lower, slower, dead serious, a tiny pause after the first word] ישראלים, יהיו שם בכל מקרה."
+    "text": "ישראלים, יהיו שם בכל מקרה.",
+    "style": "same narrator, even lower and slower, dead serious, dry, as a law of nature, tiny pause after the first word, falling ending"
    }
   ]
  },
  {
-  "name": "lite-orus",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Orus",
-  "turns": [
-   {
-    "text": "Read two lines in Hebrew as the closing voice over of a cinematic travel film trailer.\n\n# AUDIO PROFILE\nThe narrator: Israeli man around 50, native Hebrew, the voice of big film trailers and radio. Very deep, thick, chesty bass voice, warm gravel, close to the microphone. Slow, calm, heavy with authority. Everyday Israeli pronunciation, never robotic, never sing song, no foreign accent.\n\n# DIRECTOR'S NOTES\nThe joke is that he says the second line with complete seriousness, dry as a law of nature. Lower pitch than usual, relaxed throat, falling endings. Leave one full second of silence between the two lines. Read only the transcript aloud, never the notes.\n\n# TRANSCRIPT\n[deep, warm, confident] טריפ מייקר יתכנן לכם את הטיול.\n[even lower, slower, dead serious, a tiny pause after the first word] ישראלים, יהיו שם בכל מקרה."
-   }
-  ]
- },
- {
-  "name": "lite-alnilam",
+  "name": "t-alnilam",
   "model": "gemini-3.8-flash-lite-tts",
   "voice": "Alnilam",
   "turns": [
    {
-    "text": "Read two lines in Hebrew as the closing voice over of a cinematic travel film trailer.\n\n# AUDIO PROFILE\nThe narrator: Israeli man around 50, native Hebrew, the voice of big film trailers and radio. Very deep, thick, chesty bass voice, warm gravel, close to the microphone. Slow, calm, heavy with authority. Everyday Israeli pronunciation, never robotic, never sing song, no foreign accent.\n\n# DIRECTOR'S NOTES\nThe joke is that he says the second line with complete seriousness, dry as a law of nature. Lower pitch than usual, relaxed throat, falling endings. Leave one full second of silence between the two lines. Read only the transcript aloud, never the notes.\n\n# TRANSCRIPT\n[deep, warm, confident] טריפ מייקר יתכנן לכם את הטיול.\n[even lower, slower, dead serious, a tiny pause after the first word] ישראלים, יהיו שם בכל מקרה."
+    "text": "טריפ מייקר יתכנן לכם את הטיול.",
+    "style": "very deep thick bass male voice, big film trailer narrator around 50, close microphone, warm gravel, slow, confident, native Israeli Hebrew, falling ending"
+   },
+   {
+    "text": "ישראלים, יהיו שם בכל מקרה.",
+    "style": "same narrator, even lower and slower, dead serious, dry, as a law of nature, tiny pause after the first word, falling ending"
    }
   ]
  }
