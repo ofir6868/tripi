@@ -630,6 +630,38 @@ async function migrate(pool, log = console.log) {
   // sign-ins from before this moment are over (lib/auth.js endedSessions)
   await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS sessions_from TIMESTAMPTZ`);
 
+  log('Migration 45: letters that leave from the writer\'s own mailbox...');
+  // lib/outbox.js. A letter without the id of the message that approved it is refused here
+  await pool.query(`CREATE TABLE IF NOT EXISTS mail_outbox (
+    id SERIAL PRIMARY KEY,
+    kind TEXT NOT NULL DEFAULT 'letter' CHECK (kind IN ('letter', 'test')),
+    to_email TEXT NOT NULL CHECK (to_email ~ '^[^[:space:],;<>"]+@[^[:space:],;<>"@]+[.][^[:space:],;<>"@]+$'),
+    subject TEXT NOT NULL CHECK (subject <> '' AND length(subject) <= 200 AND subject !~ '[[:cntrl:]]'),
+    body TEXT NOT NULL CHECK (body <> '' AND length(body) <= 6000),
+    approved_by TEXT NOT NULL CHECK (approved_by ~ '^cmsg_[A-Za-z0-9]{20,}$'),
+    approved_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    not_before TIMESTAMPTZ,
+    status TEXT NOT NULL DEFAULT 'approved' CHECK (status IN ('approved', 'sending', 'sent', 'failed', 'cancelled')),
+    claimed_at TIMESTAMPTZ,
+    sent_at TIMESTAMPTZ,
+    error TEXT
+  )`);
+  // one letter to one address, ever; a cancelled or refused one never arrived
+  await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS idx_mail_outbox_once ON mail_outbox (lower(to_email))
+    WHERE kind = 'letter' AND status IN ('approved', 'sending', 'sent')`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS mail_sender (
+    id INTEGER PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    mailbox TEXT NOT NULL,
+    from_name TEXT,
+    paused BOOLEAN NOT NULL DEFAULT false,
+    daily_cap INTEGER NOT NULL DEFAULT 5 CHECK (daily_cap BETWEEN 0 AND 10),
+    code_hash TEXT,
+    code_until TIMESTAMPTZ,
+    key_hash TEXT,
+    paired_at TIMESTAMPTZ,
+    last_seen TIMESTAMPTZ
+  )`);
+
   log('Done.');
 }
 

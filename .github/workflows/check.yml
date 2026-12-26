@@ -47,3 +47,6 @@ jobs:
       - name: a backup comes back whole, on a real Postgres
         env: { DATABASE_URL: 'postgres://postgres:check@localhost:5432/check' }
         run: node tools/restore-check.js
+      - name: a letter leaves once, and only an approved one, on a real Postgres
+        env: { DATABASE_URL: 'postgres://postgres:check@localhost:5432/check' }
+        run: node tools/outbox-check.js

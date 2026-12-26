@@ -149,6 +149,7 @@ app.use(require('./routes/health'));
 app.use(require('./routes/seo'));
 app.use(require('./routes/tools'));
 app.use(require('./routes/cron'));
+app.use(require('./routes/outbox'));
 app.use(require('./routes/pages'));
 
 // Last: an address nothing above answered. The API keeps answering in JSON; a page gets a
