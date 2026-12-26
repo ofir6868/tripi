@@ -1,41 +1,32 @@
 [
  {
-  "name": "sceneA",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short film dub in Hebrew. Two native Israelis in their early twenties, just out of the army, everyday spoken street Hebrew, swallowed syllables, zero announcer tone, zero foreign accent. Read only the transcript aloud, never the notes.\n\n# AUDIO PROFILE\nAdam: Israeli guy, 22, backpacker. Low, relaxed male voice, dry and deadpan. He wants quiet. Every leg of the trip leaves him more broken.\nNadav: Israeli guy, 23, the neighbour. Bright, excitable voice. Big, warm, loud, over friendly, the guy who talks to strangers as if they served together. A touch over the top.\n\n# SCENE\nAdam decides he wants a place with no Israelis. He travels for two days: plane, bus, boat, motorbike, on foot. At last he is alone in a silent bamboo hut at the end of the world. Then the next door opens and Nadav walks out.\n\n# DIRECTOR'S NOTES\nAdam underplays everything. Nadav is the opposite, full energy from the first syllable. Leave one full second of silence between lines, every line stands alone.\n\n# TRANSCRIPT\nAdam: [firm, low, fed up, decision made, a tiny bit grand] אני רוצה מקום בלי ישראלים.\nAdam: [fresh, flat, ticking off a list, one short word] טיסה.\nAdam: [a little tired, one short word] אוטובוס.\nAdam: [seasick, unhappy, one short word] סירה.\nAdam: [shouting over an engine while bouncing, voice shaking] אופנוע!\nAdam: [completely destroyed, out of breath, almost a groan] ברגל.\nAdam: [long breath out, pure bliss, quiet, slow] סוף סוף.\nNadav: [bursts in, loud, delighted, very Israeli, rising question] אחי! יש לך מטען?\nNadav: [talking to the camera, warm, quick, proud, like recommending a friend] טריפ מייקר יתכנן לכם את הטיול.\nNadav: [amused, shrugging, dry, as if it is a law of nature] ישראלים, יהיו שם בכל מקרה.\nAdam: [dead flat, defeated, the smallest sigh first] ישראלים יהיו שם בכל מקרה."
-   }
+  "name": "j37",
+  "model": "gemini-3.7-flash",
+  "listen": [
+   "sceneA.mp3",
+   "sceneB.mp3",
+   "crowd.mp3"
   ],
-  "speakers": {
-   "Adam": "Charon",
-   "Nadav": "Fenrir"
+  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. The first two files are two casts of the same Hebrew film dub, same script: a dry tired backpacker (Adam) says 'אני רוצה מקום בלי ישראלים', 'טיסה', 'אוטובוס', 'סירה', 'אופנוע', 'ברגל', 'סוף סוף'; then his loud warm neighbour (Nadav) says 'אחי! יש לך מטען?', 'טריפ מייקר יתכנן לכם את הטיול', 'ישראלים, יהיו שם בכל מקרה'; then Adam says the last line again. The third file is crowd shouts. Listen to all of it. For every line of every file give: start time, exactly what is heard (write it in Hebrew, and say if a word is wrong, swallowed or stressed wrongly), native Israeli accent 1-10, acting 1-10, glitch yes/no. Then: does each voice sound like a guy in his early twenties, which take is better for each single line, does Nadav sound truly Israeli and funny, and which crowd shouts sound real. Be blunt and short.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
+   }
   }
  },
  {
-  "name": "sceneB",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short film dub in Hebrew. Two native Israelis in their early twenties, just out of the army, everyday spoken street Hebrew, swallowed syllables, zero announcer tone, zero foreign accent. Read only the transcript aloud, never the notes.\n\n# AUDIO PROFILE\nAdam: Israeli guy, 22, backpacker. Low, relaxed male voice, dry and deadpan. He wants quiet. Every leg of the trip leaves him more broken.\nNadav: Israeli guy, 23, the neighbour. Gravelly, big chested voice. Big, warm, loud, over friendly, the guy who talks to strangers as if they served together. A touch over the top.\n\n# SCENE\nAdam decides he wants a place with no Israelis. He travels for two days: plane, bus, boat, motorbike, on foot. At last he is alone in a silent bamboo hut at the end of the world. Then the next door opens and Nadav walks out.\n\n# DIRECTOR'S NOTES\nAdam underplays everything. Nadav is the opposite, full energy from the first syllable. Leave one full second of silence between lines, every line stands alone.\n\n# TRANSCRIPT\nAdam: [firm, low, fed up, decision made, a tiny bit grand] אני רוצה מקום בלי ישראלים.\nAdam: [fresh, flat, ticking off a list, one short word] טיסה.\nAdam: [a little tired, one short word] אוטובוס.\nAdam: [seasick, unhappy, one short word] סירה.\nAdam: [shouting over an engine while bouncing, voice shaking] אופנוע!\nAdam: [completely destroyed, out of breath, almost a groan] ברגל.\nAdam: [long breath out, pure bliss, quiet, slow] סוף סוף.\nNadav: [bursts in, loud, delighted, very Israeli, rising question] אחי! יש לך מטען?\nNadav: [talking to the camera, warm, quick, proud, like recommending a friend] טריפ מייקר יתכנן לכם את הטיול.\nNadav: [amused, shrugging, dry, as if it is a law of nature] ישראלים, יהיו שם בכל מקרה.\nAdam: [dead flat, defeated, the smallest sigh first] ישראלים יהיו שם בכל מקרה."
-   }
+  "name": "j38",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "sceneA.mp3",
+   "sceneB.mp3",
+   "crowd.mp3"
   ],
-  "speakers": {
-   "Adam": "Charon",
-   "Nadav": "Algenib"
-  }
- },
- {
-  "name": "crowd",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform short shouted lines in Hebrew. A noisy happy crowd of Israeli backpackers on a hostel porch at night. Native Israelis, street Hebrew, each line is a different moment, full of life, never an announcer. Read only the transcript aloud. Leave one full second of silence between lines.\n\n# TRANSCRIPT\nGuy: [shouting to friends across the yard, huge, stretched] אהלן אחי!\nGirl: [calling out loudly from a kitchen, sing song] מי רוצה שקשוקה?\nGuy: [excited discovery, yelling] מה, גם אתה מגולני?\nGirl: [happy yell, waving someone over] בוא, בוא, שב איתנו!\nGuy: [long cheering shout] יאללה!\nGirl: [laughing out loud, real belly laugh, then a cheer] חחחח! וואו!"
+  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. The first two files are two casts of the same Hebrew film dub, same script: a dry tired backpacker (Adam) says 'אני רוצה מקום בלי ישראלים', 'טיסה', 'אוטובוס', 'סירה', 'אופנוע', 'ברגל', 'סוף סוף'; then his loud warm neighbour (Nadav) says 'אחי! יש לך מטען?', 'טריפ מייקר יתכנן לכם את הטיול', 'ישראלים, יהיו שם בכל מקרה'; then Adam says the last line again. The third file is crowd shouts. Listen to all of it. For every line of every file give: start time, exactly what is heard (write it in Hebrew, and say if a word is wrong, swallowed or stressed wrongly), native Israeli accent 1-10, acting 1-10, glitch yes/no. Then: does each voice sound like a guy in his early twenties, which take is better for each single line, does Nadav sound truly Israeli and funny, and which crowd shouts sound real. Be blunt and short.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
    }
-  ],
-  "speakers": {
-   "Guy": "Puck",
-   "Girl": "Leda"
   }
  }
 ]
