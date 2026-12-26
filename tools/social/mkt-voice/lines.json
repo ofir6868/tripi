@@ -1,30 +1,32 @@
 [
  {
-  "name": "c31",
-  "model": "gemini-3.1-flash-tts-preview",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "Read this Hebrew voice-over aloud as one Israeli man, born and raised in Tel Aviv, with a pure native Israeli accent (guttural resh, flat Israeli vowels, no American colour at all). Low, warm, relaxed chest voice, dry humour, like telling one friend something useful. Not a movie trailer, not an advert. Leave a clear one-second silence between lines. The words in [brackets] are directions, never spoken.\n\n[plain, setting up a joke] טסתם עד פריז.\n[deadpan, falling] והלובר סגור.\n[matter of fact, small pause before the last word] כי היום שלישי. ובשלישי הוא סגור. תמיד.\n[clear, flowing] טריפ מייקר בודק את שעות הפתיחה, ואומר לכם עוד לפני שטסתם.\n[easy and light] מזיזים לרביעי,\n[a smile] ונכנסים.\n[short] הלינק בביו.\n[energetic, plain] לוקחים ארבעה ימי חופש.\n[satisfied] מקבלים עשרה.\n[quick question, obvious answer] איך? פסח.\n[clear, flowing] המחשבון של טריפ מייקר עובר על כל החגים, ומראה לכם בדיוק איזה ימים לבקש.\n[dry wink] עכשיו רק שהבוס יאשר.\n[short] הלינק בביו."
-   }
-  ]
- },
- {
   "name": "j1",
-  "model": "gemini-3.8-flash",
-  "listen": [
-   "ref.mp3",
-   "take.mp3"
-  ],
-  "ask": "Two files. ref.mp3 is a Hebrew male voice the client approved. take.mp3 is a new voice-over: lines for two Hebrew ads. The client is a native Israeli and rejected another voice because it had a heavy American accent. You are a native Israeli dialogue coach. Answer briefly: (1) take.mp3: does the speaker sound like a native Israeli, 1-10, and does he sound like the same man as ref.mp3? (2) list every word in take.mp3 whose accent, stress or pronunciation is not native, with time and what is wrong (check especially: פריז, הלובר, תמיד, טריפמייקר, לרביעי, שהבוס יאשר, בביו). (3) any line whose acting sounds synthetic or like an American trailer. (4) which lines should be recorded again. Do not be polite."
- },
- {
-  "name": "j2",
   "model": "gemini-3.7-flash",
   "listen": [
    "ref.mp3",
-   "take.mp3"
+   "take_A.mp3",
+   "take_B.mp3"
   ],
-  "ask": "Two files. ref.mp3 is a Hebrew male voice the client approved. take.mp3 is a new voice-over: lines for two Hebrew ads. The client is a native Israeli and rejected another voice because it had a heavy American accent. You are a native Israeli dialogue coach. Answer briefly: (1) take.mp3: does the speaker sound like a native Israeli, 1-10, and does he sound like the same man as ref.mp3? (2) list every word in take.mp3 whose accent, stress or pronunciation is not native, with time and what is wrong (check especially: פריז, הלובר, תמיד, טריפמייקר, לרביעי, שהבוס יאשר, בביו). (3) any line whose acting sounds synthetic or like an American trailer. (4) which lines should be recorded again. Do not be polite."
+  "ask": "Three files. ref.mp3 is a Hebrew male voice the client approved. take_A.mp3 and take_B.mp3 are two readings of the same voice-over lines for two Hebrew ads. The client is a native Israeli; he rejected another voice because it had a heavy American accent. You are a native Israeli dialogue coach. Be strict and brief: (1) for each take: does the speaker sound like a native Israeli, 1-10, and is it the same kind of voice as ref.mp3? (2) for each take list every word whose accent, stress or pronunciation is not native, with time and what is wrong (check especially: פריז, הלובר, תמיד, טריפ מייקר, לרביעי, שהבוס יאשר, בביו). (3) which take acts better: natural, dry humour, not an American trailer; line by line, A or B. (4) which lines must be recorded again, if any."
+ },
+ {
+  "name": "j2",
+  "model": "gemini-3.6-flash",
+  "listen": [
+   "ref.mp3",
+   "take_A.mp3",
+   "take_B.mp3"
+  ],
+  "ask": "Three files. ref.mp3 is a Hebrew male voice the client approved. take_A.mp3 and take_B.mp3 are two readings of the same voice-over lines for two Hebrew ads. The client is a native Israeli; he rejected another voice because it had a heavy American accent. You are a native Israeli dialogue coach. Be strict and brief: (1) for each take: does the speaker sound like a native Israeli, 1-10, and is it the same kind of voice as ref.mp3? (2) for each take list every word whose accent, stress or pronunciation is not native, with time and what is wrong (check especially: פריז, הלובר, תמיד, טריפ מייקר, לרביעי, שהבוס יאשר, בביו). (3) which take acts better: natural, dry humour, not an American trailer; line by line, A or B. (4) which lines must be recorded again, if any."
+ },
+ {
+  "name": "j3",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "ref.mp3",
+   "take_A.mp3",
+   "take_B.mp3"
+  ],
+  "ask": "Three files. ref.mp3 is a Hebrew male voice the client approved. take_A.mp3 and take_B.mp3 are two readings of the same voice-over lines for two Hebrew ads. The client is a native Israeli; he rejected another voice because it had a heavy American accent. You are a native Israeli dialogue coach. Be strict and brief: (1) for each take: does the speaker sound like a native Israeli, 1-10, and is it the same kind of voice as ref.mp3? (2) for each take list every word whose accent, stress or pronunciation is not native, with time and what is wrong (check especially: פריז, הלובר, תמיד, טריפ מייקר, לרביעי, שהבוס יאשר, בביו). (3) which take acts better: natural, dry humour, not an American trailer; line by line, A or B. (4) which lines must be recorded again, if any."
  }
 ]
