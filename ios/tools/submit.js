@@ -52,6 +52,18 @@ async function api(method, p, body) {
   if (!items.some((i) => i.relationships && i.relationships.appStoreVersion && i.relationships.appStoreVersion.data && i.relationships.appStoreVersion.data.id === v.id)) {
     await api('POST', 'reviewSubmissionItems', { data: { type: 'reviewSubmissionItems', relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: sub.id } }, appStoreVersion: { data: { type: 'appStoreVersions', id: v.id } } } } });
   }
+  // an in-app event riding along whose dates have passed cannot be reviewed, and stops the whole
+  // submission: it is taken off this submission (the event itself stays as it is)
+  const all = (await api('GET', `reviewSubmissions/${sub.id}/items?include=appEvent&fields[appEvents]=referenceName,territorySchedules&limit=50`));
+  for (const it of all.data) {
+    const ev = it.relationships && it.relationships.appEvent && it.relationships.appEvent.data;
+    if (!ev) continue;
+    const e = (all.included || []).find((x) => x.type === 'appEvents' && x.id === ev.id);
+    const ends = ((e && e.attributes.territorySchedules) || []).map((t) => Date.parse(t.eventEnd || t.publishStart || 0));
+    if (!ends.length || ends.some((t) => t > Date.now())) { console.error(`In-app event "${e ? e.attributes.referenceName : '?'}" stays in the submission`); continue; }
+    await api('DELETE', `reviewSubmissionItems/${it.id}`);
+    console.error(`In-app event "${e ? e.attributes.referenceName : '?'}": its dates have passed, taken off this submission (the event itself is kept)`);
+  }
   await api('PATCH', `reviewSubmissions/${sub.id}`, { data: { type: 'reviewSubmissions', id: sub.id, attributes: { submitted: true } } });
   const s = (await api('GET', `reviewSubmissions/${sub.id}?fields[reviewSubmissions]=state,submittedDate`)).data.attributes;
   const now = (await api('GET', `appStoreVersions/${v.id}?fields[appStoreVersions]=appStoreState,appVersionState`)).data.attributes;
