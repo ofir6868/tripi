@@ -1,112 +1,30 @@
 [
  {
-  "name": "c38",
-  "model": "gemini-3.8-flash-tts",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "טסתם עד פריז.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. setting up a joke, plain, slightly slow"
-   },
-   {
-    "text": "והלובר סגור.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. deadpan punchline, falling tone, a little pity"
-   },
-   {
-    "text": "כי היום שלישי. ובשלישי הוא סגור. תמיד.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. matter of fact, short pause before the last word"
-   },
-   {
-    "text": "טריפמייקר בודק את שעות הפתיחה, ואומר לכם עוד לפני שטסתם.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. clear and helpful, flowing in one breath, no salesman tone"
-   },
-   {
-    "text": "מזיזים לרביעי, ונכנסים.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. easy, light, a smile on the last word"
-   },
-   {
-    "text": "הלינק בביו.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. short, casual"
-   },
-   {
-    "text": "לוקחים ארבעה ימי חופש.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. plain statement with energy"
-   },
-   {
-    "text": "מקבלים עשרה.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. satisfied, landing on the number"
-   },
-   {
-    "text": "איך? פסח.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. quick question, then the obvious answer"
-   },
-   {
-    "text": "המחשבון של טריפמייקר עובר על כל החגים, ומראה לכם בדיוק איזה ימים לבקש.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. clear, flowing, no salesman tone"
-   },
-   {
-    "text": "עכשיו רק שהבוס יאשר.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. dry joke, a wink"
-   },
-   {
-    "text": "הלינק בביו.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. short, casual"
-   }
-  ]
- },
- {
   "name": "c31",
   "model": "gemini-3.1-flash-tts-preview",
   "voice": "Charon",
   "turns": [
    {
-    "text": "טסתם עד פריז.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. setting up a joke, plain, slightly slow"
-   },
-   {
-    "text": "והלובר סגור.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. deadpan punchline, falling tone, a little pity"
-   },
-   {
-    "text": "כי היום שלישי. ובשלישי הוא סגור. תמיד.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. matter of fact, short pause before the last word"
-   },
-   {
-    "text": "טריפמייקר בודק את שעות הפתיחה, ואומר לכם עוד לפני שטסתם.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. clear and helpful, flowing in one breath, no salesman tone"
-   },
-   {
-    "text": "מזיזים לרביעי, ונכנסים.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. easy, light, a smile on the last word"
-   },
-   {
-    "text": "הלינק בביו.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. short, casual"
-   },
-   {
-    "text": "לוקחים ארבעה ימי חופש.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. plain statement with energy"
-   },
-   {
-    "text": "מקבלים עשרה.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. satisfied, landing on the number"
-   },
-   {
-    "text": "איך? פסח.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. quick question, then the obvious answer"
-   },
-   {
-    "text": "המחשבון של טריפמייקר עובר על כל החגים, ומראה לכם בדיוק איזה ימים לבקש.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. clear, flowing, no salesman tone"
-   },
-   {
-    "text": "עכשיו רק שהבוס יאשר.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. dry joke, a wink"
-   },
-   {
-    "text": "הלינק בביו.",
-    "style": "native Israeli man from Tel Aviv, born and raised, pure sabra Hebrew accent with a guttural resh, no American accent at all. Low, warm, relaxed chest voice, dry and confident, talking to one friend. Not a movie trailer. short, casual"
+    "text": "Read this Hebrew voice-over aloud as one Israeli man, born and raised in Tel Aviv, with a pure native Israeli accent (guttural resh, flat Israeli vowels, no American colour at all). Low, warm, relaxed chest voice, dry humour, like telling one friend something useful. Not a movie trailer, not an advert. Leave a clear one-second silence between lines. The words in [brackets] are directions, never spoken.\n\n[plain, setting up a joke] טסתם עד פריז.\n[deadpan, falling] והלובר סגור.\n[matter of fact, small pause before the last word] כי היום שלישי. ובשלישי הוא סגור. תמיד.\n[clear, flowing] טריפ מייקר בודק את שעות הפתיחה, ואומר לכם עוד לפני שטסתם.\n[easy and light] מזיזים לרביעי,\n[a smile] ונכנסים.\n[short] הלינק בביו.\n[energetic, plain] לוקחים ארבעה ימי חופש.\n[satisfied] מקבלים עשרה.\n[quick question, obvious answer] איך? פסח.\n[clear, flowing] המחשבון של טריפ מייקר עובר על כל החגים, ומראה לכם בדיוק איזה ימים לבקש.\n[dry wink] עכשיו רק שהבוס יאשר.\n[short] הלינק בביו."
    }
   ]
+ },
+ {
+  "name": "j1",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "ref.mp3",
+   "take.mp3"
+  ],
+  "ask": "Two files. ref.mp3 is a Hebrew male voice the client approved. take.mp3 is a new voice-over: lines for two Hebrew ads. The client is a native Israeli and rejected another voice because it had a heavy American accent. You are a native Israeli dialogue coach. Answer briefly: (1) take.mp3: does the speaker sound like a native Israeli, 1-10, and does he sound like the same man as ref.mp3? (2) list every word in take.mp3 whose accent, stress or pronunciation is not native, with time and what is wrong (check especially: פריז, הלובר, תמיד, טריפמייקר, לרביעי, שהבוס יאשר, בביו). (3) any line whose acting sounds synthetic or like an American trailer. (4) which lines should be recorded again. Do not be polite."
+ },
+ {
+  "name": "j2",
+  "model": "gemini-3.7-flash",
+  "listen": [
+   "ref.mp3",
+   "take.mp3"
+  ],
+  "ask": "Two files. ref.mp3 is a Hebrew male voice the client approved. take.mp3 is a new voice-over: lines for two Hebrew ads. The client is a native Israeli and rejected another voice because it had a heavy American accent. You are a native Israeli dialogue coach. Answer briefly: (1) take.mp3: does the speaker sound like a native Israeli, 1-10, and does he sound like the same man as ref.mp3? (2) list every word in take.mp3 whose accent, stress or pronunciation is not native, with time and what is wrong (check especially: פריז, הלובר, תמיד, טריפמייקר, לרביעי, שהבוס יאשר, בביו). (3) any line whose acting sounds synthetic or like an American trailer. (4) which lines should be recorded again. Do not be polite."
  }
 ]
