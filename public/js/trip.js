@@ -2084,6 +2084,8 @@
     // headers and calendar cells, the calendar export, and a forecast that can now
     // line itself up with the trip's own days
     function applyDates() {
+      // day 2 is a different weekday now, and the closed-door marks were judged by the old one
+      TripHours.invalidate();
       renderDateChip();
       tuneCard.datesSet?.();
       renderItinerary();

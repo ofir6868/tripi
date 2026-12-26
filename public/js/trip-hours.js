@@ -12,19 +12,26 @@
 const TripHours = (() => {
   let cache = null;    // the last answer for this trip
   let pending = null;  // one request in flight, however many renders ask for it
+  let asked = 0;       // which version of the trip the request in flight was about
 
   async function load(code) {
     if (cache) return cache;
     if (pending) return pending;
+    const about = asked;
     pending = fetch(`/api/trips/code/${encodeURIComponent(code)}/hours`)
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)
-      .then((data) => { cache = data; pending = null; return data; });
+      .then((data) => {
+        // the trip changed while this was on its way: whoever waited gets the new answer
+        if (about !== asked) return load(code);
+        cache = data; pending = null; return data;
+      });
     return pending;
   }
 
-  // the itinerary changed, so the verdicts describe stops that may no longer be there
-  function invalidate() { cache = null; }
+  // The itinerary or its dates changed, so the verdicts describe stops, or days, that may
+  // no longer be there. A request already in flight is about the old trip too.
+  function invalidate() { cache = null; pending = null; asked++; }
 
   function chip(info) {
     const span = document.createElement('span');

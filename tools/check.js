@@ -60,6 +60,7 @@ for (const l of late) { failed++; console.log(`  ✗ ${l} — write a = a || b, 
 
 const CHECKS = [
   'tools/opening-hours-check.js',
+  'tools/trip-hours-check.js',
   'tools/gallery-words-check.js',
   'tools/chat-chips-check.js',
   'tools/proposal-roundtrip-check.js',
