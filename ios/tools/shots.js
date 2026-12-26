@@ -160,10 +160,11 @@ async function standing(loc) {
     const wrong = Object.keys(SIZES).filter((size) => !same(now, size));
     if (!wrong.length && !others.length) { console.error(`${loc.attributes.locale}: the ${pics.large.length} pictures already stand there, in order`); continue; }
     const old = [...wrong.map((size) => group[size]), ...others].flatMap((g) => now[g] || []);
-    work.push({ loc, wrong, old });
+    work.push({ loc, wrong, old, now });
   }
   const taken = work.filter((w) => w.old.length);
   if (taken.length && process.env.REPLACE !== 'yes') {
+    for (const w of taken) console.error(`${w.loc.attributes.locale} now: ${Object.entries(w.now).filter(([g]) => /^IPHONE_/.test(g)).map(([g, l]) => `${g}: ${l.map((x) => x.name).join(', ')}`).join(' | ')}`);
     stop(`The page already has other pictures (${taken.map((w) => `${w.loc.attributes.locale}: ${w.old.length}`).join(', ')}), and nothing was changed. Run again with the box for replacing them ticked`);
   }
 
