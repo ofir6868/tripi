@@ -1,8 +1,8 @@
 # One time: lets GitHub render TripMaker's Reels on Ofir's Google Colab, with no PC and no
 # key in GitHub or in a chat. Run it in Google Cloud Shell (shell.cloud.google.com, works from a phone):
 #   curl -fsSL https://raw.githubusercontent.com/ofir6868/tripi/main/tools/gcp/colab-key.sh | bash
-# (In the phone app it first asks for a Google Cloud sign-in, for this one run.)
-# It prints a Google link; approve ONLY the Colab line, copy the code Google shows, paste it here.
+# It asks for one or two codes. Their links are fixed: LINKS=1 bash tools/gcp/colab-key.sh prints them.
+# Link 1 (only where the shell is not signed in) is Google Cloud for this run; link 2 is the Colab key.
 #
 # What it makes: a Google key that can create, use and delete Colab machines and nothing else
 # (no Gmail, Drive or Cloud), kept in Secret Manager of the project that has the Colab API on.
@@ -13,15 +13,56 @@ main(){
 set -eu
 NAME=colab-render-key
 say(){ printf '\n%s\n' "$*"; }
-# the Google Cloud phone app opens a shell that is not signed in: sign in here, and out again at the end
+W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; chmod 700 "$W"
+cat > "$W/code.py" <<'PY'
+# code.py cloud|colab DIR : asks for the code of that sign-in link and trades it. The two links are
+# fixed (link() below), so they can be sent in a chat: the phone app cuts a long link it prints itself.
+import base64, glob, hashlib, json, os, re, sys, urllib.error, urllib.parse, urllib.request
+which, W = sys.argv[1:3]; B = 'https://www.googleapis.com/auth/'; V = 'tripmaker-reels-on-colab-one-time-phone-sign-in'
+def out(s): print(s, file=sys.stderr, flush=True)
+def client():
+    if which == 'colab':
+        c = json.load(open(glob.glob(W + '/v/lib/python3*/site-packages/colab_cli/oauth_config.json')[0]))['installed']
+        return c['client_id'], c['client_secret'], 'https://sdk.cloud.google.com/applicationdefaultauthcode.html', B + 'colaboratory'
+    t = open(os.environ['SDK'] + '/lib/googlecloudsdk/core/config.py').read()
+    f = lambda k: re.search(k + r"\s*=\s*\(?\s*'([^']+)'", t).group(1)
+    return f('CLOUDSDK_CLIENT_ID'), f('CLOUDSDK_CLIENT_NOTSOSECRET'), 'https://sdk.cloud.google.com/authcode.html', B + 'cloud-platform'
+ID, SECRET, BACK, SCOPE = client()
+def link():
+    q = dict(client_id=ID, redirect_uri=BACK, response_type='code', scope='email ' + SCOPE, prompt='consent', token_usage='remote', code_challenge_method='S256',
+             code_challenge=base64.urlsafe_b64encode(hashlib.sha256(V.encode()).digest()).rstrip(b'=').decode())
+    if which == 'colab': q['access_type'] = 'offline'
+    return 'https://accounts.google.com/o/oauth2/auth?' + urllib.parse.urlencode(q)
+if len(sys.argv) > 3: print(link()); sys.exit()
+name = 'CODE 1 (Google Cloud)' if which == 'cloud' else 'CODE 2 (Colab)'
+tty = open('/dev/tty', 'r+b', buffering=0)
+for _ in range(5):
+    print('\n' + name + ' - paste it and press Enter: ', end='', file=sys.stderr, flush=True)
+    code = re.sub(r'\s', '', tty.readline().decode(errors='ignore'))
+    if not code: continue
+    try:
+        r = json.load(urllib.request.urlopen('https://oauth2.googleapis.com/token', urllib.parse.urlencode(dict(code=code, client_id=ID, client_secret=SECRET,
+            redirect_uri=BACK, grant_type='authorization_code', code_verifier=V)).encode(), timeout=60))
+    except urllib.error.HTTPError as e:
+        out('Google did not accept it (%s). Open the same link again for a fresh code.' % json.load(e).get('error')); continue
+    got = set(r.get('scope', '').split())
+    if SCOPE not in got: out('The permission line was not ticked, or this is the code of the other link. Open the link again.'); continue
+    if which == 'colab' and any('cloud-platform' in s or 'drive' in s for s in got): out('More than Colab was approved, so this key is not kept. Open the link again.'); continue
+    print(r['access_token'] if which == 'cloud' else json.dumps(dict(refresh_token=r['refresh_token'])), end=''); sys.exit(0)
+sys.exit(1)
+PY
+export SDK=$(gcloud info --format='value(installation.sdk_root)' 2>/dev/null)
+python3 -m venv "$W/v" && "$W/v/bin/pip" install -q --disable-pip-version-check --no-deps google-colab-cli==0.8.1 >/dev/null
+if [ -n "${LINKS:-}" ]; then python3 "$W/code.py" cloud "$W" link; python3 "$W/code.py" colab "$W" link; exit 0; fi
+# The Google Cloud phone app opens a shell that is not signed in. Then the first code gives this run,
+# and only it, an hour of access; nothing of it is saved. Never revoke it: that would sign out gcloud on his PC too.
 IN=""
 if ! gcloud auth print-access-token >/dev/null 2>&1; then
-  say "SIGN-IN 1 of 2: Google Cloud. Open the link below, approve, copy the code, paste it here."
-  env -u CLOUD_SHELL -u DEVSHELL_PROJECT_ID -u DEVSHELL_CLIENT_PORT gcloud auth login --no-launch-browser </dev/tty || true
-  gcloud auth print-access-token >/dev/null 2>&1 || { say "Not signed in. Run the same line again."; exit 1; }
-  IN=$(gcloud config get-value account 2>/dev/null)
-  say "Signed in. Now the Colab key."
+  IN=$(python3 "$W/code.py" cloud "$W") || { say "Not signed in. Run the same line again."; exit 1; }
+  export CLOUDSDK_AUTH_ACCESS_TOKEN="$IN"
+  say "Good, code 1 works."
 fi
+say "Getting ready (about a minute)..."
 P=""
 for X in $(gcloud projects list --format='value(projectId)'); do
   if gcloud services list --enabled --project "$X" --format='value(config.name)' 2>/dev/null | grep -qx colaboratory.googleapis.com; then P=$X; break; fi
@@ -30,40 +71,8 @@ done
 SEO=$(gcloud projects list --filter='name:seo-bot' --format='value(projectId)' --limit=1)
 [ -n "$SEO" ] || { say "seo-bot not found: run tools/seo/google-setup.sh first"; exit 1; }
 SA="seo-bot@$SEO.iam.gserviceaccount.com"
-say "Getting ready (about a minute)..."
 gcloud services enable secretmanager.googleapis.com --project "$P" -q
-W=$(mktemp -d); trap 'rm -rf "$W"' EXIT; chmod 700 "$W"
-python3 -m venv "$W/v" && "$W/v/bin/pip" install -q --disable-pip-version-check --no-deps google-colab-cli==0.8.1 >/dev/null
-cat > "$W/key.py" <<'PY'
-import base64, glob, hashlib, json, secrets, sys, urllib.error, urllib.parse, urllib.request
-C = json.load(open(glob.glob(sys.argv[1] + '/v/lib/python3*/site-packages/colab_cli/oauth_config.json')[0]))['installed']
-COLAB = 'https://www.googleapis.com/auth/colaboratory'
-BACK = 'https://sdk.cloud.google.com/applicationdefaultauthcode.html'
-tty = open('/dev/tty', 'r+b', buffering=0) if len(sys.argv) < 3 else None
-def out(s): print(s, file=sys.stderr, flush=True)
-def ask(q):
-    print(q, end='', file=sys.stderr, flush=True)
-    return (tty.readline().decode() if tty else sys.stdin.readline()).strip()
-for _ in range(3):
-    v = secrets.token_urlsafe(64)
-    q = dict(response_type='code', client_id=C['client_id'], redirect_uri=BACK, scope='openid https://www.googleapis.com/auth/userinfo.email ' + COLAB,
-             state=secrets.token_urlsafe(16), code_challenge=base64.urlsafe_b64encode(hashlib.sha256(v.encode()).digest()).rstrip(b'=').decode(),
-             code_challenge_method='S256', prompt='consent', token_usage='remote', access_type='offline')
-    out('\nCOLAB SIGN-IN (the last one). Open this link and approve Colab:\n\n' + C['auth_uri'] + '?' + urllib.parse.urlencode(q) + '\n')
-    code = ask('Paste the code from Google here and press Enter: ')
-    if not code: continue
-    try:
-        r = json.load(urllib.request.urlopen(C['token_uri'], urllib.parse.urlencode(dict(code=code, client_id=C['client_id'], client_secret=C['client_secret'],
-            redirect_uri=BACK, grant_type='authorization_code', code_verifier=v)).encode(), timeout=60))
-    except urllib.error.HTTPError as e:
-        out('Google did not accept that code (%s). Trying again with a new link.' % json.load(e).get('error')); continue
-    got = set(r.get('scope', '').split())
-    if COLAB not in got: out('The Colab line was not ticked. Trying again with a new link.'); continue
-    if any('cloud-platform' in s or 'drive' in s for s in got): out('More than Colab was approved, so this key is not kept. Trying again.'); continue
-    print(json.dumps(dict(refresh_token=r['refresh_token'])), end=''); sys.exit(0)
-sys.exit(1)
-PY
-python3 "$W/key.py" "$W" ${COLAB_KEY_TEST:+test} > "$W/key" || { say "Nothing was saved. Run the same line again."; exit 1; }
+python3 "$W/code.py" colab "$W" > "$W/key" || { say "Nothing was saved. Run the same line again."; exit 1; }
 say "Saving..."
 # a service that was just turned on can refuse for a minute or two
 r(){ for i in 1 2 3 4 5 6 7 8; do "$@" >/dev/null 2>"$W/err" && return 0; sleep 15; done; cat "$W/err"; say "Not saved. Run the same line again."; exit 1; }
@@ -74,7 +83,6 @@ for V in $(gcloud secrets versions list "$NAME" --project "$P" --filter='state=E
   gcloud secrets versions destroy "$V" --secret "$NAME" --project "$P" -q >/dev/null 2>&1
 done
 r gcloud secrets add-iam-policy-binding "$NAME" --project "$P" --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor --condition=None -q
-[ -z "$IN" ] || gcloud auth revoke "$IN" >/dev/null 2>&1 || true
 say "COLAB_KEY_OK - done, you can close this window."
 }
 main
