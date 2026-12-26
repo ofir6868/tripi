@@ -1,49 +1,39 @@
 [
  {
-  "name": "c36",
-  "model": "gemini-3.6-flash",
-  "listen": [
-   "c1.mp3",
-   "c2.mp3",
-   "c3.mp3",
-   "c4.mp3",
-   "c5.mp3"
-  ],
-  "ask": "You cast voice-over for Israeli film trailers, native Hebrew ear. Five takes (c1 to c5) of a closing narrator who must have a THICK, deep, chesty bass voice, serious and natural, saying: 'טריפ מייקר יתכנן לכם את הטיול.' and then 'ישראלים, יהיו שם בכל מקרה.' For each file: exact Hebrew words heard with times (say if anything extra or missing, or a wrong stress), depth and thickness 1-10, native accent 1-10, natural 1-10, any artefact. Rank them for a thick-voiced narrator. Be blunt, short.",
-  "config": {
-   "thinkingConfig": {
-    "thinkingLevel": "low"
+  "name": "t-al1",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Alnilam",
+  "turns": [
+   {
+    "text": "טריפ מייקר יתכנן לכם את הטיול.",
+    "style": "very deep thick chesty bass male voice, warm gravel, film trailer narrator, native Israeli, brisk natural pace, no pauses, the whole sentence in two seconds, serious, falling ending"
    }
-  }
+  ]
  },
  {
-  "name": "c35",
-  "model": "gemini-3.5-flash",
-  "listen": [
-   "c1.mp3",
-   "c2.mp3",
-   "c3.mp3",
-   "c4.mp3",
-   "c5.mp3"
-  ],
-  "ask": "You cast voice-over for Israeli film trailers, native Hebrew ear. Five takes (c1 to c5) of a closing narrator who must have a THICK, deep, chesty bass voice, serious and natural, saying: 'טריפ מייקר יתכנן לכם את הטיול.' and then 'ישראלים, יהיו שם בכל מקרה.' For each file: exact Hebrew words heard with times (say if anything extra or missing, or a wrong stress), depth and thickness 1-10, native accent 1-10, natural 1-10, any artefact. Rank them for a thick-voiced narrator. Be blunt, short.",
-  "config": {
-   "thinkingConfig": {
-    "thinkingLevel": "low"
+  "name": "t-al2",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Alnilam",
+  "turns": [
+   {
+    "text": "ישראלים יהיו שם בכל מקרה.",
+    "style": "very deep thick chesty bass male voice, warm gravel, film trailer narrator, native Israeli, brisk natural pace, no pauses, the whole sentence in two seconds, serious, falling ending, dry as a law of nature"
    }
-  }
+  ]
  },
  {
-  "name": "x36",
-  "model": "gemini-3.6-flash",
-  "listen": [
-   "mix.mp3"
-  ],
-  "ask": "mix.mp3 is the soundtrack of a 23.4 second looping Hebrew comedy Reel. 0-2.7 s a line and a quiet guitar; 2.75-7.3 s five fast cuts with rhythmic music and a real sound for each place: airplane cabin, night bus in Asia, river boat, motorbike uphill, jungle on foot; 7.3-10.9 s silence and relief; then a neighbour; 13.7-17.4 s a village party; 17.5-22.3 s closing lines; 22.3-23.4 s a breath before it loops. For 2.75-7.3 s say, cut by cut, which place you recognise by sound alone and how clearly (1-10), whether the music is rhythmic and drives the cuts, whether it sounds real or programmed. Then: is the pause at the end long enough so the last line does not run into the first line when it loops? Any clicks or harsh sounds, with times. Short and blunt.",
-  "config": {
-   "thinkingConfig": {
-    "thinkingLevel": "low"
+  "name": "t-ch",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "טריפ מייקר יתכנן לכם את הטיול.",
+    "style": "very deep thick chesty bass male voice, warm gravel, film trailer narrator, native Israeli, brisk natural pace, no pauses, the whole sentence in two seconds, serious, falling ending"
+   },
+   {
+    "text": "ישראלים יהיו שם בכל מקרה.",
+    "style": "very deep thick chesty bass male voice, warm gravel, film trailer narrator, native Israeli, brisk natural pace, no pauses, the whole sentence in two seconds, serious, falling ending, dry as a law of nature"
    }
-  }
+  ]
  }
 ]
