@@ -8,6 +8,9 @@ Voice library and designed voices (3.8 only; they speak through the interactions
   {"name": "v1", "design": {"display_name": "...", "gender": "female", "language_code": "he-IL", "input": "who she is, 1-2 sentences"}}
                                                                                  writes v1.json (its id) and v1.wav (a sample)
   {"name": "a", "model": "gemini-3.8-flash-tts", "voice": "voice_...", "turns": [...]}
+A second pair of ears: Gemini listens to takes and answers in text (its own free quota):
+  {"name": "models", "models": 1}                                                writes models.txt: the names Google serves
+  {"name": "j", "model": "...", "listen": ["a.mp3", "b.mp3"], "ask": "..."}       files next to lines.json; writes j.txt
 Prints states only: no key, no account."""
 import base64, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
@@ -31,6 +34,11 @@ def inter(x):
 
 def ask(x):
     if x.get('list') is not None: url, b = ROOT + 'voices?' + urllib.parse.urlencode(x['list'], doseq=True), None
+    elif x.get('models'): url, b = ROOT + 'models?pageSize=200', None
+    elif x.get('listen'):
+        parts = [{'text': x['ask']}]
+        for f in x['listen']: parts += [{'text': 'FILE ' + os.path.basename(f)}, {'inlineData': {'mimeType': 'audio/mp3' if f.endswith('.mp3') else 'audio/wav', 'data': base64.b64encode(open(os.path.join(x['_dir'], f), 'rb').read()).decode()}}]
+        url, b = API + x['model'] + ':generateContent', {'contents': [{'role': 'user', 'parts': parts}], 'generationConfig': {'temperature': .2}}
     elif x.get('design'):
         d = dict(x['design']); url, b = ROOT + 'voices', {'store': True, 'voice': {'type': 'prompted', 'prompted': {'input': d.pop('input')}, **d}}
     elif str(x.get('voice', '')).startswith('voice_') or x.get('api') == 'interactions': url, b = ROOT + 'interactions', inter(x)
@@ -46,8 +54,11 @@ def ask(x):
 def main(src, out):
     os.makedirs(out, exist_ok=True); bad = 0
     for i, x in enumerate(json.load(open(src))):
-        if i and x.get('list') is None: time.sleep(21)   # the free tier allows 3 requests a minute
-        r = ask(x)
+        if i and x.get('list') is None and not x.get('models'): time.sleep(21)   # the free tier allows 3 requests a minute
+        x['_dir'] = os.path.dirname(os.path.abspath(src)); r = ask(x)
+        if (x.get('models') or x.get('listen')) and not r.get('fail'):
+            t = '\n'.join(m['name'][7:] for m in r['models']) if x.get('models') else ''.join(p.get('text', '') for c in r.get('candidates', []) for p in c.get('content', {}).get('parts', []) if not p.get('thought'))
+            open(os.path.join(out, x['name'] + '.txt'), 'w').write(t); print(x['name'], 'ok', len(t), flush=True); continue
         if x.get('list') is not None or x.get('design'):
             if r.get('fail'): bad += 1; print(x['name'], r['fail'], flush=True); continue
             a = (r.get('sample_audio') or {}).pop('data', None)
