@@ -1,52 +1,42 @@
 [
  {
-  "name": "j1",
-  "model": "gemini-3.8-flash-lite",
-  "listen": [
-   "ref.mp3",
-   "take_A.mp3",
-   "take_B.mp3"
-  ],
-  "ask": "Three files. ref.mp3 is a Hebrew male voice the client approved. take_A.mp3 and take_B.mp3 are two readings of the same voice-over lines for two Hebrew ads. The client is a native Israeli; he rejected another voice because it had a heavy American accent. You are a native Israeli dialogue coach. Be strict and brief: (1) for each take: does the speaker sound like a native Israeli, 1-10, and is it the same kind of voice as ref.mp3? (2) for each take list every word whose accent, stress or pronunciation is not native, with time and what is wrong (check especially: פריז, הלובר, תמיד, טריפ מייקר, לרביעי, שהבוס יאשר, בביו). (3) which take acts better: natural, dry humour, not an American trailer; line by line, A or B. (4) which lines must be recorded again, if any."
- },
- {
-  "name": "j2",
-  "model": "gemini-3.5-flash",
-  "listen": [
-   "ref.mp3",
-   "take_A.mp3",
-   "take_B.mp3"
-  ],
-  "ask": "Three files. ref.mp3 is a Hebrew male voice the client approved. take_A.mp3 and take_B.mp3 are two readings of the same voice-over lines for two Hebrew ads. The client is a native Israeli; he rejected another voice because it had a heavy American accent. You are a native Israeli dialogue coach. Be strict and brief: (1) for each take: does the speaker sound like a native Israeli, 1-10, and is it the same kind of voice as ref.mp3? (2) for each take list every word whose accent, stress or pronunciation is not native, with time and what is wrong (check especially: פריז, הלובר, תמיד, טריפ מייקר, לרביעי, שהבוס יאשר, בביו). (3) which take acts better: natural, dry humour, not an American trailer; line by line, A or B. (4) which lines must be recorded again, if any."
- },
- {
-  "name": "j3",
-  "model": "gemini-3.1-pro-preview",
-  "listen": [
-   "ref.mp3",
-   "take_A.mp3",
-   "take_B.mp3"
-  ],
-  "ask": "Three files. ref.mp3 is a Hebrew male voice the client approved. take_A.mp3 and take_B.mp3 are two readings of the same voice-over lines for two Hebrew ads. The client is a native Israeli; he rejected another voice because it had a heavy American accent. You are a native Israeli dialogue coach. Be strict and brief: (1) for each take: does the speaker sound like a native Israeli, 1-10, and is it the same kind of voice as ref.mp3? (2) for each take list every word whose accent, stress or pronunciation is not native, with time and what is wrong (check especially: פריז, הלובר, תמיד, טריפ מייקר, לרביעי, שהבוס יאשר, בביו). (3) which take acts better: natural, dry humour, not an American trailer; line by line, A or B. (4) which lines must be recorded again, if any."
- },
- {
-  "name": "j4",
-  "model": "gemini-2.5-flash",
-  "listen": [
-   "ref.mp3",
-   "take_A.mp3",
-   "take_B.mp3"
-  ],
-  "ask": "Three files. ref.mp3 is a Hebrew male voice the client approved. take_A.mp3 and take_B.mp3 are two readings of the same voice-over lines for two Hebrew ads. The client is a native Israeli; he rejected another voice because it had a heavy American accent. You are a native Israeli dialogue coach. Be strict and brief: (1) for each take: does the speaker sound like a native Israeli, 1-10, and is it the same kind of voice as ref.mp3? (2) for each take list every word whose accent, stress or pronunciation is not native, with time and what is wrong (check especially: פריז, הלובר, תמיד, טריפ מייקר, לרביעי, שהבוס יאשר, בביו). (3) which take acts better: natural, dry humour, not an American trailer; line by line, A or B. (4) which lines must be recorded again, if any."
- },
- {
-  "name": "j5",
+  "name": "ka1",
   "model": "gemini-3.1-flash-lite",
   "listen": [
    "ref.mp3",
    "take_A.mp3",
    "take_B.mp3"
   ],
-  "ask": "Three files. ref.mp3 is a Hebrew male voice the client approved. take_A.mp3 and take_B.mp3 are two readings of the same voice-over lines for two Hebrew ads. The client is a native Israeli; he rejected another voice because it had a heavy American accent. You are a native Israeli dialogue coach. Be strict and brief: (1) for each take: does the speaker sound like a native Israeli, 1-10, and is it the same kind of voice as ref.mp3? (2) for each take list every word whose accent, stress or pronunciation is not native, with time and what is wrong (check especially: פריז, הלובר, תמיד, טריפ מייקר, לרביעי, שהבוס יאשר, בביו). (3) which take acts better: natural, dry humour, not an American trailer; line by line, A or B. (4) which lines must be recorded again, if any."
+  "ask": "The first file is a Hebrew male voice the client approved. The second file (call it first) and the third file (call it second) are two readings of the same lines for two short Hebrew ads for a travel app. The client is a young native Israeli. He threw out another narrator because he sounded like an American movie trailer. Listen to all three. Answer in this exact form, nothing else:\nNATIVE first=<1-10> second=<1-10>   (does he sound born in Israel)\nAMERICAN_AD first=<1-10> second=<1-10>  (how much like an American commercial or trailer)\nLIKE_REF first=<1-10> second=<1-10>\nTHEN for each spoken sentence, one line: the Hebrew text as you heard it | better: first / second / same | reason in five words\nBEST: first / second"
+ },
+ {
+  "name": "ka2",
+  "model": "gemini-3.1-flash-lite",
+  "listen": [
+   "ref.mp3",
+   "x2.mp3",
+   "x1.mp3"
+  ],
+  "ask": "The first file is a Hebrew male voice the client approved. The second file (call it first) and the third file (call it second) are two readings of the same lines for two short Hebrew ads for a travel app. The client is a young native Israeli. He threw out another narrator because he sounded like an American movie trailer. Listen to all three. Answer in this exact form, nothing else:\nNATIVE first=<1-10> second=<1-10>   (does he sound born in Israel)\nAMERICAN_AD first=<1-10> second=<1-10>  (how much like an American commercial or trailer)\nLIKE_REF first=<1-10> second=<1-10>\nTHEN for each spoken sentence, one line: the Hebrew text as you heard it | better: first / second / same | reason in five words\nBEST: first / second"
+ },
+ {
+  "name": "kb1",
+  "model": "gemini-3.5-flash-lite",
+  "listen": [
+   "ref.mp3",
+   "take_A.mp3",
+   "take_B.mp3"
+  ],
+  "ask": "The first file is a Hebrew male voice the client approved. The second file (call it first) and the third file (call it second) are two readings of the same lines for two short Hebrew ads for a travel app. The client is a young native Israeli. He threw out another narrator because he sounded like an American movie trailer. Listen to all three. Answer in this exact form, nothing else:\nNATIVE first=<1-10> second=<1-10>   (does he sound born in Israel)\nAMERICAN_AD first=<1-10> second=<1-10>  (how much like an American commercial or trailer)\nLIKE_REF first=<1-10> second=<1-10>\nTHEN for each spoken sentence, one line: the Hebrew text as you heard it | better: first / second / same | reason in five words\nBEST: first / second"
+ },
+ {
+  "name": "kb2",
+  "model": "gemini-3.5-flash-lite",
+  "listen": [
+   "ref.mp3",
+   "x2.mp3",
+   "x1.mp3"
+  ],
+  "ask": "The first file is a Hebrew male voice the client approved. The second file (call it first) and the third file (call it second) are two readings of the same lines for two short Hebrew ads for a travel app. The client is a young native Israeli. He threw out another narrator because he sounded like an American movie trailer. Listen to all three. Answer in this exact form, nothing else:\nNATIVE first=<1-10> second=<1-10>   (does he sound born in Israel)\nAMERICAN_AD first=<1-10> second=<1-10>  (how much like an American commercial or trailer)\nLIKE_REF first=<1-10> second=<1-10>\nTHEN for each spoken sentence, one line: the Hebrew text as you heard it | better: first / second / same | reason in five words\nBEST: first / second"
  }
 ]
