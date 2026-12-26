@@ -1,0 +1,56 @@
+[
+ {
+  "name": "bill",
+  "refs": [
+   "m1.png"
+  ],
+  "prompt": "Same 3D animated film, same restaurant table, same light and same plates as the reference, new camera angle: a close shot looking down along the wooden table from above. In the center a waiter's hand in a white sleeve and black vest cuff puts down a small black leather bill folder with a white paper receipt sticking out. Around it four dark plates, each with a huge grilled steak and fries, glasses of red wine, and at the far end one white plate with a tiny sad salad in front of the man in the mustard yellow knitted sweater, only his chest and hands visible. No faces visible. Warm lamp light, shallow depth of field.",
+  "seed": 50,
+  "n": 5
+ },
+ {
+  "name": "calm",
+  "refs": [
+   "m1.png"
+  ],
+  "prompt": "Same picture one second earlier. Change only the four friends on the sides: their mouths are closed in friendly smiles, they hold their wine glasses low near the table and look at each other. The man in the middle with curly hair chews calmly, relaxed eyebrows, looking down at his salad. Same people, same clothes, same seats, same plates, same lamp, same windows, same camera.",
+  "seed": 70,
+  "n": 5
+ },
+ {
+  "name": "wait",
+  "refs": [
+   "m1.png"
+  ],
+  "prompt": "Same 3D animated film, same restaurant at night, same people and clothes as the reference, reverse camera angle: seen from behind the man with messy dark curly hair and mustard yellow knitted sweater, only the back of his head and shoulders in the lower center. He raises his right arm high with one finger up, calling a waiter. Across the table his friends stop smiling and look at him, puzzled: a woman with a big black bun and hoop earrings and a bald man with a dark beard on one side, a man with a backwards grey cap and a woman with a curly afro and round glasses on the other side. Behind them, in the warm blurred background, a waiter in a white shirt and black vest turns around. Hanging lamp, warm light, teal night windows.",
+  "seed": 40,
+  "n": 5
+ },
+ {
+  "name": "tower",
+  "refs": [
+   "m1.png"
+  ],
+  "prompt": "Same picture, same five people, same seats, clothes, lamp, windows and camera as the reference. New action: in front of the man in the mustard yellow sweater there is now a huge feast: a tall stack of three grilled steaks, a whole big red lobster on a platter and a big chocolate cake with cherries. He looks at the food with a delighted sly grin, holding a fork and a knife upright. The four friends on the sides are frozen in shock, mouths slightly open, eyes wide, staring at the food, their wine glasses stopped in mid-air.",
+  "seed": 60,
+  "n": 5
+ },
+ {
+  "name": "full",
+  "refs": [
+   "a5.png"
+  ],
+  "prompt": "Same 3D animated man, same curly hair, same mustard yellow knitted sweater, same restaurant background and light, same framing. New action: his cheeks are stuffed full of food like a hamster, lips closed, a little sauce at the corner of his mouth, one eyebrow raised, innocent look straight ahead, shoulders shrugged. In front of him on the table a stack of grilled steaks, a red lobster and a big slice of chocolate cake. He holds a fork with a big piece of steak.",
+  "seed": 80,
+  "n": 5
+ },
+ {
+  "name": "friends",
+  "refs": [
+   "m1.png"
+  ],
+  "prompt": "Same 3D animated film, same restaurant, light and characters as the reference, new framing: medium two-shot of the two friends from the right side of the table, facing the camera: the man with the backwards grey cap and olive green shirt, and the woman with the curly afro, round glasses and light t-shirt. Both are frozen in stunned silence, eyes wide, blank stare, mouths slightly open, holding their wine glasses in mid-air. In front of them dark plates with half eaten steaks and fries. Warm lamp light, teal night window behind them. Deadpan and funny.",
+  "seed": 90,
+  "n": 5
+ }
+]
