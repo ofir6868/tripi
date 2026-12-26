@@ -9,16 +9,5 @@
     "style": "low relaxed male voice, warm and friendly, talking to a friend, light everyday energy, natural pace, a clear pause between the lines"
    }
   ]
- },
- {
-  "name": "plain",
-  "model": "gemini-3.8-flash-tts",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "סגרתם טיסה, ואין לכם מושג מה עושים שם?\n\nתגידו לאן, לכמה זמן, ומה אתם אוהבים.\n\nומקבלים מסלול שלם, יום אחרי יום.\n\nהגעתם? רואים מה הבא בתור, ואיפה זה על המפה.\n\nואם מתחשק משהו אחר? פשוט כותבים, והמסלול משתנה.\n\nהטיסה שלכם, התוכנית עלינו.\n\nטריפ מייקר.\n\nעכשיו באפ סטור.",
-    "style": "deadpan, low relaxed male voice, natural pace, a clear pause between the lines"
-   }
-  ]
  }
 ]
