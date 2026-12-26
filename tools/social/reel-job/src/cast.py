@@ -1,17 +1,17 @@
 """The people of the village. low=True: cheaper hair and mesh for people far from the camera."""
 from world import *
 def hero(low=False, pack=False, **k):
-    h = Human('hero', skin='#bd835c', stubble=.50, sub=0 if low else 1, **k); hair(h, 'curly', '#1a100b', 7000 if low else 26000); h.brows(thick=1.7, up=-.002); low or h.beard(n=16000, length=.0042, lo=.15); tee(h, '#66714f'); shorts(h, '#a8936d'); necklace(h); flipflops(h)
+    h = Human('hero', lashes='men', skin='#bd835c', stubble=.50, sub=0 if low else 1, **k); hair(h, 'curly', '#1a100b', 7000 if low else 26000); h.brows(thick=1.7, up=-.002); low or h.beard(n=16000, length=.0042, lo=.15); tee(h, '#66714f'); shorts(h, '#a8936d'); necklace(h); flipflops(h)
     if pack: backpack(h)
     return h
 def neighbor(low=False, **k):
-    n = Human('neighbor', skin='#c98f68', stubble=.42, sub=0 if low else 1, **k); hair(n, 'messy', '#2a180f', 7000 if low else 24000); n.brows(thick=1.8, up=.001); low or n.beard(n=16000, length=.008, lo=.15); tank(n, '#d9d4c8'); sherwal(n, '', fab=patterned('el1', '#27406b', ('#f0e6d2', '#d98a3c'))); flipflops(n, '#23324a', '#e8e2d4'); return n
+    n = Human('neighbor', lashes='men', skin='#c98f68', stubble=.42, sub=0 if low else 1, **k); hair(n, 'messy', '#2a180f', 7000 if low else 24000); n.brows(thick=1.8, up=.001); low or n.beard(n=16000, length=.008, lo=.15); tank(n, '#d9d4c8'); sherwal(n, '', fab=patterned('el1', '#27406b', ('#f0e6d2', '#d98a3c'))); flipflops(n, '#23324a', '#e8e2d4'); return n
 def tall(low=True, **k):
-    t = Human('tall', skin='#6f4229', sub=0 if low else 1, **k); hair(t, 'afro', '#0f0a08', 7000 if low else 26000); t.brows(col='#0d0806'); tee(t, '', fab=patterned('tie1', '#ffffff', ('#7a3fa0', '#e8b23a', '#2f9a8c', '#e0567a'), 4, 'tie')); shorts(t, '#22262e'); flipflops(t); return t
+    t = Human('tall', lashes='men', skin='#6f4229', sub=0 if low else 1, **k); hair(t, 'afro', '#0f0a08', 7000 if low else 26000); t.brows(col='#0d0806'); tee(t, '', fab=patterned('tie1', '#ffffff', ('#7a3fa0', '#e8b23a', '#2f9a8c', '#e0567a'), 4, 'tie')); shorts(t, '#22262e'); flipflops(t); return t
 def big(low=True, **k):
-    b = Human('big', skin='#cf9a76', stubble=.7, sub=0 if low else 1, **k); hair(b, 'buzz', n=5000 if low else 20000); b.brows(thick=1.5); b.beard(n=5000 if low else 14000, length=.016, lo=.2); tank(b, '#1f2329'); shorts(b, '', fab=patterned('fl1', '#1f6f78', ('#f28a6a', '#f4e3c1', '#e0567a'), 4, 'flower')); flipflops(b); return b
+    b = Human('big', lashes='men', skin='#cf9a76', stubble=.7, sub=0 if low else 1, **k); hair(b, 'buzz', n=5000 if low else 20000); b.brows(thick=1.5); b.beard(n=5000 if low else 14000, length=.016, lo=.2); tank(b, '#1f2329'); shorts(b, '', fab=patterned('fl1', '#1f6f78', ('#f28a6a', '#f4e3c1', '#e0567a'), 4, 'flower')); flipflops(b); return b
 def slim(low=True, shirt='#b8452f', **k):
-    b = Human('slim', skin='#d8a886', stubble=.25, sub=0 if low else 1, **k); hair(b, 'messy', '#5a3a22', 6000 if low else 24000); b.brows(col='#3a2416'); tank(b, shirt); shorts(b, '#3d4a5c'); flipflops(b); return b
+    b = Human('slim', lashes='men', skin='#d8a886', stubble=.25, sub=0 if low else 1, **k); hair(b, 'messy', '#5a3a22', 6000 if low else 24000); b.brows(col='#3a2416'); tank(b, shirt); shorts(b, '#3d4a5c'); flipflops(b); return b
 def noa(low=True, top='#d9684f', pat=('el2', '#7a2f3a', ('#f3e3c6', '#e0a13c')), **k):
     a = Human('noa', lashes=True, skin='#c08a62', sub=0 if low else 1, **k); hair(a, 'longcurly', '#2b1710', 7000 if low else 24000); a.brows(thick=.7); tank(a, top); sherwal(a, '', fab=patterned(*pat)); flipflops(a); return a
 def shir(low=True, shirt='#e0b657', **k):

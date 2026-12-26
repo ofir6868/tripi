@@ -71,7 +71,7 @@ class Human:
         s.root = bpy.data.objects.new(s.name, None); bpy.context.scene.collection.objects.link(s.root); s.root.location = loc; s.root.rotation_euler = (0, 0, R(yaw)); s.root.scale = (scale,)*3
         s.layers = []; s.rigid = []; s.skin = skin; s.hide = np.zeros(len(s.P0), bool)
         s.face = {}; s.bone = {}; s.gaze = (0, 0); s.off = np.zeros(3); s.ik = {}
-        s.stub = (stubble, stubcol); s.sub = sub; s.lashes = lashes; s.lipc = ('#a04a3c', .55) if lashes else ('#a3604a', .34); s._body(sub); s._eyes(iris); s._mouth()
+        s.stub = (stubble, stubcol); s.sub = sub; s.lashes = lashes; s.lipc = ('#a04a3c', .55) if lashes is True else ('#a3604a', .34); s._body(sub); s._eyes(iris); s._mouth()
     # ------------------------------------------------------------ geometry
     def layer(s, name, idx, F, m, extra=None, sub=1, W=None, rest=None, thick=0.):
         """idx: base-mesh vertices this layer follows (weights, face units); rest: its own rest shape."""
@@ -121,8 +121,8 @@ class Human:
             k = meshob('cornea', v2, [(j*40+i, j*40+(i+1) % 40, (j+1)*40+(i+1) % 40, (j+1)*40+i) for j in range(19) for i in range(40)], C_, parent=o); k.visible_shadow = False
             s.eyes.append((o, c, sx))
         if not s.lashes: return
-        lash = mat('lash', '#0d0908', .6)
-        F = np.concatenate([s.z[f'F_helper-{a}-eyelashes-{b}'] for a in 'lr' for b in '12']); u, f = compact(F); s.layer('lash', u, f, lash, sub=0)
+        lash = mat('lash', '#0d0908' if s.lashes is True else '#1a100b', .6)
+        F = np.concatenate([s.z[f'F_helper-{a}-eyelashes-{b}'] for a in 'lr' for b in ('12' if s.lashes is True else '2')]); u, f = compact(F); s.layer('lash', u, f, lash, sub=0)
     def _irismat(s, col):
         m = bpy.data.materials.new('iris'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; b = N['Principled BSDF']; tc = N.new('ShaderNodeTexCoord'); n = N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 900; mp = N.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, .1, 1)
         L.new(tc.outputs['Object'], mp.inputs[0]); L.new(mp.outputs[0], n.inputs['Vector']); r = N.new('ShaderNodeValToRGB'); c = np.array(lin(col)[:3]); r.color_ramp.elements[0].color = (*(c*.45), 1); r.color_ramp.elements[1].color = (*np.minimum(1, c*2.2), 1); r.color_ramp.elements[0].position = .3; r.color_ramp.elements[1].position = .7; L.new(n.outputs[0], r.inputs[0]); L.new(r.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = .35; return m
