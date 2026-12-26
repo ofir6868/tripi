@@ -21,6 +21,10 @@ on:
         description: App name to put instead of the one there now (empty to keep it)
       subtitle:
         description: Subtitle to put instead of the one there now (empty to keep it)
+      keywords:
+        description: Keywords to put instead of the ones there now (empty to keep them)
+      seal_key:
+        description: A public key to seal the reviewer notes with, for reading them (empty to skip)
       name_if_taken:
         description: Name to try if Apple says the first one is taken
       replace:
@@ -60,6 +64,9 @@ jobs:
           NAME: ${{ inputs.name }}
           SUBTITLE: ${{ inputs.subtitle }}
           NAME_IF_TAKEN: ${{ inputs.name_if_taken }}
+          KEYWORDS: ${{ inputs.keywords }}
+          SEAL_KEY: ${{ inputs.seal_key }}
+          NOTES_FILE: ios/AppStore/review-notes.txt
         run: node ios/tools/page.js
       - name: the pictures
         if: inputs.what == 'fill in'

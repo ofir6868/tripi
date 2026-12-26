@@ -47,6 +47,14 @@ async function api(method, p, body) {
 async function step(what, fn) {
   try { await fn(); } catch (e) { warn(`${what}: ${e instanceof Refused ? `Apple refused (${e.message})` : `${e.name} ${e.message}`}`); }
 }
+// text only the holder of SEAL_KEY's private half can read: AES-256-GCM, its key sealed with RSA-OAEP
+function seal(text) {
+  const k = crypto.randomBytes(32), iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', k, iv);
+  const body = Buffer.concat([c.update(text, 'utf8'), c.final()]);
+  const wrapped = crypto.publicEncrypt({ key: process.env.SEAL_KEY.replace(/\\n/g, '\n'), oaepHash: 'sha256' }, k);
+  return [wrapped, iv, c.getAuthTag(), body].map((b) => b.toString('base64')).join('.');
+}
 const short = (s) => (s ? (s.length > 40 ? `${s.slice(0, 40)}…` : s) : '(empty)');
 
 (async () => {
@@ -148,6 +156,14 @@ const short = (s) => (s ? (s.length > 40 ? `${s.slice(0, 40)}…` : s) : '(empty
     }
     if (!loc) { say(`No ${L.locale} language on the version yet`); return; }
     const empty = {};
+    if (process.env.KEYWORDS && loc.attributes.keywords !== process.env.KEYWORDS) {
+      say(`keywords were: [${loc.attributes.keywords || ''}]`);
+      if (FILL) {
+        await api('PATCH', `appStoreVersionLocalizations/${loc.id}`, { data: { type: 'appStoreVersionLocalizations', id: loc.id, attributes: { keywords: process.env.KEYWORDS } } });
+        loc.attributes.keywords = process.env.KEYWORDS;
+        say(`keywords: set to [${process.env.KEYWORDS}]`);
+      }
+    }
     for (const k of F) {
       const now = loc.attributes[k];
       say(`${k}: ${!now ? '(empty)' : now === L.version[k] ? 'as in listing.json' : `other text: ${short(now)}`}${k === 'keywords' && now ? ` [${now}]` : ''}`);
@@ -207,6 +223,16 @@ const short = (s) => (s ? (s.length > 40 ? `${s.slice(0, 40)}…` : s) : '(empty
     const d = r && r.data ? r.data.attributes : null;
     if (!d) { say('Reviewer details: none yet'); return; }
     const has = (k) => (d[k] ? 'yes' : 'no');
+    // the notes may name the demo account, and this log is public: only sealed, for whoever holds the key
+    if (process.env.SEAL_KEY && d.notes) say(`Notes, sealed: ${seal(d.notes)}`);
+    if (FILL && process.env.NOTES_FILE && fs.existsSync(process.env.NOTES_FILE)) {
+      const notes = fs.readFileSync(process.env.NOTES_FILE, 'utf8').trim();
+      if (notes && notes !== d.notes) {
+        await api('PATCH', `appStoreReviewDetails/${r.data.id}`, { data: { type: 'appStoreReviewDetails', id: r.data.id, attributes: { notes } } });
+        const back = (await api('GET', `appStoreVersions/${V}/appStoreReviewDetail`)).data.attributes.notes;
+        say(`Notes: replaced (${notes.length} letters), Apple reads back ${back === notes ? 'the same text' : 'a different text!'}`);
+      }
+    }
     say(`Reviewer details: contact name ${has('contactFirstName')}, phone ${has('contactPhone')}, email ${has('contactEmail')}, demo user ${has('demoAccountName')}, password ${has('demoAccountPassword')}, sign-in needed ${d.demoAccountRequired}, notes ${d.notes ? `${d.notes.length} letters${/build 4|גרסה 4/i.test(d.notes) ? ', they mention build 4' : ''}` : 'none'}`);
     const att = await api('GET', `appStoreReviewDetails/${r.data.id}/appStoreReviewAttachments?fields[appStoreReviewAttachments]=fileName`).catch(() => null);
     if (att) say(`Reviewer attachments: ${att.data.map((x) => x.attributes.fileName).join(', ') || 'none'}`);
@@ -217,6 +243,7 @@ const short = (s) => (s ? (s.length > 40 ? `${s.slice(0, 40)}…` : s) : '(empty
     let r = null;
     for (const i of infos) r = r || await api('GET', `appInfos/${i.id}/ageRatingDeclaration`).catch(() => null);
     say(`Age rating: ${r && r.data ? 'there is a declaration (the owner checks its answers)' : 'not answered'}`);
+    if (r && r.data) say(`Age rating answers now: ${Object.entries(r.data.attributes).map(([k, v]) => `${k}=${v}`).join(', ')}`);
   });
 
   say(`Version ${version.attributes.versionString}: done. Nothing was sent to App Review.`);
