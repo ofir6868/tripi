@@ -1,14 +1,24 @@
 """python render.test.py : render.py against a make-believe Colab on this machine (no key, no network)."""
 import contextlib, io, json, os, subprocess, sys, tempfile, threading, types
 from http.server import BaseHTTPRequestHandler, HTTPServer
-H = os.path.dirname(os.path.abspath(__file__)); W = tempfile.mkdtemp(); C = W + '/content'; os.makedirs(C); LOG = []; ns = {}; quota = [2]
+H = os.path.dirname(os.path.abspath(__file__)); W = tempfile.mkdtemp(); C = W + '/content'; os.makedirs(C); LOG = []; ns = {}; quota = [2]; full = [0]; put = [0]; up = []
 class S(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
-    def do_GET(self): self.send_response(404); self.end_headers()
+    def do_GET(self):
+        if 'ccu-info' not in self.path: self.send_response(404); self.end_headers(); return
+        self.send_response(200); self.end_headers(); self.wfile.write(b")]}'\n" + json.dumps(dict(currentBalance=390.5, consumptionRateHourly=1.5 * len(up), assignmentsCount=len(up))).encode())
+    def do_PUT(self):
+        j = json.loads(self.rfile.read(int(self.headers['content-length'])))
+        if put[0]: open(C + '/in.b64', 'w').write(j['content'])
+        self.send_response(201 if put[0] else 403); self.end_headers()
     def do_POST(self):
         p = json.loads(self.rfile.read(int(self.headers['content-length'])))['params']; n, a = p['name'], p['arguments']; LOG.append((n, a.get('runtime', {}).get('runtimeSpec', {}).get('accelerator') if n == 'create_runtime' else ''))
         err = lambda m: dict(isError=True, content=[dict(type='text', text=m)])
-        if n == 'create_runtime': r = err('Precondition check failed.') if LOG[-1][1] == 'L4' else dict(structuredContent=dict(name='runtimes/x'))
+        if n == 'create_runtime': 
+            if LOG[-1][1] == 'L4' or full[0] or len(up) >= 3: full[0] = max(0, full[0] - 1); r = err('Precondition check failed.')
+            else: up.append('runtimes/' + a['runtimeId']); r = dict(structuredContent=dict(name=up[-1]))
+        elif n == 'list_runtimes': r = dict(structuredContent=dict(runtimes=[dict(name=x) for x in up]))
+        elif n == 'delete_runtime': up.remove(a['name']); r = dict(structuredContent={}, content=[])
         elif n == 'create_session': r = dict(structuredContent=dict(name='runtimes/x/sessions/y'))
         elif n == 'get_runtime': r = dict(structuredContent=dict(connectionInfo=dict(url='http://127.0.0.1:%d/nope' % self.server.server_port, token='t')))
         elif n == 'execute_code':
@@ -22,7 +32,7 @@ class S(BaseHTTPRequestHandler):
         else: r = dict(structuredContent={}, content=[])
         b = ('data: ' + json.dumps(dict(result=r)) + '\n').encode(); self.send_response(200); self.send_header('content-type', 'text/event-stream'); self.end_headers(); self.wfile.write(b)
 srv = HTTPServer(('127.0.0.1', 0), S); threading.Thread(target=srv.serve_forever, daemon=True).start()
-os.environ.update(COLAB_API='http://127.0.0.1:%d' % srv.server_port, COLAB_PROJECT='secret-project', COLAB_KEY='{"refresh_token":"r"}', SKIP_INSTALL='1', JOB=C + '/job', RES=C + '/res.tar', no_proxy='127.0.0.1', NO_PROXY='127.0.0.1')
+os.environ.update(RUN_ID='77', PART='2/3', COLAB_API='http://127.0.0.1:%d' % srv.server_port, COLAB_SITE='http://127.0.0.1:%d' % srv.server_port, COLAB_PROJECT='secret-project', COLAB_KEY='{"refresh_token":"r"}', SKIP_INSTALL='1', JOB=C + '/job', RES=C + '/res.tar', no_proxy='127.0.0.1', NO_PROXY='127.0.0.1')
 sys.path.insert(0, H); sys.dont_write_bytecode = True; import render as R
 R.token = lambda: 'tok'; R.time = types.SimpleNamespace(time=R.time.time, sleep=lambda s: None)
 def job(sh, extra=0):
@@ -43,4 +53,13 @@ assert LOG[-1][0] == 'delete_runtime' and 'machine deleted' in out
 assert 'secret-project' not in out and '123456789012' not in out
 out, why = run(job('echo boom; exit 3'), W + '/o2')
 assert 'failed on the machine' in why and 'boom' in out and LOG[-1][0] == 'delete_runtime', (out, why)
+# no machine free: it waits, then renders; the direct upload is used where it works; run.sh gets PART
+full[0] = 6; put[0] = 1; out, why = run(job('echo part $PART > out/p'), W + '/o3')
+assert not why and 'WAITING' in out and open(W + '/o3/p').read() == 'part 2/3\n' and 'direct PUT 201' in out, (out, why)
+assert sum(x[0] == 'create_runtime' for x in LOG) > 4 and not up
+# close removes this run's machines only
+up[:] = ['runtimes/gh-77-t4-1', 'runtimes/gh-771-t4-1', 'runtimes/other']; R.close(); assert up == ['runtimes/gh-771-t4-1', 'runtimes/other'], up
+b = io.StringIO()
+with contextlib.redirect_stdout(b): R.probe(4)
+assert 'machine 1 T4 ready' in b.getvalue() and 'machine 2 T4 Precondition' in b.getvalue() and up == ['runtimes/gh-771-t4-1', 'runtimes/other'], b.getvalue()
 print('render.test: ok')
