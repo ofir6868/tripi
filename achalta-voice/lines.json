@@ -1,18 +1,41 @@
 [
  {
-  "name": "3.8-flash",
+  "name": "acc-3.8-flash",
   "model": "gemini-3.8-flash",
   "listen": [
-   "mix4.mp3"
+   "ref.mp3",
+   "v1.mp3",
+   "v2.mp3",
+   "v3.mp3",
+   "v4.mp3",
+   "v5.mp3"
   ],
-  "ask": "Soundtrack of a 21 second Hebrew comedy Reel with clay characters, no picture. Picture for each part: 0-9 s a video call, cutting between a mother in a quiet room (heard through a phone) and her son at a loud beach party in Thailand, pretending to be asleep in a hostel. ~9.5 s she says 'תסתובב': the music stops with a record scratch, only sea and one cricket remain, he slowly turns (cloth rustle), sees her behind him, screams 'איך מצאת אותי?!'. ~12.8 s she says 'שלחת לי לינק.' and lifts her phone, the camera flies into the screen. ~15.2 s 'אכלת?' and she shoves a schnitzel in his mouth (crunch). 16.1 s the party is back, she dances, and a deep narrator says 'כל הטיול בלינק אחד. תחשבו טוב למי שולחים.' then about a second of breath before the video loops. You are a sound mixer with a native Israeli ear. List: (1) every word that is hard to understand, with time; (2) for each voice, whether it sounds like a real person, 1-10; (3) loudness problems between voice, music and effects, with times; (4) any effect that sounds wrong for the described picture; (5) at most three changes that matter. If something is fine say fine. Short."
+  "ask": "You are a strict native Israeli dialect coach. ref.mp3 is a male voice the client already approved as sounding truly Israeli. The client just rejected another narrator because of a heavy American accent, so be suspicious. For each of v1, v2, v3 (male narrators), v4 (a mother, short lines) and v5 (a young man, short lines): does it sound born in Israel, or American/foreign? Listen to the resh (must be uvular, not an English r), the lamed (must be light, not dark English l), pure short vowels with no English gliding (o is not ou, e is not ei), the khaf/het, and word stress and melody. For each file give: accent score 0-10 (10 = native Israeli, no doubt), the exact words where you hear anything foreign and what, and pass or fail. Compare v1, v2, v3 against ref. Do not be polite. Short."
  },
  {
-  "name": "3.7-flash",
+  "name": "acc-3.7-flash",
   "model": "gemini-3.7-flash",
   "listen": [
-   "mix4.mp3"
+   "ref.mp3",
+   "v1.mp3",
+   "v2.mp3",
+   "v3.mp3",
+   "v4.mp3",
+   "v5.mp3"
   ],
-  "ask": "Soundtrack of a 21 second Hebrew comedy Reel with clay characters, no picture. Picture for each part: 0-9 s a video call, cutting between a mother in a quiet room (heard through a phone) and her son at a loud beach party in Thailand, pretending to be asleep in a hostel. ~9.5 s she says 'תסתובב': the music stops with a record scratch, only sea and one cricket remain, he slowly turns (cloth rustle), sees her behind him, screams 'איך מצאת אותי?!'. ~12.8 s she says 'שלחת לי לינק.' and lifts her phone, the camera flies into the screen. ~15.2 s 'אכלת?' and she shoves a schnitzel in his mouth (crunch). 16.1 s the party is back, she dances, and a deep narrator says 'כל הטיול בלינק אחד. תחשבו טוב למי שולחים.' then about a second of breath before the video loops. You are a sound mixer with a native Israeli ear. List: (1) every word that is hard to understand, with time; (2) for each voice, whether it sounds like a real person, 1-10; (3) loudness problems between voice, music and effects, with times; (4) any effect that sounds wrong for the described picture; (5) at most three changes that matter. If something is fine say fine. Short."
+  "ask": "You are a strict native Israeli dialect coach. ref.mp3 is a male voice the client already approved as sounding truly Israeli. The client just rejected another narrator because of a heavy American accent, so be suspicious. For each of v1, v2, v3 (male narrators), v4 (a mother, short lines) and v5 (a young man, short lines): does it sound born in Israel, or American/foreign? Listen to the resh (must be uvular, not an English r), the lamed (must be light, not dark English l), pure short vowels with no English gliding (o is not ou, e is not ei), the khaf/het, and word stress and melody. For each file give: accent score 0-10 (10 = native Israeli, no doubt), the exact words where you hear anything foreign and what, and pass or fail. Compare v1, v2, v3 against ref. Do not be polite. Short."
+ },
+ {
+  "name": "acc-3.8-flash-lite",
+  "model": "gemini-3.8-flash-lite",
+  "listen": [
+   "ref.mp3",
+   "v1.mp3",
+   "v2.mp3",
+   "v3.mp3",
+   "v4.mp3",
+   "v5.mp3"
+  ],
+  "ask": "You are a strict native Israeli dialect coach. ref.mp3 is a male voice the client already approved as sounding truly Israeli. The client just rejected another narrator because of a heavy American accent, so be suspicious. For each of v1, v2, v3 (male narrators), v4 (a mother, short lines) and v5 (a young man, short lines): does it sound born in Israel, or American/foreign? Listen to the resh (must be uvular, not an English r), the lamed (must be light, not dark English l), pure short vowels with no English gliding (o is not ou, e is not ei), the khaf/het, and word stress and melody. For each file give: accent score 0-10 (10 = native Israeli, no doubt), the exact words where you hear anything foreign and what, and pass or fail. Compare v1, v2, v3 against ref. Do not be polite. Short."
  }
 ]
