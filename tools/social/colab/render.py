@@ -13,7 +13,7 @@ def log(*a): print('%5.0f' % (time.time() - T0), *a, flush=True)
 def token():
     if time.time() > _tok['end'] - 120:
         import importlib.util
-        d = os.path.dirname(importlib.util.find_spec('colab_cli').origin); c = json.load(open(d + '/oauth_config.json'))['installed']
+        d = list(importlib.util.find_spec('colab_cli').submodule_search_locations)[0]; c = json.load(open(d + '/oauth_config.json'))['installed']
         r = requests.post(c['token_uri'], data=dict(client_id=c['client_id'], client_secret=c['client_secret'], grant_type='refresh_token',
                           refresh_token=json.loads(os.environ['COLAB_KEY'])['refresh_token']), timeout=60)
         if r.status_code != 200: raise SystemExit('KEY_REFUSED by Google (%s): run tools/gcp/colab-key.sh again in Cloud Shell' % r.json().get('error'))
