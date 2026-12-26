@@ -1,6 +1,7 @@
 # One time: lets GitHub render TripMaker's Reels on Ofir's Google Colab, with no PC and no
 # key in GitHub or in a chat. Run it in Google Cloud Shell (shell.cloud.google.com, works from a phone):
 #   curl -fsSL https://raw.githubusercontent.com/ofir6868/tripi/main/tools/gcp/colab-key.sh | bash
+# (In the phone app it first asks for a Google Cloud sign-in, for this one run.)
 # It prints a Google link; approve ONLY the Colab line, copy the code Google shows, paste it here.
 #
 # What it makes: a Google key that can create, use and delete Colab machines and nothing else
@@ -12,6 +13,15 @@ main(){
 set -eu
 NAME=colab-render-key
 say(){ printf '\n%s\n' "$*"; }
+# the Google Cloud phone app opens a shell that is not signed in: sign in here, and out again at the end
+IN=""
+if ! gcloud auth print-access-token >/dev/null 2>&1; then
+  say "SIGN-IN 1 of 2: Google Cloud. Open the link below, approve, copy the code, paste it here."
+  env -u CLOUD_SHELL -u DEVSHELL_PROJECT_ID -u DEVSHELL_CLIENT_PORT gcloud auth login --no-launch-browser </dev/tty || true
+  gcloud auth print-access-token >/dev/null 2>&1 || { say "Not signed in. Run the same line again."; exit 1; }
+  IN=$(gcloud config get-value account 2>/dev/null)
+  say "Signed in. Now the Colab key."
+fi
 P=""
 for X in $(gcloud projects list --format='value(projectId)'); do
   if gcloud services list --enabled --project "$X" --format='value(config.name)' 2>/dev/null | grep -qx colaboratory.googleapis.com; then P=$X; break; fi
@@ -39,8 +49,8 @@ for _ in range(3):
     q = dict(response_type='code', client_id=C['client_id'], redirect_uri=BACK, scope='openid https://www.googleapis.com/auth/userinfo.email ' + COLAB,
              state=secrets.token_urlsafe(16), code_challenge=base64.urlsafe_b64encode(hashlib.sha256(v.encode()).digest()).rstrip(b'=').decode(),
              code_challenge_method='S256', prompt='consent', token_usage='remote', access_type='offline')
-    out('\n1. Open this link and approve Colab:\n\n' + C['auth_uri'] + '?' + urllib.parse.urlencode(q) + '\n')
-    code = ask('2. Paste the code from Google here and press Enter: ')
+    out('\nCOLAB SIGN-IN (the last one). Open this link and approve Colab:\n\n' + C['auth_uri'] + '?' + urllib.parse.urlencode(q) + '\n')
+    code = ask('Paste the code from Google here and press Enter: ')
     if not code: continue
     try:
         r = json.load(urllib.request.urlopen(C['token_uri'], urllib.parse.urlencode(dict(code=code, client_id=C['client_id'], client_secret=C['client_secret'],
@@ -64,6 +74,7 @@ for V in $(gcloud secrets versions list "$NAME" --project "$P" --filter='state=E
   gcloud secrets versions destroy "$V" --secret "$NAME" --project "$P" -q >/dev/null 2>&1
 done
 r gcloud secrets add-iam-policy-binding "$NAME" --project "$P" --member="serviceAccount:$SA" --role=roles/secretmanager.secretAccessor --condition=None -q
+[ -z "$IN" ] || gcloud auth revoke "$IN" >/dev/null 2>&1 || true
 say "COLAB_KEY_OK - done, you can close this window."
 }
 main
