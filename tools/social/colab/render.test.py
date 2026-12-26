@@ -66,4 +66,7 @@ up[:] = ['runtimes/gh-77-t4-1', 'runtimes/gh-771-t4-1', 'runtimes/other']; R.clo
 b = io.StringIO()
 with contextlib.redirect_stdout(b): R.probe(4)
 assert 'machine 1 T4 ready' in b.getvalue() and 'machine 2 T4 Precondition' in b.getvalue() and up == ['runtimes/gh-771-t4-1', 'runtimes/other'], b.getvalue()
+up.clear(); [os.remove(C + '/' + f) for f in ('done', 'log', 'res.tar') if os.path.exists(C + '/' + f)]; b = io.StringIO()
+with contextlib.redirect_stdout(b): R.bench(job('echo ok > out/a'), W + '/o5', 'L4,T4')
+assert 'BENCH L4 Precondition' in b.getvalue() and 'BENCH T4 1.50 units' in b.getvalue() and os.path.exists(W + '/o5/T4/a') and not up, b.getvalue()
 print('render.test: ok')
