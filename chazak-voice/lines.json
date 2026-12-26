@@ -1,52 +1,44 @@
 [
  {
-  "name": "x-algieba-vinde",
-  "model": "gemini-2.5-flash-preview-tts",
-  "turns": [
-   {
-    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nTomer: Israeli guy, 24, just out of the army, being crushed by a tiny granny's massage. Only a tiny, high, strangled squeak is left of his voice.\nSavta: a tiny Israeli great-grandmother, about 92, born in Tiberias. Very old, thin, dry, cracked little voice, slow, delighted, quietly terrifying. Israeli accent, not foreign.\n\n# TRANSCRIPT\nTomer: [tiny high strangled squeak through clenched teeth, in agony, pretending to enjoy it] מאוד!\nTomer: [even higher, like a squeaky toy, trembling, almost crying] מְאוֹד!\nSavta: [ancient, thin, cracked, slow, delighted] חזק... או חלש?\nSavta: [ancient, dry whisper, quicker, rubbing her hands] חזק או חלש?\nTomer: [sudden crack in his back, one short shocked yelp] אָאָיי!\nTomer: [high panicked begging, voice breaking, very fast] חלש! חלש חלש חלש!"
-   }
-  ],
-  "speakers": {
-   "Tomer": "Algieba",
-   "Savta": "Vindemiatrix"
-  }
- },
- {
-  "name": "y-umbriel-sulafat",
-  "model": "gemini-2.5-flash-preview-tts",
-  "turns": [
-   {
-    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nGur: Israeli guy, 24, on a sunbed with cucumbers on his eyes, totally relaxed, half asleep, lazy low voice.\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song.\n\n# TRANSCRIPT\nRosa: [sweet, sing-song, like offering a cookie] חזק או חלש?\nGur: [lazy, half asleep, content] לי חלש.\nGur: [very relaxed, stretched, a small sigh] אה... לי חלש.\nRosa: [caring, innocent] נעים?\nRosa: [satisfied, to herself] יופי.\nRosa: [calls cheerfully to the back room, stretched, the way Israeli grandmothers call] אמא! הוא מוכן!"
-   }
-  ],
-  "speakers": {
-   "Gur": "Umbriel",
-   "Rosa": "Sulafat"
-  }
- },
- {
-  "name": "acc37",
-  "model": "gemini-3.7-flash",
+  "name": "acc_gemini-3_5-flash",
+  "model": "gemini-3.5-flash",
   "listen": [
    "ref.mp3",
    "a25-sulafat-algieba.mp3",
    "a25-vinde-fenrir.mp3",
+   "x-algieba-vinde.mp3",
+   "y-umbriel-sulafat.mp3",
    "b.mp3",
    "n.mp3"
   ],
-  "ask": "You are a strict Israeli dialect expert. ref.mp3 is a voice recording that an Israeli client approved as sounding truly Israeli. The client rejected another voice for 'a heavy American accent', so accent is all that matters now. Compare a25-sulafat-algieba.mp3, a25-vinde-fenrir.mp3, b.mp3 and n.mp3 with ref.mp3. For each speaker in each file (granny, young guy, relaxed guy, great-grandmother, narrator): rate foreign accent from 0 (born in Israel) to 10 (heavy), name the exact words and sounds that give it away with their time (resh, khaf/khet, lamed, vowels, stress, melody), and say whether an ordinary Israeli of 25 would notice. Be honest and harsh; do not be polite. End with the list of speakers that must be recast."
+  "ask": "You are a strict Israeli dialect expert. ref.mp3 is a voice recording that an Israeli client approved as sounding truly Israeli. The client rejected another voice for 'a heavy American accent', so accent is all that matters now. Compare every other file with ref.mp3. Speakers: a25-* = granny + young guy; x-* = young guy squeaking + great-grandmother; y-* = granny + relaxed guy; b = relaxed guy + great-grandmother; n = narrator. For each speaker in each file (granny, young guy, relaxed guy, great-grandmother, narrator): rate foreign accent from 0 (born in Israel) to 10 (heavy), name the exact words and sounds that give it away with their time (resh, khaf/khet, lamed, vowels, stress, melody), and say whether an ordinary Israeli of 25 would notice. Be honest and harsh; do not be polite. End with the list of speakers that must be recast."
  },
  {
-  "name": "acc36",
-  "model": "gemini-3.6-flash",
+  "name": "acc_gemini-3-flash-preview",
+  "model": "gemini-3-flash-preview",
   "listen": [
    "ref.mp3",
    "a25-sulafat-algieba.mp3",
    "a25-vinde-fenrir.mp3",
+   "x-algieba-vinde.mp3",
+   "y-umbriel-sulafat.mp3",
    "b.mp3",
    "n.mp3"
   ],
-  "ask": "You are a strict Israeli dialect expert. ref.mp3 is a voice recording that an Israeli client approved as sounding truly Israeli. The client rejected another voice for 'a heavy American accent', so accent is all that matters now. Compare a25-sulafat-algieba.mp3, a25-vinde-fenrir.mp3, b.mp3 and n.mp3 with ref.mp3. For each speaker in each file (granny, young guy, relaxed guy, great-grandmother, narrator): rate foreign accent from 0 (born in Israel) to 10 (heavy), name the exact words and sounds that give it away with their time (resh, khaf/khet, lamed, vowels, stress, melody), and say whether an ordinary Israeli of 25 would notice. Be honest and harsh; do not be polite. End with the list of speakers that must be recast."
+  "ask": "You are a strict Israeli dialect expert. ref.mp3 is a voice recording that an Israeli client approved as sounding truly Israeli. The client rejected another voice for 'a heavy American accent', so accent is all that matters now. Compare every other file with ref.mp3. Speakers: a25-* = granny + young guy; x-* = young guy squeaking + great-grandmother; y-* = granny + relaxed guy; b = relaxed guy + great-grandmother; n = narrator. For each speaker in each file (granny, young guy, relaxed guy, great-grandmother, narrator): rate foreign accent from 0 (born in Israel) to 10 (heavy), name the exact words and sounds that give it away with their time (resh, khaf/khet, lamed, vowels, stress, melody), and say whether an ordinary Israeli of 25 would notice. Be honest and harsh; do not be polite. End with the list of speakers that must be recast."
+ },
+ {
+  "name": "acc_gemini-3_8-flash",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "ref.mp3",
+   "a25-sulafat-algieba.mp3",
+   "a25-vinde-fenrir.mp3",
+   "x-algieba-vinde.mp3",
+   "y-umbriel-sulafat.mp3",
+   "b.mp3",
+   "n.mp3"
+  ],
+  "ask": "You are a strict Israeli dialect expert. ref.mp3 is a voice recording that an Israeli client approved as sounding truly Israeli. The client rejected another voice for 'a heavy American accent', so accent is all that matters now. Compare every other file with ref.mp3. Speakers: a25-* = granny + young guy; x-* = young guy squeaking + great-grandmother; y-* = granny + relaxed guy; b = relaxed guy + great-grandmother; n = narrator. For each speaker in each file (granny, young guy, relaxed guy, great-grandmother, narrator): rate foreign accent from 0 (born in Israel) to 10 (heavy), name the exact words and sounds that give it away with their time (resh, khaf/khet, lamed, vowels, stress, melody), and say whether an ordinary Israeli of 25 would notice. Be honest and harsh; do not be polite. End with the list of speakers that must be recast."
  }
 ]
