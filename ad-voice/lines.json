@@ -1,6 +1,17 @@
 [
  {
-  "name": "warm",
+  "name": "end2",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "ואם מתחשק משהו אחר? פשוט כותבים, והמסלול משתנה.\n\nהטיסה שלכם. התוכנית עלינו.\n\nטריפ מייקר.\n\nעכשיו באפ סטור.",
+    "style": "low relaxed male voice, warm and friendly, talking to a friend, light everyday energy, natural pace, a clear pause between the lines"
+   }
+  ]
+ },
+ {
+  "name": "warm2",
   "model": "gemini-3.8-flash-tts",
   "voice": "Charon",
   "turns": [
