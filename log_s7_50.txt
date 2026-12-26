@@ -1,0 +1,105 @@
+00:01.706  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+GPU OPTIX
+SET s7 11.9s
+00:23.839  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_050 10.7s
+00:31.231  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_051 6.7s
+00:38.273  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_052 6.4s
+00:43.950  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_053 5.1s
+00:49.018  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_054 4.5s
+00:54.084  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_055 4.5s
+00:59.212  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_056 4.6s
+01:04.288  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_057 4.5s
+01:09.396  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_058 4.5s
+01:14.494  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_059 4.5s
+01:19.600  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_060 4.5s
+01:24.795  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_061 4.8s
+01:29.954  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_062 4.6s
+01:35.070  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_063 4.6s
+01:40.274  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_064 4.6s
+01:45.443  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_065 4.6s
+01:50.574  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_066 4.6s
+01:55.724  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_067 4.6s
+02:00.861  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_068 4.6s
+02:06.065  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_069 4.6s
+02:11.188  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_070 4.6s
+02:16.350  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_071 4.6s
+02:21.545  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_072 4.6s
+02:26.710  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_073 4.6s
+02:31.913  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_074 4.6s
+02:37.116  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_075 4.8s
+02:42.316  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_076 4.8s
+02:47.555  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_077 4.9s
+02:52.811  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_078 4.8s
+02:58.036  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_079 4.8s
+03:03.250  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_080 4.8s
+03:08.455  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_081 4.8s
+03:13.641  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_082 4.8s
+03:18.802  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_083 4.8s
+03:23.996  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_084 4.6s
+03:29.124  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_085 4.7s
+03:34.254  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_086 4.6s
+03:39.360  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_087 4.5s
+03:44.470  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_088 4.5s
+03:49.542  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_089 4.5s
+03:54.654  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_090 4.7s
+03:59.727  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_091 4.5s
+04:04.797  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_092 4.5s
+04:09.871  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_093 4.5s
+04:14.886  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_094 4.7s
+04:19.923  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_095 4.6s
+04:24.915  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_096 4.6s
+04:29.920  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_097 4.6s
+04:34.920  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_098 4.6s
+04:39.876  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_099 4.5s
+04:44.449  render           | Saved: '/tmp/a/r1170.exr'
+FRAME fr/s7_100 4.2s

@@ -1,0 +1,47 @@
+00:00.640  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+GPU OPTIX
+SET s1 3.9s
+00:07.280  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_000 3.9s
+00:10.669  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_001 3.9s
+00:15.781  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_002 4.4s
+00:19.971  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_003 3.1s
+00:22.713  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_004 2.6s
+00:25.506  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_005 2.5s
+00:28.294  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_006 2.6s
+00:31.450  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_007 3.0s
+00:34.830  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_008 3.2s
+00:38.321  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_009 3.3s
+00:40.969  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_010 2.5s
+00:44.045  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_011 2.9s
+00:47.576  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_012 3.4s
+00:51.024  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_013 3.2s
+00:53.807  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_014 2.6s
+00:56.992  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_015 3.0s
+01:00.635  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_016 3.5s
+01:03.995  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_017 3.2s
+01:06.851  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_018 2.7s
+01:10.049  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_019 3.0s
+01:13.695  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_020 3.5s
+01:16.706  render           | Saved: '/tmp/a/r2454.exr'
+FRAME fr/s1_021 2.8s

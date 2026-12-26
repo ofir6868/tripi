@@ -1,0 +1,47 @@
+00:00.608  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+GPU OPTIX
+SET s4 2.9s
+00:05.525  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_000 2.9s
+00:07.739  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_001 2.1s
+00:09.941  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_002 2.1s
+00:12.129  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_003 2.1s
+00:14.305  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_004 2.1s
+00:16.488  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_005 2.1s
+00:18.667  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_006 2.1s
+00:20.854  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_007 2.1s
+00:23.041  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_008 2.1s
+00:25.213  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_009 2.1s
+00:27.355  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_010 2.1s
+00:29.507  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_011 2.1s
+00:31.663  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_012 2.1s
+00:33.822  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_013 2.1s
+00:35.948  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_014 2.0s
+00:38.102  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_015 2.1s
+00:40.276  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_016 2.1s
+00:42.456  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_017 2.1s
+00:44.654  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_018 2.1s
+00:46.844  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_019 2.1s
+00:49.004  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_020 2.0s
+00:51.159  render           | Saved: '/tmp/a/r3163.exr'
+FRAME fr/s4_021 2.1s
