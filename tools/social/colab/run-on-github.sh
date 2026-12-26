@@ -1,11 +1,11 @@
 # The body of .github/workflows/colab-render.yml. Prints no project, account or key.
 set -euo pipefail
-KEY=""; P=""
-for X in $(gcloud projects list --format='value(projectId)' 2>/dev/null); do
-  echo "::add-mask::$X"
+KEY=""; P=""; N=0
+for X in $(gcloud projects list --format='value(projectId)'); do
+  echo "::add-mask::$X"; N=$((N+1))
   if K=$(gcloud secrets versions access latest --secret colab-render-key --project "$X" 2>/dev/null); then P=$X; KEY=$K; break; fi
 done
-if [ -z "$KEY" ]; then echo "NO_KEY_YET: run tools/gcp/colab-key.sh once in Google Cloud Shell"; exit 1; fi
+if [ -z "$KEY" ]; then echo "NO_KEY_YET (looked in $N projects): run tools/gcp/colab-key.sh once in Google Cloud Shell"; exit 1; fi
 echo "::add-mask::$KEY"; echo "::add-mask::$(printf '%s' "$KEY" | jq -r .refresh_token)"
 export COLAB_KEY="$KEY" COLAB_PROJECT="$P"
 python -m pip install -q requests && python -m pip install -q --no-deps google-colab-cli==0.8.1
