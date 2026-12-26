@@ -3,15 +3,16 @@
    python render.py check | close | probe N    (key works? | delete this run's machines | how many machines at once)
 JOB_DIR holds run.sh, which runs on the machine inside the job folder and leaves its result in out/.
 bpy 5.3.1 and numpy, scipy and pillow are ready there as $PY. Env: COLAB_KEY (json with refresh_token), COLAB_PROJECT.
-RUN_ID names this run's machines, so runs side by side never touch each other's. PART (1/2, 2/2) is passed on to run.sh.
-When Google has no machine to give, it waits and asks again. The machine is always deleted at the end. Nothing of the key, the project or the account is printed."""
+RUN_ID names this run's machine, so runs never touch each other's.
+Google gives this account one GPU at a time, so a run waits in line: oldest first, by GitHub's list of runs (GH_TOKEN). The machine is always deleted at the end. Nothing of the key, the project or the account is printed."""
 import base64, io, json, os, random, re, sys, tarfile, time, urllib.parse, uuid
 import requests
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
-API = os.environ.get('COLAB_API', 'https://colaboratory.googleapis.com/mcp'); SITE = os.environ.get('COLAB_SITE', 'https://colab.research.google.com')
+API = os.environ.get('COLAB_API', 'https://colaboratory.googleapis.com/mcp'); SITE = os.environ.get('COLAB_SITE', 'https://colab.research.google.com'); GITHUB = os.environ.get('GITHUB_API_URL', 'https://api.github.com')
 RATE = {}  # units an hour
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '120')); WAIT_MIN = int(os.environ.get('WAIT_MINUTES', '200'))
-RUN = 'gh-' + (os.environ.get('RUN_ID') or uuid.uuid4().hex[:10]); PART = os.environ.get('PART') or '1/1'; BUSY = ('recondition', 'xhausted', 'EXHAUSTED', 'too many', 'uota')
+RUN = 'gh-' + (os.environ.get('RUN_ID') or uuid.uuid4().hex[:10]); GPUS = 1  # that Google gives at once, tried 2026-12-26
+BUSY = ('recondition', 'xhausted', 'EXHAUSTED', 'too many', 'uota')
 _tok = {'t': '', 'end': 0}
 def log(*a): print('%5.0f' % (time.time() - T0), *a, flush=True)
 
@@ -62,11 +63,24 @@ def close():
     for r in call('list_runtimes').get('runtimes', []):
         if r['name'].startswith(f'runtimes/{RUN}-'): delete(r['name'])
 
+def ahead():
+    """why it is not our turn yet, or '' : a GPU of ours is taken, or an older run is waiting too"""
+    L = [r['name'] for r in call('list_runtimes').get('runtimes', []) if r.get('runtimeSpec', {}).get('variant') == 'VARIANT_GPU']
+    if len(L) >= GPUS: return 'the GPU is taken by another run'
+    me = os.environ.get('RUN_ID', ''); repo = os.environ.get('GITHUB_REPOSITORY')
+    if not (repo and me.isdigit()): return ''
+    try:
+        J = requests.get(GITHUB + f'/repos/{repo}/actions/workflows/colab-render.yml/runs', params=dict(status='in_progress', per_page=50), headers={'authorization': 'Bearer ' + os.environ.get('GH_TOKEN', '')}, timeout=60).json()['workflow_runs']
+    except Exception: return ''
+    old = [r for r in J if r['id'] < int(me) and ':' in r['display_title'] and 'probe:' not in r['display_title']]
+    return '%d older runs are first in line' % len(old) if old else ''
+
 def machine(accs):
     n = 0; said = -99
     while True:
-        n += 1
-        for acc in accs.split(','):
+        why = ahead()
+        if not why: n += 1
+        for acc in accs.split(',') if not why else []:
             r = create(acc, n)
             if 'fail' not in r: log(acc, 'ready'); return acc, r
             if not any(k in r['fail'] for k in BUSY): raise SystemExit(f'Google refused {acc}: ' + r['fail'])
@@ -75,12 +89,11 @@ def machine(accs):
         if u and u['left'] < 1: raise SystemExit('NO_UNITS: the Colab units of this month are used up')
         m = (time.time() - T0) / 60
         if m > WAIT_MIN: raise SystemExit('Google gave no GPU machine for %d minutes' % m)
-        if m - said >= 10: said = m; log('WAITING: Google has no more GPU machines for us now (%s running). Asking again every minute.' % u.get('machines', '?'))
+        if m - said >= 10: said = m; log('WAITING, looking again every minute:', why or 'Google has no GPU to give right now')
         time.sleep(45 + 30 * random.random())
 
 def main(job, out, accs='L4,T4'):
     assert os.path.exists(job + '/run.sh'), 'the job has no run.sh'
-    assert re.fullmatch(r'\d+/\d+', PART), 'PART must look like 1/2'
     acc, rt = machine(accs); t = time.time()
     try: work(rt['name'], job, out, t)
     finally:
@@ -114,7 +127,7 @@ def work(name, job, out, t0):
     B = base64.b64encode(b.getvalue()).decode(); k = 700_000; parts = [] if send(name, B) else [B[i:i + k] for i in range(0, len(B), k)]
     for i, p in enumerate(parts): must(ex(f"open('/content/in.b64','{'a' if i else 'w'}').write('{p}'); print('ok')"))
     must(ex("import base64,io,os,shutil,subprocess,tarfile\nshutil.rmtree('/content/job',ignore_errors=True)\ntarfile.open(fileobj=io.BytesIO(base64.b64decode(open('/content/in.b64').read())),mode='r:xz').extractall('/content',filter='data')\n"
-            "subprocess.Popen('PART=" + PART + " bash /content/machine.sh > /content/log 2>&1; echo $? > /content/done', shell=True, start_new_session=True)\nprint('ok')"))
+            "subprocess.Popen('bash /content/machine.sh > /content/log 2>&1; echo $? > /content/done', shell=True, start_new_session=True)\nprint('ok')"))
     log('job sent, %.1f MB' % (len(b.getvalue()) / 1e6)); seen = 0; bad = 0
     while True:
         r = ex(f"import os,time\nt=time.time()\nwhile time.time()-t<45 and not os.path.exists('/content/done'): time.sleep(1)\ns=open('/content/log',errors='replace').read()\nprint(s[{seen}:][-6000:],end='')\nprint('\\n@@',len(s),open('/content/done').read().strip() if os.path.exists('/content/done') else '-')")

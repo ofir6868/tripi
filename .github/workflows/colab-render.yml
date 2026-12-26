@@ -4,11 +4,10 @@
 # from main of this repo. Uses his Colab units, no money.
 #
 # To render: push a job folder (run.sh + files) on a claude/ branch, then start this with ref main
-# and job = <branch>:<folder>. The result comes back on its own branch, render-out-<run id> (with
-# machines = 2: render-out-<run id>-1 and -2). A later run removes results older than 12 hours,
-# because this repo is public. Runs go side by side, each on its own machine; when Google has no more
-# machines for us, a run waits and asks again.
-# machines = 2 or 3 starts the job on that many machines; run.sh gets PART=1/2 or 2/2 and renders its share.
+# and job = <branch>:<folder>. The result comes back on its own branch, render-out-<run id>. A later
+# run removes results older than 12 hours, because this repo is public.
+# Google gives this account one GPU at a time (tried 2026-12-26: a second T4, L4 or G4 is refused).
+# So start as many runs as you like: they wait in line inside the run, oldest first, none is cancelled.
 # Only this file and tools/social/colab from main touch the key; the job itself runs on Colab.
 # With no job it only checks that the key works.
 name: colab-render
@@ -22,26 +21,17 @@ on:
       gpu:
         description: GPUs to ask for, first one Google gives
         default: L4,T4
-      machines:
-        description: Split the job over this many machines (run.sh reads PART)
-        type: choice
-        options: ['1', '2', '3']
-        default: '1'
 permissions:
   contents: write
   id-token: write
+  actions: read
 jobs:
   render:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 350
-    strategy:
-      fail-fast: false
-      matrix:
-        part: ${{ fromJSON(inputs.machines == '3' && '["1/3","2/3","3/3"]' || inputs.machines == '2' && '["1/2","2/2"]' || '["1/1"]') }}
     env:
       CLOUDSDK_CORE_DISABLE_PROMPTS: '1'
-      PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

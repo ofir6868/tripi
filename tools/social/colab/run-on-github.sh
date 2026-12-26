@@ -1,7 +1,7 @@
 # The body of .github/workflows/colab-render.yml. Prints no project, account or key.
 # `run-on-github.sh close` only deletes the machines that this same run left behind.
 set -euo pipefail
-export PART="${PART:-1/1}" RUN_ID="$GITHUB_RUN_ID"; [ "$PART" = 1/1 ] || RUN_ID="$RUN_ID-${PART%/*}"
+export RUN_ID="$GITHUB_RUN_ID"
 KEY=""; P=""; N=0
 for X in $(gcloud projects list --format='value(projectId)'); do
   echo "::add-mask::$X"; N=$((N+1))
