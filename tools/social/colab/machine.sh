@@ -7,5 +7,7 @@ if [ -z "${SKIP_INSTALL:-}" ]; then
   pip -q install uv; uv venv -q --clear --python 3.13 /content/v; uv pip install -q --python $PY bpy==5.3.1 numpy scipy pillow
 fi
 echo "installed in $SECONDS s"
-cd "${JOB:-/content/job}"; mkdir -p out; bash run.sh
-echo "rendered at $SECONDS s"; tar cf "${RES:-/content/res.tar}" -C out .
+cd "${JOB:-/content/job}"; mkdir -p out; RC=0
+timeout -k 30 "${LIMIT:-120}m" bash run.sh || RC=$?
+[ $RC = 0 ] || echo "run.sh stopped with code $RC (124 = out of time); packing what out/ holds"
+echo "rendered at $SECONDS s"; tar cf "${RES:-/content/res.tar}" -C out .; exit $RC

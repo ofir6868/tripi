@@ -1,0 +1,101 @@
+# The App Store page of the version being prepared, in one run (ios/tools/page.js, then
+# ios/tools/shots.js): "look" says what stands there; "fill in" also sets the build, manual
+# release, name, subtitle, categories, empty texts, a free price with Israel alone if none was
+# chosen, and puts the store pictures on a page that has none (or instead of the old ones, if
+# that box is ticked). Only by hand, and only from main. Only "submit" sends to App Review; it
+# leaves the reviewer's account, the privacy answers and the age rating to the owner.
+# "submit" sends the version to App Review as it stands (ios/tools/submit.js), and answers
+# no open question for the owner.
+# Same team key as testflight.yml: the secret ASC_PRIVATE_KEY, and its Key ID and Issuer ID
+# from the run's form or the secrets ASC_KEY_ID and ASC_ISSUER_ID.
+name: app-store-page
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: What to do
+        type: choice
+        default: look
+        options: [look, fill in, submit]
+      build:
+        description: Build number to put on the version (empty for the newest Apple has processed)
+      name:
+        description: App name to put instead of the one there now (empty to keep it)
+      subtitle:
+        description: Subtitle to put instead of the one there now (empty to keep it)
+      keywords:
+        description: Keywords to put instead of the ones there now (empty to keep them)
+      seal_key:
+        description: A public key to seal the reviewer notes with, for reading them (empty to skip)
+      notes:
+        description: New reviewer notes, with {{EMAIL}} and {{PASSWORD}} for the demo account there now
+      attach_name:
+        description: Reserve a reviewer film of this file name (with attach_size and seal_key)
+      attach_size:
+        description: Its size in bytes
+      attach_done:
+        description: The reserved film's id, once its bytes are at Apple (with attach_md5)
+      attach_md5:
+        description: The film's md5
+      name_if_taken:
+        description: Name to try if Apple says the first one is taken
+      replace:
+        description: Put the store pictures instead of the ones on the page now
+        type: boolean
+        default: false
+      key_id:
+        description: Key ID of the team key (empty if it is in the secrets)
+      issuer_id:
+        description: Issuer ID (the same)
+permissions:
+  contents: read
+concurrency:
+  group: app-store-page
+jobs:
+  page:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: whose key
+        env:
+          S_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          S_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          NO_TEAM: 1
+          P8: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: sh ios/tools/ids.sh
+      - name: the key
+        env: { P8: "${{ secrets.ASC_PRIVATE_KEY }}" }
+        run: sh ios/tools/key.sh "$RUNNER_TEMP/key.p8"
+      - name: the page
+        if: inputs.what != 'submit'
+        env:
+          KEY_FILE: ${{ runner.temp }}/key.p8
+          FILL: ${{ inputs.what == 'fill in' && 'yes' || 'no' }}
+          BUILD: ${{ inputs.build }}
+          NAME: ${{ inputs.name }}
+          SUBTITLE: ${{ inputs.subtitle }}
+          NAME_IF_TAKEN: ${{ inputs.name_if_taken }}
+          KEYWORDS: ${{ inputs.keywords }}
+          SEAL_KEY: ${{ inputs.seal_key }}
+          NOTES: ${{ inputs.notes }}
+          ATTACH_NAME: ${{ inputs.attach_name }}
+          ATTACH_SIZE: ${{ inputs.attach_size }}
+          ATTACH_DONE: ${{ inputs.attach_done }}
+          ATTACH_MD5: ${{ inputs.attach_md5 }}
+        run: node ios/tools/page.js
+      - name: the pictures
+        if: inputs.what == 'fill in'
+        continue-on-error: true
+        env:
+          KEY_FILE: ${{ runner.temp }}/key.p8
+          REPLACE: ${{ inputs.replace && 'yes' || 'no' }}
+        run: node ios/tools/shots.js
+      - name: send to App Review
+        if: inputs.what == 'submit'
+        env:
+          KEY_FILE: ${{ runner.temp }}/key.p8
+        run: node ios/tools/submit.js
+      - if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"

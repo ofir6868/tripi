@@ -4,11 +4,14 @@
 # from main of this repo. Uses his Colab units, no money.
 #
 # To render: push a job folder (run.sh + files) on a claude/ branch, then start this with ref main
-# and job = <branch>:<folder>. The result comes back on the branch `render-out` (one commit, replaced
-# every run): fetch it, then delete both, because this repo is public and the Reel is not out yet.
+# and job = <branch>:<folder>. The result comes back on its own branch, render-out-<run id>. A later
+# run removes results older than 12 hours, because this repo is public.
+# Google gives this account one GPU at a time (tried 2026-12-26: a second T4, L4 or G4 is refused).
+# So start as many runs as you like: they wait in line inside the run, oldest first, none is cancelled.
 # Only this file and tools/social/colab from main touch the key; the job itself runs on Colab.
 # With no job it only checks that the key works.
 name: colab-render
+run-name: colab-render ${{ inputs.job || 'key check' }}
 on:
   workflow_dispatch:
     inputs:
@@ -18,17 +21,21 @@ on:
       gpu:
         description: GPUs to ask for, first one Google gives
         default: L4,T4
+      first:
+        description: Next in line for the GPU, for a Reel with a deadline
+        type: boolean
+        default: false
 permissions:
   contents: write
   id-token: write
-concurrency:
-  group: colab-render
-  cancel-in-progress: false
+  actions: read
 jobs:
   render:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 350
+    env:
+      CLOUDSDK_CORE_DISABLE_PROMPTS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -41,8 +48,11 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
       - name: render
         env:
-          CLOUDSDK_CORE_DISABLE_PROMPTS: '1'
           GH_TOKEN: ${{ github.token }}
           JOB: ${{ inputs.job }}
           GPU: ${{ inputs.gpu }}
+          FIRST: ${{ inputs.first }}
         run: bash tools/social/colab/run-on-github.sh
+      - name: leave no machine running
+        if: always()
+        run: bash tools/social/colab/run-on-github.sh close
