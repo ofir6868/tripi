@@ -1069,6 +1069,8 @@ async function proofreadPublicTripCopy(trip, userId) {
       'UPDATE trips SET description = $1 WHERE id = $2 AND description = $3',
       [clean, trip.id, trip.description]
     );
+    // the public pages took their copy when the trip was published, before this
+    await require('../lib/public-trips').refresh();
   } catch (err) {
     console.error('gallery proofread failed:', err.message);
   }

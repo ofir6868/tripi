@@ -383,4 +383,31 @@ module.exports = [
       must(!mails(nobody).length, 'מייל יצא לכתובת שאין לה חשבון');
     },
   },
+  {
+    name: 'gallery', said: 'טיול שפורסם בגלריה מופיע בדפים הציבוריים, ומי שהוריד, ערך או מחק אותו רואה את זה שם',
+    async run({ BASE, api, person, romeTrip, must, sleep, db }) {
+      // these pages are printed from a copy of the published trips (lib/public-trips.js)
+      const me = await person('נועה לוי'); const trip = await romeTrip(me);
+      const name = `גלריה ${Date.now().toString(36)}`;
+      const patch = (body) => api(me, `/api/trips/${trip.id}`, { method: 'PATCH', body });
+      const page = async (url) => { const r = await fetch(BASE + url); return { status: r.status, html: await r.text() }; };
+      const shown = async (title) => (await page('/itineraries')).html.includes(title);
+      // the copy is renewed behind the answer, so give it a moment, as a person would
+      const soon = async (ok) => { for (let i = 0; i < 20; i++) { if (await ok()) return true; await sleep(150); } return false; };
+      await db.query('UPDATE trips SET title = $2 WHERE id = $1', [trip.id, name]);
+      must(!(await shown(name)), 'טיול פרטי מופיע בגלריה');
+      await patch({ is_public: true });
+      must(await soon(() => shown(name)), 'הטיול פורסם ולא מופיע בגלריה');
+      must((await page(`/itineraries/${trip.id}`)).status === 200, 'לטיול שפורסם אין דף');
+      const stop = (await api(me, base(trip))).items.find((i) => i.title === 'וילה בורגזה');
+      await api(me, `${base(trip)}/items/${stop.id}`, { method: 'PATCH', body: { title: 'גני בורגזה' } });
+      must(await soon(async () => (await page(`/itineraries/${trip.id}`)).html.includes('גני בורגזה')), 'תחנה שונתה, והדף הציבורי מראה את הישנה');
+      await patch({ is_public: false });
+      must(await soon(async () => !(await shown(name))), 'הטיול הוסר מהגלריה ועדיין מופיע בה');
+      must((await page(`/itineraries/${trip.id}`)).status === 404, 'הטיול הוסר והדף שלו עדיין פתוח');
+      await patch({ is_public: true }); must(await soon(() => shown(name)), 'פרסום חוזר לא הופיע');
+      await api(me, `/api/trips/${trip.id}`, { method: 'DELETE' });
+      must(await soon(async () => !(await shown(name))), 'הטיול נמחק ועדיין מופיע בגלריה');
+    },
+  },
 ];

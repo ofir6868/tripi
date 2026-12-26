@@ -138,7 +138,7 @@ module.exports = [
   },
   {
     name: 'stop-delete', said: 'תחנה שנמחקה לא חוזרת אחרי טעינה, וביטול מחזיר אותה לתמיד',
-    async run({ person, romeTrip, phone, open, route, has, onDay, must, sleep }) {
+    async run({ person, romeTrip, phone, open, route, has, onDay, must, sleep, hold }) {
       const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);
       await open(page, trip); await onDay(page, 1);
       await tapDelete(page, 'קולוסיאום');
@@ -149,8 +149,13 @@ module.exports = [
       await onDay(page, 1);
       await tapDelete(page, 'קולוסיאום');
       await sleep(700); // and the page is left while "ביטול" is still up, as people do
-      days = await route(page, trip);
+      // the new load is quicker than the delete: the server still has the stop when it answers
+      const free = await hold("SELECT 1 FROM trip_items WHERE trip_id = $1 AND title = 'קולוסיאום' FOR UPDATE", [trip.id]);
+      try { days = await route(page, trip); } finally { await free(); }
       must(!has(days[1], 'קולוסיאום'), 'התחנה שנמחקה חזרה אחרי טעינה');
+      await sleep(800); await page.evaluate(() => sessionStorage.clear());
+      days = await route(page, trip);
+      must(!has(days[1], 'קולוסיאום'), 'התחנה נעלמה מהמסך ונשארה בטיול');
     },
   },
   {
@@ -389,7 +394,15 @@ module.exports = [
       await db.query('INSERT INTO trip_participants (trip_id, user_id) VALUES ($1, $2)', [trip.id, friend.user.id]);
       const page = await phone(me);
       await open(page, trip, '#budget');
-      await page.locator('.mx-fab').click();
+      // a finger quicker than the sheet's own focus keeps the field it chose
+      await page.locator('.mx-fab').click({ trial: true });
+      const at = await page.evaluate(async () => {
+        document.querySelector('.mx-fab').click();
+        for (let i = 0; i < 40 && !document.querySelector('#mx-what'); i++) await new Promise((r) => requestAnimationFrame(r));
+        document.querySelector('#mx-what').focus(); await new Promise((r) => setTimeout(r, 300));
+        return document.activeElement.id;
+      });
+      must(at === 'mx-what', 'התחלנו לכתוב על מה ההוצאה, והסמן קפץ לסכום');
       await page.locator('.mx-amt').first().fill('300');
       await page.locator('#mx-what').fill('ארוחת ערב');
       await page.locator('.hf-save').click();
@@ -539,6 +552,12 @@ module.exports = [
       must(still(), 'סגירת הכרטיס ב-✕ יצאה מהטיול');
       await page.goBack().catch(() => {}); await sleep(900);
       must(!still(), 'אחרי שסגרנו כרטיס ב-✕, לחיצה אחת על חזרה לא עושה כלום');
+      // and the same with a quick thumb: back while the card is still on its way out
+      await open(page, trip);
+      await cases[0][1](); await page.locator('#stop-modal.open').waitFor(); await sleep(600);
+      await page.evaluate(() => { document.querySelector('#stop-modal .modal-close').click(); setTimeout(() => history.back(), 30); });
+      await sleep(1500);
+      must(!still(), 'חזרה מהירה אחרי ✕ נבלעת');
     },
   },
   {

@@ -34,6 +34,8 @@
     if (left.tmOverlay === 'spent') { history.back(); return; }
     const el = shown;
     if (!el || !el.classList.contains('open')) return;
+    // its ✕ was pressed and it is still on its way out: this back is for what is under it
+    if (el.tmClosing) { shown = null; history.back(); return; }
     shown = null;
     el.querySelector('.modal-close')?.click();
     // it asked about unsaved changes and was told to stay: it holds an entry again
