@@ -1,0 +1,105 @@
+00:00.713  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+GPU OPTIX
+SET s7 19.2s
+00:39.289  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_050 19.3s
+00:53.770  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_051 13.7s
+01:07.419  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_052 12.7s
+01:20.733  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_053 12.5s
+01:34.215  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_054 12.8s
+01:47.847  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_055 12.9s
+02:01.486  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_056 12.8s
+02:14.911  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_057 12.4s
+02:28.303  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_058 12.8s
+02:41.677  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_059 12.4s
+02:54.976  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_060 12.7s
+03:08.377  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_061 12.2s
+03:21.453  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_062 12.4s
+03:34.372  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_063 12.0s
+03:46.924  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_064 12.1s
+03:59.458  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_065 12.2s
+04:12.412  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_066 12.2s
+04:24.928  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_067 10.5s
+04:37.911  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_068 11.2s
+04:50.694  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_069 11.3s
+05:03.109  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_070 11.3s
+05:15.566  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_071 11.8s
+05:27.971  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_072 11.5s
+05:40.225  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_073 11.7s
+05:52.654  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_074 11.5s
+06:05.069  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_075 11.4s
+06:17.691  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_076 12.1s
+06:29.593  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_077 11.0s
+06:37.839  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_078 7.3s
+06:45.790  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_079 7.4s
+06:53.808  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_080 7.9s
+07:02.950  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_081 7.5s
+07:10.890  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_082 7.4s
+07:18.898  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_083 7.5s
+07:28.010  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_084 8.1s
+07:35.957  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_085 7.4s
+07:43.965  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_086 7.4s
+07:52.410  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_087 7.9s
+08:00.369  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_088 7.7s
+08:08.686  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_089 7.4s
+08:16.593  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_090 7.4s
+08:24.588  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_091 7.9s
+08:33.619  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_092 7.6s
+08:41.594  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_093 7.4s
+08:49.508  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_094 7.5s
+08:58.681  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_095 8.1s
+09:06.621  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_096 7.3s
+09:14.566  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_097 7.4s
+09:23.047  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_098 7.9s
+09:31.167  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_099 7.8s
+09:39.443  render           | Saved: '/tmp/a/r10936.exr'
+FRAME fr/s7_100 7.4s

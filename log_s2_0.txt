@@ -1,0 +1,49 @@
+00:01.389  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+GPU OPTIX
+/content/job/src/shots.py:68: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  gl = bpy.data.materials.new('drop'); gl.use_nodes = True; b = gl.node_tree.nodes['Principled BSDF']; b.inputs['Transmission Weight'].default_value = 1; b.inputs['Roughness'].default_value = .02; b.inputs['IOR'].default_value = 1.33; r = random.Random(3); g = Geo(); bv, bf = ball(8, 6)
+SET s2 4.8s
+00:13.712  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_000 9.6s
+00:22.770  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_001 8.2s
+00:28.221  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_002 6.2s
+00:34.341  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_003 4.9s
+00:41.594  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_004 8.0s
+00:50.468  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_005 8.1s
+00:55.665  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_006 5.1s
+01:01.955  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_007 6.1s
+01:10.114  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_008 8.1s
+01:17.060  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_009 6.4s
+01:22.229  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_010 5.0s
+01:29.455  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_011 7.3s
+01:36.847  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_012 7.2s
+01:42.282  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_013 5.2s
+01:49.963  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_014 7.8s
+01:57.983  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_015 7.6s
+02:02.528  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_016 4.4s
+02:09.575  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_017 7.0s
+02:14.523  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_018 6.3s
+02:21.648  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_019 7.1s
+02:28.809  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_020 6.5s
+02:35.316  render           | Saved: '/tmp/a/r4626.exr'
+FRAME fr/s2_021 5.8s
