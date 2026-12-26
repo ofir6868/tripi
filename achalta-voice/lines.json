@@ -1,67 +1,22 @@
 [
  {
-  "name": "a-sulafat-sadachbia",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nRivka: Israeli mother around 57, warm, sharp, knows everything. She never shouts, she does not need to: the calmer she is, the more dangerous. Full, warm, slightly husky chest voice, a little over the top like a sitcom mother. Native Israeli, everyday spoken Hebrew.\nOmer: Israeli guy around 25, travelling in Thailand after the army, a terrible liar. He is at a loud beach party and pretends to be asleep. He starts with a fake sleepy whisper and gets more and more squeezed. Native Israeli, everyday spoken Hebrew, swallowed syllables.\n\n# SCENE\nA video call. The mother calls, he lies, she takes him apart with very short questions. Then it turns out she is standing right behind him.\n\n# DIRECTOR'S NOTES\nBig contrast: she is slow, dry and sure, he is quick and sweating. Leave a clear pause between lines. The last line flips in one second from interrogation to pure motherly love.\n\n# TRANSCRIPT\nRivka: [picks up the call, suspicious at once, sing-song, direct] איפה אתה?\nOmer: [fake sleepy whisper, breathy, a small fake yawn] בהוסטל, אמא. כבר ישן.\nRivka: [dry, slow, does not believe a word] עם משקפי שמש?\nOmer: [caught, stalls, searches for an answer, then blurts it out] יש פה... אור חזק.\nRivka: [short, one eyebrow up, going in for the kill] והמוזיקה?\nOmer: [much too fast, voice jumps up] זה מהחדר ליד!\nRivka: [very quiet, very low, terrifyingly calm] תסתובב.\nOmer: [shocked scream, voice cracks] איך מצאת אותי?!\nRivka: [casual, pleased with herself, as if it were obvious] שלחת לי לינק.\nRivka: [suddenly soft and loving, worried, real motherly tenderness] אכלת?"
-   }
+  "name": "j-3.8-flash",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "a-gacrux-puck.mp3",
+   "a-sulafat-sadachbia.mp3",
+   "a-vindemiatrix-zubenelgenubi.mp3"
   ],
-  "speakers": {
-   "Rivka": "Sulafat",
-   "Omer": "Sadachbia"
-  }
+  "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate pair performing the same Hebrew comedy scene for an animated Reel (clay characters). Lines: mother 'איפה אתה?' / son 'בהוסטל, אמא. כבר ישן.' (fake sleepy whisper) / mother 'עם משקפי שמש?' / son 'יש פה... אור חזק.' / mother 'והמוזיקה?' / son 'זה מהחדר ליד!' / mother 'תסתובב.' (quiet, terrifying) / son 'איך מצאת אותי?!' (shocked) / mother 'שלחת לי לינק.' (casual) / mother 'אכלת?' (suddenly loving). Mother: Israeli, around 57, warm and dangerous. Son: Israeli, around 25, terrible liar. Listen to every file fully. For each file: start and end time in seconds of every line; accent of each voice (native Israeli or foreign or robotic, say exactly where); mispronounced or mis-stressed words; missing or extra words; whether the ages fit; which lines are funny and which are flat. Scores 1-10 for mother accent, mother character, son accent, son character, comedy. Then rank all, best first, name the best mother and the best son separately, and say honestly if none is good enough. Concrete and short."
  },
  {
-  "name": "a-gacrux-puck",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nRivka: Israeli mother around 57, warm, sharp, knows everything. She never shouts, she does not need to: the calmer she is, the more dangerous. Full, warm, slightly husky chest voice, a little over the top like a sitcom mother. Native Israeli, everyday spoken Hebrew.\nOmer: Israeli guy around 25, travelling in Thailand after the army, a terrible liar. He is at a loud beach party and pretends to be asleep. He starts with a fake sleepy whisper and gets more and more squeezed. Native Israeli, everyday spoken Hebrew, swallowed syllables.\n\n# SCENE\nA video call. The mother calls, he lies, she takes him apart with very short questions. Then it turns out she is standing right behind him.\n\n# DIRECTOR'S NOTES\nBig contrast: she is slow, dry and sure, he is quick and sweating. Leave a clear pause between lines. The last line flips in one second from interrogation to pure motherly love.\n\n# TRANSCRIPT\nRivka: [picks up the call, suspicious at once, sing-song, direct] איפה אתה?\nOmer: [fake sleepy whisper, breathy, a small fake yawn] בהוסטל, אמא. כבר ישן.\nRivka: [dry, slow, does not believe a word] עם משקפי שמש?\nOmer: [caught, stalls, searches for an answer, then blurts it out] יש פה... אור חזק.\nRivka: [short, one eyebrow up, going in for the kill] והמוזיקה?\nOmer: [much too fast, voice jumps up] זה מהחדר ליד!\nRivka: [very quiet, very low, terrifyingly calm] תסתובב.\nOmer: [shocked scream, voice cracks] איך מצאת אותי?!\nRivka: [casual, pleased with herself, as if it were obvious] שלחת לי לינק.\nRivka: [suddenly soft and loving, worried, real motherly tenderness] אכלת?"
-   }
+  "name": "j-3.7-flash",
+  "model": "gemini-3.7-flash",
+  "listen": [
+   "a-vindemiatrix-zubenelgenubi.mp3",
+   "a-sulafat-sadachbia.mp3",
+   "a-gacrux-puck.mp3"
   ],
-  "speakers": {
-   "Rivka": "Gacrux",
-   "Omer": "Puck"
-  }
- },
- {
-  "name": "a-vindemiatrix-zubenelgenubi",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nRivka: Israeli mother around 57, warm, sharp, knows everything. She never shouts, she does not need to: the calmer she is, the more dangerous. Full, warm, slightly husky chest voice, a little over the top like a sitcom mother. Native Israeli, everyday spoken Hebrew.\nOmer: Israeli guy around 25, travelling in Thailand after the army, a terrible liar. He is at a loud beach party and pretends to be asleep. He starts with a fake sleepy whisper and gets more and more squeezed. Native Israeli, everyday spoken Hebrew, swallowed syllables.\n\n# SCENE\nA video call. The mother calls, he lies, she takes him apart with very short questions. Then it turns out she is standing right behind him.\n\n# DIRECTOR'S NOTES\nBig contrast: she is slow, dry and sure, he is quick and sweating. Leave a clear pause between lines. The last line flips in one second from interrogation to pure motherly love.\n\n# TRANSCRIPT\nRivka: [picks up the call, suspicious at once, sing-song, direct] איפה אתה?\nOmer: [fake sleepy whisper, breathy, a small fake yawn] בהוסטל, אמא. כבר ישן.\nRivka: [dry, slow, does not believe a word] עם משקפי שמש?\nOmer: [caught, stalls, searches for an answer, then blurts it out] יש פה... אור חזק.\nRivka: [short, one eyebrow up, going in for the kill] והמוזיקה?\nOmer: [much too fast, voice jumps up] זה מהחדר ליד!\nRivka: [very quiet, very low, terrifyingly calm] תסתובב.\nOmer: [shocked scream, voice cracks] איך מצאת אותי?!\nRivka: [casual, pleased with herself, as if it were obvious] שלחת לי לינק.\nRivka: [suddenly soft and loving, worried, real motherly tenderness] אכלת?"
-   }
-  ],
-  "speakers": {
-   "Rivka": "Vindemiatrix",
-   "Omer": "Zubenelgenubi"
-  }
- },
- {
-  "name": "a-autonoe-achird",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nRivka: Israeli mother around 57, warm, sharp, knows everything. She never shouts, she does not need to: the calmer she is, the more dangerous. Full, warm, slightly husky chest voice, a little over the top like a sitcom mother. Native Israeli, everyday spoken Hebrew.\nOmer: Israeli guy around 25, travelling in Thailand after the army, a terrible liar. He is at a loud beach party and pretends to be asleep. He starts with a fake sleepy whisper and gets more and more squeezed. Native Israeli, everyday spoken Hebrew, swallowed syllables.\n\n# SCENE\nA video call. The mother calls, he lies, she takes him apart with very short questions. Then it turns out she is standing right behind him.\n\n# DIRECTOR'S NOTES\nBig contrast: she is slow, dry and sure, he is quick and sweating. Leave a clear pause between lines. The last line flips in one second from interrogation to pure motherly love.\n\n# TRANSCRIPT\nRivka: [picks up the call, suspicious at once, sing-song, direct] איפה אתה?\nOmer: [fake sleepy whisper, breathy, a small fake yawn] בהוסטל, אמא. כבר ישן.\nRivka: [dry, slow, does not believe a word] עם משקפי שמש?\nOmer: [caught, stalls, searches for an answer, then blurts it out] יש פה... אור חזק.\nRivka: [short, one eyebrow up, going in for the kill] והמוזיקה?\nOmer: [much too fast, voice jumps up] זה מהחדר ליד!\nRivka: [very quiet, very low, terrifyingly calm] תסתובב.\nOmer: [shocked scream, voice cracks] איך מצאת אותי?!\nRivka: [casual, pleased with herself, as if it were obvious] שלחת לי לינק.\nRivka: [suddenly soft and loving, worried, real motherly tenderness] אכלת?"
-   }
-  ],
-  "speakers": {
-   "Rivka": "Autonoe",
-   "Omer": "Achird"
-  }
- },
- {
-  "name": "a-despina-umbriel",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nRivka: Israeli mother around 57, warm, sharp, knows everything. She never shouts, she does not need to: the calmer she is, the more dangerous. Full, warm, slightly husky chest voice, a little over the top like a sitcom mother. Native Israeli, everyday spoken Hebrew.\nOmer: Israeli guy around 25, travelling in Thailand after the army, a terrible liar. He is at a loud beach party and pretends to be asleep. He starts with a fake sleepy whisper and gets more and more squeezed. Native Israeli, everyday spoken Hebrew, swallowed syllables.\n\n# SCENE\nA video call. The mother calls, he lies, she takes him apart with very short questions. Then it turns out she is standing right behind him.\n\n# DIRECTOR'S NOTES\nBig contrast: she is slow, dry and sure, he is quick and sweating. Leave a clear pause between lines. The last line flips in one second from interrogation to pure motherly love.\n\n# TRANSCRIPT\nRivka: [picks up the call, suspicious at once, sing-song, direct] איפה אתה?\nOmer: [fake sleepy whisper, breathy, a small fake yawn] בהוסטל, אמא. כבר ישן.\nRivka: [dry, slow, does not believe a word] עם משקפי שמש?\nOmer: [caught, stalls, searches for an answer, then blurts it out] יש פה... אור חזק.\nRivka: [short, one eyebrow up, going in for the kill] והמוזיקה?\nOmer: [much too fast, voice jumps up] זה מהחדר ליד!\nRivka: [very quiet, very low, terrifyingly calm] תסתובב.\nOmer: [shocked scream, voice cracks] איך מצאת אותי?!\nRivka: [casual, pleased with herself, as if it were obvious] שלחת לי לינק.\nRivka: [suddenly soft and loving, worried, real motherly tenderness] אכלת?"
-   }
-  ],
-  "speakers": {
-   "Rivka": "Despina",
-   "Omer": "Umbriel"
-  }
+  "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate pair performing the same Hebrew comedy scene for an animated Reel (clay characters). Lines: mother 'איפה אתה?' / son 'בהוסטל, אמא. כבר ישן.' (fake sleepy whisper) / mother 'עם משקפי שמש?' / son 'יש פה... אור חזק.' / mother 'והמוזיקה?' / son 'זה מהחדר ליד!' / mother 'תסתובב.' (quiet, terrifying) / son 'איך מצאת אותי?!' (shocked) / mother 'שלחת לי לינק.' (casual) / mother 'אכלת?' (suddenly loving). Mother: Israeli, around 57, warm and dangerous. Son: Israeli, around 25, terrible liar. Listen to every file fully. For each file: start and end time in seconds of every line; accent of each voice (native Israeli or foreign or robotic, say exactly where); mispronounced or mis-stressed words; missing or extra words; whether the ages fit; which lines are funny and which are flat. Scores 1-10 for mother accent, mother character, son accent, son character, comedy. Then rank all, best first, name the best mother and the best son separately, and say honestly if none is good enough. Concrete and short."
  }
 ]
