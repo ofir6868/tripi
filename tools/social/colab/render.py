@@ -70,12 +70,13 @@ def ahead():
     L = [r['name'] for r in call('list_runtimes').get('runtimes', []) if r.get('runtimeSpec', {}).get('variant') == 'VARIANT_GPU']
     if len(L) >= GPUS: return 'the GPU is taken by another run'
     me = os.environ.get('RUN_ID', ''); repo = os.environ.get('GITHUB_REPOSITORY')
-    if FIRST or not (repo and me.isdigit()): return ''
+    if not (repo and me.isdigit()): return ''
     try:
-        J = requests.get(GITHUB + f'/repos/{repo}/actions/workflows/colab-render.yml/runs', params=dict(status='in_progress', per_page=50), headers={'authorization': 'Bearer ' + os.environ.get('GH_TOKEN', '')}, timeout=60).json()['workflow_runs']
-    except Exception: return ''
-    old = [r for r in J if r['id'] < int(me) and ':' in r['display_title'] and 'probe:' not in r['display_title']]
-    return '%d older runs are first in line' % len(old) if old else ''
+        J = requests.get(GITHUB + f'/repos/{repo}/actions/workflows/colab-render.yml/runs', params=dict(status='in_progress', per_page=50), headers={'authorization': 'Bearer ' + os.environ.get('GH_TOKEN', '')}, timeout=60); J = J.json()['workflow_runs'] if J.ok else log('GitHub did not say who is in line:', J.status_code) or []
+    except Exception as e: log('GitHub did not say who is in line:', type(e).__name__); return ''
+    J = [r for r in J if ':' in r['display_title'] and 'probe:' not in r['display_title'] and r['id'] != int(me)]
+    old = [r for r in J if ('FIRST' in r['display_title'], -r['id']) > (FIRST, -int(me))]
+    return '%d runs are ahead in line' % len(old) if old else ''
 
 def machine(accs):
     n = 0; said = -99
@@ -108,7 +109,7 @@ def bench(job, out, accs):
         why = ahead()
         if not why: break
         if time.time() - T0 > WAIT_MIN * 60: raise SystemExit('never our turn')
-        time.sleep(10)
+        time.sleep(7)
     S = call('list_runtime_specs').get('runtimeSpecs', [])
     log('listed for this account:', ', '.join('%s %s %s' % (s['key']['accelerator'], s['key']['shape'][6:], 'yes' if s.get('eligible') else 'no') for s in S if s['key']['variant'] == 'VARIANT_GPU'))
     todo = accs.split(','); n = 0; end = time.time() + 360  # a slot that was just given back can be refused for a while, so ask in rounds

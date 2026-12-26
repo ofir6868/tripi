@@ -58,9 +58,9 @@ R.MAX_MIN = 0.02; out, why = run(job('echo a > out/a; sleep 20'), W + '/o4'); R.
 assert 'out of time' in why and os.path.exists(W + '/o4/a'), (out, why)
 # in line: an older run first, then Google has nothing twice, then it renders; the direct upload is used where it works
 full[0] = 2; put[0] = 1; older[0] = 1; out, why = run(job('echo hi > out/p'), W + '/o3')
-assert not why and '1 older runs are first' in out and open(W + '/o3/p').read() == 'hi\n' and 'direct PUT 201' in out, (out, why)
+assert not why and '1 runs are ahead' in out and open(W + '/o3/p').read() == 'hi\n' and 'direct PUT 201' in out, (out, why)
 assert sum(x[0] == 'create_runtime' for x in LOG) == 4 and not up, LOG
-up[:] = ['runtimes/gh-5-t4-1']; R.FIRST = True; assert 'taken' in R.ahead(); up.clear(); older[0] = 1; assert R.ahead() == ''; R.FIRST = False; older[0] = 1; assert R.ahead()
+up[:] = ['runtimes/gh-5-t4-1']; R.FIRST = True; assert 'taken' in R.ahead(); up.clear(); older[0] = 1; R.FIRST = True; assert R.ahead() == ''; R.FIRST = False; older[0] = 1; assert R.ahead()
 # close removes this run's machines only
 up[:] = ['runtimes/gh-77-t4-1', 'runtimes/gh-771-t4-1', 'runtimes/other']; R.close(); assert up == ['runtimes/gh-771-t4-1', 'runtimes/other'], up
 b = io.StringIO()
