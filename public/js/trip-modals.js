@@ -5,7 +5,9 @@
 // invite holders through signup when needed) or null; refresh() re-renders the trip page.
 const TripModals = (() => {
   const CURRENCIES = { ILS: '₪', USD: '$', EUR: '€', GBP: '£', JPY: '¥', THB: '฿', CHF: '₣' };
-  const HOTEL_COLORS = ['#ff964a', '#5cdec8', '#c9a7ff', '#7fb8ff'];
+  // a booked stay's colour is never the accent: orange is what is still open (weak-screens:
+  // with the first stay orange too, "לילה 3", the open night, was lost among them)
+  const HOTEL_COLORS = ['#5cdec8', '#c9a7ff', '#7fb8ff', '#ff8fb1'];
   const CATS = [
     { key: 'לינה', emoji: '🏨' },
     { key: 'אוכל', emoji: '🍜' },
@@ -321,8 +323,7 @@ const TripModals = (() => {
     hotelsCtx = ctx;
     if (typeof TripPages === 'undefined') return;
     TripPages.register('hotels', {
-      title: '🏨 איפה ישנים',
-      sub: 'מה כבר הוזמן ומה עוד פתוח',
+      title: 'איפה ישנים',
       render: (slots) => renderHotelsPage(slots, hotelsCtx),
       onClose: () => { hotelsRender = null; },
     });
@@ -383,7 +384,7 @@ const TripModals = (() => {
     const { body, foot } = slots;
 
     if (nightCount(state) === 0) {
-      body.innerHTML = '<div class="tp-inner"><div class="hp-empty glass"><div class="hp-empty-ic">🏡</div><h3>טיול של יום אחד</h3><p>ישנים בבית 🙂</p></div></div>';
+      body.innerHTML = '<div class="tp-inner"><div class="hp-empty glass"><h3>טיול של יום אחד</h3><p>ישנים בבית</p></div></div>';
       foot.innerHTML = '';
       return;
     }
@@ -434,10 +435,7 @@ const TripModals = (() => {
       const cover = nightCoverage(state);
       const done = Object.keys(cover).filter((n) => +n <= total).length;
       const runs = uncoveredRuns(state);
-      const cur = curOf(state);
-      const spend = bookedHotels(state).reduce((s, h) => s + (+h.price_total || 0), 0);
-      const pricedNights = bookedHotels(state).filter((h) => +h.price_total > 0)
-        .reduce((s, h) => s + (h.night_end - h.night_start + 1), 0);
+      // the money is on each stay's own card, once: here it was the same sum twice
       const R = 26, C = 2 * Math.PI * R;
       const frac = total ? done / total : 0;
       const title = done === total ? 'כל הלילות מסודרים'
@@ -457,7 +455,6 @@ const TripModals = (() => {
           <div class="hp-sum-text">
             <h3>${title}</h3>
             <p>${sub}</p>
-            ${spend > 0 && state.canEdit ? `<p class="hp-sum-money">${HP_ICON.tag}${fmt(spend, cur)} על לינה${pricedNights > 1 ? ` · ${fmt(spend / pricedNights, cur)} ללילה` : ''}</p>` : ''}
           </div>
           ${runs.length && done > 0 ? `<button type="button" class="hp-sum-go" data-go="${runs[0].from}">לילה ${runs[0].from} ‹</button>` : ''}
         </section>`;
@@ -506,7 +503,7 @@ const TripModals = (() => {
     function ideaRow(h) {
       return `
         <div class="hp-idea" data-edit="${h.id}" role="button" tabindex="0">
-          <span class="hi-thumb">${h.photo ? `<img src="${esc(h.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : h.status === 'booked' ? '🛏️' : '💡'}</span>
+          <span class="hi-thumb">${h.photo ? `<img src="${esc(h.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>
           <span class="hi-text">
             <b>${esc(h.name)}</b>
             <small>${rangeWord(h.night_start, h.night_end)}${h.stars ? ` · <span class="hotel-stars">${'★'.repeat(Math.min(h.stars, 5))}</span>` : ''}${h.price_total && state.canEdit ? ` · ${fmt(h.price_total, curOf(state))}` : ''}</small>
@@ -542,7 +539,7 @@ const TripModals = (() => {
             ${dateCell('צ׳ק-אאוט', h.night_end + 1)}
           </div>
           ${price}
-          ${over.length ? `<div class="st-warn">⚠️ חופף ל"${esc(over[0].name)}" — כדאי לבדוק את הלילות</div>` : ''}
+          ${over.length ? `<div class="st-warn">חופף ל"${esc(over[0].name)}" — כדאי לבדוק את הלילות</div>` : ''}
           <div class="st-actions">
             <a class="st-act" target="_blank" rel="noopener" href="${esc(TRIPMAKER.mapsSearchUrl(h.name + (area ? ' ' + area : '')))}">${HP_ICON.nav}<span>ניווט</span></a>
             ${h.link
@@ -552,7 +549,7 @@ const TripModals = (() => {
             ${state.canEdit ? `<button type="button" class="st-act" data-edit="${h.id}">${HICON.pencil}<span>עריכה</span></button>` : ''}
           </div>
           ${(seg.also || []).length ? `<div class="st-alts"><div class="st-alts-t">עוד מלון שהוזמן ללילות האלה</div>${seg.also.map(ideaRow).join('')}</div>` : ''}
-          ${seg.ideas.length ? `<div class="st-alts"><div class="st-alts-t">💡 עוד אפשרויות שעלו</div>${seg.ideas.map(ideaRow).join('')}</div>` : ''}
+          ${seg.ideas.length ? `<div class="st-alts"><div class="st-alts-t">עוד אפשרויות שעלו</div>${seg.ideas.map(ideaRow).join('')}</div>` : ''}
           </div>
         </article>`;
     }
