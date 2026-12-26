@@ -1,7 +1,7 @@
 // The App Store page of the version being prepared: says what stands there now, and with
 // FILL=yes fills in what is easy to change back by hand, from ios/AppStore/listing.json:
-//   the build (BUILD, or the newest one Apple has processed), manual release, the app's name,
-//   subtitle, privacy address and categories, the version's texts where they are still empty,
+//   the build (BUILD, or the newest one Apple has processed), manual release, and where they
+//   are still empty the app's name, subtitle, privacy address, categories and the version's texts,
 //   and a free price with Israel alone, where no price or country was chosen yet.
 // It never submits anything to App Review, and never touches the reviewer's account and
 // password, the privacy answers or the age rating: those stay with the owner.
@@ -110,7 +110,7 @@ const short = (s) => (s ? (s.length > 40 ? `${s.slice(0, 40)}…` : s) : '(empty
     say(`Name: ${a.name || '(empty)'} | subtitle: ${a.subtitle || '(empty)'} | privacy address: ${a.privacyPolicyUrl || '(empty)'}`);
     if (!FILL) return;
     for (const [k, v] of [['name', L.app.name], ['subtitle', L.app.subtitle], ['privacyPolicyUrl', L.app.privacyPolicyUrl]]) {
-      if (a[k] === v) continue;
+      if (a[k]) continue; // what the owner wrote stays
       await step(k, async () => {
         try {
           await api('PATCH', `appInfoLocalizations/${loc.id}`, { data: { type: 'appInfoLocalizations', id: loc.id, attributes: { [k]: v } } });
@@ -195,7 +195,9 @@ const short = (s) => (s ? (s.length > 40 ? `${s.slice(0, 40)}…` : s) : '(empty
   });
 
   await step('Age rating', async () => {
-    const r = await api('GET', `appStoreVersions/${V}/ageRatingDeclaration`).catch(() => null);
+    const infos = (await api('GET', `apps/${app.id}/appInfos?fields[appInfos]=appStoreState`)).data;
+    let r = null;
+    for (const i of infos) r = r || await api('GET', `appInfos/${i.id}/ageRatingDeclaration`).catch(() => null);
     say(`Age rating: ${r && r.data ? 'there is a declaration (the owner checks its answers)' : 'not answered'}`);
   });
 
