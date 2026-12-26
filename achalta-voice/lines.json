@@ -1,22 +1,43 @@
 [
  {
-  "name": "j-3.8-flash",
-  "model": "gemini-3.8-flash",
-  "listen": [
-   "a-gacrux-puck.mp3",
-   "a-sulafat-sadachbia.mp3",
-   "a-vindemiatrix-zubenelgenubi.mp3"
-  ],
-  "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate pair performing the same Hebrew comedy scene for an animated Reel (clay characters). Lines: mother 'איפה אתה?' / son 'בהוסטל, אמא. כבר ישן.' (fake sleepy whisper) / mother 'עם משקפי שמש?' / son 'יש פה... אור חזק.' / mother 'והמוזיקה?' / son 'זה מהחדר ליד!' / mother 'תסתובב.' (quiet, terrifying) / son 'איך מצאת אותי?!' (shocked) / mother 'שלחת לי לינק.' (casual) / mother 'אכלת?' (suddenly loving). Mother: Israeli, around 57, warm and dangerous. Son: Israeli, around 25, terrible liar. Listen to every file fully. For each file: start and end time in seconds of every line; accent of each voice (native Israeli or foreign or robotic, say exactly where); mispronounced or mis-stressed words; missing or extra words; whether the ages fit; which lines are funny and which are flat. Scores 1-10 for mother accent, mother character, son accent, son character, comedy. Then rank all, best first, name the best mother and the best son separately, and say honestly if none is good enough. Concrete and short."
+  "name": "n-charon",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "כל הטיול, בלינק אחד. תחשבו טוב למי שולחים.",
+    "style": "Native Israeli male narrator, about 45, thick deep chest voice, close to the microphone, calm and dry like a cinema trailer that knows it is a joke. Natural spoken Israeli Hebrew. Short pause between the two sentences; the second one lower, a friendly warning."
+   }
+  ]
  },
  {
-  "name": "j-3.7-flash",
-  "model": "gemini-3.7-flash",
+  "name": "n-algenib",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Algenib",
+  "turns": [
+   {
+    "text": "כל הטיול, בלינק אחד. תחשבו טוב למי שולחים.",
+    "style": "Native Israeli male narrator, about 45, thick deep chest voice, close to the microphone, calm and dry like a cinema trailer that knows it is a joke. Natural spoken Israeli Hebrew. Short pause between the two sentences; the second one lower, a friendly warning."
+   }
+  ]
+ },
+ {
+  "name": "n-orus",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Orus",
+  "turns": [
+   {
+    "text": "כל הטיול, בלינק אחד. תחשבו טוב למי שולחים.",
+    "style": "Native Israeli male narrator, about 45, thick deep chest voice, close to the microphone, calm and dry like a cinema trailer that knows it is a joke. Natural spoken Israeli Hebrew. Short pause between the two sentences; the second one lower, a friendly warning."
+   }
+  ]
+ },
+ {
+  "name": "mix",
+  "model": "gemini-3.8-flash",
   "listen": [
-   "a-vindemiatrix-zubenelgenubi.mp3",
-   "a-sulafat-sadachbia.mp3",
-   "a-gacrux-puck.mp3"
+   "mix1.mp3"
   ],
-  "ask": "You are a demanding Israeli casting director, native Hebrew ear. Each file is one candidate pair performing the same Hebrew comedy scene for an animated Reel (clay characters). Lines: mother 'איפה אתה?' / son 'בהוסטל, אמא. כבר ישן.' (fake sleepy whisper) / mother 'עם משקפי שמש?' / son 'יש פה... אור חזק.' / mother 'והמוזיקה?' / son 'זה מהחדר ליד!' / mother 'תסתובב.' (quiet, terrifying) / son 'איך מצאת אותי?!' (shocked) / mother 'שלחת לי לינק.' (casual) / mother 'אכלת?' (suddenly loving). Mother: Israeli, around 57, warm and dangerous. Son: Israeli, around 25, terrible liar. Listen to every file fully. For each file: start and end time in seconds of every line; accent of each voice (native Israeli or foreign or robotic, say exactly where); mispronounced or mis-stressed words; missing or extra words; whether the ages fit; which lines are funny and which are flat. Scores 1-10 for mother accent, mother character, son accent, son character, comedy. Then rank all, best first, name the best mother and the best son separately, and say honestly if none is good enough. Concrete and short."
+  "ask": "This is the full soundtrack of an 18.7 second Hebrew comedy Reel, no picture. A mother on a video call questions her son, who is secretly at a beach party in Thailand; her voice comes through the phone, his is at the party. Lines in order: 'איפה אתה?' / 'בהוסטל, אמא. כבר ישן.' / 'עם משקפי שמש?' / 'יש פה... אור חזק.' / 'והמוזיקה?' / 'זה מהחדר ליד!' / 'תסתובב.' / 'איך מצאת אותי?!' / 'שלחת לי לינק.' / 'אכלת?'. Be a demanding sound mixer with a native Israeli ear. 1) Write the lines you hear with start and end times, and mark any word that is hard to understand. 2) Is the party music clearly heard on the son's side, thin on the mother's side, and does it stop dead around second 9? 3) Any sound that is annoying, synthetic, too loud, too quiet, unidentifiable? Give times. 4) Is there a dead or confusing moment? 5) The three most useful changes. Short and concrete."
  }
 ]
