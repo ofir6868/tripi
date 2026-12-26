@@ -1,15 +1,8 @@
 [
  {
-  "name": "he",
-  "list": {
-   "language_code": "he-IL",
-   "page_size": 100
-  }
- },
- {
-  "name": "v4l-charon",
+  "name": "ld1",
   "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Charon",
+  "voice": "voice_4pjtvd777iti",
   "turns": [
    {
     "text": "טריפמייקר יתכנן לכם את הטיול.",
@@ -22,71 +15,42 @@
   ]
  },
  {
-  "name": "v4l-orus",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Orus",
-  "turns": [
-   {
-    "text": "טריפמייקר יתכנן לכם את הטיול.",
-    "style": "קריין רדיו ישראלי ותיק, נולד וגדל בארץ, קול עבה ונמוך מהחזה, עברית יומיומית וטבעית, ריש ישראלית גרונית, רגוע ובטוח, קצב דיבור רגיל, בלי דרמה"
-   },
-   {
-    "text": "ישראלים יהיו שם בכל מקרה.",
-    "style": "אותו קריין, יבש ורציני, כאילו זו עובדה ידועה, קול נמוך, סוף משפט יורד"
-   }
-  ]
- },
- {
-  "name": "v4l-iapetus",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Iapetus",
-  "turns": [
-   {
-    "text": "טריפמייקר יתכנן לכם את הטיול.",
-    "style": "קריין רדיו ישראלי ותיק, נולד וגדל בארץ, קול עבה ונמוך מהחזה, עברית יומיומית וטבעית, ריש ישראלית גרונית, רגוע ובטוח, קצב דיבור רגיל, בלי דרמה"
-   },
-   {
-    "text": "ישראלים יהיו שם בכל מקרה.",
-    "style": "אותו קריין, יבש ורציני, כאילו זו עובדה ידועה, קול נמוך, סוף משפט יורד"
-   }
-  ]
- },
- {
-  "name": "v4-charon",
-  "model": "gemini-3.8-flash-tts",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "טריפמייקר יתכנן לכם את הטיול.",
-    "style": "קריין רדיו ישראלי ותיק, נולד וגדל בארץ, קול עבה ונמוך מהחזה, עברית יומיומית וטבעית, ריש ישראלית גרונית, רגוע ובטוח, קצב דיבור רגיל, בלי דרמה"
-   },
-   {
-    "text": "ישראלים יהיו שם בכל מקרה.",
-    "style": "אותו קריין, יבש ורציני, כאילו זו עובדה ידועה, קול נמוך, סוף משפט יורד"
-   }
-  ]
- },
- {
-  "name": "d1",
+  "name": "d2",
   "design": {
-   "display_name": "kariyan",
+   "display_name": "kariyan2",
    "gender": "male",
    "language_code": "he-IL",
-   "input": "Veteran Israeli radio announcer, about 55, born and raised in Israel, native Hebrew with a guttural Israeli resh. Very deep, thick chest voice, calm, plain and dry."
+   "input": "Veteran Israeli radio announcer, about 60, born and raised in Haifa, native Hebrew with a guttural Israeli resh and short Israeli vowels. Extremely deep, thick bass voice from the chest, plain, dry, unhurried, zero foreign accent. In the sample he says exactly: טריפמייקר יתכנן לכם את הטיול. ישראלים יהיו שם בכל מקרה."
   }
+ },
+ {
+  "name": "v4l-algenib",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Algenib",
+  "turns": [
+   {
+    "text": "טריפמייקר יתכנן לכם את הטיול.",
+    "style": "קריין רדיו ישראלי ותיק, נולד וגדל בארץ, קול עבה ונמוך מהחזה, עברית יומיומית וטבעית, ריש ישראלית גרונית, רגוע ובטוח, קצב דיבור רגיל, בלי דרמה"
+   },
+   {
+    "text": "ישראלים יהיו שם בכל מקרה.",
+    "style": "אותו קריין, יבש ורציני, כאילו זו עובדה ידועה, קול נמוך, סוף משפט יורד"
+   }
+  ]
  },
  {
   "name": "x36",
   "model": "gemini-3.6-flash",
   "listen": [
-   "s1.mp3",
-   "s2.mp3",
-   "s3.mp3",
-   "s4.mp3",
-   "s5.mp3",
-   "s6.mp3"
+   "b1.mp3",
+   "b2.mp3",
+   "b3.mp3",
+   "b4.mp3",
+   "b5.mp3",
+   "b6.mp3",
+   "b7.mp3"
   ],
-  "ask": "Six recordings of Hebrew speech by men. You are an Israeli dialect coach with a merciless ear, born in Tel Aviv. For each file judge ONLY the accent: does he sound like a native Israeli, or a foreigner, especially an American, speaking Hebrew? Listen for: resh (Israeli uvular vs American retroflex r), lamed (light vs dark American l), vowels (short pure Israeli a e i o u vs drawled diphthongs, \"oh\" turning to \"ow\"), aspirated t k p, tapped t, stress, English movie trailer melody. At least one of the files was called \"heavy American accent\" by a native listener. For each file give: nativeness 0-10, the exact words and sounds that betray an accent, depth of voice 0-10. Then rank from most to least Israeli. Short and blunt.",
+  "ask": "Seven recordings of Hebrew speech by men. You are an Israeli dialect coach with a merciless ear, born in Tel Aviv. At least one was called \"heavy American accent\" by a native listener. For each file: (1) write in Hebrew letters exactly what is said, (2) nativeness 0-10 of the accent: resh uvular or American retroflex, lamed light or dark, short pure Israeli vowels or drawled diphthongs, aspirated t k p, stress, English movie trailer melody; name the exact words that betray an accent, also how the brand name TripMaker is said, as an Israeli says it or as an American, (3) depth and thickness of the voice 0-10, (4) does it sound like a natural human recording or processed/robotic 0-10. Then rank by \"deep AND fully Israeli\". Short and blunt, no thinking aloud.",
   "config": {
    "thinkingConfig": {
     "thinkingLevel": "low"
@@ -94,21 +58,18 @@
   }
  },
  {
-  "name": "x35",
-  "model": "gemini-3.5-flash",
+  "name": "x25",
+  "model": "gemini-2.5-flash",
   "listen": [
-   "s1.mp3",
-   "s2.mp3",
-   "s3.mp3",
-   "s4.mp3",
-   "s5.mp3",
-   "s6.mp3"
+   "b1.mp3",
+   "b2.mp3",
+   "b3.mp3",
+   "b4.mp3",
+   "b5.mp3",
+   "b6.mp3",
+   "b7.mp3"
   ],
-  "ask": "Six recordings of Hebrew speech by men. You are an Israeli dialect coach with a merciless ear, born in Tel Aviv. For each file judge ONLY the accent: does he sound like a native Israeli, or a foreigner, especially an American, speaking Hebrew? Listen for: resh (Israeli uvular vs American retroflex r), lamed (light vs dark American l), vowels (short pure Israeli a e i o u vs drawled diphthongs, \"oh\" turning to \"ow\"), aspirated t k p, tapped t, stress, English movie trailer melody. At least one of the files was called \"heavy American accent\" by a native listener. For each file give: nativeness 0-10, the exact words and sounds that betray an accent, depth of voice 0-10. Then rank from most to least Israeli. Short and blunt.",
-  "config": {
-   "thinkingConfig": {
-    "thinkingLevel": "low"
-   }
-  }
+  "ask": "Seven recordings of Hebrew speech by men. You are an Israeli dialect coach with a merciless ear, born in Tel Aviv. At least one was called \"heavy American accent\" by a native listener. For each file: (1) write in Hebrew letters exactly what is said, (2) nativeness 0-10 of the accent: resh uvular or American retroflex, lamed light or dark, short pure Israeli vowels or drawled diphthongs, aspirated t k p, stress, English movie trailer melody; name the exact words that betray an accent, also how the brand name TripMaker is said, as an Israeli says it or as an American, (3) depth and thickness of the voice 0-10, (4) does it sound like a natural human recording or processed/robotic 0-10. Then rank by \"deep AND fully Israeli\". Short and blunt, no thinking aloud.",
+  "config": {}
  }
 ]
