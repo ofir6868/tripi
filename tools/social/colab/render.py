@@ -4,12 +4,12 @@
 JOB_DIR holds run.sh, which runs on the machine inside the job folder and leaves its result in out/.
 bpy 5.3.1 and numpy, scipy and pillow are ready there as $PY. Env: COLAB_KEY (json with refresh_token), COLAB_PROJECT.
 RUN_ID names this run's machine, so runs never touch each other's.
-Google gives this account one GPU at a time, so a run waits in line: oldest first, by GitHub's list of runs (GH_TOKEN). The machine is always deleted at the end. Nothing of the key, the project or the account is printed."""
+Google gives this account one GPU at a time, so a run waits in line: oldest first, by GitHub's list of runs (GH_TOKEN). A job that fails or runs out of time (120 minutes) still brings back what out/ holds. The machine is always deleted at the end. Nothing of the key, the project or the account is printed."""
 import base64, io, json, os, random, re, sys, tarfile, time, urllib.parse, uuid
 import requests
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
 API = os.environ.get('COLAB_API', 'https://colaboratory.googleapis.com/mcp'); SITE = os.environ.get('COLAB_SITE', 'https://colab.research.google.com'); GITHUB = os.environ.get('GITHUB_API_URL', 'https://api.github.com')
-RATE = {}  # units an hour
+RATE = {'T4': 1.32}  # units an hour, read 2026-12-26
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '120')); WAIT_MIN = int(os.environ.get('WAIT_MINUTES', '200'))
 RUN = 'gh-' + (os.environ.get('RUN_ID') or uuid.uuid4().hex[:10]); GPUS = 1  # that Google gives at once, tried 2026-12-26
 BUSY = ('recondition', 'xhausted', 'EXHAUSTED', 'too many', 'uota')
@@ -127,7 +127,7 @@ def work(name, job, out, t0):
     B = base64.b64encode(b.getvalue()).decode(); k = 700_000; parts = [] if send(name, B) else [B[i:i + k] for i in range(0, len(B), k)]
     for i, p in enumerate(parts): must(ex(f"open('/content/in.b64','{'a' if i else 'w'}').write('{p}'); print('ok')"))
     must(ex("import base64,io,os,shutil,subprocess,tarfile\nshutil.rmtree('/content/job',ignore_errors=True)\ntarfile.open(fileobj=io.BytesIO(base64.b64decode(open('/content/in.b64').read())),mode='r:xz').extractall('/content',filter='data')\n"
-            "subprocess.Popen('bash /content/machine.sh > /content/log 2>&1; echo $? > /content/done', shell=True, start_new_session=True)\nprint('ok')"))
+            "subprocess.Popen('LIMIT=" + str(MAX_MIN) + " bash /content/machine.sh > /content/log 2>&1; echo $? > /content/done', shell=True, start_new_session=True)\nprint('ok')"))
     log('job sent, %.1f MB' % (len(b.getvalue()) / 1e6)); seen = 0; bad = 0
     while True:
         r = ex(f"import os,time\nt=time.time()\nwhile time.time()-t<45 and not os.path.exists('/content/done'): time.sleep(1)\ns=open('/content/log',errors='replace').read()\nprint(s[{seen}:][-6000:],end='')\nprint('\\n@@',len(s),open('/content/done').read().strip() if os.path.exists('/content/done') else '-')")
@@ -139,10 +139,12 @@ def work(name, job, out, t0):
         bad = 0; n, d = tail.split()[:2]; seen = int(n)
         if txt.strip(): log(txt.strip())
         if d != '-': break
-        if time.time() - t0 > MAX_MIN * 60: raise SystemExit('stopped after %d minutes' % MAX_MIN)
-    if d != '0': raise SystemExit('the job failed on the machine')
-    n = int(must(ex("import os\nprint(os.path.getsize('/content/res.tar'),'ok')")).split()[0]); D = direct(name, n) or slow(ex, n)
+        if time.time() - t0 > (MAX_MIN + 15) * 60: raise SystemExit('stopped after %d minutes' % MAX_MIN)
+    n = int(must(ex("import os\nprint(os.path.getsize('/content/res.tar') if os.path.exists('/content/res.tar') else 0,'ok')")).split()[0])
+    if not n: raise SystemExit('the job failed on the machine, nothing to bring back')
+    D = direct(name, n) or slow(ex, n)
     os.makedirs(out, exist_ok=True); tarfile.open(fileobj=io.BytesIO(D)).extractall(out, filter='data'); log('result back, %.1f MB' % (n / 1e6))
+    if d != '0': raise SystemExit('PARTIAL: ' + ('out of time after %d minutes' % MAX_MIN if d == '124' else 'the job failed on the machine') + ', what it had is in the result')
 
 def must(r):
     if 'ok' not in r.get('stdout', ''): raise SystemExit('step failed: ' + r.get('fail', json.dumps(r)[:200]))
