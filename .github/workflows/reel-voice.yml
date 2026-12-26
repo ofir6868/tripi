@@ -1,0 +1,54 @@
+# Hebrew speech for TripMaker's Reels from Google's Gemini TTS (free tier), as the keyless seo-bot.
+# The seo-bot project has no billing, so nothing here can cost money: past the free quota Google just refuses.
+# Needs the Gemini API turned on once in the seo-bot project (his step).
+#
+# To speak: push a folder with lines.json (format: tools/social/voice/speak.py) on a claude/ branch, then start this
+# with ref main and job = <branch>:<folder>. The audio comes back on the branch `voice-out` (one commit, replaced
+# every run). With no job it only checks that Google answers.
+name: reel-voice
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: '<branch>:<folder> with lines.json (empty = only check)'
+        default: ''
+permissions:
+  contents: write
+  id-token: write
+concurrency:
+  group: reel-voice
+  cancel-in-progress: false
+jobs:
+  speak:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - id: google
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/661407540725/locations/global/workloadIdentityPools/github/providers/github-repos
+          service_account: seo-bot@seo-bot-013481.iam.gserviceaccount.com
+          token_format: access_token
+      - name: speak
+        env:
+          TOKEN: ${{ steps.google.outputs.access_token }}
+          GH_TOKEN: ${{ github.token }}
+          JOB: ${{ inputs.job }}
+        run: |
+          set -euo pipefail
+          if [ -z "$JOB" ]; then
+            curl -s -H "Authorization: Bearer $TOKEN" "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200" \
+              | jq -r 'if .error then "GOOGLE_SAYS \(.error.code) \(.error.status) \([.error.details[]?.reason] | tostring)" else "OK " + ([.models[].name | select(test("tts"))] | join(" ")) end'
+            exit 0
+          fi
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git clone -q --depth 1 -b "${JOB%%:*}" "$URL" "$RUNNER_TEMP/job"
+          OUT="$RUNNER_TEMP/out"; CODE=0
+          python3 tools/social/voice/speak.py "$RUNNER_TEMP/job/${JOB#*:}/lines.json" "$OUT" || CODE=$?
+          cd "$OUT"; ls -la
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q -b voice-out; git config user.name tripmaker-voice; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -qm "voice [skip ci]"; git push -q --force "$URL" voice-out
+          exit $CODE
