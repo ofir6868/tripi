@@ -1,5 +1,6 @@
 """Render a job on a GPU machine of Google Colab and bring the result back.
    python render.py JOB_DIR OUT_DIR [ACCELERATORS, first that Google gives: L4,T4]
+   python render.py bench JOB_DIR OUT_DIR G4,A100,L4   (the same job on each kind Google gives, one after the other)
    python render.py check | close | probe N    (key works? | delete this run's machines | how many machines at once)
 JOB_DIR holds run.sh, which runs on the machine inside the job folder and leaves its result in out/.
 bpy 5.3.1 and numpy, scipy and pillow are ready there as $PY. Env: COLAB_KEY (json with refresh_token), COLAB_PROJECT.
@@ -101,6 +102,22 @@ def main(job, out, accs='L4,T4'):
         delete(rt['name']); m = (time.time() - t) / 60
         log('%s for %.1f min' % (acc, m) + (', about %.2f units' % (RATE[acc] * m / 60) if acc in RATE else ''))
 
+def bench(job, out, accs):
+    """the same short job on every kind of GPU we can get, one after the other, with what each one costs"""
+    while True:
+        why = ahead()
+        if not why: break
+        if time.time() - T0 > WAIT_MIN * 60: raise SystemExit('never our turn')
+        log('WAITING:', why); time.sleep(15)
+    S = call('list_runtime_specs').get('runtimeSpecs', [])
+    log('listed for this account:', ', '.join('%s %s %s' % (s['key']['accelerator'], s['key']['shape'][6:], 'yes' if s.get('eligible') else 'no') for s in S if s['key']['variant'] == 'VARIANT_GPU'))
+    for acc in accs.split(','):
+        r = create(acc, 1); t = time.time(); log('BENCH', acc, r.get('fail', 'given'))
+        if 'fail' in r: continue
+        try: work(r['name'], job, out + '/' + acc, t); u = units(); log('BENCH', acc, '%.2f units an hour with %s machines' % (u.get('rate', -1), u.get('machines', '?')))
+        except SystemExit as e: log('BENCH', acc, 'stopped:', e)
+        finally: delete(r['name']); log('BENCH', acc, '%.1f min' % ((time.time() - t) / 60))
+
 def probe(most, accs='L4,T4'):
     """take GPU machines one by one until Google says no, print what they cost, give them all back"""
     u = units(); log('before:', u.get('machines', '?'), 'machines running, %.2f units an hour, %.2f of 400 used' % (u.get('rate', -1), 400 - u.get('left', 400))); mine = []
@@ -178,5 +195,6 @@ if __name__ == '__main__':
     if sys.argv[1] == 'check':
         s = call('get_subscription'); log('Colab answers: ' + s.get('fail', s.get('tier', '?'))); sys.exit('fail' in s)
     if sys.argv[1] == 'close': close()
+    elif sys.argv[1] == 'bench': bench(*sys.argv[2:5])
     elif sys.argv[1] == 'probe': probe(int(sys.argv[2]), *sys.argv[3:4])
     else: main(*sys.argv[1:4])

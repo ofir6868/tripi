@@ -16,13 +16,14 @@ python tools/social/colab/render.py check
 URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
 if [ -z "${JOB:-}" ]; then echo "KEY_OK. No job was given, so nothing to render."; exit 0; fi
 case "$JOB" in probe:*) python tools/social/colab/render.py probe "${JOB#probe:}" "${GPU:-L4,T4}"; exit 0;; esac
+MODE=""; case "$JOB" in bench:*) MODE=bench; JOB=${JOB#bench:};; esac
 # results of the last 12 hours stay, older ones go: the repo is public
 git ls-remote --heads "$URL" 'render-out-*' | sed 's#.*refs/heads/##' | while read -r B; do
   D=$(gh api "repos/$GITHUB_REPOSITORY/commits/$B" --jq .commit.committer.date 2>/dev/null) || continue
   if [ $(( $(date +%s) - $(date -d "$D" +%s) )) -gt 43200 ]; then git push -q "$URL" --delete "$B" && echo "old result removed: $B" || true; fi
 done
 git clone -q --depth 1 -b "${JOB%%:*}" "$URL" "$RUNNER_TEMP/job"
-RC=0; OUT="$RUNNER_TEMP/out"; python tools/social/colab/render.py "$RUNNER_TEMP/job/${JOB#*:}" "$OUT" "${GPU:-L4,T4}" || RC=$?
+RC=0; OUT="$RUNNER_TEMP/out"; python tools/social/colab/render.py $MODE "$RUNNER_TEMP/job/${JOB#*:}" "$OUT" "${GPU:-L4,T4}" || RC=$?
 [ -d "$OUT" ] || exit 1
 cd "$OUT"; find . -size +95M -print -delete | sed 's/^/too big for GitHub, left out: /'
 echo '{"git":{"deploymentEnabled":false}}' > vercel.json
