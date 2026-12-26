@@ -1,7 +1,8 @@
 """renders every shot in pieces, two at a time, and packs each shot as one 10-bit file (log picture above, distance below)."""
 import os, subprocess, sys, time, json, glob
 W, H, SPP, PAR = sys.argv[1:5]; PAR = int(PAR); PY = sys.executable; os.makedirs('fr', exist_ok=True); os.makedirs('out', exist_ok=True)
-PLAN = json.load(open('plan.json'))                    # [shot, first, last+1]
+PLAN = json.load(open('plan.json')); k_, n_ = map(int, os.environ.get('PART', '1/1').split('/')); PLAN = PLAN if n_ == 1 else [q for q in PLAN if (q[0] in ('s7', 's1', 's2', 's4')) == (k_ == 1)]   # two machines: the crane shot on one, the rest on the other
+#                    # [shot, first, last+1]
 Q = []
 for s, a, b in PLAN:
     n = b-a; k = 2 if n > 55 else 1; c = [a+n*i//k for i in range(k+1)]; Q += [(s, x, y) for x, y in zip(c, c[1:])]
