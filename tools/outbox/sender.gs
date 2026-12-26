@@ -7,7 +7,7 @@
  * ההרשאה היא לשליחה בלבד. הסקריפט לא יכול לקרוא את המיילים שלך.
  */
 const SITE = 'https://tripmaker.co.il';
-const CODE = '__CODE__'; // עובד פעם אחת, ליום אחד
+const CODE = '__CODE__'; // עובד פעם אחת, לזמן קצר
 const MOST_IN_A_DAY = 10; // גבול עליון כאן, גם אם באתר יגידו אחרת
 
 function install() {
