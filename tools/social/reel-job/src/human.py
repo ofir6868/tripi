@@ -100,6 +100,8 @@ class Human:
         tint(g(.033, eye[1]-.015, eye[2]-.012, .015, .008)*front, '#6b3d38', .30); tint(g(.032, eye[1]-.015, eye[2]+.010, .018, .007)*front, '#7a4a38', .22)
         tint(g(.032, eye[1]-.018, eye[2]+.0045, .015, .0022)*front, '#20120d', .55)
         lip = np.exp(-((np.abs(x)/.026)**4+((z-mo[2]+.002)/.0085)**2))*(y < mo[1]+.004)*(head > .5); tint(lip, s.lipc[0], s.lipc[1])
+        if s.lashes != True:                                                                                                              # short sides: the scalp under the hair is dark and fades out to the neck and temples
+            hl = z-(eye[2]+.058+.014*np.clip((np.abs(x)-.030)/.02, 0, 1)*np.clip((eye[1]+.055-y)/.03, 0, 1))+.62*np.maximum(0, y-eye[1]-.035); bk = np.clip((y-eye[1]-.040)/.030, 0, 1); q = np.clip((hl+.052*bk)/(.004+.040*bk), 0, 1); tint(q*q*(3-2*q)*(head > .5), '#1c110b', .88)
         a, col = s.stub
         if a:                                                                                                                             # beard shadow
             jaw = np.clip((nz+.004-z)/.034, 0, 1)**1.2*np.clip((J[1]+.02-y)/.03, 0, 1)*np.clip((z-(mo[2]-.085))/.02, 0, 1)*(head > .35); jaw *= 1-.9*np.exp(-((np.abs(x)/.027)**4+((z-mo[2]+.002)/.0085)**2))

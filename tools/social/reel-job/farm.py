@@ -12,7 +12,7 @@ def pack(s, a, b):
     subprocess.run(f'ffmpeg -v error -y -framerate 24 -start_number {a} -i fr/{s}_%03d.png -vf scale=in_range=pc:out_range=pc:out_color_matrix=bt709 -c:v libx264 -preset medium -crf 9 -pix_fmt yuv444p10le -color_range pc -colorspace bt709 out/{s}_{a:03d}.mkv'.split(), check=True); [os.remove(f'fr/{s}_{f:03d}.png') for f in range(a, b)]
 while Q or live:
     while Q and len(live) < PAR:
-        s, a, b = Q.pop(0); ts = ','.join('%.5f' % (f/24) for f in range(a, b)); live.append((s, a, b, subprocess.Popen([PY, 'src/shots.py', s, 'fr', W, H, SPP, ts], stdout=open(f'out/log_{s}_{a}.txt', 'w'), stderr=subprocess.STDOUT, env=dict(os.environ, THR='2'))))
+        s, a, b = Q.pop(0); ts = ','.join('%.5f' % (f/24) for f in range(a, b)); live.append((s, a, b, subprocess.Popen([PY, 'src/restage.py', s, 'fr', W, H, SPP, ts], stdout=open(f'out/log_{s}_{a}.txt', 'w'), stderr=subprocess.STDOUT, env=dict(os.environ, THR='2'))))
     for x in live[:]:
         if x[3].poll() is not None:
             live.remove(x); s = x[0]; left[s] -= 1

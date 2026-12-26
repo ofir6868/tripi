@@ -112,7 +112,7 @@ def s4(sc, cam):
         z = h.J[h.B['pelvis']][2]; lg = 12*wob(t, 3.9, -.12); h.pose(off=(.02*wob(t, 2), .03, .97-z+abs(q)*1.2), face={'jawOpen': .62, 'eyeWideLeft': 1, 'eyeWideRight': 1, 'browInnerUp': 1, 'mouthStretchLeft': .7, 'mouthStretchRight': .7}, gaze=(0, -4), bone={'spine_01': (4, 0, 0), 'spine_01': (4, 12, 0), 'spine_02': (4+lg*.4, 14+ro, 0), 'neck_01': (0, 4, 0), 'head': (-6-lg*.5, -12+ro, 6), **h.hand('l', 55), **h.hand('r', 55)}, reach={'l': ((.19, -.48, 1.12), (.6, .0, 1.0)), 'r': ((-.19, -.48, 1.12), (-.6, .0, 1.0)), 'fl': ((.20, -.20, .34), (.6, -1.4, .9)), 'fr': ((-.20, -.20, .34), (-.6, -1.4, .9))})
         for o, y in G: o.location.y = (y+t*5.5) % 24-.4
         for o, (vx, vy, vz, ph) in zip(mb, mv): u = ((t+ph*.6) % .6); o.location = (vx*u*1.1+.06*vx, -.62+vy*u, .25+vz*u-4.9*u*u)
-        look(cam, (1.25+.02*wob(t, 4, .5), -2.75, 1.0+.02*wob(t, 5)), (.12, .1, 1.24), 38, (0, .4, 1.5), 3.2, roll=4*wob(t, 1.4)); out.setup(sc, 1.5, 24)
+        look(cam, (1.25+.02*wob(t, 4, .5), -2.75, 1.0+.02*wob(t, 5)), (.12, .1, 1.24), 35, (0, .4, 1.5), 3.2, roll=4*wob(t, 1.4)); out.setup(sc, 1.5, 24)
     return up
 def walk(h, t, f=.9, step=.30, lean=9, tired=1.):
     """walking on the spot; the caller moves the root forward by 4*step*f metres a second."""
