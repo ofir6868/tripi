@@ -15,7 +15,7 @@ if [ "${1:-}" = close ]; then python tools/social/colab/render.py close; exit 0;
 python tools/social/colab/render.py check
 URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
 if [ -z "${JOB:-}" ]; then echo "KEY_OK. No job was given, so nothing to render."; exit 0; fi
-case "$JOB" in probe:*) python tools/social/colab/render.py probe "${JOB#probe:}"; exit 0;; esac
+case "$JOB" in probe:*) python tools/social/colab/render.py probe "${JOB#probe:}" "${GPU:-L4,T4}"; exit 0;; esac
 # results of the last 12 hours stay, older ones go: the repo is public
 git ls-remote --heads "$URL" 'render-out-*' | sed 's#.*refs/heads/##' | while read -r B; do
   D=$(gh api "repos/$GITHUB_REPOSITORY/commits/$B" --jq .commit.committer.date 2>/dev/null) || continue

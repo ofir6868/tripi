@@ -50,7 +50,7 @@ def units():
         j = json.loads(r.text.removeprefix(")]}'").strip()); return dict(left=j['currentBalance'], rate=j['consumptionRateHourly'], machines=j['assignmentsCount'])
     except Exception as e: return {}
 def create(acc, n):
-    return call('create_runtime', requestId=str(uuid.uuid4()), runtimeId=f'{RUN}-{acc.lower()}-{n}', runtime=dict(runtimeSpec=dict(variant='VARIANT_GPU', accelerator=acc, shape='SHAPE_STANDARD')))
+    return call('create_runtime', requestId=str(uuid.uuid4()), runtimeId=f'{RUN}-{acc.lower()}-{n}', runtime=dict(runtimeSpec=dict(variant='VARIANT_CPU' if acc == 'CPU' else 'VARIANT_GPU', accelerator='NONE' if acc == 'CPU' else acc, shape='SHAPE_STANDARD')))
 def delete(name):
     for _ in range(4):
         r = call('delete_runtime', name=name, allowMissing=True)
@@ -87,12 +87,12 @@ def main(job, out, accs='L4,T4'):
         delete(rt['name']); m = (time.time() - t) / 60
         log('%s for %.1f min' % (acc, m) + (', about %.2f units' % (RATE[acc] * m / 60) if acc in RATE else ''))
 
-def probe(most):
+def probe(most, accs='L4,T4'):
     """take GPU machines one by one until Google says no, print what they cost, give them all back"""
     u = units(); log('before:', u.get('machines', '?'), 'machines running, %.2f units an hour, %.2f of 400 used' % (u.get('rate', -1), 400 - u.get('left', 400))); mine = []
     try:
         for n in range(1, most + 1):
-            for acc in ('L4', 'T4'):
+            for acc in accs.split(','):
                 r = create(acc, n); log('machine', n, acc, r.get('fail', 'ready'))
                 if 'fail' not in r: mine.append(r['name']); break
             else: break
@@ -162,5 +162,5 @@ if __name__ == '__main__':
     if sys.argv[1] == 'check':
         s = call('get_subscription'); log('Colab answers: ' + s.get('fail', s.get('tier', '?'))); sys.exit('fail' in s)
     if sys.argv[1] == 'close': close()
-    elif sys.argv[1] == 'probe': probe(int(sys.argv[2]))
+    elif sys.argv[1] == 'probe': probe(int(sys.argv[2]), *sys.argv[3:4])
     else: main(*sys.argv[1:4])
