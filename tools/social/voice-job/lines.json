@@ -1,7 +1,7 @@
 [
  {
-  "name": "j37",
-  "model": "gemini-3.7-flash",
+  "name": "j36",
+  "model": "gemini-3.6-flash",
   "listen": [
    "sceneA.mp3",
    "sceneB.mp3",
@@ -15,8 +15,8 @@
   }
  },
  {
-  "name": "j38",
-  "model": "gemini-3.8-flash",
+  "name": "j35",
+  "model": "gemini-3.5-flash",
   "listen": [
    "sceneA.mp3",
    "sceneB.mp3",
