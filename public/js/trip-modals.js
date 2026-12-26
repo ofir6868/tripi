@@ -1056,7 +1056,7 @@ const TripModals = (() => {
     return hotels.map((h, i) => {
       const img = h.thumb || h.photo;
       const score = h.rating != null
-        ? `${h.rating}${h.reviewCount ? ` <span>· ${h.reviewCount.toLocaleString('he-IL')} ביקורות</span>` : ''}`
+        ? `${Number.isFinite(+h.rating) ? (+h.rating).toFixed(1) : esc(h.rating)}${h.reviewCount ? ` <span>· ${h.reviewCount.toLocaleString('he-IL')} ביקורות</span>` : ''}`
         : (h.stars ? '★'.repeat(Math.min(+h.stars, 5)) : '');
       const dist = h.distance != null
         ? (h.distance < 1000 ? `${h.distance} מ' מסוף היום` : `${(h.distance / 1000).toFixed(1)} ק"מ מסוף היום`)
@@ -1097,11 +1097,10 @@ const TripModals = (() => {
   // when it lands. A card that can't be priced simply never grows one.
   async function loadPrices(state, night, picked, rail) {
     const dates = nightDates(state, { night_start: night, night_end: night });
-    if (!dates) { // no trip dates yet — say why rather than showing nothing
-      rail.querySelectorAll('.nc-price').forEach((el) => {
-        el.className = 'nc-price muted';
-        el.textContent = 'הוסיפו תאריכים למחירים';
-      });
+    // no trip dates yet, or no price for this one: no line, rather than the same
+    // sentence repeated under every hotel of the rail (taste test 5, 26.12)
+    if (!dates) {
+      rail.querySelectorAll('.nc-price').forEach((el) => { el.hidden = true; });
       return;
     }
     const ids = picked.map((h) => h.id).filter(Boolean);
@@ -1131,8 +1130,7 @@ const TripModals = (() => {
       } else if (prices.off) {
         el.hidden = true; // not looked up — no line beats a line that says something untrue
       } else {
-        el.className = 'nc-price muted';
-        el.textContent = 'אין מחיר לתאריך הזה';
+        el.hidden = true;
       }
     }
     TRIPMAKER.track('night_card_prices', { trip_id: state.trip.id, night, asked: ids.length, priced });
