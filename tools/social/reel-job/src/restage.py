@@ -19,12 +19,38 @@ def s0(sc, cam):
         w = math.sin(2*math.pi*t*5/6); b2 = abs(math.sin(math.pi*t*5/3)); n.root.location = (x+.62-.05*sq, y+.10, z+.022); o, b, l = stance(n, t, 1, .6, amp=1.6); n.pose(off=(o[0]+.03*w, o[1], o[2]-.03*b2), face=LAUGH, bone={**b, 'spine_02': (2, -4*sq+3*w, 0), 'head': (-4+5*b2, 5*w, -10), **n.hand('l', 10), **n.hand('r', 25)}, reach={**l, 'r': ((-.54-.04*sq, .10, 1.43), (-.7, .6, 1.1)), 'l': ((.42+.09*w, -.14, 1.80+.05*b2), (.9, .1, 1.1))})
         look(cam, (-.30+.02*wob(t, .2), .62, 2.92+.01*wob(t, .25, .3)), (.0, -3.6, 1.62), 29, (x, y, 2.2), 5.6); out.setup(sc, 2.5, 34)
     return up
+def cloth_on(h, col, zc, half, up=0., thin=1., name='mask', out_=.004):
+    """a strip of cloth right on the head: every point is cast out from the head axis to the skin (rest pose). up/thin: how the strap rises and narrows behind the temples."""
+    from mathutils.bvhtree import BVHTree
+    T = BVHTree.FromPolygons(h.P0.tolist(), h.z['F_body'].tolist()); hd = h.J[h.B['head']]; ax = np.array((0, h.eyec[1]+.085, 0)); n, m = 72, 10; V = []
+    rr = np.zeros((m+1, n))
+    for j in range(m+1):
+        for i in range(n):
+            a = 2*math.pi*i/n; w = abs((a+math.pi) % (2*math.pi)-math.pi); b = ease(R(58), R(100), w); z = zc+up*b+half*(2*j/m-1)*(1-b+thin*b); d = Vector((math.sin(a), -math.cos(a), 0)); q = T.ray_cast(Vector((ax[0], ax[1], z))+d*.3, -d); rr[j, i] = .3-q[3] if q[0] is not None else .08; V.append((d, z))
+    rr = np.maximum(rr, (np.roll(rr, 1, 1)+np.roll(rr, -1, 1)+np.roll(rr, 2, 1)+np.roll(rr, -2, 1))/4)
+    V = [(d.x*(rr.flat[k]+out_), ax[1]+d.y*(rr.flat[k]+out_), z) for k, (d, z) in enumerate(V)]
+    o = meshob(name, V, [(j*n+i, j*n+(i+1) % n, (j+1)*n+(i+1) % n, (j+1)*n+i) for j in range(m) for i in range(n)], mat(name+col, col, .8, .3, 300, sheen=.3)); md = o.modifiers.new('s', 'SOLIDIFY'); md.thickness = .005; md.offset = 1; sm = o.modifiers.new('m', 'SUBSURF'); sm.levels = sm.render_levels = 1; h.attach(o, 'head'); return o
 def s1(sc, cam):
-    """middle seat, eleven hours: the whole row, seen over the seats in front."""
-    UP = SH.s1(sc, cam)
-    for x in (-1.04, -.52, 0, .52, 1.04): g = planeseat(x, '#1b2740'); g.location = (x, -1.62, -.08)
-    def up(t): UP(t); q = .004*wob(t, 5.5)+.003*wob(t, 9, .4); look(cam, (.0+q, -3.05+.12*t, 1.72+q), (0, 0, 1.13), 52, (0, -.05, 1.2), 3.2); out.setup(sc, .5, 12)
+    """middle seat, eleven hours: the whole row from above, two strangers asleep on him."""
+    keep = {}; H0 = SH.Human
+    class Hx(H0):
+        def __init__(s, who, *a, **k): super().__init__(who, *a, **k); keep[who] = s
+    import cast; cast.Human = SH.Human = Hx; UP = SH.s1(sc, cam); cast.Human = SH.Human = H0
+    for who, col in (('big', '#2f6fb0'), ('aunt', '#d8486a')):
+        h = keep[who]; cloth_on(h, col, h.eyec[2]+.002, .027, .022, .4, 'smask')
+    for x in (-1.04, -.52, 0, .52, 1.04): g = planeseat(x, '#1b2740'); g.location = (x, -1.12, -.02)
+    for o_ in list(scene().collection.objects):
+        if o_.name.startswith(('ceil', 'bin')): o_.hide_render = True
+        if o_.type == 'LIGHT' and o_.name.startswith('read'): o_.data.energy = 7
+    quad('aisle', 6, 6, (0, 0, .0), mat('carpet', '#1a2233', .95, .5, 300), (0, 0, 0)); area((0, -2.6, 3.0), (0, 0, 1.2), 70, 1.4, (1, .86, .70), 'soft')
+    def up(t): UP(t); q = .004*wob(t, 5.5)+.003*wob(t, 9, .4); look(cam, (.0+q, -2.75+.12*t, 3.05+q), (0, -.05, 1.12), 46, (0, -.05, 1.2), 3.2); out.setup(sc, .5, 12)
     return up
+def s4(sc, cam):
+    """the driver gets a bandana."""
+    keep = []; import cast; H0 = cast.Human
+    class Hx(H0):
+        def __init__(s, who, *a, **k): super().__init__(who, *a, **k); keep.append((who, s))
+    cast.Human = Hx; UP = SH.s4(sc, cam); cast.Human = H0; h = dict(keep)['slim']; cloth_on(h, '#b8322a', h.eyec[2]-.060, .043, .0, .8, 'band'); return UP
 def s2(sc, cam):
     """night bus from outside, cheek on the glass."""
     UP = SH.s2(sc, cam); pn = mat('bus', '#1f4a5a', .35, 0, coat=.6); boxob('pan', (4, .50, .9), (0, -.16, .33), pn, .03); boxob('stripe', (4, .02, .05), (0, -.415, .60), mat('stripe', '#e8b23a', .4, coat=.5), .005)
@@ -60,5 +86,5 @@ def s7(sc, cam):
         e = ease(.42, 3.0, t); e = .75*e+.25*(1-(1-min(1, max(0, (t-.42)/3.4)))**3)*(t > .42); e2 = e**1.1; A, B_ = np.array(CAM6[0]), np.array((.12, -11.2, 5.35)); c = A+(B_-A)*np.array((e, e, e2)); tg = np.array(CAM6[1])*(1-e)+np.array((.02, -1.9, 2.26))*e
         look(cam, c, tg, CAM6[2]*(1-e)+27*e, (-.2, -1.35, 2.2), 5.6+5*e); out.setup(sc, 5.5+.5*e, 34+11*e)
     return up
-for k, f in dict(s0=s0, s1=s1, s2=s2, s6=s6, s7=s7).items(): SH.SHOTS[k] = (f, SH.SHOTS[k][1])
+for k, f in dict(s0=s0, s1=s1, s2=s2, s4=s4, s6=s6, s7=s7).items(): SH.SHOTS[k] = (f, SH.SHOTS[k][1])
 if __name__ == '__main__': SH.main()
