@@ -10,7 +10,7 @@ import base64, io, json, os, random, re, sys, tarfile, time, urllib.parse, uuid
 import requests
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
 API = os.environ.get('COLAB_API', 'https://colaboratory.googleapis.com/mcp'); SITE = os.environ.get('COLAB_SITE', 'https://colab.research.google.com'); GITHUB = os.environ.get('GITHUB_API_URL', 'https://api.github.com')
-RATE = {'T4': 1.32}  # units an hour, read 2026-12-26
+RATE = {'T4': 1.32, 'L4': 2.73}  # units an hour, read 2026-12-26
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '120')); WAIT_MIN = int(os.environ.get('WAIT_MINUTES', '200'))
 RUN = 'gh-' + (os.environ.get('RUN_ID') or uuid.uuid4().hex[:10]); GPUS = 1  # that Google gives at once, tried 2026-12-26
 FIRST = os.environ.get('FIRST') == 'true'  # next in line, whoever came before
