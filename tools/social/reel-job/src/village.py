@@ -65,9 +65,9 @@ def fire(loc, k=1.):
     for i in range(6): a = i*1.047; g.rod((.34*math.cos(a), .34*math.sin(a), .03), (.05*math.cos(a+.3), .05*math.sin(a+.3), .30), .035, lg, 7)
     bv, bf = ball(10, 6)
     for i in range(12): a = i*.5236; g.add(bv*(.10, .09, .075)*rn.uniform(.8, 1.2)+(.5*math.cos(a), .5*math.sin(a), .04), bf, st)
-    g.build('logs', p); m = bpy.data.materials.new('flame'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); o = N.new('ShaderNodeOutputMaterial'); e = N.new('ShaderNodeEmission'); t = N.new('ShaderNodeBsdfTransparent'); mx = N.new('ShaderNodeMixShader'); tc = N.new('ShaderNodeTexCoord'); sp = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'], sp.inputs[0]); r = N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color = (1, .62, .18, 1); r.color_ramp.elements[1].color = (1, .10, .01, 1); r.color_ramp.elements[1].position = .75; L.new(sp.outputs[2], r.inputs[0]); L.new(r.outputs[0], e.inputs[0]); e.inputs[1].default_value = 5; lw = N.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .35; L.new(lw.outputs[1], mx.inputs[0]); L.new(e.outputs[0], mx.inputs[1]); L.new(t.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], o.inputs[0]); fl = []
+    g.build('logs', p); m = bpy.data.materials.new('flame'); m.use_nodes = True; N, L = m.node_tree.nodes, m.node_tree.links; N.clear(); o = N.new('ShaderNodeOutputMaterial'); e = N.new('ShaderNodeEmission'); t = N.new('ShaderNodeBsdfTransparent'); mx = N.new('ShaderNodeMixShader'); tc = N.new('ShaderNodeTexCoord'); sp = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Object'], sp.inputs[0]); r = N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color = (1, .62, .18, 1); r.color_ramp.elements[1].color = (1, .10, .01, 1); r.color_ramp.elements[1].position = .75; L.new(sp.outputs[2], r.inputs[0]); L.new(r.outputs[0], e.inputs[0]); e.inputs[1].default_value = 2.6; lw = N.new('ShaderNodeLayerWeight'); lw.inputs[0].default_value = .35; L.new(lw.outputs[1], mx.inputs[0]); L.new(e.outputs[0], mx.inputs[1]); L.new(t.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], o.inputs[0]); fl = []
     for i in range(5): a = i*1.2566; c = np.array((.10*math.cos(a), .10*math.sin(a), 0)) if i else np.zeros(3); hh = .42 if i else .72; bb, bbf = ball(14, 14); V = [(v[0]*.10*(1-.5*(v[2]*.5+.5))*(1.3 if i == 0 else 1)+.05*math.sin(v[2]*4+i), v[1]*.10*(1-.5*(v[2]*.5+.5))*(1.3 if i == 0 else 1), (v[2]*.5+.5)**1.15*hh+.10) for v in bb]; q = meshob('fl', np.array(V)+c, bbf, m, parent=p); q.visible_shadow = False; fl.append(q)
-    l = point((0, 0, .55), 95*k, (1, .48, .16), .16, 'firel', p); return dict(p=p, fl=fl, l=l, e=95*k)
+    l = point((0, 0, .55), 95*k, (1, .48, .16), .16, 'firel', p); return dict(p=p, fl=fl, l=l, e=72*k)
 def finjan(loc):
     p = empty('fin', loc); g = Geo(); me = mat('alu', '#a8a49a', .35, metal=.9); n = 24
     for a, b, r1, r2 in ((0, .085, .05, .042), (.085, .11, .042, .05)): g.rod((0, 0, a), (0, 0, b), r1, me, n, r2)
@@ -94,8 +94,8 @@ class Village:
         s.room = point((1.25, 2.2, 2.6), 40, (1, .60, .28), .1)
         for o in hp: o.location = (0, 0, -50)
         T = lambda x, y, zz: (x, y, zz)
-        s.S = [Bulbs([(T(-3.3, .55, 3.05), T(3.3, .55, 3.05))], .12, .3, power=16), Bulbs([(T(-3.2, -1.9, 3.5), T(3.2, -1.9, 3.5)), (T(-3.2, -1.9, 3.5), T(-3.6, -6.4, 3.4)), (T(3.2, -1.9, 3.5), T(3.6, -6.4, 3.4))], .32, power=34), Bulbs([(T(-3.4, -4.4, 3.5), T(3.3, -3.0, 3.5)), (T(-3.6, -6.4, 3.4), T(3.4, -4.4, 3.5))], .4, power=34)]
-        pol = Geo(); bam = mat('bam', '#9a8046', .5, .1, 30, var=.5); [pol.rod((x, y, 0), (x, y, 3.6), .045, bam, 10, knots=9) for x, y in ((-3.2, -1.9), (3.2, -1.9), (-3.6, -6.4), (3.6, -6.4))]; pol.build('poles')
+        s.S = [Bulbs([(T(-3.3, .55, 3.05), T(3.3, .55, 3.05))], .12, .3, power=16), Bulbs([(T(-3.2, -1.9, 3.5), T(3.2, -1.9, 3.5)), (T(-3.2, -1.9, 3.5), T(-3.6, -6.4, 3.4)), (T(3.2, -1.9, 3.5), T(3.6, -6.4, 3.4))], .32, power=34), Bulbs([(T(-3.3, -3.6, 4.0), T(3.3, -3.2, 4.0)), (T(-3.6, -6.4, 4.5), T(3.6, -5.4, 4.5))], .2, power=34)]
+        pol = Geo(); bam = mat('bam', '#9a8046', .5, .1, 30, var=.5); [pol.rod((x, y, 0), (x, y, 3.6 if y > -3 else 4.6), .045, bam, 10, knots=9) for x, y in ((-3.2, -1.9), (3.2, -1.9), (-3.6, -6.4), (3.6, -6.4))]; pol.build('poles')
         s.f = fire((-.55, -4.5, 0)); s.tp = (2.05, -3.55); x, y = s.tp; pan((x, y, .87)); boxob('tbl', (1.6, 1.15, .06), (x, y, .83), wood('#7a5a3c'), .01); [boxob('leg', (.07, .07, .82), (x+a, y+c, .41), wood('#5a4028'), .01) for a in (-.7, .7) for c in (-.48, .48)]; s.panl = point((x, y-.2, 2.1), 16, (1, .8, .55), .2)
         st = stall(); st.location = (-2.02, -3.0, 0); st.rotation_euler = (0, 0, R(10)); s.sign = signboard('חומוס כאן', 2.2, .66, (-2.0, -3.34, 2.56), 10, ink='#ffe9b8'); s.sl = area((-1.9, -4.3, 3.5), (-2.0, -3.3, 2.5), 26, .4, (1, .82, .55)); fj = finjan((.28, -4.72, .0))
         for i, (a, b, c) in enumerate(((-11, 40, 17), (9, 46, 23), (24, 60, 19), (-26, 58, 24))): karst((a, b, 0), (7, 8, 9, 10)[i], c, i)
@@ -105,7 +105,7 @@ class Village:
         for i in range(64): b = r.uniform(1, 21); a = r.choice((-1, 1))*r.uniform(3.8, 11) if b < 5 else r.uniform(-12, 12); inst(r.choice(bu), (a, b, float(gz(a, b))+.3), r.uniform(0, 360), r.uniform(.8, 1.7))
         for a, b in ((-5, 1.5), (5.4, 2.5), (-2.6, 9), (3.2, 10.5), (7.5, 9), (-8, 9), (-1, 17)): inst(r.choice(pm), (a, b, float(gz(a, b))), r.uniform(0, 360), r.uniform(.9, 1.2))
         gr = grass(9000, (-9, 9, -8, 6), gz, lambda a, b: (np.abs(a)+.4*np.sin(b*2) > 3.7) | (b > 2.4), .20, '#39552b'); s.moon = [area((-14, -6, 16), (0, 0, 2), 2600, 3, (.42, .60, 1), 'moon'), area((10, 16, 14), (0, 0, 2), 1800, 4, (.35, .55, 1), 'rim')]
-        for o in s.moon: o.visible_glossy = False
+        for o in s.moon+[s.sl]: o.visible_glossy = False
         s.P = {}
         if people: s.people(low)
     def people(s, low):

@@ -11,9 +11,9 @@ def read(tmp):
 def render(sc, path):
     """path without extension -> path.npy? no: path.png, 16 bit, log rgb on top, mist below."""
     import cv2
-    im = sc.render.image_settings; im.media_type = 'MULTI_LAYER_IMAGE'; im.file_format = 'OPEN_EXR_MULTILAYER'; im.color_depth = '16'; im.exr_codec = 'ZIP'; t = time.time(); tmp = f'/tmp/a/r{os.getpid()}.exr'; os.makedirs('/tmp/a', exist_ok=True); sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
+    im = sc.render.image_settings; im.media_type = 'MULTI_LAYER_IMAGE'; im.file_format = 'OPEN_EXR_MULTILAYER'; im.color_depth = '16'; im.exr_codec = 'NONE'; t = time.time(); tmp = f'/tmp/a/r{os.getpid()}.exr'; os.makedirs('/tmp/a', exist_ok=True); sc.render.filepath = tmp; bpy.ops.render.render(write_still=True)
     rgb, mist = read(tmp)
-    a = np.concatenate([enc(rgb), np.repeat(np.clip(mist, 0, 1)[..., None], 3, 2)], 0); q = path+'.tmp.png'; cv2.imwrite(q, (np.clip(a, 0, 1)[..., ::-1]*65535+.5).astype(np.uint16), [cv2.IMWRITE_PNG_COMPRESSION, 2]); os.replace(q, path+'.png'); os.remove(tmp); print('FRAME %s %.1fs' % (path, time.time()-t), flush=True)
+    a = np.concatenate([enc(rgb), np.repeat(np.clip(mist, 0, 1)[..., None], 3, 2)], 0); q = path+'.tmp.png'; cv2.imwrite(q, (np.clip(a, 0, 1)[..., ::-1]*65535+.5).astype(np.uint16), [cv2.IMWRITE_PNG_COMPRESSION, 1]); os.replace(q, path+'.png'); os.remove(tmp); print('FRAME %s %.1fs' % (path, time.time()-t), flush=True)
 def load(path):
     import cv2; a = cv2.imread(path, cv2.IMREAD_UNCHANGED)[..., ::-1].astype(np.float32)/65535; h = a.shape[0]//2; return dec(a[:h]), a[h:, :, 0]
 def make_lut(path, n=48, look='AgX - Medium High Contrast'):

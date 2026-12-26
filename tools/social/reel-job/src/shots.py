@@ -24,7 +24,7 @@ def s0(sc, cam):
     """0..2.2 = closing part, 2.2..4.2 = opening line."""
     V = Village(people=False); x, y = .0, -5.0; h = hero(False, loc=(x, y, 0), yaw=0); B = big(False, loc=(-.47, y+.24, 0), yaw=13); T = tall(False, loc=(.45, y+.32, 0), yaw=-11); S_ = shir(False, loc=(.16, y+1.5, 0), yaw=0); L = noa(False, loc=(-.95, y+1.7, 0), yaw=10); K = slim(True, loc=(1.0, y+1.9, 0), yaw=-14)
     area((-1.3, y-1.9, 2.4), (x, y+.1, 1.62), 62, .5, (1, .76, .54), 'key'); area((1.6, y+1.0, 2.4), (x, y, 1.6), 55, .5, (.40, .62, 1), 'rimc'); area((.5, y-1.6, 1.3), (x, y, 1.6), 4, .8, (1, .8, .65), 'fill'); point((0, y+2.0, 2.9), 16, r=.3)
-    V.f['p'].location = (1.6, y+1.6, 0); [b.on(.45) for b in V.S]; area((-2.4, y+1.2, 2.6), (-.5, y+1.6, 1.4), 150, .4, (1, .18, .62), 'party1'); area((2.4, y+2.2, 2.6), (.6, y+1.8, 1.4), 150, .4, (.15, .55, 1), 'party2')
+    V.f['p'].location = (1.6, y+1.6, 0); [b.on(.45) for b in V.S]; area((-2.4, y+1.2, 2.6), (-.5, y+1.6, 1.4), 95, .4, (1, .18, .62), 'party1'); area((2.4, y+2.2, 2.6), (.6, y+1.8, 1.4), 150, .4, (.15, .55, 1), 'party2')
     e = h.eyec; c0 = (x+.02, y-2.15, 1.66); T0 = 2.2; LINE = 'AIOAAOMIIAEIM'
     def up(t):
         u = t-T0; o, b, l = stance(h, t, -1, .1); sh = 5.5*math.exp(-((t-.62)/.10)**2)+2.5*math.exp(-((t-.95)/.12)**2)                     # the shove from behind
@@ -162,13 +162,13 @@ def s6(sc, cam):
     """finally alone. then the next door opens. one take, 4.6 s."""
     V = Village(people=False); z = V.z; lonely(V)
     hd = 1.25; h = hero(False, pack=True, loc=(-.02, -.55, z), yaw=6); n = neighbor(False, loc=(hd+.02, 1.30, z), yaw=-16)
-    area((-4.5, -6.5, 6), (-.2, -.6, 1.9), 330, 1.6, (.44, .62, 1), 'mn'); area((4.5, -2.0, 5), (0, -.6, 1.9), 170, .8, (.42, .62, 1), 'mr'); area((-1.0, -2.6, 2.9), (0, -.55, 2.4), 34, .6, (.72, .82, 1), 'fc'); dl = area((hd, 1.9, z+1.9), (.2, -2.2, z+.6), 0, .5, (1, .62, .28), 'doorl'); rl = point((hd-.2, 2.6, z+1.7), 0, (1, .60, .28), .15); nl = area((hd-1.3, -1.9, z+1.9), (hd-.1, .4, z+1.55), 0, .4, (1, .78, .56), 'nl')
+    area((-4.5, -6.5, 6), (-.2, -.6, 1.9), 330, 1.6, (.44, .62, 1), 'mn'); area((4.5, -2.0, 5), (0, -.6, 1.9), 170, .8, (.42, .62, 1), 'mr'); area((-.9, -2.6, 2.8), (0, -.55, 2.5), 80, .5, (.82, .88, 1), 'fc'); dl = area((hd, 1.9, z+1.9), (.2, -2.2, z+.6), 0, .5, (1, .62, .28), 'doorl'); rl = point((hd-.2, 2.6, z+1.7), 0, (1, .60, .28), .15); nl = area((hd-1.3, -1.9, z+1.9), (hd-.1, .4, z+1.55), 0, .4, (1, .78, .56), 'nl')
     ph = boxob('phn', (.072, .009, .148), (0, 0, 0), mat('phb', '#0a0b0e', .15, coat=1), .004); sc_q = quad('phs', .066, .140, (0, -.006, 0), picmat('lowbat', lowbat(), 2.2, .3), (90, 0, 0), ph); hold(n, 'hand_r', ph, (-.02, -.05, -.09), (60, 0, -10)); cb = tubeob('cab', [(0, 0, 0)]*5, .0035, mat('cabw', '#e8e8ea', .4)); cb.parent = n.root
     L2 = 'AIEOAAE'
     def up(t):
         br = ease(.35, 1.0, t)*(1-ease(1.25, 1.95, t)); re = ease(1.0, 1.5, t)*(1-ease(2.42, 2.52, t)); sh = ease(2.42, 2.56, t); tn = ease(3.55, 4.05, t); o, b, l = stance(h, t, -1, .2); f = mix(sc_(mix(blink(0, (0,)), {'mouthSmileLeft': .45, 'mouthSmileRight': .45, 'browInnerUp': .35}), max(re, br*.8)), talk(t, 'OOO', 1.30, .75, .6), sc_({'eyeWideLeft': .55, 'eyeWideRight': .55, 'mouthPressLeft': .3, 'mouthPressRight': .3}, sh*(1-tn)), sc_(FED, tn), {'eyeBlinkLeft': .1, 'eyeBlinkRight': .1})
         h.pose(off=(o[0], o[1], o[2]+.006*br), face=f, gaze=((22*ease(2.6, 2.7, t)*(1-ease(3.5, 3.7, t))+16*tn*(1-ease(4.15, 4.3, t))), -2), bone={**b, 'spine_03': (-6*br+5*re, 0, 0), 'clavicle_l': (0, -7*br+5*re, 0), 'clavicle_r': (0, 7*br-5*re, 0), 'neck_01': (-5*br, 0, 12*tn), 'head': (-8*br-3*re+3*sh, 0, 36*tn*(1-.55*ease(4.15, 4.45, t))), **h.hand('l', 45), **h.hand('r', 45)}, reach={**l, 'l': ((.150, -.225, 1.24), (.50, .25, .80)), 'r': ((-.150, -.225, 1.24), (-.50, .25, .80))})
-        d = ease(2.36, 2.75, t); d = d+.06*math.sin(min(1, max(0, (t-2.75)/.35))*math.pi)*(t > 2.75); V.D[1].rotation_euler = (0, 0, R(96*d)); g = ease(2.36, 2.6, t); dl.data.energy = 120*g; rl.data.energy = 60*g; nl.data.energy = 34*g
+        d = ease(2.36, 2.75, t); d = d+.06*math.sin(min(1, max(0, (t-2.75)/.35))*math.pi)*(t > 2.75); V.D[1].rotation_euler = (0, 0, R(96*d)); g = ease(2.36, 2.6, t); dl.data.energy = 120*g; rl.data.energy = 60*g; nl.data.energy = 20*g
         k = ease(2.62, 3.05, t); n.root.location = (hd+.34-.93*k, 1.42-1.40*k, z+.022); o, b, l = stance(n, t, 1, .6, amp=1.3); n.pose(off=o, face=mix(sc_(SMILE, .75), {'browInnerUp': .7, 'browOuterUpLeft': .4, 'browOuterUpRight': .4}, talk(t, L2, 3.02, 1.15, .95), blink(t, (3.0, 4.3))), gaze=(-18, 0), bone={**b, 'spine_02': (8*k, -4*k, -6), 'head': (-5-4*math.sin((t-3)*6)*(3 < t < 4.2), -3*k, -17), **n.hand('r', 50, 30), **n.hand('l', 30)}, reach={**l, 'r': ((-.24, -.36, 1.45+.03*math.sin((t-3)*9)*(3 < t < 4.2)), (-.7, .1, .9)), 'l': rest_arm(n, 'l', t, .3, .04)}); c_ = n.at('hand_r')+np.array((-.01, -.09, -.05))
         for i, p_ in enumerate(cb.data.splines[0].points): p_.co = (c_[0]+.02*math.sin(i*1.3+t*5)*(i > 0)+.012*i*math.sin(t*7), c_[1]+.01*i*math.cos(t*6), c_[2]-.11*i, 1)
         if t < 2.895: look(cam, (.16+.03*t, -4.5+.12*t, 2.50), (.03, -.5, 2.41), 98, (0, -.62, 2.5), 2.6)
@@ -177,7 +177,7 @@ def s6(sc, cam):
     return up
 def s7(sc, cam):
     """the camera goes up and the whole village is there."""
-    V = Village(low=False); P = V.P; z = V.z; V.D[1].rotation_euler = (0, 0, R(96)); h, n = P['hero'], P['nb']; wm = bpy.data.materials['inside'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength']; key = area((-1.9, -3.0, 3.0), (-.4, -1.45, 2.4), 30, .5, (1, .74, .48), 'k7'); area((1.6, -.2, 3.0), (-.3, -1.45, 2.3), 40, .4, (.42, .62, 1), 'r7')
+    V = Village(low=False); P = V.P; z = V.z; V.D[1].rotation_euler = (0, 0, R(96)); h, n = P['hero'], P['nb']; wm = bpy.data.materials['inside'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength']; key = area((-1.9, -3.0, 3.0), (-.4, -1.45, 2.4), 30, .5, (1, .74, .48), 'k7'); area((1.6, -.2, 3.0), (-.3, -1.45, 2.3), 40, .4, (.42, .62, 1), 'r7'); [o_.__setattr__('visible_glossy', False) for o_ in scene().collection.objects if o_.name.startswith(('k7', 'r7', 'pt'))]
     ph = boxob('phn', (.072, .009, .148), (0, 0, 0), mat('phb', '#0a0b0e', .15, coat=1), .004); hold(n, 'hand_l', ph, (.02, -.05, -.09), (60, 0, 10)); step = lambda t, a: 1. if t >= a+.09 else (.55 if t >= a+.045 else (.9 if t >= a else 0.))
     def up(t):
         V.act(t); o, b, l = stance(h, t, -1, .5); h.pose(off=o, face=mix(FED, blink(t, (.30, 2.3))), gaze=(-3, -3-7*ease(.4, 2.5, t)), bone={**b, 'head': (1-5*ease(.4, 2.5, t), 0, -4), **h.hand('l', 25), **h.hand('r', 25)}, reach={**l, 'l': rest_arm(h, 'l', t, .1), 'r': rest_arm(h, 'r', t, .5)})
