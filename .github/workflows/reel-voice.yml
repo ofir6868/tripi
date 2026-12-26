@@ -1,6 +1,6 @@
-# Hebrew speech for TripMaker's Reels from Google's Gemini TTS (free tier), as the keyless seo-bot.
+# Hebrew speech for TripMaker's Reels from Google's Gemini TTS (free tier).
 # The seo-bot project has no billing, so nothing here can cost money: past the free quota Google just refuses.
-# Needs the Gemini API turned on once in the seo-bot project (his step).
+# Needs the key that tools/gcp/voice-key.sh makes once and puts in Secret Manager; the keyless seo-bot reads it here.
 #
 # To speak: push a folder with lines.json (format: tools/social/voice/speak.py) on a claude/ branch, then start this
 # with ref main and job = <branch>:<folder>. The audio comes back on the branch `voice-out` (one commit, replaced
@@ -25,22 +25,26 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - id: google
-        uses: google-github-actions/auth@v2
+      - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: projects/661407540725/locations/global/workloadIdentityPools/github/providers/github-repos
           service_account: seo-bot@seo-bot-013481.iam.gserviceaccount.com
-          token_format: access_token
-          access_token_scopes: 'https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/generative-language.retriever'
+      - uses: google-github-actions/setup-gcloud@v2
       - name: speak
         env:
-          TOKEN: ${{ steps.google.outputs.access_token }}
+          CLOUDSDK_CORE_DISABLE_PROMPTS: '1'
           GH_TOKEN: ${{ github.token }}
           JOB: ${{ inputs.job }}
         run: |
           set -euo pipefail
+          KEY=""
+          for X in $(gcloud projects list --format='value(projectId)'); do
+            echo "::add-mask::$X"; if K=$(gcloud secrets versions access latest --secret reel-voice-key --project "$X" 2>/dev/null); then KEY=$K; break; fi
+          done
+          [ -n "$KEY" ] || { echo "NO_KEY_YET: run tools/gcp/voice-key.sh once in Google Cloud Shell"; exit 1; }
+          echo "::add-mask::$KEY"; export KEY
           if [ -z "$JOB" ]; then
-            curl -s -H "Authorization: Bearer $TOKEN" "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200" \
+            curl -s -H "x-goog-api-key: $KEY" "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200" \
               | jq -r 'if .error then "GOOGLE_SAYS \(.error.code) \(.error.status) \([.error.details[]? | .reason, .metadata.activationUrl | select(.)] | unique | join(" ")) \(.error.message)" else "OK " + ([.models[].name | select(test("tts"))] | join(" ")) end'
             exit 0
           fi

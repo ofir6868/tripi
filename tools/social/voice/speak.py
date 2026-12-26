@@ -1,9 +1,9 @@
-"""Hebrew speech for Reels from Google's Gemini TTS, on the free tier, with no key kept anywhere.
-   python speak.py lines.json OUT_DIR     (TOKEN = access token of the keyless seo-bot)
+"""Hebrew speech for Reels from Google's Gemini TTS, on the free tier.
+   python speak.py lines.json OUT_DIR     (KEY = the Gemini key from tools/gcp/voice-key.sh)
 lines.json: [{"name": "a", "model": "gemini-3.8-flash-tts", "voice": "Puck", "turns": [{"text": "...", "style": "...", "speaker": "A"}],
               "speakers": {"A": "Puck", "B": "Leda"}}]   speakers only for a two-person dialogue (two at most).
 The free tier gives about 10 requests a day per model, so one request should hold a whole scene.
-Prints states only: no token, no account."""
+Prints states only: no key, no account."""
 import base64, json, os, re, sys, time, urllib.error, urllib.request
 
 API = 'https://generativelanguage.googleapis.com/v1beta/models/'
@@ -22,7 +22,7 @@ def safe(s): return re.sub(r'\d{9,}', '<n>', re.sub(r'https?://\S+', '<link>', s
 
 def ask(x):
     r = urllib.request.Request(API + x['model'] + ':generateContent', json.dumps(body(x)).encode(),
-                               {'Authorization': 'Bearer ' + os.environ['TOKEN'], 'Content-Type': 'application/json'})
+                               {'x-goog-api-key': os.environ['KEY'], 'Content-Type': 'application/json'})
     try: return json.load(urllib.request.urlopen(r, timeout=180))
     except urllib.error.HTTPError as e:
         try: j = json.load(e)['error']
