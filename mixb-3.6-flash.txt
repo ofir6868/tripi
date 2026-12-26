@@ -1,0 +1,50 @@
+ ح
+Here is the raw sound report.
+
+### 1. Hebrew Word Transcription & Timestamps
+* **00:00 - 00:01**: ארזת לבד? (*Erazta levad?*)
+* **00:01 - 00:02**: לבד לבד נשמה! (*Levad levad neshama!*)
+* **00:02 - 00:04**: טוב טוב, לקחתי מגבת... (*Tov tov, lakachti magavet...*)
+* **00:04 - 00:05**: מהמלון. (*Me-hamalon.*)
+* **00:05 - 00:05**: נו? (*Nu?*)
+* **00:05 - 00:07**: שתי מגבות... (*Shtei magavot...*)
+* **00:07 - 00:08**: וגם את החלוק! (*Ve-gam et ha-chaluk!*)
+* **00:09 - 00:12**: אדוני... שאלתי רק אם ארזת לבד. (*Adoni... sha'alti rak im erazta levad.*)
+* **00:13 - 00:14**: איזה לא נעים... (*Eize lo na'im...*)
+* **00:14 - 00:16**: לארוז תארזו לבד. (*La'aroz tearzu levad.*)
+* **00:16 - 00:18**: את הטיול נתכנן לכם. (*Et ha-tiul netachnen lachem.*)
+
+---
+
+### 2. Intelligibility & Masking (Phone Speaker Assessment)
+* **00:00 – 00:08 (Confession Segment):** Voice clarity is high. The pizzicato bed sits low enough not to mask consonants. 
+* **00:08 – 00:09 (Orchestral Hit / Brass):** The brass stabs on "חלוק" push right against the dialogue peak. It cuts through, but it risks distorting on cheap phone speakers if over-compressed.
+* **00:13 – 00:14 ("איזה לא נעים"):** **PROBLEM AREA.** The crowd mutter background noise (`00:12 - 00:14`) is layered directly over the fast whispered phrase "איזה לא נעים". On a low-end phone speaker, the sibilance gets lost under the low-mid rumble of the crowd noise.
+
+---
+
+### 3. Audio Artifacts, Edits & Processing Issues
+* **00:01 – 00:02 ("לבד לבד נשמה"):** Severe time-stretching/pitch-shifting artifacts. The voice sounds chipmunked and unnaturally sped up with high-frequency phase smearing.
+* **00:08 (Accordion/Brass Stabs):** Hard cut on the decay tail at **00:09.1**. The reverb envelope gets abruptly sliced instead of natural attenuation.
+* **00:12.8 (Gasp / Crowd FX cut):** The crowd chatter background bed (`00:12 - 00:14`) starts with a harsh hard transient edit without a crossfade.
+
+---
+
+### 4. Sound Bed Breakdown (bed-only.mp3)
+* **00:00 – 00:08 (Sneaky Pizzicato Strings & Bass Clarinet/Tubular Percussion):** 
+  * *Assessment:* Well-balanced comical stealth theme. Not out of place.
+* **00:08 – 00:09 (Tutti Brass & Accordion Hit):** 
+  * *Assessment:* **Too loud.** The hit peaks ~2.5dB too high relative to the sneak theme, creating unnecessary master bus clamping.
+* **00:09 – 00:12 (White Noise / Jet Engine Cabin Hum):**
+  * *Assessment:* Intended as airport ambience, but sounds synthetic and filtered like static hiss rather than dynamic room tone.
+* **00:12 – 00:14 (Suitcase Zip SFX + Crowd Wallah):**
+  * *Assessment:* Suitcase zipper sound effect at **00:12.6** is unnatural, dry, and unnaturally sped up.
+* **00:14 – 00:18 (Pizzicato Strings, Accordion Melodic Phrase, Bass Drop/Percussion):**
+  * *Assessment:* Accordion lead melody (`00:15 - 00:17`) is bright and slightly nasal around 2.5kHz-3kHz, fighting the announcer's voice EQ range.
+
+---
+
+### 5. Comedy Timing & Pacing Adjustments
+* **00:08 (The "חלוק" Punchline):** **Missing Pause.** The character shouts "וגם את החלוק!" and the security agent instantly jumps into "אדוני..." at **00:09.5**. 
+  * *Fix:* Add a **0.4 to 0.6 second beat of silence/stare** right after the brass hit at **00:09** before the agent speaks. Comedy needs breath after a climax line.
+* **00:13 – 00:14 (Queue Muttering):** The beat is rushed. The transition between the queue reaction ("איזה לא נעים") and the final CTA ("לארוז תארזו לבד") overlaps mechanically. Extend the gap between **00:14.0 and 00:14.5** by 12 frames to let the awkwardness land.
