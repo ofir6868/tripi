@@ -1,5 +1,37 @@
 [
- {"name":"catch","width":1088,"height":1088,"seed":11,"prompt":"The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, warm smile, olive green crew-neck t-shirt, thin dark leather cord necklace. Same clean digital illustration style with soft cel shading. The pendant on the cord is a round brass pocket compass, about four centimetres wide, with a clearly visible white dial and a red needle. Framed from the waist up, facing the viewer. Both forearms are raised in front of him with open palms facing up, ready to catch things falling from above; delighted, confident expression, looking at the viewer. Hands are well drawn with five fingers each. Plain solid pale blue background, nothing else in the picture, no text."},
- {"name":"phone","width":1088,"height":1088,"seed":21,"prompt":"The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, warm smile, olive green crew-neck t-shirt, thin dark leather cord necklace. Same clean digital illustration style with soft cel shading. The pendant on the cord is a round brass pocket compass, about four centimetres wide, with a clearly visible white dial and a red needle. Framed from the waist up. With one hand he holds up a large modern smartphone upright next to his shoulder, the blank dark screen facing the viewer straight on; with the other hand he points at the phone. Friendly, confident look at the viewer. Hands are well drawn with five fingers. Plain solid pale blue background, nothing else in the picture, no text."},
- {"name":"arms","width":1088,"height":1088,"seed":31,"prompt":"The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, warm confident smile, olive green crew-neck t-shirt, thin dark leather cord necklace. Same clean digital illustration style with soft cel shading. The pendant on the cord is a round brass pocket compass with a clearly visible white dial and a red needle, resting on the middle of his chest. Framed from the waist up, facing the viewer, arms spread wide to both sides at chest height with open welcoming hands. Hands are well drawn with five fingers each. Plain solid pale blue background, nothing else in the picture, no text."}
+ {
+  "name": "r-ticket",
+  "width": 832,
+  "height": 1472,
+  "seed": 5,
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. Action moment: he snatches a blank white boarding-pass shaped card out of the air with one raised hand, between two fingers, the card tilted with motion; eyes on the card, cocky delighted grin. His other hand beckons the viewer to throw more."
+ },
+ {
+  "name": "r-scroll",
+  "width": 832,
+  "height": 1472,
+  "seed": 5,
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. A very long blank white paper scroll has just landed on him: it drapes over his head and shoulders and unrolls down past his waist; his face looks out from under the paper with a surprised, amused look, one hand lifting the paper off his forehead."
+ },
+ {
+  "name": "r-video",
+  "width": 832,
+  "height": 1472,
+  "seed": 5,
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. He catches a big glossy red rounded-rectangle play button, the size of a pillow, with a white triangle on it, hugging it against his chest with both arms, leaning back a little from the impact, laughing."
+ },
+ {
+  "name": "r-food",
+  "width": 832,
+  "height": 1472,
+  "seed": 5,
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. He holds with both hands an open plastic food container full of golden breaded schnitzels, looks straight at the viewer with raised eyebrows, puzzled and amused, mouth slightly open."
+ },
+ {
+  "name": "r-phone",
+  "width": 832,
+  "height": 1472,
+  "seed": 5,
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. He proudly holds up a large modern smartphone with a completely blank dark screen toward the viewer with one straight arm, the phone big in the foreground, straight on; confident smile."
+ }
 ]
