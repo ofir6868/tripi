@@ -1,26 +1,18 @@
 [
  {
-  "name": "l-gemini-3.6-flash",
-  "model": "gemini-3.6-flash",
-  "listen": [
-   "clip-1.mp3",
-   "clip-2.mp3",
-   "clip-3.mp3",
-   "clip-4.mp3",
-   "clip-5.mp3"
-  ],
-  "ask": "You are a native Hebrew speaker from Tel Aviv with a very strict ear. Five short clips of Hebrew narration, some may have music under them. For each clip: write exactly the words you hear, word by word, to the very end; was the speaker born and raised in Israel or is there a foreign accent, which one and what gives it away; a score 0-10 for a foreign accent (0 = none, 10 = very heavy); any word that is swallowed, unclear or wrongly stressed. Then rank clip-3, clip-4 and clip-5: clearest last sentence, most natural, best dry comic warning. Do not be polite. Short."
- },
- {
   "name": "l-gemini-3-flash-preview",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "clip-1.mp3",
-   "clip-2.mp3",
-   "clip-3.mp3",
-   "clip-4.mp3",
-   "clip-5.mp3"
+   "reel.mp3"
   ],
-  "ask": "You are a native Hebrew speaker from Tel Aviv with a very strict ear. Five short clips of Hebrew narration, some may have music under them. For each clip: write exactly the words you hear, word by word, to the very end; was the speaker born and raised in Israel or is there a foreign accent, which one and what gives it away; a score 0-10 for a foreign accent (0 = none, 10 = very heavy); any word that is swallowed, unclear or wrongly stressed. Then rank clip-3, clip-4 and clip-5: clearest last sentence, most natural, best dry comic warning. Do not be polite. Short."
+  "ask": "You are a native Hebrew speaker and a film sound mixer. This is the full soundtrack of a 23 second Hebrew comedy Reel: a mother on a video call and her son, then a narrator. You have not seen the script. 1) Write every spoken line exactly as you hear it, with start time and who speaks. Mark any word you are not sure of. 2) List every moment where music or effects cover the speech, or where a voice is too quiet, too loud, distorted or robotic. 3) Any click, abrupt cut or ugly sound, with time. 4) Name the sounds you hear between the lines. 5) Is the ending clean, with a short breath before it could loop to the start? 6) Tell the joke in one sentence, as you understood it. Do not be polite. Short."
+ },
+ {
+  "name": "l-gemini-3.6-flash",
+  "model": "gemini-3.6-flash",
+  "listen": [
+   "reel.mp3"
+  ],
+  "ask": "You are a native Hebrew speaker and a film sound mixer. This is the full soundtrack of a 23 second Hebrew comedy Reel: a mother on a video call and her son, then a narrator. You have not seen the script. 1) Write every spoken line exactly as you hear it, with start time and who speaks. Mark any word you are not sure of. 2) List every moment where music or effects cover the speech, or where a voice is too quiet, too loud, distorted or robotic. 3) Any click, abrupt cut or ugly sound, with time. 4) Name the sounds you hear between the lines. 5) Is the ending clean, with a short breath before it could loop to the start? 6) Tell the joke in one sentence, as you understood it. Do not be polite. Short."
  }
 ]
