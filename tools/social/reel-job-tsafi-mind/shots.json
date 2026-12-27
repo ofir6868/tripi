@@ -1,0 +1,26 @@
+[
+ {
+  "name": "T1a",
+  "img": "refs/T1.png",
+  "wav": "a_T1a.wav",
+  "seeds": [
+   1
+  ],
+  "prompt": "3D animated comedy film, clean white studio. Close-up of a young man with messy black hair and stubble, a calm mentalist. His eyes stay closed the whole time, his fingertips stay resting on his temple and do not move. He concentrates, slight frown, then says a short quiet line, pauses, then says another with quiet certainty and the hint of a smile. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture. The face stays turned toward the camera.",
+  "w": 384,
+  "h": 672,
+  "latents": 30
+ },
+ {
+  "name": "T1b",
+  "img": "refs/T1.png",
+  "wav": "a_T1b.wav",
+  "seeds": [
+   1
+  ],
+  "prompt": "3D animated comedy film, clean white studio. Close-up of a young man with messy black hair and stubble, a calm mentalist. His eyes stay closed the whole time, his fingertips stay resting on his temple and do not move. He quietly counts three numbers with total calm, a pause after each, then waits with the hint of a smile. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture. The face stays turned toward the camera.",
+  "w": 384,
+  "h": 672,
+  "latents": 30
+ }
+]

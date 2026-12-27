@@ -1,0 +1,18 @@
+[
+ {
+  "name": "T1a",
+  "src": "out/T1a-P*.mp4",
+  "img": "refs/T1.png",
+  "s": [
+   0.5
+  ]
+ },
+ {
+  "name": "T1b",
+  "src": "out/T1b-P*.mp4",
+  "img": "refs/T1.png",
+  "s": [
+   0.5
+  ]
+ }
+]
