@@ -826,7 +826,11 @@ const TripPlan = (() => {
       // או בבת אחת — so its suggestions are not suggestions: they ARE the question the
       // message just asked, and they get painted as the choice, wide and loud, instead
       // of two quiet chips that scroll away with the rest
-      const choosing = state.stage === 'choose' && sugg.length > 1;
+      // Only while they fit as buttons in one phone row, though: a side question asked before
+      // the fork ("מה כתוב בתפריט?") brings three long suggestions, and as equal thirds their
+      // words were painted over each other (Dec 27). Those are the ordinary scrolling chips.
+      const longest = Math.max(0, ...sugg.map((q) => String(q).length));
+      const choosing = state.stage === 'choose' && sugg.length > 1 && sugg.length * longest <= 34;
       // flight hours arrive weeks after the flights do — the card comes back on a chip,
       // instead of the traveller having to describe the change in words
       const reopenFlights = !busy && loaded && !flightsOpen && state.flights && state.flights.confirmed && state.stage !== 'flights';

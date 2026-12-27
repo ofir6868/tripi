@@ -3281,7 +3281,7 @@ body.page-open { overflow: hidden; }
    answer: the two share the row as full buttons, so nothing about them says "optional" */
 .chat-chips.chips-choice { gap: 10px; overflow-x: visible; padding-bottom: 6px; }
 .chat-chip.chip-choice {
-  flex: 1 1 0; min-width: 0; padding: 13px 10px; border-radius: 14px;
+  flex: 1 1 0; min-width: 0; padding: 13px 10px; border-radius: 14px; white-space: normal;
   border-width: 2px; border-color: rgb(var(--accent-rgb) / .8); background: rgb(var(--accent-rgb) / .16);
   font-size: .98rem; font-weight: 800; box-shadow: 0 6px 20px rgb(var(--accent-rgb) / .12);
 }

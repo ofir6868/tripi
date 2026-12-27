@@ -104,6 +104,35 @@ ${text}
   return { system, user };
 }
 
+// The day is shown by its hours, and a stop with none goes last. So a plan that says
+// "landing, train to Shinjuku, evening: Omoide Yokocho" came out with the evening first
+// and the landing after it (Dec 27). A stop the text puts before one with an hour gets an
+// hour of its own just before it, an hour apart and never past the stop above it, the way
+// "בוקר" already becomes 09:00. A day with no hours at all keeps its order without them.
+const MIN = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? m[1] * 60 + +m[2] : null; };
+const HHMM = (n) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+function keepOrder(ops) {
+  const out = ops.map((op) => ({ ...op }));
+  const byDay = new Map();
+  for (const op of out) if (op.action === 'add') byDay.set(op.day_number, [...(byDay.get(op.day_number) || []), op]);
+  for (const day of byDay.values()) {
+    let prev = null; // the last hour written above
+    for (let i = 0; i < day.length; i++) {
+      if (MIN(day[i].time_label) !== null) { prev = MIN(day[i].time_label); continue; }
+      let j = i;
+      while (j < day.length && MIN(day[j].time_label) === null) j++;
+      if (j === day.length) break; // nothing with an hour below: last is where they belong
+      const next = MIN(day[j].time_label); const n = j - i;
+      const floor = prev === null ? 0 : prev;
+      if (next <= floor) { i = j - 1; continue; } // the text's own hours run backwards: left as written
+      const step = Math.min(60, Math.floor((next - floor) / (n + 1)));
+      if (step >= 1) for (let k = 0; k < n; k++) day[i + k].time_label = HHMM(next - step * (n - k));
+      i = j - 1;
+    }
+  }
+  return out;
+}
+
 function cleanAreas(raw, days) {
   const blocks = (Array.isArray(raw) ? raw : []).map((a) => ({
     area: String(a?.area || '').slice(0, 60).trim(), from: parseInt(a?.day_from, 10), to: parseInt(a?.day_to, 10),
@@ -140,8 +169,9 @@ router.post('/api/trips/code/:code/ai-import', authRequired, async (req, res) =>
     // in a rebuild the slate is empty, so the model's ops are checked against nothing —
     // an update or a delete it wrote anyway has nothing to land on and is dropped
     const base = mode === 'fix' ? items : [];
-    const ops = (Array.isArray(raw.ops) ? raw.ops : []).slice(0, OPS_CAP)
+    const said = (Array.isArray(raw.ops) ? raw.ops : []).slice(0, OPS_CAP)
       .filter((op) => op && (mode === 'fix' || op.action === 'add'));
+    const ops = mode === 'rebuild' ? keepOrder(said) : said;
     const verified = await ai.verifyEditOps({ ops }, { items: base, dests, destText: trip.destination, title: trip.title, ph });
     // where the plan says they sleep is a hotel on the hotels page, not a stop (lib/plan-actions.js)
     const lodged = actions.lodgingToHotels(verified.ops, actions.cleanActions(raw.actions, trip, hotels), { trip, items: base, hotels });
@@ -195,4 +225,5 @@ router.post('/api/trips/code/:code/ai-import', authRequired, async (req, res) =>
   }
 });
 
+router.keepOrder = keepOrder; // tools/import-order-check.js
 module.exports = router;
