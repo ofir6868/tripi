@@ -1,10 +1,10 @@
 [
  {
-  "name": "v3-25a",
+  "name": "ha-a",
   "model": "gemini-2.5-flash-preview-tts",
   "turns": [
    {
-    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song.\nTomer: Israeli guy, 24, just out of the army, macho, being crushed by her massage. Only a tiny, high, strangled squeak is left of his voice.\n\n# TRANSCRIPT\nRosa: [caring, innocent, like asking a grandchild who scraped a knee] כואב?\nTomer: [tiny high strangled squeak through clenched teeth, in agony, pretending everything is fine] מה פתאום!\nRosa: [sweet and caring, a bit slower] כואב לך?\nTomer: [even higher, trembling, almost crying, trying to sound tough] בכלל לא!\nRosa: [satisfied, to herself] יופי.\nRosa: [calls cheerfully to the back room, stretched, the way Israeli grandmothers call, then amused] אמא! יש פה אחד חזק!\nRosa: [calls louder and more delighted, teasing on the last word] אמא! יש פה אחד חזק!"
+    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. The word חריף is said kha-RIF, stress on the last syllable, with a guttural Israeli r. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song. She runs a little food stall.\nTomer: Israeli guy, 24, just out of the army, deep macho chest voice, very sure of himself.\n\n# TRANSCRIPT\nRosa: [sweet, sing-song, like offering a cookie] חריף, או לא חריף?\nTomer: [slow, cocky, showing off] חריף. הכי חריף שיש.\nRosa: [sweet and quick, smiling] חריף או לא חריף?\nTomer: [macho, amused, to impress his friend] חריף. הכי חריף שיש!\nRosa: [caring, innocent, like asking a grandchild who scraped a knee] חריף?\nRosa: [even softer, fake worried] חריף לך?"
    }
   ],
   "speakers": {
@@ -13,29 +13,39 @@
   }
  },
  {
-  "name": "v3-25b",
+  "name": "ha-b",
   "model": "gemini-2.5-flash-preview-tts",
   "turns": [
    {
-    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song.\nTomer: Israeli guy, 24, just out of the army, macho, being crushed by her massage. Only a tiny, high, strangled squeak is left of his voice.\n\n# TRANSCRIPT\nRosa: [caring, innocent, like asking a grandchild who scraped a knee] כואב?\nTomer: [tiny high strangled squeak through clenched teeth, in agony, pretending everything is fine] מה פתאום!\nRosa: [sweet and caring, a bit slower] כואב לך?\nTomer: [even higher, trembling, almost crying, trying to sound tough] בכלל לא!\nRosa: [satisfied, to herself] יופי.\nRosa: [calls cheerfully to the back room, stretched, the way Israeli grandmothers call, then amused] אמא! יש פה אחד חזק!\nRosa: [calls louder and more delighted, teasing on the last word] אמא! יש פה אחד חזק!"
+    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. The word חריף is said kha-RIF, stress on the last syllable, with a guttural Israeli r. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nSavta: a tiny Israeli great-grandmother, about 92, born in Tiberias. Very old, thin, dry, cracked little voice, slow, delighted, quietly terrifying. Israeli accent, not foreign.\nTomer: Israeli guy, 24, his mouth is on fire from the spiciest curry in the world. High, breathless, desperate.\n\n# TRANSCRIPT\nSavta: [ancient, thin, cracked, slow, delighted] חריף... או לא חריף?\nSavta: [ancient, dry, quicker, with relish] חריף, או לא חריף?\nTomer: [high panicked begging, voice breaking, very fast] לא חריף! לא חריף! לא חריף!\nTomer: [first one a shocked yelp, then faster and higher, almost crying] לא חריף!! לא חריף לא חריף לא חריף!"
    }
   ],
   "speakers": {
-   "Rosa": "Sulafat",
+   "Savta": "Vindemiatrix",
    "Tomer": "Algieba"
   }
  },
  {
-  "name": "v3-31",
-  "model": "gemini-3.1-flash-tts-preview",
+  "name": "ha-c",
+  "model": "gemini-2.5-flash-preview-tts",
   "turns": [
    {
-    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song.\nTomer: Israeli guy, 24, just out of the army, macho, being crushed by her massage. Only a tiny, high, strangled squeak is left of his voice.\n\n# TRANSCRIPT\nRosa: [caring, innocent, like asking a grandchild who scraped a knee] כואב?\nTomer: [tiny high strangled squeak through clenched teeth, in agony, pretending everything is fine] מה פתאום!\nRosa: [sweet and caring, a bit slower] כואב לך?\nTomer: [even higher, trembling, almost crying, trying to sound tough] בכלל לא!\nRosa: [satisfied, to herself] יופי.\nRosa: [calls cheerfully to the back room, stretched, the way Israeli grandmothers call, then amused] אמא! יש פה אחד חזק!\nRosa: [calls louder and more delighted, teasing on the last word] אמא! יש פה אחד חזק!"
+    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. The word חריף is said kha-RIF, stress on the last syllable, with a guttural Israeli r. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nGur: Israeli guy, 24, on a beach chair in sunglasses, totally relaxed, half asleep, lazy low voice.\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song. She runs a little food stall.\n\n# TRANSCRIPT\nGur: [lazy, half asleep, content] לי לא חריף, תודה.\nGur: [very relaxed, a small smile] לי, לא חריף. תודה.\nRosa: [sweet, sing-song, like offering a cookie] חריף, או לא חריף?\nRosa: [caring, innocent] חריף?"
    }
   ],
   "speakers": {
-   "Rosa": "Sulafat",
-   "Tomer": "Algieba"
+   "Gur": "Umbriel",
+   "Rosa": "Sulafat"
   }
+ },
+ {
+  "name": "ha-n",
+  "model": "gemini-2.5-flash-preview-tts",
+  "turns": [
+   {
+    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. The word חריף is said kha-RIF, stress on the last syllable, with a guttural Israeli r. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nThe announcer: Israeli man, about 45, deep, warm, calm, unhurried voice, dry smile. Closing line of a funny commercial, close to the microphone.\n\n# TRANSCRIPT\n[calm, deep, amused; playful on the last two words] טריפמייקר מתכנן לכם את הטיול. ואתם קובעים, כמה חריף.\n[deeper, softer, flowing, deadpan] טריפמייקר מתכנן לכם את הטיול, ואתם קובעים כמה חריף.\n[deep, warm, dry smile, small pause before the last three words] טריפמייקר מתכנן לכם את הטיול, ואתם קובעים: חריף, או לא חריף."
+   }
+  ],
+  "voice": "Charon"
  }
 ]
