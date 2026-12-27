@@ -83,6 +83,7 @@ jobs:
         if: always()
         run: |
           mkdir -p shots; cp build.log release.log shots/ 2>/dev/null || true
+          node tools/secrets.js --scrub shots # the log is public too
           cd shots
           git init -q -b ios-shots
           git config user.name 'github-actions[bot]'

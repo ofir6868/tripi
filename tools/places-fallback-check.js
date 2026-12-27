@@ -105,6 +105,25 @@ const { plausible } = require('../lib/pin-sweep');
     assert.ok(near && Math.abs(near.lat - 7.7392) < 1e-6, 'near the day, inside the box, the right Ton Sai answers');
   }
 
+  // 3c. Bangkok has a second Wat Pho, and the first answer was it (six trips, Dec 2026)
+  nominatimRows = [{ lat: '13.7689', lon: '100.4271', name: 'Wat Pho', osm_type: 'way', osm_id: 376312450, address: { city: 'Bangkok', country: 'Thailand', country_code: 'th' } },
+    { lat: '13.7465', lon: '100.4928', name: 'Wat Pho', osm_type: 'way', osm_id: 1, address: { city: 'Bangkok', country: 'Thailand', country_code: 'th' } }];
+  const pho = await verifyPlace('Wat Pho, Bangkok, Thailand', { nominatimWaitMs: 5000 });
+  assert.ok(pho.verdict === 'ok' && Math.abs(pho.best.lat - 13.7465) < 1e-6, 'the Reclining Buddha, not the temple across town');
+
+  // 3d. the visitors center on the mainland is not the islands
+  nominatimRows = [{ lat: '15.8783', lon: '108.3880', name: 'Cham Islands Visitors Center', address: { city: 'Hoi An', country: 'Vietnam', country_code: 'vn' } }];
+  const cham = await verifyPlace('Cham Islands, Hoi An, Vietnam', { nominatimWaitMs: 5000 });
+  assert.strictEqual(cham.verdict, 'skipped', 'no pin beats a pin 16 km off');
+
+  // 3e. a hotel by the airport is not the airport, and a river has no one point
+  nominatimRows = [{ lat: '13.7227', lon: '100.7272', name: 'Courtyard by Marriott Bangkok Suvarnabhumi Airport', address: { city: 'Bangkok', country: 'Thailand', country_code: 'th' } }];
+  assert.strictEqual((await verifyPlace('Suvarnabhumi Airport, Bangkok, Thailand', { nominatimWaitMs: 5000 })).verdict, 'skipped');
+  nominatimRows = [{ lat: '14.2657', lon: '100.5792', name: 'Chao Phraya River', address: { city: 'Bangkok', country: 'Thailand', country_code: 'th' } }];
+  assert.strictEqual((await verifyPlace('Chao Phraya River, Bangkok, Thailand', { nominatimWaitMs: 5000 })).verdict, 'skipped');
+  nominatimRows = [{ lat: '21.2188', lon: '105.8044', name: 'Noi Bai International Airport', address: { city: 'Hanoi', country: 'Vietnam', country_code: 'vn' } }];
+  assert.strictEqual((await verifyPlace('Noi Bai Airport, Hanoi, Vietnam', { nominatimWaitMs: 5000 })).verdict, 'ok', 'the airport itself is');
+
   // 4. a caller that will not wait gets no Nominatim call at all
   const before = calls.filter((u) => u.includes('nominatim')).length;
   const quick = await verifyPlace('Ilgwang Beach, Busan, South Korea', { nominatimWaitMs: 0 });
@@ -120,6 +139,8 @@ const { plausible } = require('../lib/pin-sweep');
   const samui = { lat: 9.512, lon: 100.013, cc: 'th', contextFull: true };
   assert.ok(plausible(samui, { day_number: 12 }, trip), 'Samui in Thailand with its city matched');
   assert.ok(!plausible({ ...samui, contextFull: false }, { day_number: 12 }, trip), 'country alone is not enough');
+  assert.ok(!plausible({ lat: 7.95, lon: 98.33, cc: 'th', contextFull: false }, { day_number: 2 }, trip), 'a namesake near the destination\'s point is still a namesake');
+  assert.ok(plausible({ lat: 7.95, lon: 98.33, cc: 'th', contextFull: false }, { day_number: 2 }, { ...trip, pinned: [{ day_number: 2, lat: 7.9, lon: 98.3 }] }), 'beside the day\'s own stops it is the place');
   assert.ok(!plausible({ ...samui, cc: 'my' }, { day_number: 12 }, trip), 'another country is not this trip');
   assert.ok(plausible({ lat: 7.95, lon: 98.33, cc: null }, { day_number: 2 }, trip), 'near a located destination');
   trip.pinned.push({ day_number: 11, lat: 9.53, lon: 100.06 });

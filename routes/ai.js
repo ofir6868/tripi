@@ -7,7 +7,7 @@ const { pool } = require('../lib/db');
 const { authRequired, authOptional, isAdmin } = require('../lib/auth');
 const { rateLimiter } = require('../lib/rate-limit');
 const { tripWithEditAuth, cleanDestinations, isParticipant, tripPrefsBlock } = require('../lib/trips');
-const { verifyPlaces, findNear, statsSnapshot: geoStats } = require('../lib/places');
+const { verifyPlaces, findNear, journeyStart, statsSnapshot: geoStats } = require('../lib/places');
 const { guideFacts } = require('../lib/guide-route');
 const { pinNear } = require('../lib/stop-photos');
 const placeNear = require('../lib/place-near');
@@ -1157,6 +1157,10 @@ async function aiPlanBlocks({ dests, from, to, interestList, freeText, answers, 
 // circle an accepted replacement must fall inside.
 async function repairPlaces(entries, { where, ph, flagMore, dests }) {
   try {
+    for (const e of entries) {
+      const start = e.place_query ? journeyStart(e.place_query, e.category === 'נסיעה') : undefined;
+      if (start !== undefined) e.place_query = start; // a journey is asked for by where it starts
+    }
     const queries = [...new Set(entries.map((e) => e.place_query).filter(Boolean))];
     if (!queries.length) return;
     let results = await verifyPlaces(queries);
@@ -1173,7 +1177,9 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
       results = new Map([...results, ...retry]);
       quiet = skipped();
       if (quiet.length) {
-        console.error(`place verification UNAVAILABLE: ${quiet.length}/${queries.length} unverified in "${where}" — stops keep their place_query and no coordinates`);
+        // our own tests are refused Google on purpose (lib/test-traffic.js): not an outage
+        const ours = require('../lib/test-traffic').isTest();
+        (ours ? console.log : console.error)(`place verification ${ours ? 'on a test, without Google' : 'UNAVAILABLE'}: ${quiet.length}/${queries.length} unverified in "${where}" — stops keep their place_query and no coordinates`);
       }
     }
     const setGeo = (e, r) => {
@@ -1217,7 +1223,9 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
       if (pins.some(Boolean)) console.log(`place verification: ${pins.filter(Boolean).length}/${lost.length} sight(s) pinned by Wikidata in "${where}"`);
     }
     const unfound = (q) => { const r = results.get(q); return r && (r.verdict === 'mismatch' || r.verdict === 'none'); };
-    const failing = entries.filter((e) => e.place_query && unfound(e.place_query));
+    // a pin it already carries came from Wikidata or from the corrector in an earlier pass
+    // over the same block, and its query still reads as unfound: it is not asked again
+    const failing = entries.filter((e) => e.place_query && e.lat == null && unfound(e.place_query));
     for (const extra of flagMore ? flagMore(entries) : []) {
       if (!failing.includes(extra)) failing.push(extra);
     }
@@ -1251,6 +1259,15 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
       if (!e.near) e.near = defaultNear(e);
       if (!e.allowedCc && allowed) e.allowedCc = allowed;
     }
+    // Google often did find the place, under a name the matcher cannot tie to the one asked
+    // for: of the sights that lost their pin on Dec 24-27, nine of twelve were its first
+    // answer ("Schokoladenmuseum Köln", "锦里", "Tetsugaku No Michi"). The corrector knows
+    // languages, so it is shown what was found, held to the same circle and countries as
+    // any replacement, and may say "this is it"
+    const inReach = (e, c) => (!e.near || (e.near.points
+      ? e.near.points.some((p) => haversineKm(p, c) <= e.near.km)
+      : haversineKm(e.near, c) <= e.near.km)) && (!e.allowedCc || !c.cc || e.allowedCc.has(c.cc));
+    const seenOf = failing.map((e) => (e.reason ? [] : ((results.get(e.place_query) || {}).seen || []).filter((c) => inReach(e, c))));
     console.log(`place verification: ${failing.length}/${queries.length} flagged in "${where}":`,
       failing.map((e) => `${e.place_query}${e.reason ? ` (${e.reason})` : ''}`).join(' | '));
 
@@ -1258,7 +1275,11 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
       system: 'אתה בודק עובדות של מסלולי טיולים. אתה מחזיר אך ורק JSON תקין לפי הסכמה.',
       user:
         `במסלול טיול ב"${where}" יש תחנות בעייתיות — המקום לא נמצא במפה (שם שגוי או מקום שלא קיים), או שהוא רחוק מדי משאר תחנות היום שלו, או שהוא נמצא במדינה שאינה חלק מהטיול:\n` +
-        failing.map((e, i) => `${i}. "${e.title}"${e.area && e.area !== where ? ` (אזור: ${e.area})` : ''} — place_query: "${e.place_query}" — ${e.reason || 'לא נמצא במפה'}`).join('\n') +
+        failing.map((e, i) => `${i}. "${e.title}"${e.area && e.area !== where ? ` (אזור: ${e.area})` : ''} — place_query: "${e.place_query}" — ${e.reason || 'לא נמצא במפה'}` +
+          (seenOf[i].length ? ` — נמצאו באזור: ${seenOf[i].map((c, n) => `[${n}] ${c.name} (${String(c.where).slice(0, 80)})`).join('; ')}` : '')).join('\n') +
+        (seenOf.some((x) => x.length)
+          ? `\nקודם כול: אם אחד המקומות שנמצאו באזור הוא בדיוק המקום שהתחנה מתכוונת אליו, רק בשם אחר, בתרגום או בכתב אחר — החזר את המספר שלו ב-same. ` +
+            `סניף אחר, חניון, קופה, חנות, מלון, מסעדה שנושאת את שם המקום או מקום סמוך אינם אותו מקום. בכל ספק: same = null. ` : '') +
         `\nהחזר לכל תחנה (לפי index) אחת משתיים: place_query מתוקן — מקום אמיתי, מוכר וקיים שמשרת את כוונת התחנה, באנגלית ובפורמט "Name, City, Country"; ` +
         `לתחנה רחוקה — מקום חלופי מאותו סוג שנמצא ליד שאר תחנות היום. ` +
         `לתחנה שנמצאת במדינה אחרת — מקום חלופי מאותו סוג בתוך אזור הטיול עצמו, אף פעם לא במדינה שממנה הגיעה התחנה השגויה. ` +
@@ -1279,9 +1300,11 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
             items: {
               type: 'object',
               additionalProperties: false,
-              required: ['index', 'place_query', 'title'],
+              required: ['index', 'same', 'place_query', 'title'],
               properties: {
                 index: { type: 'integer' },
+                // which of the places found nearby is this very place, or null
+                same: { type: ['integer', 'null'] },
                 place_query: { type: ['string', 'null'] },
                 // the fix's other half: a corrected stop usually has a title still
                 // naming the place that was just replaced or removed ("שוק נישיקי"
@@ -1306,8 +1329,11 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
 
     const fixByIndex = new Map();
     const titleByIndex = new Map();
+    const sameByIndex = new Map();
     for (const f of parsed.fixes || []) {
       if (!Number.isInteger(f.index) || f.index < 0 || f.index >= failing.length) continue;
+      const same = Number.isInteger(f.same) ? seenOf[f.index][f.same] : null;
+      if (same) { sameByIndex.set(f.index, same); continue; } // the place itself: no fix to check
       fixByIndex.set(f.index, cleanPlaceQuery(f.place_query));
       if (typeof f.title === 'string' && f.title.trim()) titleByIndex.set(f.index, f.title.slice(0, 200).trim());
     }
@@ -1318,6 +1344,14 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
     const recheck = replacements.length ? await verifyPlaces(replacements) : new Map();
     let repaired = 0;
     failing.forEach((e, i) => {
+      const same = sameByIndex.get(i);
+      if (same) {
+        // found all along: the stop keeps its own name and query, and gets the pin
+        console.log(`place verification: "${e.place_query}" is "${same.name}"`);
+        setGeo(e, { verdict: 'ok', best: same });
+        repaired++;
+        return;
+      }
       const fix = fixByIndex.get(i) || null;
       const r = fix ? recheck.get(fix) : null;
       let good = r && (r.verdict === 'ok' || r.verdict === 'skipped');

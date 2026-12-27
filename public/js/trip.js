@@ -2164,7 +2164,6 @@
                 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
               <h2>מי מתכנן את הטיול</h2>
-              <p class="modal-sub">כל מי שברשימה עורך את המסלול, המלונות והתקציב</p>
             </div>
             <div class="pm-body">
               <section class="pm-sec">
@@ -2177,7 +2176,6 @@
 
               <section class="pm-sec pm-invite">
                 <div class="pm-sec-head"><span class="pm-sec-title">הזמנת חברים</span></div>
-                <p class="pm-sec-sub">שולחים קישור — מי שנרשם דרכו מצטרף ומקבל הרשאת עריכה</p>
                 <div class="pm-actions">
                   <button type="button" class="btn btn-amber" id="invite-wa">
                     <svg class="wa-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
@@ -2191,7 +2189,6 @@
                   <button type="button" class="pm-quiet" id="invite-regen">
                     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
                     חידוש הקישור</button>
-                  <span class="pm-quiet-hint">קישורים שכבר נשלחו יפסיקו לעבוד</span>
                 </div>
               </section>
 
@@ -2244,21 +2241,12 @@
         const pushToggle = wrap.querySelector('#push-toggle');
         const pushDesc = wrap.querySelector('#push-desc');
         syncPushSection = async () => {
+          // a screen about people: the switch is here only once there is someone else on
+          // the trip to hear about, and only when it can be switched (a greyed switch with
+          // install steps under it was the loudest thing on a trip of one; weak-screens 26.12)
           const st = await TRIPMAKER_PUSH.state();
-          if (st === 'unavailable' && !TRIPMAKER_PUSH.needsInstall) { pushSec.style.display = 'none'; return; }
+          if (participants.length < 2 || TRIPMAKER_PUSH.needsInstall || st === 'blocked' || st === 'unavailable') { pushSec.style.display = 'none'; return; }
           pushSec.style.display = '';
-          if (TRIPMAKER_PUSH.needsInstall) {
-            pushToggle.checked = false;
-            pushToggle.disabled = true;
-            pushDesc.textContent = 'באייפון צריך קודם להוסיף את TRIP MAKER למסך הבית — ואז אפשר להפעיל התראות';
-            return;
-          }
-          if (st === 'blocked') {
-            pushToggle.checked = false;
-            pushToggle.disabled = true;
-            pushDesc.textContent = 'ההתראות חסומות בהגדרות הדפדפן לאתר הזה';
-            return;
-          }
           pushToggle.disabled = false;
           pushToggle.checked = st === 'on';
           pushDesc.textContent = 'שנדע לכם כשחבר מצטרף לתכנון או משנה משהו במסלול';
@@ -2290,7 +2278,7 @@
       const banner = document.createElement('div');
       banner.className = 'join-banner glass';
       banner.innerHTML = `
-        <span class="jb-text">🎒 הוזמנתם להשתתף בטיול! נרשמים במהירות — ומתכננים אותו יחד</span>
+        <span class="jb-text">הוזמנתם להשתתף בטיול! נרשמים במהירות — ומתכננים אותו יחד</span>
         <button type="button" class="btn btn-amber jb-cta">הרשמה מהירה</button>`;
       document.body.appendChild(banner);
       banner.querySelector('.jb-cta').onclick = () => requireSignup('register');

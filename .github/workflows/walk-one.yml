@@ -46,6 +46,9 @@ jobs:
           node tools/qa/walk.js --out qa-out --engine ${{ contains(github.event.head_commit.message, '[webkit]') && 'webkit' || 'chromium' }} --only "$only"
           cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY"
           node -e 'const r=require("./qa-out/report.json"); const bad=r.results.filter((x)=>x.error||x.broken.length); if(!r.results.length||bad.length){console.error(r.results.length?bad.map((x)=>x.scene+": "+(x.error||x.broken.join(" | "))).join("\n"):"no such scene");process.exit(1)}'
+      # the reports are public: a key a page happened to show is cut out first
+      - if: always()
+        run: node tools/secrets.js --scrub qa-out
       - name: pictures to qa-one
         if: always()
         run: |

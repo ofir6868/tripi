@@ -33,6 +33,9 @@ jobs:
           printf '%s' "$MESSAGE" | sed -n 's/.*\[page:[[:space:]]*\([a-z0-9/, -]*\)\].*/\1/p' | head -1 | tr ',' '\n' | sed 's/^ *//;s/ *$//' | grep '^/' > pages.txt
           mapfile -t pages < pages.txt
           node tools/qa/page-shot.js --base http://localhost:3000 --out page-out "${pages[@]}"
+      # the reports are public: a key a page happened to show is cut out first
+      - if: always()
+        run: node tools/secrets.js --scrub page-out
       - name: pictures to qa-page
         if: always()
         run: |

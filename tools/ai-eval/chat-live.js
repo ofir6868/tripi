@@ -98,7 +98,7 @@ function summarizeMsg(m) {
 // day → the stops' titles, short, to read what a rebuild put where
 const summarizeDays = (items) => {
   const by = new Map();
-  for (const it of items) { if (!by.has(it.day_number)) by.set(it.day_number, []); by.get(it.day_number).push(`${it.title}${it.area ? ' (' + it.area + ')' : ''}`); }
+  for (const it of items) { if (!by.has(it.day_number)) by.set(it.day_number, []); by.get(it.day_number).push(`${it.title}${it.area ? ' (' + it.area + ')' : ''}${it.lat != null ? ` 📍${(+it.lat).toFixed(4)},${(+it.lon).toFixed(4)}` : ' (no pin)'}`); }
   return [...by.keys()].sort((x, y) => x - y).map((d) => `${d}: ${by.get(d).slice(0, 4).join(' · ')}`);
 };
 
@@ -124,7 +124,7 @@ async function runScenario(sc) {
   if (sc.build) {
     const b = await api(`/api/trips/code/${code}/plan/build`, { method: 'POST', token, body: { auto: true }, timeoutMs: 330000 });
     log.setup.build = b.json && b.json.items
-      ? { ms: b.ms, stops: b.json.items.length, plan: (b.json.plan || []).map((p) => `${p.area} ${p.from}-${p.to}`), chips: (b.json.message && b.json.message.payload && b.json.message.payload.suggestions) || [] }
+      ? { ms: b.ms, stops: b.json.items.length, ...(sc.pins ? { days: summarizeDays(b.json.items) } : {}), plan: (b.json.plan || []).map((p) => `${p.area} ${p.from}-${p.to}`), chips: (b.json.message && b.json.message.payload && b.json.message.payload.suggestions) || [] }
       : { ms: b.ms, error: `${b.status} ${(b.json && b.json.error) || b.text}` };
   }
   for (const turn of sc.turns) {
@@ -146,6 +146,8 @@ async function runScenario(sc) {
       flags = flagsFor(turn, r);
       if (r.json && r.json.state) log.stage = r.json.state.stage;
       if (r.json && Array.isArray(r.json.items)) log.stops = r.json.items.length;
+      // a change that was made at once, with no card: where its stops stand on the map
+      if (turn.pins && r.json && Array.isArray(r.json.items) && reply) reply.text += `  \n🗺 ${summarizeDays(r.json.items).join(' | ')}`;
     }
     // `approve: true` presses the card's אישור like a person would, and records what it did
     let approved = null;

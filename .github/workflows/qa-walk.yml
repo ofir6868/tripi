@@ -77,6 +77,9 @@ jobs:
         run: NODE_PATH=~/pw/node_modules node tools/qa/pages.js --out qa-out --engine ${{ matrix.engine }} ${{ inputs.local == '1' && '--base http://localhost:3000' || '' }} ${{ contains(inputs.label, 'quick') && '--quick' || '' }} ${{ contains(inputs.label, 'film') && '--film' || '' }} ${{ contains(inputs.label, 'noglobe') && '--no-globe' || '' }} ${{ contains(inputs.label, 'noworker') && '--no-worker' || '' }}
       - if: always()
         run: rm -rf qa-out/video; tail -30 server.log 2>/dev/null || true; cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      # the reports are public: a key a page happened to show is cut out first
+      - if: always()
+        run: node tools/secrets.js --scrub qa-out
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "qa-pages-${{ matrix.engine }}", path: qa-out, retention-days: 7 }
@@ -151,6 +154,9 @@ jobs:
             ffmpeg -loglevel error -y -i "$v" -t 4 -vf "fps=8,scale=130:-1,tile=8x4:padding=4:color=0x222222" -frames:v 1 "qa-out/strips/$name.jpg" || true
           done
           cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY" || true
+      # the reports are public: a key a page happened to show is cut out first
+      - if: always()
+        run: node tools/secrets.js --scrub qa-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:

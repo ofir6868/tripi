@@ -56,6 +56,9 @@ jobs:
       - name: time the loads
         env: { NODE_PATH: tools/visual/node_modules, LOCAL_ASSETS: "${{ inputs.local }}" }
         run: node tools/qa/load.js --out load-out --engine ${{ matrix.engine }} --runs "${{ inputs.runs }}" --film
+      # the reports are public: a key a page happened to show is cut out first
+      - if: always()
+        run: node tools/secrets.js --scrub load-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:

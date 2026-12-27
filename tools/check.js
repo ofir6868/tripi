@@ -108,6 +108,7 @@ const CHECKS = [
   'tools/generic-photos-check.js',
   'tools/place-near-check.js',
   'tools/places-fallback-check.js',
+  'tools/place-names-check.js',
   'tools/place-alias-check.js',
   'tools/ui-build-check.js',
   'tools/checklist-sync-check.js',
@@ -120,6 +121,8 @@ const CHECKS = [
   'tools/plan-state-check.js',
   'tools/trip-lock-check.js',
   'tools/import-order-check.js',
+  'tools/secrets.js',
+  'tools/secrets-check.js',
 ];
 for (const script of CHECKS) {
   const r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DATABASE_URL: '' } });

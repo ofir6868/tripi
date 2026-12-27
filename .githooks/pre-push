@@ -1,0 +1,3 @@
+#!/bin/sh
+# A key that is about to become public stops here (tools/secrets.js).
+exec node "$(git rev-parse --show-toplevel)/tools/secrets.js" --push
