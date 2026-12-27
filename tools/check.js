@@ -118,6 +118,7 @@ const CHECKS = [
   'tools/password-reset-check.js',
   'tools/apple-signin-check.js',
   'tools/plan-state-check.js',
+  'tools/trip-lock-check.js',
   'tools/import-order-check.js',
 ];
 for (const script of CHECKS) {
