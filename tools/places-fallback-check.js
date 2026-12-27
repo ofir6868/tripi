@@ -105,6 +105,12 @@ const { plausible } = require('../lib/pin-sweep');
     assert.ok(near && Math.abs(near.lat - 7.7392) < 1e-6, 'near the day, inside the box, the right Ton Sai answers');
   }
 
+  // 3c. Bangkok has a second Wat Pho, and the first answer was it (six trips, Dec 2026)
+  nominatimRows = [{ lat: '13.7689', lon: '100.4271', name: 'Wat Pho', osm_type: 'way', osm_id: 376312450, address: { city: 'Bangkok', country: 'Thailand', country_code: 'th' } },
+    { lat: '13.7465', lon: '100.4928', name: 'Wat Pho', osm_type: 'way', osm_id: 1, address: { city: 'Bangkok', country: 'Thailand', country_code: 'th' } }];
+  const pho = await verifyPlace('Wat Pho, Bangkok, Thailand', { nominatimWaitMs: 5000 });
+  assert.ok(pho.verdict === 'ok' && Math.abs(pho.best.lat - 13.7465) < 1e-6, 'the Reclining Buddha, not the temple across town');
+
   // 4. a caller that will not wait gets no Nominatim call at all
   const before = calls.filter((u) => u.includes('nominatim')).length;
   const quick = await verifyPlace('Ilgwang Beach, Busan, South Korea', { nominatimWaitMs: 0 });
