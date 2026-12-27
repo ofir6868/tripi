@@ -1,27 +1,47 @@
 [
  {
-  "name": "mn25",
-  "model": "gemini-2.5-flash-preview-tts",
-  "speakers": {
-   "Tsafi": "Achird",
-   "Noa": "Leda"
-  },
+  "name": "lt",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Achird",
   "turns": [
    {
-    "text": "Record lines in Hebrew for a cinematic animated comedy film. Read aloud only the text after the brackets. Real film acting, never narration, never theatrical radio. Both are native Israelis: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nTsafi: Young Israeli man, 25, charismatic, light and warm voice, not deep, not an announcer. Calm confidence, a half smile you can hear.\nNoa: Young Israeli woman, 24, quick, natural, sceptical, funny because she reacts for real.\n\n# SCENE\nA white film studio, two seats. Tsafi plays the mentalist with total calm and guesses Noa's flight. The secret is simple: she had sent him her ticket.\n\n# DIRECTOR'S NOTES\nSmall, natural, true. Quiet confidence, no show-off. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nTsafi: [eyes closed, low and focused, like a mentalist reading a mind, a real pause before the city] את טסה... לטוקיו.\nNoa: [not impressed at all, dry, arms folded] ניחשת.\nTsafi: [still concentrating, seeing it now, quietly certain] בשש ורבע בערב.\nNoa: [blown away, laughing in disbelief] די! איך ידעת?!\nTsafi: [eyes open, back to normal, simple and very dry] שלחת לי את הכרטיס.\nTsafi: [to the viewer, warm, relaxed, like talking to a friend, quick and flowing] אני צֶפִי, מִטְרִיפְּמֵייקֶר. תשלחו לי כרטיס, והוא נכנס לטיול עם כל השעות. ואני כבר אזכיר לכם.\nTsafi: [mentalist again, eyes closed, one quiet certain word] עכשיו.\nNoa: [reads her phone, sudden real panic] זה היום?!\nTsafi: [completely calm, small polite smile] טיסה נעימה.\nTsafi: [again the first line, slower and more mysterious] את טסה... לטוקיו.\nNoa: [again, bored, flat] ניחשת.\nNoa: [again, more shocked] די! איך ידעת?!\nTsafi: [again, to the viewer, a bit clearer, still casual] אני צֶפִי, מִטְרִיפְּמֵייקֶר. תשלחו לי כרטיס, והוא נכנס לטיול עם כל השעות. ואני כבר אזכיר לכם.\nNoa: [again, bigger panic, voice jumps] זה היום?!"
+    "text": "עַכְשָׁיו.\n",
+    "style": "עיניים עצומות, מרוכז, שקט ובטוח"
+   },
+   {
+    "text": "בְּשֵׁשׁ וָרֶבַע בָּעֶרֶב.\n",
+    "style": "עיניים עצומות, מרוכז, שקט ובטוח"
+   },
+   {
+    "text": "אֲנִי צֶפִי, מִטְרִיפְּמֵייקֶר.\n",
+    "style": "רגוע, חם, מדבר לחבר, ישראלי צעיר"
+   },
+   {
+    "text": "תשלחו לי כרטיס, והוא נכנס לטיול עם כל השעות. ואני כבר אזכיר לכם.\n",
+    "style": "רגוע, חם, מדבר לחבר, ישראלי צעיר"
    }
   ]
  },
  {
-  "name": "mn31",
-  "model": "gemini-3.1-flash-tts-preview",
-  "speakers": {
-   "Tsafi": "Achird",
-   "Noa": "Leda"
-  },
+  "name": "ln",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Leda",
   "turns": [
    {
-    "text": "Record lines in Hebrew for a cinematic animated comedy film. Read aloud only the text after the brackets. Real film acting, never narration, never theatrical radio. Both are native Israelis: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nTsafi: Young Israeli man, 25, charismatic, light and warm voice, not deep, not an announcer. Calm confidence, a half smile you can hear.\nNoa: Young Israeli woman, 24, quick, natural, sceptical, funny because she reacts for real.\n\n# SCENE\nA white film studio, two seats. Tsafi plays the mentalist with total calm and guesses Noa's flight. The secret is simple: she had sent him her ticket.\n\n# DIRECTOR'S NOTES\nSmall, natural, true. Quiet confidence, no show-off. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nTsafi: [eyes closed, low and focused, like a mentalist reading a mind, a real pause before the city] את טסה... לטוקיו.\nNoa: [not impressed at all, dry, arms folded] ניחשת.\nTsafi: [still concentrating, seeing it now, quietly certain] בשש ורבע בערב.\nNoa: [blown away, laughing in disbelief] די! איך ידעת?!\nTsafi: [eyes open, back to normal, simple and very dry] שלחת לי את הכרטיס.\nTsafi: [to the viewer, warm, relaxed, like talking to a friend, quick and flowing] אני צֶפִי, מִטְרִיפְּמֵייקֶר. תשלחו לי כרטיס, והוא נכנס לטיול עם כל השעות. ואני כבר אזכיר לכם.\nTsafi: [mentalist again, eyes closed, one quiet certain word] עכשיו.\nNoa: [reads her phone, sudden real panic] זה היום?!\nTsafi: [completely calm, small polite smile] טיסה נעימה.\nTsafi: [again the first line, slower and more mysterious] את טסה... לטוקיו.\nNoa: [again, bored, flat] ניחשת.\nNoa: [again, more shocked] די! איך ידעת?!\nTsafi: [again, to the viewer, a bit clearer, still casual] אני צֶפִי, מִטְרִיפְּמֵייקֶר. תשלחו לי כרטיס, והוא נכנס לטיול עם כל השעות. ואני כבר אזכיר לכם.\nNoa: [again, bigger panic, voice jumps] זה היום?!"
+    "text": "זה היום?!\n",
+    "style": "ישראלית צעירה, קוראת בטלפון, נבהלת פתאום באמת"
+   },
+   {
+    "text": "ניחשת.\n",
+    "style": "ישראלית צעירה, יבשה, לא מתרשמת"
+   },
+   {
+    "text": "רגע, זה היום?!\n",
+    "style": "ישראלית צעירה, קוראת בטלפון, נבהלת, הקול קופץ"
+   },
+   {
+    "text": "די! איך ידעת?!\n",
+    "style": "ישראלית צעירה, המומה, צוחקת מרוב פליאה"
    }
   ]
  }
