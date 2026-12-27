@@ -62,14 +62,21 @@ def put(c, loc, t, scale=1., **k):
         c.lids[i].rotation_euler = (math.radians(-62+ (cl(lid)*102)) , 0, 0) if not c.maskd else (0, 0, 0); c.low[i].rotation_euler = (math.radians(180+58-cl(p['low'])*70), 0, 0)
         z = .66+p['br']*.16+(v-1)*.3; x = sg*.29; b = c.brows[i]; b.location = on(x, min(.93, z), 1.03) if x*x+z*z < .98 else (x, -.25, z); b.rotation_euler = (.35, sg*(p['ba']*.6)-sg*-.12, sg*.28)
     for n, e in c.mo.items():
-        on_ = n == p['mouth']; [setattr(o, 'hide_render', not on_) for o in e.children]
+        on_ = n == p['mouth']; [hide(o, not on_) for o in kids(e)]
         if on_: e.scale = (p['mw'], 1, 1); e.location = (0, 0, 0); q = p['ms']; e.scale = (p['mw'], 1, q); e.location = (0, 0, -.30*(1-q))
     if c.hands:
         c.hands[0].location, c.hands[1].location = p['hl'], p['hr']; c.hands[0].rotation_euler = (0, p['hrl'], 0); c.hands[1].rotation_euler = (0, p['hrr'], 0)
-def show(c, v): [setattr(o, 'hide_render', not v) for o in walk(c.root)]
+def show(c, v): [hide(o, not v) for o in walk(c.root)]
+KIDS = {}
+def kids(o): return KIDS.get(o.name, ()) if KIDS else o.children
+def freeze():
+    for o in bpy.data.objects:
+        if o.parent: KIDS.setdefault(o.parent.name, []).append(o)
 def walk(o):
     yield o
-    for q in o.children: yield from walk(q)
+    for q in kids(o): yield from walk(q)
+def hide(o, v):
+    if o.hide_render != v: o.hide_render = v
 def at(c, me, m, loc=(0, 0, 0), rot=(0, 0, 0), sc=(1, 1, 1)): return ob_from(me, 'acc', m, c.sq, loc, rot, sc)
 def curls(c, pts, col, seed=1):
     rnd = random.Random(seed); h = mat(col, .75, .05, bump=.5, bscale=9, rim=.3)

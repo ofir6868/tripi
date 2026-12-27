@@ -27,7 +27,7 @@ def free(x, y, r=.8):
     if min(np.hypot(PATH[::3, 0]-x, PATH[::3, 1]-y)) < 1.8+r: return False
     if abs(x+9.9) < 2 and abs(y-lv(1)[0]) < 2: return False
     return True
-STA = [(2.2, 0), (0.9, 2), (.6, 3), (-.5, 4), (3.7, 4)]
+STA = [(2.2, 0), (-6.2, 1), (0.9, 2), (.6, 3), (-.5, 4), (4.3, 5), (1.2, 5)]
 def clear(x, y): return all(not (abs(x-a) < 2.6 and -1.7 < y-lv(l)[0] < 3.5) for a, l in STA)
 nb = 0
 while nb < 150:
@@ -61,7 +61,7 @@ def hut(x, y, z, yaw=0, col='#d9a566'):
 hut(2.9, y0+4.9, z0+.4, -.12)
 DOGS = [dog('#d99a52', '#8a5426'), dog('#f4ede0', '#5a3a28', '#5a3a28'), dog('#5c4336', '#33231b'), dog('#e8b878', '#b77a3a'), dog('#26242a', '#17161a', '#c98a4a'), dog('#fff6e8', '#d99a52')]
 # stop 1: "right!" sign where he goes left
-y1, z1 = lv(1); post_sign('arrow.png', 1.5, 1.1, -6.3, y1+2.0, z1, 1.3, .15)
+y1, z1 = lv(1); post_sign('arrow.png', 2.3, 1.7, -6.25, y1+2.1, z1, 1.25, .10)
 # stop 2: the bar
 y2, z2 = lv(2); bx = .9; wd = mat('#b9793f', .7, .1, bump=.4, bscale=6, var=.2, vscale=4); th = straw()
 for x in (-1.9, 1.9): ob_from(m_cyl(.09, .09, 3.5, 14), 'bar', wd, None, (bx+x, y2+2.0, z2+1.75)); ob_from(m_cyl(.09, .09, 3.5, 14), 'bar', wd, None, (bx+x, y2+3.3, z2+1.75))
@@ -94,11 +94,11 @@ ob_from(m_tube([(mx_-2, y4+2.8, z4+2.66), (mx_, y4+2.8, z4+2.60), (mx_+2, y4+2.8
 ELE = elephant(); TAG = {}
 for k in ('p12', 'p11'): g = empty(k); ob_from(m_box(.86, .05, .70, .03), 't', mat('#ffffff', .5, .2, rim=0), g); ob_from(m_plane(.84, .68), 't', imgmat(k+'.png', emit=.15), g, (0, -.03, 0)); TAG[k] = g
 # the one who never left the sofa (from the first Reel)
-g = empty('sofa'); g.location = (3.75, y4+2.35, z4); g.rotation_euler = (0, 0, -.18); so = mat('#e2483a', .85, 0, bump=.3, bscale=14, rim=.4)
+g = empty('sofa'); g.location = (4.4, lv(5)[0]+2.45, lv(5)[1]); g.rotation_euler = (0, 0, -.18); so = mat('#e2483a', .85, 0, bump=.3, bscale=14, rim=.4)
 for a, l in (((1.7, .9, .42, .14), (0, 0, .38)), ((1.7, .32, 1.0, .14), (0, .38, .72)), ((.34, .95, .74, .14), (-.86, 0, .5)), ((.34, .95, .74, .14), (.86, 0, .5))): ob_from(m_box(*a), 'sf', so, g, l)
-SOFA = ball('sofa', '#7a4fd6', '#2a1a40', brow='#2a1440'); SOFA.e0 = .9; SOFA.maskd = False; nc = mat('#3a2a8a', .8, 0, bump=.3); at(SOFA, m_tube([(0, .1, .80), (0, .15, 1.15), (.25, .15, 1.42), (.62, .1, 1.40), (.85, .05, 1.15)], .60, 18, 'ncap', lambda t: 1.08-.98*t), nc); at(SOFA, m_torus(.70, .11, 40, 10), mat('#ffffff', .9, 0, bump=.5), (0, .08, .70)); at(SOFA, m_sphere(16, 12), mat('#ffffff', .9, 0, bump=.5), (.88, .05, 1.08), sc=.14)
+SOFA = ball('sofa', '#3f7f8f', '#2a1a40', brow='#2a1440'); SOFA.e0 = .9; SOFA.maskd = False; nc = mat('#3a2a8a', .8, 0, bump=.3); at(SOFA, m_tube([(0, .1, .80), (0, .15, 1.15), (.25, .15, 1.42), (.62, .1, 1.40), (.85, .05, 1.15)], .60, 18, 'ncap', lambda t: 1.08-.98*t), nc); at(SOFA, m_torus(.70, .11, 40, 10), mat('#ffffff', .9, 0, bump=.5), (0, .08, .70)); at(SOFA, m_sphere(16, 12), mat('#ffffff', .9, 0, bump=.5), (.88, .05, 1.08), sc=.14)
 # stop 5: the bump
-y5, z5 = lv(5); post_sign('bump.png', 1.5, .98, 2.6, y5+2.3, z5, 1.2, .1); bump = ob_from(m_cyl(.62, .62, 2.9, 40), 'bump', mat('#ffcf24', .5, .3), None, (-.6, y5, z5-.36), (math.pi/2, 0, 0)); [ob_from(m_cyl(.63, .63, .36, 40), 'bump', mat('#1c1c22', .6, .1), None, (-.6, y5-1.1+k*.72, z5-.355), (math.pi/2, 0, 0)) for k in range(4)]
+y5, z5 = lv(5); post_sign('bump.png', 1.5, .98, 1.3, y5+2.3, z5, 1.2, .1); bump = ob_from(m_cyl(.62, .62, 2.9, 40), 'bump', mat('#ffcf24', .5, .3), None, (-.6, y5, z5-.36), (math.pi/2, 0, 0)); [ob_from(m_cyl(.63, .63, .36, 40), 'bump', mat('#1c1c22', .6, .1), None, (-.6, y5-1.1+k*.72, z5-.355), (math.pi/2, 0, 0)) for k in range(4)]
 CHICK = empty('chick'); ob_from(m_sphere(20, 14), 'c', mat('#fff6e4', .8, 0, bump=.4), CHICK, (0, 0, .28), sc=(.24, .19, .21)); ob_from(m_sphere(16, 12), 'c', mat('#fff6e4', .8, 0), CHICK, (.17, 0, .50), sc=.12); ob_from(m_cyl(.05, .0, .12, 10), 'c', mat('#ff9a1f', .5, 0), CHICK, (.32, 0, .49), (0, math.pi/2, 0)); ob_from(m_sphere(10, 8), 'c', mat('#e5291c', .6, 0), CHICK, (.17, 0, .63), sc=(.07, .025, .06)); [ob_from(m_sphere(8, 6), 'c', mat('#111', .3, .5, rim=0), CHICK, (.25, s*.075, .53), sc=.022) for s in (-1, 1)]; [ob_from(m_cyl(.014, .014, .14, 6), 'c', mat('#ff9a1f', .6, 0), CHICK, (0, s*.07, .06)) for s in (-1, 1)]
 # ---------------------------------------------------------------- beach
 BEACH = coll('beach'); BX = 400.
@@ -126,6 +126,9 @@ ACT = coll('actors'); TT = tuktuk(); C = cast(); CAT = cat(); C['cat'] = CAT; MA
 CH = empty('chute'); ob_from(m_grid(lambda u, v: (1.5*math.sin((u-.5)*2.4), (v-.5)*1.5, .75*math.cos((u-.5)*2.4)+.06*math.cos(u*math.pi*8)), 32, 6), 'mc', imgmat('map.png', rough=.8), CH); [ob_from(m_tube([(a*1.35, b*.6, .25), (a*.25, 0, -1.25)], .014, 5, ('cord', a, b)), 'cd', mat('#fff6e4', .7, 0), CH) for a in (-1, 1) for b in (-1, 1)]
 cl_ = bpy.data.lights.new('cab', 'POINT'); cl_.energy = 55; cl_.color = (1, .86, .66); cl_.shadow_soft_size = .5; CL = link(bpy.data.objects.new('cab', cl_), TT.b); CL.location = (.1, -.75, 2.62); CL2 = link(bpy.data.objects.new('cab2', cl_), TT.b); CL2.location = (.1, .75, 2.62)
 BAN = empty('ban'); ob_from(m_box(4.1, .16, 1.32, .16, 5), 'bn', mat('#ffffff', .35, .5, rim=0, emit=.15), BAN); ob_from(m_plane(3.80, 1.165), 'bn', imgmat('banner.png', emit=.5), BAN, (0, -.085, 0))
+TTL = empty('ttl'); ob_from(m_box(4.66, .14, 1.30, .14, 5), 'tl', mat('#ff9a4a', .35, .5, rim=0, emit=.2), TTL); ob_from(m_plane(4.46, 1.113), 'tl', imgmat('title.png', emit=1.0), TTL, (0, -.078, 0))
+LNK = []
+for k in range(7): g = empty('lnk'); ob_from(m_box(.62, .16, .62, .15, 5), 'lk', mat('#23c25e', .3, .7, emit=.25, rim=0), g); [ob_from(m_torus(.115, .036, 24, 8), 'lk', mat('#ffffff', .4, .3, emit=.4, rim=0), g, (sg*.075, -.10, sg*.075), (math.pi/2, .785, 0), (1.35, .8, 1)) for sg in (-1, 1)]; LNK.append(g)
 WORN = wear_pants(C['moti'], 0); SM = mat('#fff3e0', .95, 0, rim=0); DUST = [ob_from(m_sphere(14, 10), 'du', mat('#efd3ae', .95, 0, rim=0), None) for _ in range(44)]; SMOKE = [ob_from(m_sphere(14, 10), 'smk', mat('#c9ccd4', .95, 0, rim=0), None) for _ in range(10)]; GRAIN = [ob_from(m_sphere(10, 8), 'gr', mat('#f0cf96' if k % 2 else '#e4bd7e', .95, 0, rim=0), None) for k in range(90)]; HEART = [ob_from(heart_me(), 'he', mat('#ff2f5e', .3, .7, rim=.6), None) for _ in range(12)]; STAR = ob_from(m_sphere(8, 6), 'star', mat('#fffbe0', .5, 0, emit=12, rim=0), None); LEAFP = [ob_from(LEAF(.6, .22, .3, 9), 'lp', mat('#3fae3f' if k % 2 else '#8ccc3a', .5, .2), None) for k in range(16)]
 ZZ = [ob_from(m_text('Z', .5, .06, .02), 'z', mat('#ffffff', .4, .4, emit=.6, rim=0), None) for _ in range(3)]
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links; bgd = N['Background']; tc = N.new('ShaderNodeTexCoord'); sx = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Generated'], sx.inputs[0]); WR = N.new('ShaderNodeValToRGB'); L.new(sx.outputs['Z'], WR.inputs[0]); L.new(WR.outputs[0], bgd.inputs[0]); WR.color_ramp.elements.new(.18)
@@ -135,6 +138,7 @@ vs = sc.view_settings; vs.view_transform = 'AgX'; vs.look = 'AgX - Medium High C
 try: vs.view_transform = 'Khronos PBR Neutral'; vs.look = 'None'
 except Exception as e: print(e)
 [setattr(o, 'visible_shadow', False) for o in DUST+SMOKE+ZZ]
+freeze()
 # ---------------------------------------------------------------- motion
 _ks = Pc([k[0] for k in SK]+[13.12, 13.6], [s_of(k[1], k[2]) for k in SK]+[s_arc(5, .42), s_arc(5, .8)])
 def sp(t): return float(_ks(cl(t, -.2, 13.6)))
@@ -143,8 +147,10 @@ def tpos(t): return pt(sp(t))
 def vel(t): return (tpos(t+.03)-tpos(t-.03))/.06
 def heading(t): v = pt(sp(t)+.35)-pt(sp(t)-.35); return math.atan2(v[1], v[0]), math.atan2(v[2], math.hypot(v[0], v[1]))
 def dip(t): return sum(-.16*spring(t, e+.02, 2.6, 5) for e in EX.values())
-def nleft(t): return [n for a, n in CNT if t >= a][-1]
+def nleft(t): return ([8]+[n for a, n in CNT if t >= a])[-1]
 JUMP = lambda t, a, b, h: 4*h*((t-a)/(b-a))*(1-(t-a)/(b-a)) if a < t < b else 0
+import functools
+@functools.lru_cache(4096)
 def ttM(t):
     """World matrix of the wheels' frame and of the sprung body."""
     if t < CUT:
@@ -171,7 +177,7 @@ def hop(p0, p1, t, a, b, h): k = cl((t-a)/(b-a)); return Vector(p0).lerp(Vector(
 def squ(t, t0, a=.5, f=3.4, d=7): return -a*spring(t, t0, f, d)
 def tt_heading(t): v = (ttM(t)[0]).to_3x3() @ Vector((1, 0, 0)); return v
 def yaw_to(v, k=1.): return cl(math.atan2(v[0], -v[1]), -1.15*k, 1.15*k)
-def vis(o, v): [setattr(q, 'hide_render', not v) for q in walk(o)]
+def vis(o, v): [hide(q, not v) for q in walk(o)]
 PL = {k: Vector((BX+x, y, R)) for k, x, y in (('dana', -2.75, -2.9), ('nav', -1.75, -1.6), ('ron', -.55, -1.9), ('gal', .62, -2.4), ('noa', 1.35, -4.0), ('moti', .10, -4.3), ('omer', -1.45, -4.0))}
 def ride(n, t, scale=1., **k):
     """On the tuk-tuk, holding on."""
@@ -180,8 +186,8 @@ def pose(t):
     f0 = t < CUT; W.hide_render = not f0; BEACH.hide_render = f0; b = t-CUT; A, Bm, hp = ttM(t); TT.root.matrix_world = A; TT.b.matrix_basis = Bm
     dist = sp(t) if f0 else (A.translation.x*1.0); [setattr(w_, 'rotation_euler', (0, dist/r, 0)) for w_, r in TT.wh]
     if f0: TT.wh[0][0].rotation_euler.z = cl(smooth(lambda q: (heading(q+.1)[0]-heading(q)[0]+math.pi) % (2*math.pi)-math.pi, t)*1.2, -.5, .5)
-    n = nleft(t) if t < 18.95 else 8; [setattr(o, 'hide_render', k != n) for k, v in TT.num.items() for o in v]
-    ch = [a for a, _ in CNT[1:]]+[18.95]; sw = sum(spring(t, a, 2.4, 4) for a in ch); flip = sum(ss(t, a-.10, a+.10)*2*math.pi for a in ch if t < a+.12) if any(abs(t-a) < .12 for a in ch) else 0
+    n = nleft(t); n = 'h%d' % n if LAND['nav'] <= t < 18.95 else n; [setattr(o, 'hide_render', k != n) for k, v in TT.num.items() for o in v]
+    ch = [a for a, _ in CNT[1:]]; sw = sum(spring(t, a, 2.4, 4) for a in ch if t < a+1.5)*(1 if f0 else .8); fl_c = [a for a in ch if a < CUT]+[18.95]; flip = sum(ss(t, a-.10, a+.10)*2*math.pi for a in fl_c if t < a+.12) if any(abs(t-a) < .12 for a in fl_c) else 0
     TT.bd.rotation_euler = (.25*sw, .05*math.sin(t*19)+.10*sw, flip); TT.bd.scale = (1+.12*abs(sw),)*3
     hx = 1 if tt_heading(t).x > 0 else -1; blink = t*3 % 1 < .5
     # palms breathe
@@ -249,26 +255,30 @@ def pose(t):
     elif f0:
         p = hop(seat('moti', e), ms, t, e, la, 1.9); sh = ss(t, 10.62, 10.74); ln_ = .5+.5*math.sin((t-10.7)*13) if t > 10.7 else 0; put(mo, p+Vector((-.16*sh*ln_, 0, 0)), t, yaw=lerp(.4, -.72, ss(t, la-.1, la+.05)), pitch=-.08*sh, mouth=('yell' if (10.12 < t < 10.80 or 10.90 < t < 11.35) and (t*6.3) % 1 < .62 else 'frown'), ba=-1., br=-.15+.6*(t < 10.6 and t > la), lid=.22, sq=.2*pulse(t, e, e+.1, la-.1, la)+squ(t, la, .5)+.05*sh*ln_, hl=(lerp(-.55, -.62, sh), -.55, lerp(-.1, .30, sh)), hr=(.62, -.35, -.05), noblink=True); tg = sh > .02; TAG['p11'].location = p+Vector((-.16*sh*ln_-.62, -.60, .62)); TAG['p11'].scale = (back(t, 10.62, 10.76)*.92,)*3; TAG['p11'].rotation_euler = (0, -.10+.12*ln_, 0)
     vis(TAG['p11'], tg); lz = .5-.5*math.sin((t-10.7)*13) if t > 10.7 else 0
-    if f0: put(ELE, es+Vector((.10*lz, 0, 0)), t, 1.25, yaw=.28, mouth='flat', ms=.8, lid=.42, sq=.04*lz, hl=(-1.1, 0, -.4), hr=(1.0, -.3, -.5)); TAG['p12'].location = es+Vector((.90+.10*lz, -1.08, -.08+.10*lz)); TAG['p12'].rotation_euler = (0, .10-.10*lz, 0); put(SOFA, Vector((3.75, y4+2.05, z4+.59+R*.94)), t, yaw=-.35, mouth='flat', lid=.55, hl=(-.55, -.35, -.35), hr=(.55, -.5, -.30)); [setattr(q, 'rotation_euler', (0, .10*math.sin(t*4+i), 0)) for i, q in enumerate(PNT)]; CHICK.location = (4.4-2.2*cl((t-8.2)/1.5), y3-1.0+2.6*cl((t-8.3)/1.2), z3+.07*abs(math.sin(t*24))); CHICK.rotation_euler = (0, 0, 2.4)
+    if f0: put(ELE, es+Vector((.10*lz, 0, 0)), t, 1.25, yaw=.28, mouth='flat', ms=.8, lid=.42, sq=.04*lz, hl=(-1.1, 0, -.4), hr=(1.0, -.3, -.5)); TAG['p12'].location = es+Vector((.90+.10*lz, -1.08, -.08+.10*lz)); TAG['p12'].rotation_euler = (0, .10-.10*lz, 0); put(SOFA, Vector((4.4, y5+2.15, z5+.59+R*.94)), t, yaw=-.35, mouth='flat', lid=.55, hl=(-.55, -.35, -.35), hr=(.55, -.5, -.30)); [setattr(q, 'rotation_euler', (0, .10*math.sin(t*4+i), 0)) for i, q in enumerate(PNT)]; CHICK.location = (4.4-2.2*cl((t-8.2)/1.5), y3-1.0+2.6*cl((t-8.3)/1.2), z3+.07*abs(math.sin(t*24))); CHICK.rotation_euler = (0, 0, 2.4)
     # omer
     e = EX['omer']; om = C['omer']; STAR.hide_render = True
     if t < e: sh = ss(t, 11.58, 11.70); crowd('omer', 7, yaw=.55*hx*(1-sh)+sh*.1, mouth='yell' if sh > .5 and (t*6.5) % 1 < .7 else ('yell' if sh > .5 else 'grin' if (t % 2.6) < 1.7 else 'yell'), br=.4+.6*sh, ba=-.5*sh, lid=0, hl=(-.55, -.45, -.15+.95*sh+.1*wob*sh), hr=(.55, -.45, -.15+.95*sh-.1*wob*sh), ms=1+.15*sh)
     elif f0:
         k = t-e; p0 = seat('omer', e); p = p0+Vector((2.4*k, -13.*k, 15*k-4*k*k)); put(om, p, t, yaw=.2, roll=k*9, mouth='yell', ms=1.15, br=1, ey=1.3, lid=0, hl=(-.95, -.2, .35), hr=(.95, -.2, .35), noblink=True)
     # sleeper
-    yo = C['yoni']; [setattr(o, 'hide_render', True) for g in yo.eg for o in g.children]; [setattr(q, 'hide_render', True) for q in yo.brows]
+    yo = C['yoni']; [setattr(o, 'hide_render', True) for g in yo.eg for o in kids(g)]; [setattr(q, 'hide_render', True) for q in yo.brows]
     if f0:
         p = seat('yoni', t); up = JUMP(t, .02, .62, .75)+JUMP(t, 12.24, 12.92, 1.6); sl = .0; p = p+Vector((0, 0, up)); put(yo, p, t, yaw=.28*hx*.6, roll=.16*math.sin(t*2.1)+.6*(JUMP(t, 12.24, 12.92, 1)), sq=.05*math.sin(t*2.6*2)+squ(t, .62, .4)+squ(t, 12.92, .4), mouth='sleep', ms=1+.25*math.sin(t*5.2), hl=(-.62, -.35, -.45), hr=(.62, -.35, -.45)); yo.mask.location = (0, 0, 0); yo.mask.rotation_euler = (0, 0, 0)
     else:
         ml = back(b, 1.66, 1.84) if t < 18.6 else 1-ss(t, 18.6, 18.75); aw = ml > .15; p = seat('yoni', t)
-        if aw: [setattr(o, 'hide_render', False) for g in yo.eg for o in g.children]; yo.maskd = False; [setattr(q, 'hide_render', False) for q in yo.brows]
+        if aw: [setattr(o, 'hide_render', False) for g in yo.eg for o in kids(g)]; yo.maskd = False; [setattr(q, 'hide_render', False) for q in yo.brows]
         tk = 1.72 < b < 2.40; mth = ('o' if (t*7) % 1 < .5 else 'smile') if tk else 'sleep' if not aw else 'grin' if t > 16.2 else 'smile'; put(yo, p+Vector((0, 0, .18*abs(math.sin((t-17.85)*8.5)) if 17.85 < t < 18.6 else 0)), t, yaw=lerp(.2, lerp(-.45, .30, ss(b, 2.10, 2.25)), ml), roll=.10*math.sin(t*2), mouth=mth, lid=lerp(1, lerp(.42, .12, ss(t, 16.2, 16.4)), ml), low=.25*ml, br=.35*ml, ba=.4*ml, sq=squ(b, .32, .6)+.04*math.sin(t*5), hl=(-.62, -.35, -.45), hr=(lerp(.62, .55, ml), -.35, lerp(-.45, .75, ml)) if t < 16 else (.62, -.35, -.3)); yo.maskd = True; yo.mask.location = (0, .14*ml, .50*ml); yo.mask.rotation_euler = (-.55*ml, 0, 0)
     bb = .5+.5*math.sin(t*5.2-1.2); yo.bub.hide_render = not (f0 or b < 1.62); r_ = .10+.17*bb; yo.bub.scale = (r_,)*3; yo.bub.location = (.20, -1.02-r_*.8, -.16)
     for i, q in enumerate(ZZ):
         k = (t*.9+i/3) % 1; q.hide_render = not ((f0 and .9 < t < 12.1) or (not f0 and b < 1.6)); pz = C['yoni'].root.location; q.location = pz+Vector(((.35+.45*k)*-hx, -.3, .55+1.1*k)); s = (.35+.75*k)*(1-ss(k, .8, 1)); q.scale = (s,)*3; q.rotation_euler = (0, .3*math.sin(t*3+i), 0)
     # ---- beach arrivals
-    vis(PHONE, not f0 and t > 15.78); PHONE.location = (BX+2.70, -1.3, -7.6+7.35*back(t, 15.80, 16.12, 1.2)); PHONE.rotation_euler = (-.04, .05+.03*spring(t, 16.12, 3, 5), -.16); ph = t > 16.26; SCR[0].hide_render = f0 or ph or t < 15.78; SCR[1].hide_render = f0 or not ph; PHONE.scale = (1.26+.05*spring(t, 16.26, 5, 7),)*3
-    bs = back(t, 16.20, 16.40, 2.2)*(1-ss(t, 18.70, 18.82)); vis(BAN, not f0 and bs > .02); BAN.scale = (max(bs, .01),)*3; BAN.location = (BX+2.45, -2.0, 5.75+.05*math.sin(t*3)); BAN.rotation_euler = (-.05, .05*spring(t, 16.4, 3, 4), -.10)
+    vis(PHONE, not f0 and t > 15.78); PHONE.location = (BX+2.70, -1.3, -7.6+6.25*back(t, 15.80, 16.12, 1.2)); PHONE.rotation_euler = (-.04, .05+.03*spring(t, 16.12, 3, 5), -.16); ph = t > 16.26; SCR[0].hide_render = f0 or t < 15.78; SCR[1].hide_render = True; PHONE.scale = (1.26+.05*spring(t, 16.26, 5, 7),)*3
+    bs = back(t, 16.20, 16.40, 2.2)*(1-ss(t, 18.70, 18.82)); vis(BAN, not f0 and bs > .02); BAN.scale = (max(bs, .01),)*3; BAN.location = (BX+2.55, -2.0, 6.02+.05*math.sin(t*3)); BAN.rotation_euler = (-.05, .05*spring(t, 16.4, 3, 4), -.10)
+    bs = back(t, 16.42, 16.62, 1.8)*(1-ss(t, 18.70, 18.82)); vis(TTL, not f0 and bs > .02); TTL.scale = (max(bs*.94, .01),)*3; TTL.location = (BX+2.28, -2.15, 3.55+.04*math.sin(t*3+1)); TTL.rotation_euler = (-.04, .03*math.sin(t*2.2), -.08)
+    for i, g in enumerate(LNK):
+        k = (t-16.30-.035*i)/.55; v = not f0 and 0 < k < 1; vis(g, v)
+        if v: e_ = [(-7.5, 3.5), (-6.5, 6.5), (-3.5, 8.5), (-8, .5), (3.4, 6.5), (3.6, 1.5), (0, 9)][i]; q = eout(k, 0, 1, 1.5); g.location = (BX+2.55+e_[0]*q, -2.2-.6*q, 3.6+e_[1]*q+1.2*math.sin(math.pi*k)); g.scale = (.55+.75*ss(k, 0, .3),)*3; g.rotation_euler = (.3*math.sin(k*9+i), k*5*(1 if i % 2 else -1)*.5, .3)
     if t > 18.85-.2: PHONE.location.z -= 8*ein(t, 18.75, 19.1, 2)
     if not f0:
         for n_, L_ in LAND.items():
@@ -320,7 +330,7 @@ def pose(t):
     else: q = [(0., '#fff0c0'), (.10, '#ffcfa8'), (.30, '#8fcff5')]; SUN.color = (1, .82, .60); SUN.energy = 4.0; SO.rotation_euler = (.80, .14, -.62); bgd.inputs[1].default_value = .95
     for el, (p_, c_) in zip(E_, q): el.position = p_; el.color = (*lin(c_), 1)
     camera(t)
-CK = [(-.2, -9.4, 0, 3.5, 7.4), (.5, -7, 0, 3.6, 8.0), (1.3, -1.9, 0, 3.6, 8.3), (1.75, .6, 0, 3.4, 7.8), (2.3, 1.5, 0, 2.9, 7.0), (2.8, 1.95, 0, 2.15, 5.5), (3.3, 1.95, 0, 1.95, 5.1), (3.95, 1.9, 1, 3.5, 8.4), (4.5, -.7, 1, 4.1, 7.2), (4.95, -4.2, 1, 3.9, 7.6), (5.35, -7.7, 1, 3.7, 6.3), (5.84, -8.4, 1, 3.45, 5.2), (6.35, -2.9, 2, 3.4, 8.8), (6.75, .2, 2, 3.0, 7.4), (7.10, .9, 2, 3.05, 5.7), (7.42, .9, 2, 2.95, 5.35), (7.98, 1.9, 3, 3.4, 8.7), (8.35, .8, 3, 3.1, 7.8), (8.80, .55, 3, 2.3, 5.6), (9.45, .55, 3, 2.1, 5.0), (9.98, -1.7, 4, 3.3, 8.7), (10.42, -.6, 4, 2.6, 6.6), (10.75, -.05, 4, 2.75, 5.5), (11.18, -.05, 4, 2.65, 5.15), (11.62, 1.0, 5, 3.2, 7.2), (11.95, -1.4, 5, 3.2, 6.0), (12.18, -2.4, 5, 3.6, 7.0), (12.45, -2.6, 5, 4.9, 9.6), (12.85, -3.8, 5, 4.2, 10.0), (13.2, -4.8, 5.3, 4.2, 10.4)]
+CK = [(-.2, -9.4, 0, 3.5, 7.4), (.5, -7, 0, 3.6, 8.0), (1.3, -1.9, 0, 3.6, 8.3), (1.75, .6, 0, 3.4, 7.8), (2.3, 1.5, 0, 2.9, 7.0), (2.8, 1.95, 0, 2.15, 5.5), (3.3, 1.95, 0, 1.95, 5.1), (3.95, 1.9, 1, 3.5, 8.4), (4.5, -.7, 1, 4.1, 7.2), (4.95, -4.2, 1, 3.9, 7.6), (5.35, -7.7, 1, 3.7, 6.3), (5.84, -8.4, 1, 3.45, 5.2), (6.35, -2.9, 2, 3.4, 8.8), (6.75, .2, 2, 3.0, 7.4), (7.10, .9, 2, 3.05, 5.7), (7.42, .9, 2, 2.95, 5.35), (7.98, 1.9, 3, 3.4, 8.7), (8.35, .8, 3, 3.1, 7.8), (8.80, .55, 3, 2.3, 5.6), (9.45, .55, 3, 2.1, 5.0), (9.98, -1.7, 4, 3.3, 8.7), (10.42, -.6, 4, 2.6, 6.6), (10.75, -.05, 4, 3.35, 5.7), (11.18, -.05, 4, 3.25, 5.4), (11.62, 1.0, 5, 3.2, 7.2), (11.95, -1.4, 5, 3.2, 6.0), (12.18, -2.4, 5, 3.6, 7.0), (12.45, -2.6, 5, 4.9, 9.6), (12.85, -3.8, 5, 4.2, 10.0), (13.2, -4.8, 5.3, 4.2, 10.4)]
 _ck = Pc([k[0] for k in CK], [k[1:] for k in CK])
 def CAMF(t): x, l, zo, _ = _ck(t); tr = 1-ss(t, .9, 1.9); return (lerp(float(x), tpos(t)[0]+.4, tr), -l*D, -l*H+zo)
 _cw = lambda t: _ck(t)[3]

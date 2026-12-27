@@ -147,8 +147,8 @@ def tuktuk():
     # counter board on springs
     q.sg = empty('sg', b); q.sg.location = (-.18, 0, 3.05); [ob_from(m_tube([(s*.45+.05*math.cos(k*.9), .05*math.sin(k*.9), k*.014) for k in range(22)], .016, 6, ('spr', s)), 'spr', chrome, q.sg) for s in (-1, 1)]
     q.bd = empty('bd', q.sg); q.bd.location = (0, 0, .28); ob_from(m_box(1.86, .15, 1.14, .07), 'bd', red, q.bd, (0, 0, .57)); q.num = {}
-    for n in range(9):
-        e = empty('n', q.bd); q.num[n] = [ob_from(m_plane(1.74, 1.02), 'nf', imgmat('n%d.png' % n, emit=.25), e, (0, -.078, .57)), ob_from(m_plane(1.74, 1.02), 'nf', imgmat('n%d.png' % n, emit=.25), e, (0, .078, .57), (0, 0, math.pi))]
+    for n in list(range(9))+['h%d' % k for k in range(2, 9)]:
+        e = empty('n', q.bd); q.num[n] = [ob_from(m_plane(1.74, 1.02), 'nf', imgmat(('%s.png' if isinstance(n, str) else 'n%d.png') % n, emit=.25), e, (0, -.078, .57)), ob_from(m_plane(1.74, 1.02), 'nf', imgmat(('%s.png' if isinstance(n, str) else 'n%d.png') % n, emit=.25), e, (0, .078, .57), (0, 0, math.pi))]
     for k in range(18): u = k/18*2*(1.78+1.06); p = (u-.89, .02) if u < 1.78 else (.89, u-1.78+.02) if u < 2.84 else (.89-(u-2.84), 1.12) if u < 4.62 else (-.89, 1.12-(u-4.62)); [ob_from(m_sphere(10, 8), 'lb', mat('#ffe9a0', .3, 0, emit=2.6, rim=0), q.bd, (p[0], s*.085, p[1]), sc=.045) for s in (-1, 1)]
     return q
 # where everybody sits: x forward, y left, z up (ball centre)
