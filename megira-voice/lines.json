@@ -1,58 +1,20 @@
 [
  {
-  "name": "pick1",
+  "name": "ear1",
   "model": "gemini-3.6-flash",
   "listen": [
-   "ani1.mp3",
-   "ani2.mp3",
-   "ani4.mp3",
-   "ani5.mp3",
-   "mis1.mp3",
-   "mis2.mp3",
-   "mis3.mp3",
-   "mis4.mp3",
-   "nar1.mp3",
-   "nar2.mp3",
-   "nar3.mp3",
-   "shesh1.mp3",
-   "shesh2.mp3",
-   "shesh3.mp3",
-   "tas1.mp3",
-   "tas2.mp3",
-   "tasQ1.mp3",
-   "tasQ2.mp3",
-   "yalla1.mp3",
-   "yalla2.mp3",
-   "yalla3.mp3"
+   "film.mp3",
+   "loop.mp3"
   ],
-  "ask": "You are casting takes for a dry Israeli animated comedy; native Hebrew ear. Each group holds takes of ONE line. For every group: rank the takes (best first), say in a few words why, and flag slurring, foreign accent, odd reading or a stage direction read aloud.\nani*: a passport who no longer believes anyone will pick him, realises the hand is holding HIM: '...אני?' (small, stunned, hopeful).\nmis*: the same passport, tired and polite, helping whoever looks for scissors: 'המספריים מתחתיי.'\nshesh*: a dead old battery, a dry woman, deadpan: 'לי נגמר באלפיים ושש עשרה.' (the year must be clear)\ntas*: the battery, quiet and warm: 'טסים.'   tasQ*: the battery suddenly thrilled: 'טסים?!'\nyalla*: an ordinary guy calling out at home: 'יאללה, יש טיול!' (or 'יש לנו טיול') must not sound like an announcer.\nnar*: narrator: 'את הטיול טריפמייקר מתכנן. אתם רק תביאו דרכון.' warm, friendly, not salesy.\nShort answer, one line per group."
+  "ask": "FILE film.mp3 is the full soundtrack (27.7 s) of a drawn Israeli comedy Reel: a passport (young man), a dead battery (dry woman), the home's owner heard from another room, and a narrator. Hebrew lines in order: טסים?! / מספריים. / טסים?! / אותה?! / לא עובדת. / נו?! / רצו יפן. / לא היה כוח לתכנן. / הזמינו סושי. / עוד שנה נגמר לי התוקף. / לי נגמר ב-2016. / יאללה, יש טיול! / המספריים מתחתיי. / ...אני? / טסים. / את הטיול טריפמייקר מתכנן. אתם רק תביאו דרכון. / טסים?!\nFILE loop.mp3 is the end of the film running into its own start (the seam is about 5.7 s in).\nYou are a strict Israeli sound editor. Answer briefly, with times: 1) any line not clearly understood, any foreign accent, any unnatural reading; 2) is the music too loud or too quiet under the voices, does its stopping and starting work as comedy; 3) any sound effect that is unpleasant, fake, beepy, or that you cannot tell what it is; 4) is there a click or an ugly jump at the loop seam; 5) which pauses are too long or too short for the jokes; 6) the three changes that would help most."
  },
  {
-  "name": "pick2",
+  "name": "ear2",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "yalla3.mp3",
-   "yalla2.mp3",
-   "yalla1.mp3",
-   "tasQ2.mp3",
-   "tasQ1.mp3",
-   "tas2.mp3",
-   "tas1.mp3",
-   "shesh3.mp3",
-   "shesh2.mp3",
-   "shesh1.mp3",
-   "nar3.mp3",
-   "nar2.mp3",
-   "nar1.mp3",
-   "mis4.mp3",
-   "mis3.mp3",
-   "mis2.mp3",
-   "mis1.mp3",
-   "ani5.mp3",
-   "ani4.mp3",
-   "ani2.mp3",
-   "ani1.mp3"
+   "film.mp3",
+   "loop.mp3"
   ],
-  "ask": "You are casting takes for a dry Israeli animated comedy; native Hebrew ear. Each group holds takes of ONE line. For every group: rank the takes (best first), say in a few words why, and flag slurring, foreign accent, odd reading or a stage direction read aloud.\nani*: a passport who no longer believes anyone will pick him, realises the hand is holding HIM: '...אני?' (small, stunned, hopeful).\nmis*: the same passport, tired and polite, helping whoever looks for scissors: 'המספריים מתחתיי.'\nshesh*: a dead old battery, a dry woman, deadpan: 'לי נגמר באלפיים ושש עשרה.' (the year must be clear)\ntas*: the battery, quiet and warm: 'טסים.'   tasQ*: the battery suddenly thrilled: 'טסים?!'\nyalla*: an ordinary guy calling out at home: 'יאללה, יש טיול!' (or 'יש לנו טיול') must not sound like an announcer.\nnar*: narrator: 'את הטיול טריפמייקר מתכנן. אתם רק תביאו דרכון.' warm, friendly, not salesy.\nShort answer, one line per group."
+  "ask": "FILE film.mp3 is the full soundtrack (27.7 s) of a drawn Israeli comedy Reel: a passport (young man), a dead battery (dry woman), the home's owner heard from another room, and a narrator. Hebrew lines in order: טסים?! / מספריים. / טסים?! / אותה?! / לא עובדת. / נו?! / רצו יפן. / לא היה כוח לתכנן. / הזמינו סושי. / עוד שנה נגמר לי התוקף. / לי נגמר ב-2016. / יאללה, יש טיול! / המספריים מתחתיי. / ...אני? / טסים. / את הטיול טריפמייקר מתכנן. אתם רק תביאו דרכון. / טסים?!\nFILE loop.mp3 is the end of the film running into its own start (the seam is about 5.7 s in).\nYou are a strict Israeli sound editor. Answer briefly, with times: 1) any line not clearly understood, any foreign accent, any unnatural reading; 2) is the music too loud or too quiet under the voices, does its stopping and starting work as comedy; 3) any sound effect that is unpleasant, fake, beepy, or that you cannot tell what it is; 4) is there a click or an ugly jump at the loop seam; 5) which pauses are too long or too short for the jokes; 6) the three changes that would help most."
  }
 ]
