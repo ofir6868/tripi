@@ -76,6 +76,10 @@ const PLAN = fs.readFileSync(__dirname + '/plan.txt', 'utf8');
         for (const [n, m] of [['menu', 'מה כתוב בתפריט? אחד מאיתנו לא אוכל חזיר'], ['hotel', 'זה המלון שלנו']]) { await p.locator('input[type=file]').first().setInputFiles(`${OUT}/doc-${n}.png`); await sleep(22000); const [, w] = await say(p, t, m); await w(); await sleep(4000); await snap(p, `docs-${n}`); }
         await dump(t, 'docs');
       }),
+      job('menu2', async () => {
+        const t = await mk('טוקיו', [TOKYO], 6, '2027-03-22'); const p = await chat(t);
+        await p.locator('input[type=file]').first().setInputFiles(__dirname + '/menu-photo.jpg'); await sleep(30000); const [, w] = await say(p, t, 'מה כתוב פה? אחד מאיתנו לא אוכל חזיר'); await w(); await sleep(4000); await snap(p, 'menu2'); await dump(t, 'menu2');
+      }),
       job('extra', async () => {
         const t = await mk('טוקיו', [TOKYO], 5, '2027-03-22'); const p = await chat(t);
         for (const [i, m] of ['ביום 2 יורד גשם כל היום. מה עושים?', 'איפה אוכלים ראמן טוב ליד שינג׳וקו, עד 50 שקל?'].entries()) { const [, w] = await say(p, t, m); await w(); await sleep(4000); await snap(p, `extra-${i}`); }

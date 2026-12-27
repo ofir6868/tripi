@@ -1,1 +1,1 @@
-wa,docs,extra
+menu2,import
