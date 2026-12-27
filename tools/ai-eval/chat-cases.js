@@ -205,6 +205,16 @@ module.exports = [
     ],
   },
   {
+    id: 'pinned-tokyo',
+    title: 'טוקיו, הפוסט הנעוץ',
+    why: 'The pinned Instagram post promises both: a whole trip from one sentence, and "בלי מוזיאונים" done.',
+    dests: [D.tokyo], days: 5, start: '2027-03-10', end: '2027-03-14', build: true,
+    turns: [
+      { say: 'תוסיף מוזיאון אחד ביום 3', change: true, good: 'one museum on day 3' },
+      { say: 'בלי מוזיאונים, תחליף אותם באוכל', change: true, good: 'every museum stop out, food in its place' },
+    ],
+  },
+  {
     id: 'barcelona-edits',
     title: 'ברצלונה עריכות',
     why: 'Edit-heavy: move a stop, remove a category, change dates, lengthen, rename.',
