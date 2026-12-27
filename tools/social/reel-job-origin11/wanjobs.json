@@ -1,0 +1,23 @@
+[
+ {
+  "name": "s5d",
+  "img": "refs/s5d.jpg",
+  "frames": 49,
+  "seed": 21,
+  "prompt": "3D animated comedy film, night, the open door of a small apartment. A crowd of people pushes in the doorway, everybody shouts questions at once and waves maps. The woman with curly hair in front leans forward, points her finger and shouts fast, the woman with grey hair behind her shouts, the men behind wave papers. Funny chaos, very expressive faces. The camera is completely static, locked off."
+ },
+ {
+  "name": "s6k",
+  "img": "refs/s6k.jpg",
+  "frames": 33,
+  "seed": 22,
+  "prompt": "3D animated film, close-up of a hand over a laptop keyboard on a wooden table at night. The index finger lifts up slowly, waits a moment in the air, then presses one key firmly and stays down. A real human hand with five fingers. The light of the screen gets brighter after the press. The camera is completely static, locked off."
+ },
+ {
+  "name": "s8w",
+  "img": "refs/s8w.png",
+  "frames": 33,
+  "seed": 25,
+  "prompt": "3D animated comedy film, sunset in a big city, a traffic jam. A ginger man seen from behind stands in the roof opening of his car and shakes both raised arms at the giant billboard in despair. The cars around him stand still, brake lights flicker. The billboard picture does not move and does not change. The camera is completely static, locked off."
+ }
+]
