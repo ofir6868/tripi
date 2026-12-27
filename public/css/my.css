@@ -163,7 +163,7 @@
   border: 0; border-radius: 14px; background: transparent; color: var(--paper);
   font: 600 1rem var(--font-body); text-align: start; text-decoration: none; cursor: pointer;
 }
-.mt-act > span:first-child, .mt-act .wa-icon { width: 26px; flex: none; text-align: center; font-size: 1.1rem; color: var(--paper-dim); }
+.mt-act > span:first-child, .mt-act .wa-icon { display: inline-flex; justify-content: center; width: 26px; flex: none; text-align: center; font-size: 1.1rem; color: var(--paper-dim); }
 .mt-act .wa-icon { height: 20px; color: #25d366; }
 .mt-act b { margin-inline-start: auto; color: var(--amber); letter-spacing: .12em; }
 .mt-act:hover, .mt-act:focus-visible { background: var(--glass-strong); }

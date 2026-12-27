@@ -2568,7 +2568,7 @@
       const crumb = document.querySelector('.trip-hero .crumb, a.crumb');
       if (crumb && !TRIPMAKER.account() && !crumb.dataset.shared) {
         crumb.dataset.shared = '1';
-        crumb.textContent = '🧭 מסלול שנבנה בטריפ מייקר · לתכנן טיול משלי ›';
+        crumb.textContent = 'מסלול שנבנה בטריפ מייקר · לתכנן טיול משלי ›';
         crumb.href = planHref;
         crumb.onclick = () => TRIPMAKER.trackNow?.('shared_trip_cta', { code: trip.share_code, kind: 'top' });
       }
@@ -2593,7 +2593,6 @@
       }
       if (trip.is_draft) {
         endcap.innerHTML = `
-          <span class="te-emoji">🧭</span>
           <h3 class="te-title">רוצים מסלול כזה לטיול שלכם?</h3>
           <p class="te-sub">בוחרים יעד וכמה ימים, וה-AI בונה לכם מסלול יום אחרי יום —
             עם מפה, שעות ומקומות אמיתיים. אחר כך משנים מה שרוצים ושולחים לחברים.</p>
@@ -2603,7 +2602,6 @@
         return;
       }
       endcap.innerHTML = `
-        <span class="te-emoji">🧳</span>
         <h3 class="te-title">אהבתם את המסלול?</h3>
         <p class="te-sub">קחו אותו לעצמכם בלחיצה — התחנות, המלונות והתאריכים עוברים אליכם,
           ומשם אפשר לשנות הכל ולתכנן אותו עם מי שנוסע איתכם.</p>
@@ -2840,7 +2838,7 @@
     // a draft plans in conversation; the same tab turns into המלצות the moment it's saved
     if (trip.is_draft && canEdit) {
       TripPages.register('plan', {
-        title: '🧭 תכנון עם צפי <span class="tp-beta">בטא</span>',
+        title: 'תכנון עם צפי <span class="tp-beta">בטא</span>',
         sub: 'צפי בונה איתכם את הטיול בשיחה ומכניס תחנות ישר למסלול',
         render: (slots) => TripPlan.render(slots, pageCtx),
         // leaving the chat with the basics still open: the free days stop waiting for a

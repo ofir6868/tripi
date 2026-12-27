@@ -2577,7 +2577,6 @@ html:not(.tl-on) .trip-loader * { animation-play-state: paused; }
   pointer-events: none;
 }
 .trip-endcap > * { position: relative; }
-.te-emoji { display: block; font-size: 2.4rem; line-height: 1; margin-bottom: 12px; }
 .te-title { font-family: var(--font-display); font-weight: var(--fw-display); font-size: 1.5rem; color: var(--paper); margin-bottom: 10px; }
 .te-sub {
   max-width: 46ch; margin: 0 auto 20px; color: var(--paper-dim);

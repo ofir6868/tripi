@@ -261,11 +261,11 @@ document.addEventListener('DOMContentLoaded', async () => {
           <span class="mt-thumb sm">${t.cover_image ? img(t, 'mt-img') : `<span class="mt-emoji" aria-hidden="true">${esc(t.emoji || '🧭')}</span>`}</span>
           <div><b>${esc(t.title)}</b><small>${t.when.start ? TripWhen.range(t.when) : place(t)}</small></div>
         </div>
-        <a class="mt-act" href="${href(t)}"><span aria-hidden="true">🧭</span>פתיחת הטיול</a>
+        <a class="mt-act" href="${href(t)}"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span>פתיחת הטיול</a>
         ${t.is_draft ? '' : `
         <button type="button" class="mt-act" data-act="copy"><span aria-hidden="true">#</span>העתקת קוד הטיול <b dir="ltr">${esc(t.share_code)}</b></button>
         <a class="mt-act" data-act="wa" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}">${TRIPMAKER.waIcon}שליחה לחברים בוואטסאפ</a>`}
-        ${t.is_mine ? '<button type="button" class="mt-act danger" data-act="del"><span aria-hidden="true">🗑</span>מחיקת הטיול</button>' : ''}
+        ${t.is_mine ? '<button type="button" class="mt-act danger" data-act="del"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span>מחיקת הטיול</button>' : ''}
         <button type="button" class="mt-act cancel" data-act="close">סגירה</button>
       </div>`;
     document.body.appendChild(el);
