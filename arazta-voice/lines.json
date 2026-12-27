@@ -1,74 +1,116 @@
 [
  {
-  "name": "j-3.7-flash",
-  "model": "gemini-3.7-flash",
-  "listen": [
-   "c.mp3",
-   "g.mp3",
-   "o.mp3",
-   "h.mp3",
-   "b.mp3",
-   "e.mp3"
-  ],
-  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate voice for an animated comedy Reel. Role: airport security screener, an Israeli girl of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed. Some files read the actual lines, others are free talk; judge the VOICE. For each file: accent (native Israeli, or American / foreign / robotic, and exactly where), how old she sounds, energy (depressed or lively), scores 1-10 for native accent, sounds 18, energy, naturalness. Then rank. Be concrete, short and honest.",
-  "config": {
-   "thinkingConfig": {
-    "thinkingLevel": "low"
+  "name": "nl-d5",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "voice_cusolec0xdfe",
+  "turns": [
+   {
+    "text": "ארזת לבד? <long pause>",
+    "style": "quick and bright, by rote but cheeky, about one second, clear question going up at the end"
+   },
+   {
+    "text": "אהה. <long pause>",
+    "style": "short sassy closed-mouth mm-hm, eyebrow up, yeah right"
+   },
+   {
+    "text": "נו. <long pause>",
+    "style": "one snappy impatient syllable, come on already"
+   },
+   {
+    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
+    "style": "snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it"
+   },
+   {
+    "text": "לארוז... תארזו לבד. את הטיול נתכנן לכם. <long pause>",
+    "style": "straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing"
+   },
+   {
+    "text": "ארזת לבד? <long pause>",
+    "style": "quick and bright, by rote but cheeky, about one second, clear question going up at the end"
+   },
+   {
+    "text": "אהה. <long pause>",
+    "style": "short sassy closed-mouth mm-hm, eyebrow up, yeah right"
+   },
+   {
+    "text": "נו. <long pause>",
+    "style": "one snappy impatient syllable, come on already"
+   },
+   {
+    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
+    "style": "snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it"
+   },
+   {
+    "text": "לארוז... תארזו לבד. את הטיול נתכנן לכם. <long pause>",
+    "style": "straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing"
+   },
+   {
+    "text": "ארזת לבד? <long pause>",
+    "style": "quick and bright, by rote but cheeky, about one second, clear question going up at the end"
+   },
+   {
+    "text": "אהה. <long pause>",
+    "style": "short sassy closed-mouth mm-hm, eyebrow up, yeah right"
+   },
+   {
+    "text": "נו. <long pause>",
+    "style": "one snappy impatient syllable, come on already"
+   },
+   {
+    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
+    "style": "snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it"
+   },
+   {
+    "text": "לארוז... תארזו לבד. את הטיול נתכנן לכם. <long pause>",
+    "style": "straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing"
    }
-  }
+  ]
  },
  {
-  "name": "j-3-flash-preview",
-  "model": "gemini-3-flash-preview",
-  "listen": [
-   "g.mp3",
-   "o.mp3",
-   "h.mp3",
-   "b.mp3",
-   "e.mp3",
-   "c.mp3"
-  ],
-  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate voice for an animated comedy Reel. Role: airport security screener, an Israeli girl of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed. Some files read the actual lines, others are free talk; judge the VOICE. For each file: accent (native Israeli, or American / foreign / robotic, and exactly where), how old she sounds, energy (depressed or lively), scores 1-10 for native accent, sounds 18, energy, naturalness. Then rank. Be concrete, short and honest.",
-  "config": {
-   "thinkingConfig": {
-    "thinkingLevel": "low"
+  "name": "nl-d2",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "voice_pex9zn490khk",
+  "turns": [
+   {
+    "text": "ארזת לבד? <long pause>",
+    "style": "quick and bright, by rote but cheeky, about one second, clear question going up at the end"
+   },
+   {
+    "text": "אהה. <long pause>",
+    "style": "short sassy closed-mouth mm-hm, eyebrow up, yeah right"
+   },
+   {
+    "text": "נו. <long pause>",
+    "style": "one snappy impatient syllable, come on already"
+   },
+   {
+    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
+    "style": "snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it"
+   },
+   {
+    "text": "לארוז... תארזו לבד. את הטיול נתכנן לכם. <long pause>",
+    "style": "straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing"
+   },
+   {
+    "text": "ארזת לבד? <long pause>",
+    "style": "quick and bright, by rote but cheeky, about one second, clear question going up at the end"
+   },
+   {
+    "text": "אהה. <long pause>",
+    "style": "short sassy closed-mouth mm-hm, eyebrow up, yeah right"
+   },
+   {
+    "text": "נו. <long pause>",
+    "style": "one snappy impatient syllable, come on already"
+   },
+   {
+    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
+    "style": "snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it"
+   },
+   {
+    "text": "לארוז... תארזו לבד. את הטיול נתכנן לכם. <long pause>",
+    "style": "straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing"
    }
-  }
- },
- {
-  "name": "j-3.8-flash",
-  "model": "gemini-3.8-flash",
-  "listen": [
-   "o.mp3",
-   "h.mp3",
-   "b.mp3",
-   "e.mp3",
-   "c.mp3",
-   "g.mp3"
-  ],
-  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate voice for an animated comedy Reel. Role: airport security screener, an Israeli girl of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed. Some files read the actual lines, others are free talk; judge the VOICE. For each file: accent (native Israeli, or American / foreign / robotic, and exactly where), how old she sounds, energy (depressed or lively), scores 1-10 for native accent, sounds 18, energy, naturalness. Then rank. Be concrete, short and honest.",
-  "config": {
-   "thinkingConfig": {
-    "thinkingLevel": "low"
-   }
-  }
- },
- {
-  "name": "j-3.5-flash-lite",
-  "model": "gemini-3.5-flash-lite",
-  "listen": [
-   "h.mp3",
-   "b.mp3",
-   "e.mp3",
-   "c.mp3",
-   "g.mp3",
-   "o.mp3"
-  ],
-  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate voice for an animated comedy Reel. Role: airport security screener, an Israeli girl of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed. Some files read the actual lines, others are free talk; judge the VOICE. For each file: accent (native Israeli, or American / foreign / robotic, and exactly where), how old she sounds, energy (depressed or lively), scores 1-10 for native accent, sounds 18, energy, naturalness. Then rank. Be concrete, short and honest.",
-  "config": {
-   "thinkingConfig": {
-    "thinkingLevel": "low"
-   }
-  }
+  ]
  }
 ]
