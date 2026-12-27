@@ -1,7 +1,5 @@
 set -eo pipefail
 free -g | sed -n 2p; pip -q install -U diffusers gguf accelerate transformers sentencepiece 2>&1 | tail -1
-python3 klein.py 2>&1 | grep -viE "warn|deprecat|it/s" || echo "stills failed"; rm -rf ~/.cache/huggingface
-[ -e out/r1.png ] || { mkdir -p out; cp tower.png out/ta1.png; cp tower.png out/tb1.png; cp react.png out/r1.png; }
 W=https://huggingface.co/Wan-AI/Wan2.2-I2V-A14B-Diffusers/resolve/main
 B=https://huggingface.co/jayn7/WAN2.2-I2V_A14B-DISTILL-LIGHTX2V-4STEP-GGUF/resolve/main; Q=${Q:-Q4_K_S}
 get(){ curl -sfL --retry 5 --create-dirs -o "$1" "$2"; }
