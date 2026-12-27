@@ -1,1 +1,22 @@
-[{"name": "j1", "model": "gemini-3.6-flash", "listen": ["mix.mp3"], "ask": "זה הפסקול של סרטון קצר ומצחיק של 12 שניות באינסטגרם. אתה מיקסר סאונד ישראלי. 1) כתוב לפי הסדר, עם זמן בשניות, כל מה שאתה שומע: כל מילה שנאמרת, כל אפקט, מוזיקה. 2) האם כל המילים ברורות מעל האפקטים והמוזיקה? 3) האם יש צליל שמפריע, חורק, נקטע באמצע או נשמע זול? 4) מה הדבר האחד שהיית מתקן? ענה בקצרה ובכנות."}]
+[
+ {
+  "name": "had31",
+  "model": "gemini-3.1-flash-tts-preview",
+  "voice": "Achird",
+  "turns": [
+   {
+    "text": "Record lines in Hebrew for a funny, cinematic animated film. Read aloud only the text after the brackets. Real film acting, never narration, never theatrical radio. A native Israeli: everyday Israeli accent, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nTsafi: Young Israeli man, 25, charismatic, light and warm voice, not deep, not an announcer. Calm confidence, a half smile you can hear.\n\n# SCENE\nHe is the host of an airplane safety demonstration video, but it is about planning a trip. He is completely serious about nonsense, like a polite young flight attendant who has said these words a thousand times. He looks straight at the viewer.\n\n# DIRECTOR'S NOTES\nDeadpan. Clear, polite, unhurried, slightly too formal, and that is the joke. He never tries to be funny. Each line is one connected breath, words flow into each other. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nTsafi: [warm, formal welcome, dead serious] ברוכים הבאים לטיול שעוד לא תכננתם.\nTsafi: [official instruction, calm] הַכְנִיסוּ את הכרטיס לטְרִיפְּמֵייקֶר.\nTsafi: [official instruction, calm] הַדְבִּיקוּ תוכנית מצֶ'אט ג'י פי טי.\nTsafi: [pointing like a flight attendant: a pause after each word, on the last pause he is briefly thrown off] ימי הטיול נמצאים כאן... כאן... ו... כאן.\nTsafi: [very soft, eyes closing, almost asleep, still formal] כעת ניתן להירדם.\nTsafi: [composed again, polite, warm] תודה שבחרתם בטְרִיפְּמֵייקֶר.\nTsafi: [official permission, satisfied] כעת ניתן להשתחרר.\nTsafi: [again the welcome, a touch drier, one eyebrow up] ברוכים הבאים לטיול שעוד לא תכננתם.\nTsafi: [again the pointing, quicker, dry] ימי הטיול נמצאים כאן, כאן, ו... כאן.\nTsafi: [again, softer, drifting off] כעת ניתן להירדם.\nTsafi: [again the ending, both sentences, polite and dry] תודה שבחרתם בטְרִיפְּמֵייקֶר. כעת ניתן להשתחרר."
+   }
+  ]
+ },
+ {
+  "name": "had25",
+  "model": "gemini-2.5-flash-preview-tts",
+  "voice": "Achird",
+  "turns": [
+   {
+    "text": "Record lines in Hebrew for a funny, cinematic animated film. Read aloud only the text after the brackets. Real film acting, never narration, never theatrical radio. A native Israeli: everyday Israeli accent, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nTsafi: Young Israeli man, 25, charismatic, light and warm voice, not deep, not an announcer. Calm confidence, a half smile you can hear.\n\n# SCENE\nHe is the host of an airplane safety demonstration video, but it is about planning a trip. He is completely serious about nonsense, like a polite young flight attendant who has said these words a thousand times. He looks straight at the viewer.\n\n# DIRECTOR'S NOTES\nDeadpan. Clear, polite, unhurried, slightly too formal, and that is the joke. He never tries to be funny. Each line is one connected breath, words flow into each other. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nTsafi: [warm, formal welcome, dead serious] ברוכים הבאים לטיול שעוד לא תכננתם.\nTsafi: [official instruction, calm] הַכְנִיסוּ את הכרטיס לטְרִיפְּמֵייקֶר.\nTsafi: [official instruction, calm] הַדְבִּיקוּ תוכנית מצֶ'אט ג'י פי טי.\nTsafi: [pointing like a flight attendant: a pause after each word, on the last pause he is briefly thrown off] ימי הטיול נמצאים כאן... כאן... ו... כאן.\nTsafi: [very soft, eyes closing, almost asleep, still formal] כעת ניתן להירדם.\nTsafi: [composed again, polite, warm] תודה שבחרתם בטְרִיפְּמֵייקֶר.\nTsafi: [official permission, satisfied] כעת ניתן להשתחרר.\nTsafi: [again the welcome, a touch drier, one eyebrow up] ברוכים הבאים לטיול שעוד לא תכננתם.\nTsafi: [again the pointing, quicker, dry] ימי הטיול נמצאים כאן, כאן, ו... כאן.\nTsafi: [again, softer, drifting off] כעת ניתן להירדם.\nTsafi: [again the ending, both sentences, polite and dry] תודה שבחרתם בטְרִיפְּמֵייקֶר. כעת ניתן להשתחרר."
+   }
+  ]
+ }
+]
