@@ -1,42 +1,44 @@
 [
  {
-  "name": "achird-25",
-  "model": "gemini-2.5-flash-preview-tts",
-  "voice": "Achird",
-  "turns": [
-   {
-    "text": "You are a young Israeli actor recording lines for a funny animated Reel, in Hebrew. Young Israeli guy, 22, just out of the army, born and raised in Israel. Light, clear, youthful tenor voice, a bit cheeky and boyish. NOT deep, NOT thick, NOT gravelly, never like an announcer or an older man. Dry deadpan humour, innocent on the outside, completely shameless inside. Native Israeli accent, everyday spoken Hebrew of young people, never foreign.\nHe has just ordered lobster, three steaks and a whole cake, after his friends agreed to split the bill equally. They stare at him in shock.\nSay only these lines, with one second of silence between them:\n\nCalling the waiter, sweet, innocent, light: מלצר, אפשר עוד משהו?\n\nInnocent, unbothered, boyish, a short beat after the first word, then quick and flat like stating the obvious: מה? מתחלקים שווה, אמרנו.\n\nAgain, cheekier, with a tiny smile: מה? מתחלקים שווה, אמרנו."
-   }
-  ]
+  "name": "j-3-flash-preview",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3",
+   "k4.mp3",
+   "k5.mp3",
+   "k6.mp3",
+   "k7.mp3"
+  ],
+  "ask": "You are an Israeli casting director, native Hebrew speaker. Seven auditions for the same animated character: a young Israeli guy of about 22, just out of the army, cheeky, boyish, innocent face. Each file has two lines: calling a waiter \"מלצר, אפשר עוד משהו?\" and then, with friends staring at him in shock, \"מה, מתחלקים שווה אמרנו\". Listen to every file. For each file give: accent (native Israeli or which foreign accent), any mispronounced word, the age he sounds, is the voice light or thick/deep, is it natural, does the last line land as a calm cheeky punchline. Then scores 1-10: native accent, sounds 22, light not thick, comedy, naturalness. End with a ranking from best to worst. Be strict and brief."
  },
  {
-  "name": "umbriel-25",
-  "model": "gemini-2.5-flash-preview-tts",
-  "voice": "Umbriel",
-  "turns": [
-   {
-    "text": "You are a young Israeli actor recording lines for a funny animated Reel, in Hebrew. Young Israeli guy, 22, just out of the army, born and raised in Israel. Light, clear, youthful tenor voice, a bit cheeky and boyish. NOT deep, NOT thick, NOT gravelly, never like an announcer or an older man. Dry deadpan humour, innocent on the outside, completely shameless inside. Native Israeli accent, everyday spoken Hebrew of young people, never foreign.\nHe has just ordered lobster, three steaks and a whole cake, after his friends agreed to split the bill equally. They stare at him in shock.\nSay only these lines, with one second of silence between them:\n\nCalling the waiter, sweet, innocent, light: מלצר, אפשר עוד משהו?\n\nInnocent, unbothered, boyish, a short beat after the first word, then quick and flat like stating the obvious: מה? מתחלקים שווה, אמרנו.\n\nAgain, cheekier, with a tiny smile: מה? מתחלקים שווה, אמרנו."
-   }
-  ]
+  "name": "j-3_5-flash-lite",
+  "model": "gemini-3.5-flash-lite",
+  "listen": [
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3",
+   "k4.mp3",
+   "k5.mp3",
+   "k6.mp3",
+   "k7.mp3"
+  ],
+  "ask": "You are an Israeli casting director, native Hebrew speaker. Seven auditions for the same animated character: a young Israeli guy of about 22, just out of the army, cheeky, boyish, innocent face. Each file has two lines: calling a waiter \"מלצר, אפשר עוד משהו?\" and then, with friends staring at him in shock, \"מה, מתחלקים שווה אמרנו\". Listen to every file. For each file give: accent (native Israeli or which foreign accent), any mispronounced word, the age he sounds, is the voice light or thick/deep, is it natural, does the last line land as a calm cheeky punchline. Then scores 1-10: native accent, sounds 22, light not thick, comedy, naturalness. End with a ranking from best to worst. Be strict and brief."
  },
  {
-  "name": "fenrir-25",
-  "model": "gemini-2.5-flash-preview-tts",
-  "voice": "Fenrir",
-  "turns": [
-   {
-    "text": "You are a young Israeli actor recording lines for a funny animated Reel, in Hebrew. Young Israeli guy, 22, just out of the army, born and raised in Israel. Light, clear, youthful tenor voice, a bit cheeky and boyish. NOT deep, NOT thick, NOT gravelly, never like an announcer or an older man. Dry deadpan humour, innocent on the outside, completely shameless inside. Native Israeli accent, everyday spoken Hebrew of young people, never foreign.\nHe has just ordered lobster, three steaks and a whole cake, after his friends agreed to split the bill equally. They stare at him in shock.\nSay only these lines, with one second of silence between them:\n\nCalling the waiter, sweet, innocent, light: מלצר, אפשר עוד משהו?\n\nInnocent, unbothered, boyish, a short beat after the first word, then quick and flat like stating the obvious: מה? מתחלקים שווה, אמרנו.\n\nAgain, cheekier, with a tiny smile: מה? מתחלקים שווה, אמרנו."
-   }
-  ]
- },
- {
-  "name": "puck-25",
-  "model": "gemini-2.5-flash-preview-tts",
-  "voice": "Puck",
-  "turns": [
-   {
-    "text": "You are a young Israeli actor recording lines for a funny animated Reel, in Hebrew. Young Israeli guy, 22, just out of the army, born and raised in Israel. Light, clear, youthful tenor voice, a bit cheeky and boyish. NOT deep, NOT thick, NOT gravelly, never like an announcer or an older man. Dry deadpan humour, innocent on the outside, completely shameless inside. Native Israeli accent, everyday spoken Hebrew of young people, never foreign.\nHe has just ordered lobster, three steaks and a whole cake, after his friends agreed to split the bill equally. They stare at him in shock.\nSay only these lines, with one second of silence between them:\n\nCalling the waiter, sweet, innocent, light: מלצר, אפשר עוד משהו?\n\nInnocent, unbothered, boyish, a short beat after the first word, then quick and flat like stating the obvious: מה? מתחלקים שווה, אמרנו.\n\nAgain, cheekier, with a tiny smile: מה? מתחלקים שווה, אמרנו."
-   }
-  ]
+  "name": "j-3_1-flash-lite",
+  "model": "gemini-3.1-flash-lite",
+  "listen": [
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3",
+   "k4.mp3",
+   "k5.mp3",
+   "k6.mp3",
+   "k7.mp3"
+  ],
+  "ask": "You are an Israeli casting director, native Hebrew speaker. Seven auditions for the same animated character: a young Israeli guy of about 22, just out of the army, cheeky, boyish, innocent face. Each file has two lines: calling a waiter \"מלצר, אפשר עוד משהו?\" and then, with friends staring at him in shock, \"מה, מתחלקים שווה אמרנו\". Listen to every file. For each file give: accent (native Israeli or which foreign accent), any mispronounced word, the age he sounds, is the voice light or thick/deep, is it natural, does the last line land as a calm cheeky punchline. Then scores 1-10: native accent, sounds 22, light not thick, comedy, naturalness. End with a ranking from best to worst. Be strict and brief."
  }
 ]
