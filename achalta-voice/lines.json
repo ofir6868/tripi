@@ -1,26 +1,26 @@
 [
  {
-  "name": "l-gemini-3.8-flash",
-  "model": "gemini-3.8-flash",
+  "name": "l-gemini-3.6-flash",
+  "model": "gemini-3.6-flash",
   "listen": [
-   "ref.mp3",
-   "rejected.mp3",
-   "open.mp3",
-   "nar-1.mp3",
-   "nar-2.mp3"
+   "clip-a.mp3",
+   "clip-b.mp3",
+   "clip-c.mp3",
+   "clip-d.mp3",
+   "clip-e.mp3"
   ],
-  "ask": "You are a strict native Israeli dialect coach and casting director. ref.mp3 = a male voice the client approved as truly Israeli. rejected.mp3 = a voice the client threw out for a heavy American accent. Judge the other files against both.\nopen.mp3: a mother (about 57) and her son (about 25). Expected lines in order: mother 'אתה ישן?', son (fake sleepy whisper) 'בטח, אמא. כבר ישן.', mother 'עם משקפי שמש?', mother 'אתה ישן?' again, son 'בטח, אמא. כבר ישן.' again.\nnar-1.mp3 and nar-2.mp3: narrator, 'טריפמייקר מתכנן לכם את כל הטיול. רק תחשבו טוב למי שולחים.' (TripMaker is a brand; an Israeli says 'טריפמייקר' with Hebrew vowels).\nFor every line give: start and end time in seconds; exactly what you hear; any wrong, missing or mis-stressed word; accent score 0-10 (10 = born in Israel, no doubt) and where you hear anything foreign (r, l, vowels gliding, kh); acting score 0-10. Then: which of the two 'אתה ישן?' is better, which of the two son lines is clearer and funnier, and which narrator take is better. Do not be polite. Short."
+  "ask": "You are a native Hebrew speaker from Tel Aviv with a very strict ear. Five clips of spoken Hebrew, some may have music under them. Listen to each one from start to end.\nclip-e.mp3 has two speakers, an older woman and a young man who whispers. Expected there, in order: 'אתה ישן?', 'בטח, אמא. כבר ישן.', 'עם משקפי שמש?', 'אתה ישן?', 'בטח, אמא. כבר ישן.'\nclip-a, clip-c and clip-d end with a sentence about TripMaker, pronounced טריפמייקר.\nFor every speaker in every clip: write exactly the words you hear; was this person born and raised in Israel, or is there a foreign accent, and which one (say what gives it away: r, l, vowels); a score 0-10 for a foreign accent (0 = none, 10 = very heavy); any word that is wrong, unclear or wrongly stressed, with its time. Then for clip-e: which of the two 'אתה ישן?' and which of the two 'בטח, אמא. כבר ישן.' is clearer and funnier, with a score 0-10 for acting. And which of clip-a and clip-d is the better narrator take. Do not be polite. Short."
  },
  {
-  "name": "l-gemini-3.7-flash",
-  "model": "gemini-3.7-flash",
+  "name": "l-gemini-3-flash-preview",
+  "model": "gemini-3-flash-preview",
   "listen": [
-   "ref.mp3",
-   "rejected.mp3",
-   "open.mp3",
-   "nar-1.mp3",
-   "nar-2.mp3"
+   "clip-a.mp3",
+   "clip-b.mp3",
+   "clip-c.mp3",
+   "clip-d.mp3",
+   "clip-e.mp3"
   ],
-  "ask": "You are a strict native Israeli dialect coach and casting director. ref.mp3 = a male voice the client approved as truly Israeli. rejected.mp3 = a voice the client threw out for a heavy American accent. Judge the other files against both.\nopen.mp3: a mother (about 57) and her son (about 25). Expected lines in order: mother 'אתה ישן?', son (fake sleepy whisper) 'בטח, אמא. כבר ישן.', mother 'עם משקפי שמש?', mother 'אתה ישן?' again, son 'בטח, אמא. כבר ישן.' again.\nnar-1.mp3 and nar-2.mp3: narrator, 'טריפמייקר מתכנן לכם את כל הטיול. רק תחשבו טוב למי שולחים.' (TripMaker is a brand; an Israeli says 'טריפמייקר' with Hebrew vowels).\nFor every line give: start and end time in seconds; exactly what you hear; any wrong, missing or mis-stressed word; accent score 0-10 (10 = born in Israel, no doubt) and where you hear anything foreign (r, l, vowels gliding, kh); acting score 0-10. Then: which of the two 'אתה ישן?' is better, which of the two son lines is clearer and funnier, and which narrator take is better. Do not be polite. Short."
+  "ask": "You are a native Hebrew speaker from Tel Aviv with a very strict ear. Five clips of spoken Hebrew, some may have music under them. Listen to each one from start to end.\nclip-e.mp3 has two speakers, an older woman and a young man who whispers. Expected there, in order: 'אתה ישן?', 'בטח, אמא. כבר ישן.', 'עם משקפי שמש?', 'אתה ישן?', 'בטח, אמא. כבר ישן.'\nclip-a, clip-c and clip-d end with a sentence about TripMaker, pronounced טריפמייקר.\nFor every speaker in every clip: write exactly the words you hear; was this person born and raised in Israel, or is there a foreign accent, and which one (say what gives it away: r, l, vowels); a score 0-10 for a foreign accent (0 = none, 10 = very heavy); any word that is wrong, unclear or wrongly stressed, with its time. Then for clip-e: which of the two 'אתה ישן?' and which of the two 'בטח, אמא. כבר ישן.' is clearer and funnier, with a score 0-10 for acting. And which of clip-a and clip-d is the better narrator take. Do not be polite. Short."
  }
 ]
