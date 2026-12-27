@@ -215,6 +215,57 @@ async function longAway(page, shot) {
   await empty(); await page.goto(BASE + '/my'); await sleep(2500);
   if (await page.evaluate(() => localStorage.getItem('tripmaker_token')) || (await page.context().cookies(BASE + '/api/me')).some((c) => c.name === 'tm_key')) throw new Error('the browser still knows a guest who was deleted');
 }
+// A stranger says yes to the AI, presses "לבנות את הטיול" and presses it again a second later,
+// as a visitor from Instagram did on 2026-12-27: one guest, one trip, theirs, and the build
+// starts. The guest is minted as a test and deleted with its trip. Asked for by name the build
+// is a real one; in the nightly walk it is stopped at the door, where nothing is spent.
+async function pressedTwice(page, shot) {
+  const sent = []; const made = [];
+  page.on('request', (r) => { if (r.method() === 'POST') sent.push(new URL(r.url()).pathname); });
+  page.on('response', async (r) => { if (r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/trips' && r.ok()) { const t = await r.json().catch(() => null); if (t) made.push(t); } });
+  const count = (p) => sent.filter((x) => x === p).length;
+  await page.route('**/api/auth/guest', (r) => r.continue({ headers: { ...r.request().headers(), 'x-tripmaker-test': '1' } }));
+  if (!ONLY) await page.route('**/plan/build', (r) => r.abort());
+  await page.waitForFunction(() => window.PlanWizard);
+  await page.evaluate(() => { PlanWizard.add({ name: 'נאפליו', country: 'יוון', cc: 'gr', lat: 37.5673, lon: 22.8016 }); PlanWizard.setDays(2); });
+  const press = () => page.evaluate(() => document.getElementById('ai-full').click());
+  let token = null;
+  try {
+    await press();
+    await page.locator('#ai-ask').waitFor({ timeout: 6000 });
+    // three quick presses: with the yes itself, a tenth of a second later, a second later
+    await page.evaluate(async () => {
+      document.querySelector('#ai-ask .auth-submit').click();
+      const b = document.getElementById('ai-full');
+      b.click(); await new Promise((r) => setTimeout(r, 110)); b.click();
+      window.__boot = getComputedStyle(document.getElementById('build-boot')).display;
+    }).then(() => page.evaluate(() => window.__boot)).then((d) => { if (d === 'none') throw new Error('a tenth of a second after the press nothing shows'); });
+    await shot('pressed');
+    await page.evaluate(() => new Promise((r) => setTimeout(r, 700)).then(() => document.getElementById('ai-full')?.click())).catch(() => { /* already on the trip page */ });
+    await page.waitForURL(/\/trip\//, { timeout: 20000 });
+    const me = await page.evaluate(() => ({ token: localStorage.getItem('tripmaker_token'), id: JSON.parse(localStorage.getItem('tripmaker_user')).id }));
+    token = me.token;
+    for (const t of made) LIVE.set(t.id, token);
+    for (let i = 0; i < 40 && !sent.some((x) => x.endsWith('/plan/build')); i++) await sleep(250);
+    await sleep(1500); await shot('building');
+    if (count('/api/auth/guest') !== 1 || count('/api/trips') !== 1) throw new Error(`the presses made ${count('/api/auth/guest')} guests and ${count('/api/trips')} trips`);
+    if (!sent.some((x) => x.endsWith('/plan/build'))) throw new Error('the trip opened and its build never started');
+    const code = new URL(page.url()).pathname.split('/')[2];
+    const at = `/api/trips/code/${code}`;
+    let stops = 0;
+    if (ONLY) {
+      for (let i = 0; i < 30 && !stops; i++) { await sleep(3000); stops = (await api(at, { token })).items.length; }
+      if (!stops) throw new Error('a minute and a half later the trip is still empty');
+      await shot('built');
+    }
+    const mine = (await api('/api/trips/mine', { token }).catch(() => null));
+    console.log(`one press: ${count('/api/auth/guest')} guest, ${count('/api/trips')} trip, build asked ${sent.filter((x) => x.endsWith('/plan/build')).length}×, ${stops} stops${Array.isArray(mine) ? `, ${mine.length} in their list` : ''}`);
+  } finally {
+    token = token || await page.evaluate(() => localStorage.getItem('tripmaker_token')).catch(() => null);
+    if (token) { await api('/api/me/delete', { method: 'POST', token, body: { confirm: true } }); for (const t of made) LIVE.delete(t.id); }
+    for (const t of made) { const r = await fetch(`${BASE}/api/trips/code/${t.share_code}`, { headers: { 'x-tripmaker-test': '1' } }); console.log(`the test trip after deleting: ${r.status}`); if (r.status !== 404) throw new Error(`the test trip is still there (${r.status})`); }
+  }
+}
 // the report button on a published trip, up to the question itself (nothing is sent)
 async function reportQuestion(page, shot) {
   const b = page.locator('.te-report'); await b.waitFor({ timeout: 10000 });
@@ -236,6 +287,7 @@ function scenes(own) {
     S('asks-report', `/trip/${SOURCE_TRIP}`, { fresh: true, steps: [reportQuestion] }),
     // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)
     S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),
+    S('plan-pressed-twice', '/plan', { fresh: true, steps: [pressedTwice] }),
     S('plan-type-dest', '/plan', { steps: [typeInPlan('רומא')], full: false }),
     S('trip-owner', T, { owner: true, globe: true, frames: [300, 900, 2000, 4000, 7000], full: true, scrollShots: true }),
     S('trip-owner-tabs', T, { owner: true, steps: [eachTab] }),
