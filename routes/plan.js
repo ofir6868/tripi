@@ -49,6 +49,8 @@ const { cleanTransit } = require('../lib/transit');
 const flights = require('../lib/flights');
 const arrivalFit = require('../lib/arrival-fit');
 const actions = require('../lib/plan-actions');
+const { inTransaction } = require('../lib/guest');
+const { lockTrip } = require('../lib/trip-lock');
 const clock = require('../lib/trip-clock');
 const moments = require('../lib/moments');
 const tripForecast = require('../lib/trip-forecast');
@@ -186,8 +188,8 @@ const dayRange = (d, days) => Math.min(Math.max(parseInt(d, 10) || 1, 1), days);
 // ---------- the thread ----------
 
 const ROW_FIELDS = 'id, role, text, payload, created_at';
-async function loadThread(tripId) {
-  const { rows } = await pool.query(
+async function loadThread(tripId, q = pool) {
+  const { rows } = await q.query(
     `SELECT ${ROW_FIELDS} FROM trip_plan_messages WHERE trip_id = $1 ORDER BY id DESC LIMIT $2`, [tripId, THREAD_LIMIT]
   );
   return rows.reverse();
@@ -222,13 +224,15 @@ function mergeState(was, state, now) {
   return out;
 }
 async function saveState(client, tripId, state, { built = false } = {}) {
+  // outside a transaction the lock below is gone before the write it is there for
+  if (client === pool) return inTransaction(pool, (c) => saveState(c, tripId, state, { built }));
   const was = readAs.get(state);
   let claim = null; // a build running right now keeps its hold on the trip (building_at)
   if (was) {
-    const { rows } = await client.query('SELECT plan_state FROM trips WHERE id = $1 FOR UPDATE', [tripId]);
-    if (rows[0]) {
-      claim = (rows[0].plan_state || {}).building_at || null;
-      const merged = mergeState(was, state, cleanPlanState(rows[0].plan_state));
+    const now = await lockTrip(client, tripId, 'plan_state');
+    if (now) {
+      claim = (now.plan_state || {}).building_at || null;
+      const merged = mergeState(was, state, cleanPlanState(now.plan_state));
       for (const k of Object.keys(state)) if (!(k in merged)) delete state[k];
       Object.assign(state, merged);
       remember(state);
@@ -290,7 +294,38 @@ const OPENING_CLARIFY_MS = 12000;
 // either way (routes/ai.js buildItinerary), which is what the step-by-step path bought.
 const AUTOBUILD_TEXT = 'בונה לכם עכשיו מסלול מלא, יום אחרי יום — עוד רגע הוא מחכה בדף הטיול. אחר כך אפשר לשנות איתי כל דבר: להוסיף טיסות, להזיז ימים, להחליף מקומות.';
 
-async function openingMessage(client, trip, userId) {
+const holdsRoute = async (q, trip) => {
+  const { rows: [{ n }] } = await q.query('SELECT count(*)::int AS n FROM trip_items WHERE trip_id = $1', [trip.id]);
+  return n >= Math.max(trip.days, 1);
+};
+
+// The clarifying round's questions for a trip about to open its chat, or [] when it opens
+// without one: a trip the wizard sent to be built, or a draft that already holds a route.
+async function openingQuestions(trip, userId) {
+  const state = trip.plan_state;
+  if (state.autobuild || await holdsRoute(pool, trip)) return [];
+  const broadSingle = trip.dests.length === 1 && (!trip.dests[0].country || trip.dests[0].country === trip.dests[0].name);
+  let questions = [];
+  if ((trip.dests.length >= 2 || broadSingle) && process.env.OPENAI_API_KEY) {
+    // The traveller is watching this call: the chat has painted its first sentence and
+    // is waiting for the question after it. A model that takes longer than this is not
+    // worth the wait — the conversation opens without the question (the choose / areas
+    // openings below need no model at all) and the model meets the trip on the first turn.
+    let timer;
+    questions = await Promise.race([
+      ai.aiClarify({
+        dests: trip.dests, from: 1, to: trip.days,
+        interestList: state.interests, freeText: state.notes,
+        ph: { distinctId: 'user_' + userId, traceId: randomUUID() },
+      }).catch(() => []),
+      new Promise((resolve) => { timer = setTimeout(() => resolve([]), OPENING_CLARIFY_MS); }),
+    ]);
+    clearTimeout(timer);
+  }
+  return questions;
+}
+
+async function openingMessage(client, trip, userId, questions = []) {
   const state = trip.plan_state;
   if (state.autobuild) {
     const where = listNames(trip.dests.map((d) => d.name)) || trip.destination;
@@ -321,9 +356,7 @@ async function openingMessage(client, trip, userId) {
   // "שלב אחרי שלב / בבת אחת" under it, offered to build over a finished itinerary (QA walk,
   // Dec 15: a copied 4-day Rome opened on the fork). Such a chat opens where a build ends:
   // the trip is ready, and the conversation is the way to change it.
-  const { rows: [{ n: built }] } = await client.query(
-    'SELECT count(*)::int AS n FROM trip_items WHERE trip_id = $1', [trip.id]);
-  if (built >= Math.max(trip.days, 1)) {
+  if (await holdsRoute(client, trip)) {
     const where = listNames(trip.dests.map((d) => d.name)) || trip.destination;
     state.stage = 'done';
     state.build = 'once';
@@ -334,24 +367,6 @@ async function openingMessage(client, trip, userId) {
       { suggestions: chips.editChips({ trip, items: await loadItems(client, trip.id), hotels: await actions.loadHotels(client, trip.id), areas: state.areas }) });
     await saveState(client, trip.id, state);
     return row;
-  }
-  const broadSingle = trip.dests.length === 1 && (!trip.dests[0].country || trip.dests[0].country === trip.dests[0].name);
-  let questions = [];
-  if ((trip.dests.length >= 2 || broadSingle) && process.env.OPENAI_API_KEY) {
-    // The traveller is watching this call: the chat has painted its first sentence and
-    // is waiting for the question after it. A model that takes longer than this is not
-    // worth the wait — the conversation opens without the question (the choose / areas
-    // openings below need no model at all) and the model meets the trip on the first turn.
-    let timer;
-    questions = await Promise.race([
-      ai.aiClarify({
-        dests: trip.dests, from: 1, to: trip.days,
-        interestList: state.interests, freeText: state.notes,
-        ph: { distinctId: 'user_' + userId, traceId: randomUUID() },
-      }).catch(() => []),
-      new Promise((resolve) => { timer = setTimeout(() => resolve([]), OPENING_CLARIFY_MS); }),
-    ]);
-    clearTimeout(timer);
   }
   // "פרו, בוליביה וארגנטינה" — three destinations strung together with a ו each
   // ("פרו ובוליביה וארגנטינה") read as a list nobody had proofread
@@ -804,6 +819,7 @@ async function recordTurn(client, trip, state, items, turn, waiting, side = null
   let freshSide = null;
   let approvedId = null;
   await client.query('BEGIN');
+  await lockTrip(client, trip.id);
   if (turn.approvePending && waiting) {
     // "yes" in words: the proposal that was waiting is written, and its own card
     // flips to done — the new turn carries no changes of its own
@@ -1036,9 +1052,20 @@ router.get('/api/trips/code/:code/plan', authRequired, async (req, res) => {
     if (!trip) return;
     let messages = await loadThread(trip.id);
     if (!messages.length) {
+      // asked before the trip is taken: the model may think for twelve seconds
+      const questions = await openingQuestions(trip, req.user.id);
       client = await pool.connect();
       await client.query('BEGIN');
-      messages = [await openingMessage(client, trip, req.user.id)].flat();
+      // Two first loads at once (a reload, the prefetch and the tab, a co-planner) are one
+      // opening: the second waits here, and finds the thread the first one wrote.
+      const now = await lockTrip(client, trip.id, 'plan_state');
+      if (!now) {
+        await client.query('ROLLBACK');
+        return res.status(404).json({ error: 'הטיול הזה נמחק', gone: true });
+      }
+      trip.plan_state = remember(cleanPlanState(now.plan_state));
+      messages = await loadThread(trip.id, client);
+      if (!messages.length) messages = [await openingMessage(client, trip, req.user.id, questions)].flat();
       await client.query('COMMIT');
     }
     // a chat reopened at the flights stage — a reload, another co-planner's phone — must
@@ -1114,9 +1141,12 @@ router.post('/api/trips/code/:code/plan/flights', authRequired, async (req, res)
     const advancing = state.stage === 'flights';
 
     await client.query('BEGIN');
+    const now = await lockTrip(client, trip.id, 'plan_state');
     // the stops the previous confirmation wrote, and only those: a flight somebody added
-    // by hand in the itinerary is theirs, not this card's, and stays
-    const previous = (state.flights && state.flights.items) || [];
+    // by hand in the itinerary is theirs, not this card's, and stays. Read under the lock:
+    // the card confirmed twice at once left two sets of flights
+    const written0 = cleanPlanState(now && now.plan_state).flights;
+    const previous = (written0 && written0.items) || [];
     // what the traveller added to those legs by hand (a ticket, a seat, the booking code)
     // survives the rewrite: same airports, same details
     const handAdded = new Map();
@@ -1179,6 +1209,7 @@ router.post('/api/trips/code/:code/plan/flights', authRequired, async (req, res)
     // is what the chip under the message is for.
     if (!state.basics && basicsSettled(state)) {
       await client.query('BEGIN');
+      await lockTrip(client, trip.id);
       state.basics = true;
       const row = await addMessage(client, trip.id, null, 'ai', BASICS_TEXT, { unlocked: true, suggestions: [SUGGEST_CHAT_ON] });
       await saveState(client, trip.id, state);
@@ -1374,6 +1405,13 @@ router.post('/api/trips/code/:code/plan/decide', authRequired, async (req, res) 
     const preBuilt = decision === 'accept' && p.areas
       ? await buildRegroup(trip, trip.plan_state, await loadItems(pool, trip.id), p) : null;
     await client.query('BEGIN');
+    await lockTrip(client, trip.id);
+    // the same card tapped twice, or by two people: the second finds it decided
+    const { rows: [still] } = await client.query("SELECT payload->>'decision' AS decision FROM trip_plan_messages WHERE id = $1", [id]);
+    if (!still || still.decision !== p.decision) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: 'ההצעה הזו כבר הוכרעה' });
+    }
     if (decision === 'undo') {
       if (p.undo) await ai.undoApplied(client, trip, p.undo);
       if (p.undoActions) {
@@ -1593,7 +1631,7 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     // each was told days 16-22, and three weeks of the trip came out with every stop
     // twice. So a week of a long trip is written under the trip's lock, and only into
     // days that are still as empty as they were when the build was asked for.
-    await client.query('SELECT pg_advisory_xact_lock($1)', [trip.id]);
+    await lockTrip(client, trip.id);
     // the same for a first build: the trip was empty when it was asked for, so if there is
     // a route by now somebody else wrote it, and that one stays
     if (!fill && !items.length) {

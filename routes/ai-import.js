@@ -25,6 +25,7 @@ const { authRequired } = require('../lib/auth');
 const { COST_CURRENCY_FIELD } = require('../lib/stop-cost');
 const { tripWithEditAuth, cleanPlanState, areasCoverTrip } = require('../lib/trips');
 const actions = require('../lib/plan-actions');
+const { lockTrip } = require('../lib/trip-lock');
 const clock = require('../lib/trip-clock');
 const { exhausted } = require('../lib/quota');
 const ai = require('./ai');
@@ -184,12 +185,15 @@ router.post('/api/trips/code/:code/ai-import', authRequired, async (req, res) =>
 
     client = await pool.connect();
     await client.query('BEGIN');
+    await lockTrip(client, trip.id);
     if (mode === 'rebuild' && items.length) await client.query('DELETE FROM trip_items WHERE trip_id = $1', [trip.id]);
     // a plan longer than the trip may lengthen it (dates_set) — written first, so its
     // last days have somewhere to land (ai.applyOpsAndActions)
     const { r, a } = await ai.applyOpsAndActions(client, trip, mode === 'rebuild' ? [] : base, verified.ops, acts);
     // the planning memory: the split the text drew, and what it said worth remembering
-    const state = cleanPlanState(trip.plan_state);
+    // (as it is now: reading the plan took a minute, and the chat may have saved meanwhile)
+    const { rows: [now] } = await client.query('SELECT plan_state FROM trips WHERE id = $1', [trip.id]);
+    const state = cleanPlanState(now ? now.plan_state : trip.plan_state);
     const areas = cleanAreas(raw.areas, trip.days);
     if (areas) state.areas = areas;
     const facts = (raw.facts || []).slice(0, 10).map((f) => String(f).slice(0, 160).trim()).filter(Boolean);

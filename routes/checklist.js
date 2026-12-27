@@ -27,6 +27,7 @@ const { randomUUID } = require('crypto');
 const { pool } = require('../lib/db');
 const { authOptional } = require('../lib/auth');
 const { tripWithEditAuth, tripPrefsBlock } = require('../lib/trips');
+const { lockTrip } = require('../lib/trip-lock');
 const { dailyQuota, exhausted } = require('../lib/quota');
 const ai = require('./ai');
 const aiConsent = require('../lib/ai-consent');
@@ -384,6 +385,7 @@ async function generateList(trip, ph, { force = false } = {}) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    await lockTrip(client, trip.id);
     if (force) await client.query(`DELETE FROM trip_checklist_items WHERE trip_id = $1 AND source = 'ai'`, [trip.id]);
     for (const c of cleaned) {
       await client.query(

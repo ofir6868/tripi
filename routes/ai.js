@@ -1,6 +1,7 @@
 // AI itinerary builder + trip editor (OpenAI, server-side — the key never reaches the client)
 const express = require('express');
 const { MAX_TRIP_DAYS } = require('../lib/trip-length');
+const { lockTrip } = require('../lib/trip-lock');
 const { randomUUID } = require('crypto');
 const { pool } = require('../lib/db');
 const { authRequired, authOptional, isAdmin } = require('../lib/auth');
@@ -2843,6 +2844,7 @@ router.post('/api/trips/code/:code/ai-edit', authOptional, async (req, res) => {
 
     client = await pool.connect();
     await client.query('BEGIN');
+    await lockTrip(client, trip.id);
     const { added, updated, removed, undoOps } = await applyEditOps(client, trip, items, result.ops, { area, from, to });
     // the description only follows the itinerary: an edit that changed nothing can't
     // have made it wrong, so it never gets rewritten on a no-op
@@ -3122,6 +3124,7 @@ async function applyClientOps(req, res, mode) {
     if (!trip) return;
     const b = req.body || {};
     await client.query('BEGIN');
+    await lockTrip(client, trip.id);
     let result = null;
     if (mode === 'apply') {
       const ops = (Array.isArray(b.ops) ? b.ops : []).slice(0, 20)
