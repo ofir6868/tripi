@@ -25,8 +25,8 @@ on:
         description: 'daily = also check index status; push = sitemap + new URLs only'
         default: daily
       query_days:
-        description: 'how many finished days of search queries to send to PostHog'
-        default: '7'
+        description: 'send this many finished days of search queries to PostHog again (empty = only the new ones)'
+        default: ''
   push:
     branches: [main]
     paths: ['lib/seo*.js', 'routes/seo.js', 'public/robots.txt', '.github/workflows/seo-index.yml', 'tools/seo/**']
@@ -81,7 +81,8 @@ jobs:
         if: always() && github.event_name != 'push' && steps.google.outputs.access_token != ''
         env:
           GOOGLE_TOKEN: ${{ steps.google.outputs.access_token }}
-          QUERY_DAYS: ${{ inputs.query_days || '7' }}
+          QUERY_DAYS: ${{ inputs.query_days }}
+          STATE_DIR: seo-state
         run: node tools/seo/queries.mjs
       - name: save the state to the seo-status branch
         if: always()

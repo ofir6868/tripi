@@ -11,20 +11,28 @@
 //   seo_page   day, page, clicks, impressions, position  (Google leaves rare queries out
 //              of the first list for privacy, so only this one adds up to the real totals)
 // The id is one per page: a burst under a single id goes to PostHog's slow lane.
-// Every run re-sends the last days: the uuid is made from the row's own key, so read with
-// one row per uuid (argMax(…, timestamp) or LIMIT 1 BY uuid). Average position over days
+// A run sends only the days no run has sent yet (STATE_DIR/queries-sent.json, a date and
+// nothing else), or the last QUERY_DAYS when they are asked for. READ ONE ROW PER UUID all
+// the same (GROUP BY uuid, or LIMIT 1 BY uuid): days before 2026-12-24 were sent up to four
+// times, and a plain sum over them shows a fall in traffic that never was. Average position over days
 // is weighted: sum(position * impressions) / sum(impressions).
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const env = process.env;
 const SITE_URL = (env.SITE_URL || '').replace(/\/?$/, '/');
 const TOKEN = env.GOOGLE_TOKEN || '';
-const DAYS = Math.min(480, Math.max(1, Number(env.QUERY_DAYS || 7)));
 if (!TOKEN) { console.log('no Google access: queries skipped'); process.exit(0); }
 
 const day = (d) => d.toISOString().slice(0, 10);
 const back = (n) => day(new Date(Date.now() - n * 864e5));
-const range = { startDate: back(2 + DAYS), endDate: back(3) };
+const asked = Math.min(480, Number(env.QUERY_DAYS) || 0);
+const SENT = env.STATE_DIR ? path.join(env.STATE_DIR, 'queries-sent.json') : '';
+const through = (() => { try { return JSON.parse(fs.readFileSync(SENT, 'utf8')).through; } catch { return ''; } })();
+const next = /^\d{4}-\d{2}-\d{2}$/.test(through) ? day(new Date(Date.parse(through) + 864e5)) : [back(9), '2026-12-24'].sort().pop();
+const range = { startDate: asked ? back(2 + asked) : next, endDate: back(3) };
+if (range.startDate > range.endDate) { console.log(`every finished day is already in PostHog (through ${through})`); process.exit(0); }
 
 async function json(url, opts = {}) {
   for (let i = 1; ; i++) {
@@ -63,12 +71,12 @@ const event = (name, r, props) => ({
     day: r.keys[0], clicks: r.clicks, impressions: r.impressions, position: Math.round(r.position * 10) / 10, ...props,
   },
 });
-const path = (u) => u.replace(SITE_URL, '/');
+const pathOf = (u) => u.replace(SITE_URL, '/');
 
 const [byQuery, byPage] = [await rows(['date', 'query', 'page']), await rows(['date', 'page'])];
 const events = [
-  ...byQuery.map((r) => event('seo_query', r, { query: r.keys[1], page: path(r.keys[2]) })),
-  ...byPage.map((r) => event('seo_page', r, { page: path(r.keys[1]) })),
+  ...byQuery.map((r) => event('seo_query', r, { query: r.keys[1], page: pathOf(r.keys[2]) })),
+  ...byPage.map((r) => event('seo_page', r, { page: pathOf(r.keys[1]) })),
 ];
 
 // the same public client key the site hands to every browser (routes/analytics.js)
@@ -81,3 +89,6 @@ for (let i = 0; i < events.length; i += 500) {
   });
 }
 console.log(`${range.startDate}..${range.endDate}: ${byQuery.length} query rows and ${byPage.length} page rows sent to PostHog`);
+// as far as Google really had pages for: when it is late, the next run asks for that day again
+const last = byPage.map((r) => r.keys[0]).sort().pop() || '';
+if (SENT && last > through) fs.writeFileSync(SENT, `${JSON.stringify({ through: last })}\n`);
