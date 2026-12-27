@@ -1,77 +1,20 @@
 [
  {
-  "name": "cast1",
+  "name": "mix1",
   "model": "gemini-3.6-flash",
   "listen": [
-   "q1.mp3",
-   "q2.mp3",
-   "q3.mp3",
-   "q4.mp3",
-   "q5.mp3"
+   "m1.mp3",
+   "m2.mp3"
   ],
-  "ask": "Five recordings (q1..q5) of the voices of one short Israeli drawn sitcom scene, no pictures: a passport (young man, warm, easily excited, easily hurt) and an old dead battery (woman around 60, low, a little hoarse, bone dry) who share a kitchen drawer. The wording differs slightly between recordings; ignore that, and ignore pure length.\nYou are a tough Israeli director of adult animated comedy. The client's complaint about the first version was \"the speech is problematic, it doesn't flow\". Judge as a native Israeli:\n1. Rank all five for natural Israeli conversation: do they answer each other, does it sound lived and not read?\n2. Rank for comedy: excitement of \"טסים?!\", dryness of \"הזמינו סושי\" and \"לי נגמר ב-2016\", hurt of \"אותה?!\", the small \"...אני?\".\n3. For every recording, list with times any line that sounds read, foreign, robotic, mispronounced (write what you hear), wrong emotion, wrong gender or age for the part, or where one voice slips into the other.\n4. For the best recording, name the 3 weakest lines and which other recording has a better take of each.\n5. Pick one to use. Short answer."
+  "ask": "m1.mp3 and m2.mp3 are full soundtracks of two versions of the same drawn Israeli sitcom Reel (27 s): a passport (young man), a dead battery (dry older woman), the home's owner calling from another room, and a narrator who closes with one line for TripMaker. The third voice and the narrator's line belong to the script. The client heard one of them and said: \"the speech is problematic, and the flow\". You are a tough Israeli sound director with a native ear.\n1. Which version flows better as one continuous conversation, and which has better acting? One sentence why.\n2. For EACH version list, with times, every spot where the speech sounds read, cut, robotic, foreign, too quiet, too loud or hard to understand, and every gap that feels like a hole rather than a joke's pause.\n3. m1 only: is the owner (\"לא עובדת\", \"יאללה, יש טיול!\") in the same world as the others or pasted on? Is the narrator natural and Israeli, or an advert? Is any word swallowed (especially the year 2016, \"מתחתיי\", \"אותה\", \"טסים\")?\n4. m1 only: music and effects against speech: anything in the way, any sound you can't identify?\n5. The three most valuable changes to m1, each with a time and an exact instruction. If a line should be re-recorded, say how it should be acted."
  },
  {
-  "name": "cast2",
+  "name": "mix2",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "q1.mp3",
-   "q2.mp3",
-   "q3.mp3",
-   "q4.mp3",
-   "q5.mp3"
+   "m1.mp3",
+   "m2.mp3"
   ],
-  "ask": "Five recordings (q1..q5) of the voices of one short Israeli drawn sitcom scene, no pictures: a passport (young man, warm, easily excited, easily hurt) and an old dead battery (woman around 60, low, a little hoarse, bone dry) who share a kitchen drawer. The wording differs slightly between recordings; ignore that, and ignore pure length.\nYou are a tough Israeli director of adult animated comedy. The client's complaint about the first version was \"the speech is problematic, it doesn't flow\". Judge as a native Israeli:\n1. Rank all five for natural Israeli conversation: do they answer each other, does it sound lived and not read?\n2. Rank for comedy: excitement of \"טסים?!\", dryness of \"הזמינו סושי\" and \"לי נגמר ב-2016\", hurt of \"אותה?!\", the small \"...אני?\".\n3. For every recording, list with times any line that sounds read, foreign, robotic, mispronounced (write what you hear), wrong emotion, wrong gender or age for the part, or where one voice slips into the other.\n4. For the best recording, name the 3 weakest lines and which other recording has a better take of each.\n5. Pick one to use. Short answer."
- },
- {
-  "name": "offB",
-  "model": "gemini-2.5-flash-preview-tts",
-  "speakers": {
-   "אבא": "Umbriel",
-   "קריין": "Charon"
-  },
-  "turns": [
-   {
-    "text": "הקרא בעברית ישראלית טבעית של יום יום, כמו אנשים אמיתיים בבית ולא כמו קריינים. אבא הוא גבר בן 40 שמדבר מהסלון: קודם ממלמל לעצמו מבואס, אחר כך קורא לכל הבית בשמחה. קריין הוא חבר עם קול נמוך וחם, מדבר במשפט אחד זורם עם חיוך קטן.\n\nאבא: אוף, היא לא עובדת.\nאבא: יאללה, יש טיול!\nקריין: את הטיול טריפמייקר כבר מתכנן, אתם רק תביאו דרכון."
-   }
-  ]
- },
- {
-  "name": "offC",
-  "model": "gemini-3.8-flash-lite-tts",
-  "speakers": {
-   "אבא": "Umbriel",
-   "קריין": "Charon"
-  },
-  "turns": [
-   {
-    "speaker": "אבא",
-    "text": "אוף, היא לא עובדת.",
-    "style": "ממלמל לעצמו מול הטלוויזיה, מבואס, גבר ישראלי בן 40"
-   },
-   {
-    "speaker": "אבא",
-    "text": "יאללה, יש טיול!",
-    "style": "קורא לכל הבית, שמח באמת, גבר ישראלי בן 40"
-   },
-   {
-    "speaker": "קריין",
-    "text": "את הטיול טריפמייקר כבר מתכנן, אתם רק תביאו דרכון.",
-    "style": "מדבר כמו חבר, במשפט אחד זורם, חיוך קטן, קול נמוך וחם, ישראלי"
-   }
-  ]
- },
- {
-  "name": "offD",
-  "model": "gemini-2.5-flash-preview-tts",
-  "speakers": {
-   "אבא": "Algenib",
-   "קריין": "Charon"
-  },
-  "turns": [
-   {
-    "text": "הקרא בעברית ישראלית טבעית של יום יום, כמו אנשים אמיתיים בבית ולא כמו קריינים. אבא הוא גבר בן 40 שמדבר מהסלון: קודם ממלמל לעצמו מבואס, אחר כך קורא לכל הבית בשמחה. קריין הוא חבר עם קול נמוך וחם, מדבר במשפט אחד זורם עם חיוך קטן.\n\nאבא: אוף, היא לא עובדת.\nאבא: יאללה, יש טיול!\nקריין: את הטיול טריפמייקר כבר מתכנן, אתם רק תביאו דרכון."
-   }
-  ]
+  "ask": "m1.mp3 and m2.mp3 are full soundtracks of two versions of the same drawn Israeli sitcom Reel (27 s): a passport (young man), a dead battery (dry older woman), the home's owner calling from another room, and a narrator who closes with one line for TripMaker. The third voice and the narrator's line belong to the script. The client heard one of them and said: \"the speech is problematic, and the flow\". You are a tough Israeli sound director with a native ear.\n1. Which version flows better as one continuous conversation, and which has better acting? One sentence why.\n2. For EACH version list, with times, every spot where the speech sounds read, cut, robotic, foreign, too quiet, too loud or hard to understand, and every gap that feels like a hole rather than a joke's pause.\n3. m1 only: is the owner (\"לא עובדת\", \"יאללה, יש טיול!\") in the same world as the others or pasted on? Is the narrator natural and Israeli, or an advert? Is any word swallowed (especially the year 2016, \"מתחתיי\", \"אותה\", \"טסים\")?\n4. m1 only: music and effects against speech: anything in the way, any sound you can't identify?\n5. The three most valuable changes to m1, each with a time and an exact instruction. If a line should be re-recorded, say how it should be acted."
  }
 ]
