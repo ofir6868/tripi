@@ -10,5 +10,5 @@ for k in $(seq 0 $((N-1))); do timeout ${MYLIMIT:-6000} $PY -u gpu_run.py $DEV s
 RC=0; for p in $PIDS; do wait $p || RC=1; done; kill $T
 grep -hE "^GPU|Error|Traceback" out/log*.txt | sort | uniq -c | head
 ls fr/*.png | sort > all.txt; split -l 110 -d all.txt sp_
-for s in sp_*; do sed "s/.*/file '&'/" $s > $s.t; ffmpeg -nostdin -loglevel error -y -r 30 -f concat -safe 0 -i $s.t -c:v libx264 -preset medium -crf ${CRF:-9} -pix_fmt yuv444p10le -vf scale=out_color_matrix=bt709:out_range=tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv out/part_${s#sp_}.mkv || RC=1; done
+for s in sp_*; do mkdir -p q_$s; i=0; while read -r p; do ln -s "$PWD/$p" $(printf "q_$s/%04d.png" $i); i=$((i+1)); done < $s; ffmpeg -nostdin -loglevel error -y -framerate 30 -start_number 0 -i q_$s/%04d.png -c:v libx264 -preset medium -crf ${CRF:-9} -pix_fmt yuv444p10le -vf scale=out_color_matrix=bt709:out_range=tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv out/part_${s#sp_}.mkv || RC=1; done
 sed 's/.*f_0*\([0-9]\)/\1/; s/.png//' all.txt > out/index.txt; ls -la out; exit $RC
