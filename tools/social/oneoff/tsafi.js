@@ -15,7 +15,9 @@ const PLAN = fs.readFileSync(__dirname + '/plan.txt', 'utf8');
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
   const tk = await b.newPage({ viewport: { width: 860, height: 1100 }, deviceScaleFactor: 2 });
-  await tk.goto('file://' + __dirname + '/ticket.html'); await tk.screenshot({ path: `${OUT}/ticket.png` }); await tk.close();
+  await tk.goto('file://' + __dirname + '/ticket.html'); await tk.screenshot({ path: `${OUT}/ticket.png` });
+  for (const n of ['menu', 'hotel']) { await tk.setViewportSize({ width: 760, height: 760 }); await tk.goto('file://' + __dirname + `/${n}.html`); await tk.screenshot({ path: `${OUT}/doc-${n}.png` }); }
+  await tk.close();
   const g = await api('/api/auth/guest', { method: 'POST' }); const token = g.token;
   await api('/api/me/ai', { method: 'POST', token, body: { ok: true } });
   const trips = [];
@@ -62,9 +64,21 @@ const PLAN = fs.readFileSync(__dirname + '/plan.txt', 'utf8');
         await p.goto(`${BASE}/trip/${t.share_code}`); await p.waitForSelector('.hero-globe.is-ready', { timeout: 45000 }).catch(() => console.log('no globe')); await sleep(9000); await snap(p, 'import-4');
         await p.evaluate(() => window.scrollBy(0, 650)); await sleep(2500); await snap(p, 'import-5');
       }),
+      job('wa', async () => {
+        const t = await mk('טוקיו', [TOKYO], 5, '2027-03-22'); const p = await chat(t);
+        await p.locator('.tp-tool-import').first().click(); await p.locator('.imp-text').fill(fs.readFileSync(__dirname + '/wa.txt', 'utf8')); await sleep(700); await snap(p, 'wa-1');
+        await p.locator('.imp-mode[data-mode=rebuild]').click();
+        const until = Date.now() + 200000; while (Date.now() < until) { const tr = await api(`/api/trips/code/${t.share_code}`, { token }); if (tr.items.length) break; await sleep(4000); }
+        await sleep(5000); await snap(p, 'wa-2'); await dump(t, 'wa');
+      }),
+      job('docs', async () => {
+        const t = await mk('טוקיו', [TOKYO], 6, '2027-03-22'); const p = await chat(t);
+        for (const [n, m] of [['menu', 'מה כתוב בתפריט? אחד מאיתנו לא אוכל חזיר'], ['hotel', 'זה המלון שלנו']]) { await p.locator('input[type=file]').first().setInputFiles(`${OUT}/doc-${n}.png`); await sleep(22000); const [, w] = await say(p, t, m); await w(); await sleep(4000); await snap(p, `docs-${n}`); }
+        await dump(t, 'docs');
+      }),
       job('extra', async () => {
         const t = await mk('טוקיו', [TOKYO], 5, '2027-03-22'); const p = await chat(t);
-        for (const [i, m] of ['כמה עולה טיסה לטוקיו ב-22 במרץ?', 'מצאו לי מלון בשינג׳וקו עד 500 שקל ללילה'].entries()) { const [, w] = await say(p, t, m); await w(); await sleep(4000); await snap(p, `extra-${i}`); }
+        for (const [i, m] of ['ביום 2 יורד גשם כל היום. מה עושים?', 'איפה אוכלים ראמן טוב ליד שינג׳וקו, עד 50 שקל?'].entries()) { const [, w] = await say(p, t, m); await w(); await sleep(4000); await snap(p, `extra-${i}`); }
         await dump(t, 'extra');
       }),
     ]);
