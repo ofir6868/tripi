@@ -8,7 +8,39 @@
   },
   "turns": [
    {
-    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the text after the brackets. Real comic film acting with total commitment, never an advert. Everybody is a native Israeli: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nMagish: Israeli TV news anchor, 50, deep warm authoritative studio voice with gravitas. Tonight is the biggest night of his life. He can jump from velvet calm to a full shout, and he breaks when it goes wrong.\nKatevet: Israeli field reporter, 32, whispers very close to the microphone, like someone filming a wild animal, tense and completely serious.\n\n# SCENE\nA dead serious live election-night broadcast, only the vote is where seven friends fly on holiday: Greece or Thailand. It is a tie, and the seventh friend, Noam (נֹעַם), did not vote because he is asleep.\n\n# DIRECTOR'S NOTES\nNever ironic, they mean every word. Katevet only whispers, every consonant clear. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nMagish: [grave, dramatic, slow, as if announcing a national crisis] רק נועם... לא הצביע.\nKatevet: [whisper that rises with excitement, a stretched pause at the dots, then a whispered cry, very clear v sound] הוא מתהפך... לְיָוָון!\nKatevet: [whisper, flat, bone-dry disappointment] לתאילנד.\nMagish: [quiet, broken, personal, a man who can't take it anymore, almost crying] חמש שנים אנחנו על הטיול הזה.\nMagish: [stunned joy that explodes, historic shout] פֶּה אחד!\nMagish: [completely amazed, fast, out of breath, a real question] נועם! מתי הִסְפַּקְתָּ לתכנן את זה?!\nKatevet: [whisper to the camera, tender and serious, like the end of a nature film] הוא חזר לישון."
+    "speaker": "Magish",
+    "text": "רק נועם... לא הצביע.",
+    "style": "מגיש חדשות ישראלי בן חמישים, קול עמוק וחם של אולפן, ריש גרונית, חמור ודרמטי כאילו זה משבר לאומי, לאט"
+   },
+   {
+    "speaker": "Katevet",
+    "text": "הוא מתהפך... לְיָוָון!",
+    "style": "כתבת ישראלית, לחישה צמודה מאוד למיקרופון, ברורה, מתוחה ורצינית, התרגשות שעולה, השהיה ואז קריאה בלחישה"
+   },
+   {
+    "speaker": "Katevet",
+    "text": "לתאילנד.",
+    "style": "כתבת ישראלית, לחישה צמודה מאוד למיקרופון, ברורה, מתוחה ורצינית, אכזבה יבשה ושטוחה"
+   },
+   {
+    "speaker": "Magish",
+    "text": "חמש שנים אנחנו על הטיול הזה.",
+    "style": "מגיש חדשות ישראלי בן חמישים, קול עמוק וחם של אולפן, ריש גרונית, שבור, שקט, אישי, על סף בכי"
+   },
+   {
+    "speaker": "Magish",
+    "text": "פֶּה אחד!",
+    "style": "מגיש חדשות ישראלי בן חמישים, קול עמוק וחם של אולפן, ריש גרונית, צעקת שמחה היסטורית מלוא הריאות"
+   },
+   {
+    "speaker": "Magish",
+    "text": "נועם! מתי הִסְפַּקְתָּ לתכנן את זה?!",
+    "style": "מגיש חדשות ישראלי בן חמישים, קול עמוק וחם של אולפן, ריש גרונית, המום לגמרי, מהר, חסר נשימה, שאלה אמיתית"
+   },
+   {
+    "speaker": "Katevet",
+    "text": "הוא חזר לישון.",
+    "style": "כתבת ישראלית, לחישה צמודה מאוד למיקרופון, ברורה, מתוחה ורצינית, רוך ורצינות, כמו סוף של סרט טבע"
    }
   ]
  },
@@ -21,7 +53,34 @@
   },
   "turns": [
    {
-    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the text after the brackets. Real comic film acting with total commitment, never an advert. Everybody is a native Israeli: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nNoam: Israeli guy, 24, just woke up, the calmest man in the world. Slow, soft, light young voice, a little hoarse from sleep, friendly.\nHaver: Israeli guy, 25, one of his friends, excitable.\n\n# SCENE\nSeven friends could not decide where to fly. In the middle of the night Noam, in pyjamas, sends them a ready trip to Japan with one thumb, and everybody loves it. A TV anchor asks him when he had time to plan it.\n\n# DIRECTOR'S NOTES\nNoam is small, flat and kind, no wink, never selling anything. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nNoam: [sleepy, mumbled, one syllable falling] רגע.\nHaver: [looking at his phone, quietly surprised, then slowly convinced] וואלה... יפן.\nNoam: [honestly surprised that anyone thinks it was him, lazy, matter of fact] מה אני? טְרִיפְּמֵייקֶר תכנן.\nNoam: [yawning, already closing the door] לילה טוב.\nNoam: [the first line again, even sleepier] מה, אני? טְרִיפְּמֵייקֶר תכנן."
+    "speaker": "Noam",
+    "text": "רגע.",
+    "style": "בחור ישראלי בן עשרים וארבע, הרגע התעורר, קול רך, איטי וצרוד משינה, רגוע לגמרי, ממלמל"
+   },
+   {
+    "speaker": "Haver",
+    "text": "וואלה... יפן.",
+    "style": "בחור ישראלי בן עשרים וחמש, חבר, דיבור יומיומי, מופתע בשקט, ואז משתכנע"
+   },
+   {
+    "speaker": "Noam",
+    "text": "מה אני? טְרִיפְּמֵייקֶר תִּכְנֵן.",
+    "style": "בחור ישראלי בן עשרים וארבע, הרגע התעורר, קול רך, איטי וצרוד משינה, רגוע לגמרי, מופתע באמת שחושבים שזה הוא, עצלן, ענייני"
+   },
+   {
+    "speaker": "Noam",
+    "text": "לילה טוב.",
+    "style": "בחור ישראלי בן עשרים וארבע, הרגע התעורר, קול רך, איטי וצרוד משינה, רגוע לגמרי, מפהק וכבר סוגר את הדלת"
+   },
+   {
+    "speaker": "Noam",
+    "text": "מה, אני? טְרִיפְּמֵייקֶר תִּכְנֵן.",
+    "style": "בחור ישראלי בן עשרים וארבע, הרגע התעורר, קול רך, איטי וצרוד משינה, רגוע לגמרי, עוד יותר ישנוני"
+   },
+   {
+    "speaker": "Haver",
+    "text": "וואלה! יפן!",
+    "style": "בחור ישראלי בן עשרים וחמש, חבר, דיבור יומיומי, מתלהב"
    }
   ]
  }
