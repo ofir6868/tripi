@@ -116,6 +116,14 @@ const { plausible } = require('../lib/pin-sweep');
   const cham = await verifyPlace('Cham Islands, Hoi An, Vietnam', { nominatimWaitMs: 5000 });
   assert.strictEqual(cham.verdict, 'skipped', 'no pin beats a pin 16 km off');
 
+  // 3e. a hotel by the airport is not the airport, and a river has no one point
+  nominatimRows = [{ lat: '13.7227', lon: '100.7272', name: 'Courtyard by Marriott Bangkok Suvarnabhumi Airport', address: { city: 'Bangkok', country: 'Thailand', country_code: 'th' } }];
+  assert.strictEqual((await verifyPlace('Suvarnabhumi Airport, Bangkok, Thailand', { nominatimWaitMs: 5000 })).verdict, 'skipped');
+  nominatimRows = [{ lat: '14.2657', lon: '100.5792', name: 'Chao Phraya River', address: { city: 'Bangkok', country: 'Thailand', country_code: 'th' } }];
+  assert.strictEqual((await verifyPlace('Chao Phraya River, Bangkok, Thailand', { nominatimWaitMs: 5000 })).verdict, 'skipped');
+  nominatimRows = [{ lat: '21.2188', lon: '105.8044', name: 'Noi Bai International Airport', address: { city: 'Hanoi', country: 'Vietnam', country_code: 'vn' } }];
+  assert.strictEqual((await verifyPlace('Noi Bai Airport, Hanoi, Vietnam', { nominatimWaitMs: 5000 })).verdict, 'ok', 'the airport itself is');
+
   // 4. a caller that will not wait gets no Nominatim call at all
   const before = calls.filter((u) => u.includes('nominatim')).length;
   const quick = await verifyPlace('Ilgwang Beach, Busan, South Korea', { nominatimWaitMs: 0 });
