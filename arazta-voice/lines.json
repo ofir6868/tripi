@@ -1,41 +1,73 @@
 [
  {
-  "name": "zephyr-autonoe",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Record lines in Hebrew for a funny animated Reel. Read aloud only the text after the brackets. The two speakers are two different actresses auditioning for the same role, each brings her own young voice.\n\n# AUDIO PROFILE\nShir: Young Israeli woman, 19, born and raised in Israel, first job, security screener at Ben Gurion airport. A real sabra: bright young voice, quick, sharp, lots of chutzpah, direct to the point of rude, amused by people. She is bored of the job but very much awake and alive, chewing gum, eyebrow up. NOT tired, NOT sad, NOT heavy, NOT breathy, never sighing. Energy in the voice, crisp consonants, light, a little cheeky smile behind the deadpan. Native Israeli accent, everyday spoken Hebrew of young people, never foreign, never like a radio announcer.\nNoya: Young Israeli woman, 19, born and raised in Israel, first job, security screener at Ben Gurion airport. A real sabra: bright young voice, quick, sharp, lots of chutzpah, direct to the point of rude, amused by people. She is bored of the job but very much awake and alive, chewing gum, eyebrow up. NOT tired, NOT sad, NOT heavy, NOT breathy, never sighing. Energy in the voice, crisp consonants, light, a little cheeky smile behind the deadpan. Native Israeli accent, everyday spoken Hebrew of young people, never foreign, never like a radio announcer.\n\n# SCENE\nAirport security desk. A sweaty man in a holiday shirt confesses to stealing hotel towels although she only asked one routine question. She finds him ridiculous.\n\n# DIRECTOR'S NOTES\nFunny because she is young, quick and unimpressed. Lines are tight and fast. One full second of silence between lines. Second time through: more attitude, more energy.\n\n# TRANSCRIPT\nShir: [quick and bright, by rote but cheeky, about one second, clear question going up at the end] ארזת לבד?\nShir: [short sassy closed-mouth mm-hm, eyebrow up, yeah right] אהה.\nShir: [one snappy impatient syllable, come on already] נו.\nShir: [snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it] אדוני... שאלתי רק אם ארזת לבד.\nShir: [straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing] לארוז... תארזו לבד. את הטיול נתכנן לכם.\nShir: [quick and bright, by rote but cheeky, about one second, clear question going up at the end] ארזת לבד?\nShir: [short sassy closed-mouth mm-hm, eyebrow up, yeah right] אהה.\nShir: [one snappy impatient syllable, come on already] נו.\nShir: [snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it] אדוני... שאלתי רק אם ארזת לבד.\nShir: [straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing] לארוז... תארזו לבד. את הטיול נתכנן לכם.\nNoya: [quick and bright, by rote but cheeky, about one second, clear question going up at the end] ארזת לבד?\nNoya: [short sassy closed-mouth mm-hm, eyebrow up, yeah right] אהה.\nNoya: [one snappy impatient syllable, come on already] נו.\nNoya: [snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it] אדוני... שאלתי רק אם ארזת לבד.\nNoya: [straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing] לארוז... תארזו לבד. את הטיול נתכנן לכם.\nNoya: [quick and bright, by rote but cheeky, about one second, clear question going up at the end] ארזת לבד?\nNoya: [short sassy closed-mouth mm-hm, eyebrow up, yeah right] אהה.\nNoya: [one snappy impatient syllable, come on already] נו.\nNoya: [snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it] אדוני... שאלתי רק אם ארזת לבד.\nNoya: [straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing] לארוז... תארזו לבד. את הטיול נתכנן לכם.\n"
-   }
+  "name": "j-3-flash-preview",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3",
+   "k4.mp3",
+   "k5.mp3",
+   "k6.mp3",
+   "k7.mp3"
   ],
-  "speakers": {
-   "Shir": "Zephyr",
-   "Noya": "Autonoe"
+  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate take of the same five Hebrew lines: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Role: airport security screener in an animated comedy, an Israeli woman of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed, not heavy. For each file: accent (native Israeli, or American / foreign / robotic, and on which word), any mispronounced word, how old she sounds, energy, is it funny, any glitch or unnatural speed. Scores 1-10: native accent, sounds 18, energy, comedy, naturalness. Then rank ALL, best first. Be concrete, short and honest; do not give everyone the same score.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
+   }
   }
  },
  {
-  "name": "aoede-callirrhoe",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Record lines in Hebrew for a funny animated Reel. Read aloud only the text after the brackets. The two speakers are two different actresses auditioning for the same role, each brings her own young voice.\n\n# AUDIO PROFILE\nShir: Young Israeli woman, 19, born and raised in Israel, first job, security screener at Ben Gurion airport. A real sabra: bright young voice, quick, sharp, lots of chutzpah, direct to the point of rude, amused by people. She is bored of the job but very much awake and alive, chewing gum, eyebrow up. NOT tired, NOT sad, NOT heavy, NOT breathy, never sighing. Energy in the voice, crisp consonants, light, a little cheeky smile behind the deadpan. Native Israeli accent, everyday spoken Hebrew of young people, never foreign, never like a radio announcer.\nNoya: Young Israeli woman, 19, born and raised in Israel, first job, security screener at Ben Gurion airport. A real sabra: bright young voice, quick, sharp, lots of chutzpah, direct to the point of rude, amused by people. She is bored of the job but very much awake and alive, chewing gum, eyebrow up. NOT tired, NOT sad, NOT heavy, NOT breathy, never sighing. Energy in the voice, crisp consonants, light, a little cheeky smile behind the deadpan. Native Israeli accent, everyday spoken Hebrew of young people, never foreign, never like a radio announcer.\n\n# SCENE\nAirport security desk. A sweaty man in a holiday shirt confesses to stealing hotel towels although she only asked one routine question. She finds him ridiculous.\n\n# DIRECTOR'S NOTES\nFunny because she is young, quick and unimpressed. Lines are tight and fast. One full second of silence between lines. Second time through: more attitude, more energy.\n\n# TRANSCRIPT\nShir: [quick and bright, by rote but cheeky, about one second, clear question going up at the end] ארזת לבד?\nShir: [short sassy closed-mouth mm-hm, eyebrow up, yeah right] אהה.\nShir: [one snappy impatient syllable, come on already] נו.\nShir: [snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it] אדוני... שאלתי רק אם ארזת לבד.\nShir: [straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing] לארוז... תארזו לבד. את הטיול נתכנן לכם.\nShir: [quick and bright, by rote but cheeky, about one second, clear question going up at the end] ארזת לבד?\nShir: [short sassy closed-mouth mm-hm, eyebrow up, yeah right] אהה.\nShir: [one snappy impatient syllable, come on already] נו.\nShir: [snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it] אדוני... שאלתי רק אם ארזת לבד.\nShir: [straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing] לארוז... תארזו לבד. את הטיול נתכנן לכם.\nNoya: [quick and bright, by rote but cheeky, about one second, clear question going up at the end] ארזת לבד?\nNoya: [short sassy closed-mouth mm-hm, eyebrow up, yeah right] אהה.\nNoya: [one snappy impatient syllable, come on already] נו.\nNoya: [snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it] אדוני... שאלתי רק אם ארזת לבד.\nNoya: [straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing] לארוז... תארזו לבד. את הטיול נתכנן לכם.\nNoya: [quick and bright, by rote but cheeky, about one second, clear question going up at the end] ארזת לבד?\nNoya: [short sassy closed-mouth mm-hm, eyebrow up, yeah right] אהה.\nNoya: [one snappy impatient syllable, come on already] נו.\nNoya: [snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it] אדוני... שאלתי רק אם ארזת לבד.\nNoya: [straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing] לארוז... תארזו לבד. את הטיול נתכנן לכם.\n"
-   }
+  "name": "j-3.7-flash",
+  "model": "gemini-3.7-flash",
+  "listen": [
+   "k3.mp3",
+   "k4.mp3",
+   "k5.mp3",
+   "k6.mp3",
+   "k7.mp3",
+   "k1.mp3",
+   "k2.mp3"
   ],
-  "speakers": {
-   "Shir": "Aoede",
-   "Noya": "Callirrhoe"
+  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate take of the same five Hebrew lines: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Role: airport security screener in an animated comedy, an Israeli woman of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed, not heavy. For each file: accent (native Israeli, or American / foreign / robotic, and on which word), any mispronounced word, how old she sounds, energy, is it funny, any glitch or unnatural speed. Scores 1-10: native accent, sounds 18, energy, comedy, naturalness. Then rank ALL, best first. Be concrete, short and honest; do not give everyone the same score.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
+   }
   }
  },
  {
-  "name": "pulcherrima-erinome",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Record lines in Hebrew for a funny animated Reel. Read aloud only the text after the brackets. The two speakers are two different actresses auditioning for the same role, each brings her own young voice.\n\n# AUDIO PROFILE\nShir: Young Israeli woman, 19, born and raised in Israel, first job, security screener at Ben Gurion airport. A real sabra: bright young voice, quick, sharp, lots of chutzpah, direct to the point of rude, amused by people. She is bored of the job but very much awake and alive, chewing gum, eyebrow up. NOT tired, NOT sad, NOT heavy, NOT breathy, never sighing. Energy in the voice, crisp consonants, light, a little cheeky smile behind the deadpan. Native Israeli accent, everyday spoken Hebrew of young people, never foreign, never like a radio announcer.\nNoya: Young Israeli woman, 19, born and raised in Israel, first job, security screener at Ben Gurion airport. A real sabra: bright young voice, quick, sharp, lots of chutzpah, direct to the point of rude, amused by people. She is bored of the job but very much awake and alive, chewing gum, eyebrow up. NOT tired, NOT sad, NOT heavy, NOT breathy, never sighing. Energy in the voice, crisp consonants, light, a little cheeky smile behind the deadpan. Native Israeli accent, everyday spoken Hebrew of young people, never foreign, never like a radio announcer.\n\n# SCENE\nAirport security desk. A sweaty man in a holiday shirt confesses to stealing hotel towels although she only asked one routine question. She finds him ridiculous.\n\n# DIRECTOR'S NOTES\nFunny because she is young, quick and unimpressed. Lines are tight and fast. One full second of silence between lines. Second time through: more attitude, more energy.\n\n# TRANSCRIPT\nShir: [quick and bright, by rote but cheeky, about one second, clear question going up at the end] ארזת לבד?\nShir: [short sassy closed-mouth mm-hm, eyebrow up, yeah right] אהה.\nShir: [one snappy impatient syllable, come on already] נו.\nShir: [snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it] אדוני... שאלתי רק אם ארזת לבד.\nShir: [straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing] לארוז... תארזו לבד. את הטיול נתכנן לכם.\nShir: [quick and bright, by rote but cheeky, about one second, clear question going up at the end] ארזת לבד?\nShir: [short sassy closed-mouth mm-hm, eyebrow up, yeah right] אהה.\nShir: [one snappy impatient syllable, come on already] נו.\nShir: [snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it] אדוני... שאלתי רק אם ארזת לבד.\nShir: [straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing] לארוז... תארזו לבד. את הטיול נתכנן לכם.\nNoya: [quick and bright, by rote but cheeky, about one second, clear question going up at the end] ארזת לבד?\nNoya: [short sassy closed-mouth mm-hm, eyebrow up, yeah right] אהה.\nNoya: [one snappy impatient syllable, come on already] נו.\nNoya: [snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it] אדוני... שאלתי רק אם ארזת לבד.\nNoya: [straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing] לארוז... תארזו לבד. את הטיול נתכנן לכם.\nNoya: [quick and bright, by rote but cheeky, about one second, clear question going up at the end] ארזת לבד?\nNoya: [short sassy closed-mouth mm-hm, eyebrow up, yeah right] אהה.\nNoya: [one snappy impatient syllable, come on already] נו.\nNoya: [snappy and dry with attitude, the first word on its own, stretched a little with an eyebrow up, a beat, then the rest in one go, enjoying it] אדוני... שאלתי רק אם ארזת לבד.\nNoya: [straight to camera, lively and confident, tiny smirk. First sentence unhurried, leaning on the first word, a short beat, then the second sentence flowing] לארוז... תארזו לבד. את הטיול נתכנן לכם.\n"
-   }
+  "name": "j-3.5-flash-lite",
+  "model": "gemini-3.5-flash-lite",
+  "listen": [
+   "k5.mp3",
+   "k6.mp3",
+   "k7.mp3",
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3",
+   "k4.mp3"
   ],
-  "speakers": {
-   "Shir": "Pulcherrima",
-   "Noya": "Erinome"
+  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate take of the same five Hebrew lines: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Role: airport security screener in an animated comedy, an Israeli woman of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed, not heavy. For each file: accent (native Israeli, or American / foreign / robotic, and on which word), any mispronounced word, how old she sounds, energy, is it funny, any glitch or unnatural speed. Scores 1-10: native accent, sounds 18, energy, comedy, naturalness. Then rank ALL, best first. Be concrete, short and honest; do not give everyone the same score.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
+   }
   }
+ },
+ {
+  "name": "j-2.5-flash",
+  "model": "gemini-2.5-flash",
+  "listen": [
+   "k7.mp3",
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3",
+   "k4.mp3",
+   "k5.mp3",
+   "k6.mp3"
+  ],
+  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate take of the same five Hebrew lines: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Role: airport security screener in an animated comedy, an Israeli woman of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed, not heavy. For each file: accent (native Israeli, or American / foreign / robotic, and on which word), any mispronounced word, how old she sounds, energy, is it funny, any glitch or unnatural speed. Scores 1-10: native accent, sounds 18, energy, comedy, naturalness. Then rank ALL, best first. Be concrete, short and honest; do not give everyone the same score."
  }
 ]
