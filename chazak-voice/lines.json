@@ -1,87 +1,92 @@
 [
  {
-  "name": "nar",
-  "model": "gemini-2.5-flash-preview-tts",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "Perform this line in Hebrew. Native Israeli born and raised in Israel, completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English. Read only the transcript aloud. Leave a clear pause of a second and a half between lines.\n\n# AUDIO PROFILE\nThe announcer: Israeli man, about 45, deep, warm, calm, unhurried voice, dry smile. Closing line of a funny commercial, close to the microphone.\n\n# TRANSCRIPT\n[calm, deep, amused; the last three words slowly and playfully] טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק... או חלש.\n[deeper, softer, flowing, deadpan] טריפמייקר מתכנן לכם את הטיול, ואתם קובעים. חזק, או חלש.\n[deep, warm, dry smile] בטיול שלכם, אתם קובעים: חזק... או חלש."
-   }
-  ]
- },
- {
-  "name": "nar25pro",
-  "model": "gemini-2.5-pro-preview-tts",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "Perform this line in Hebrew. Native Israeli born and raised in Israel, completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English. Read only the transcript aloud. Leave a clear pause of a second and a half between lines.\n\n# AUDIO PROFILE\nThe announcer: Israeli man, about 45, deep, warm, calm, unhurried voice, dry smile. Closing line of a funny commercial, close to the microphone.\n\n# TRANSCRIPT\n[calm, deep, amused; the last three words slowly and playfully] טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק... או חלש.\n[deeper, softer, flowing, deadpan] טריפמייקר מתכנן לכם את הטיול, ואתם קובעים. חזק, או חלש.\n[deep, warm, dry smile] בטיול שלכם, אתם קובעים: חזק... או חלש."
-   }
-  ]
- },
- {
-  "name": "nar31",
+  "name": "gur31",
   "model": "gemini-3.1-flash-tts-preview",
-  "voice": "Charon",
+  "voice": "Umbriel",
   "turns": [
    {
-    "text": "Perform this line in Hebrew. Native Israeli born and raised in Israel, completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English. Read only the transcript aloud. Leave a clear pause of a second and a half between lines.\n\n# AUDIO PROFILE\nThe announcer: Israeli man, about 45, deep, warm, calm, unhurried voice, dry smile. Closing line of a funny commercial, close to the microphone.\n\n# TRANSCRIPT\n[calm, deep, amused; the last three words slowly and playfully] טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק... או חלש.\n[deeper, softer, flowing, deadpan] טריפמייקר מתכנן לכם את הטיול, ואתם קובעים. חזק, או חלש.\n[deep, warm, dry smile] בטיול שלכם, אתם קובעים: חזק... או חלש."
+    "text": "Perform these short lines in Hebrew. Native Israeli born and raised in Tel Aviv, spoken street Hebrew with a completely native Israeli accent: clear light Israeli L, guttural kh, short pure vowels, no trace of English. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nGur: Israeli guy, 24, on a sunbed on the beach with cucumbers on his eyes, totally relaxed, lazy low voice, content, a bit smug.\n\n# TRANSCRIPT\n[lazy, content, quick] לי חלש.\n[half asleep, smiling] לי חלש.\n[stretching lazily] לי... חלש.\n[flat, matter of fact, like ordering coffee] לי חלש, תודה."
    }
   ]
  },
  {
-  "name": "nar38l",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Charon",
+  "name": "gur25",
+  "model": "gemini-2.5-flash-preview-tts",
+  "voice": "Umbriel",
   "turns": [
    {
-    "text": "Perform this line in Hebrew. Native Israeli born and raised in Israel, completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English. Read only the transcript aloud. Leave a clear pause of a second and a half between lines.\n\n# AUDIO PROFILE\nThe announcer: Israeli man, about 45, deep, warm, calm, unhurried voice, dry smile. Closing line of a funny commercial, close to the microphone.\n\n# TRANSCRIPT\n[calm, deep, amused; the last three words slowly and playfully] טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק... או חלש.\n[deeper, softer, flowing, deadpan] טריפמייקר מתכנן לכם את הטיול, ואתם קובעים. חזק, או חלש.\n[deep, warm, dry smile] בטיול שלכם, אתם קובעים: חזק... או חלש."
+    "text": "Perform these short lines in Hebrew. Native Israeli born and raised in Tel Aviv, spoken street Hebrew with a completely native Israeli accent: clear light Israeli L, guttural kh, short pure vowels, no trace of English. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nGur: Israeli guy, 24, on a sunbed on the beach with cucumbers on his eyes, totally relaxed, lazy low voice, content, a bit smug.\n\n# TRANSCRIPT\n[lazy, content, quick] לי חלש.\n[half asleep, smiling] לי חלש.\n[stretching lazily] לי... חלש.\n[flat, matter of fact, like ordering coffee] לי חלש, תודה."
    }
   ]
  },
  {
-  "name": "acc-gemini-2_5-flash",
-  "model": "gemini-2.5-flash",
-  "listen": [
-   "scene.mp3",
-   "n.mp3"
-  ],
-  "ask": "You are a strict Israeli dialect expert with a native ear. scene.mp3 holds ten short lines of a Hebrew animated comedy, 0.7 s of silence between them: 1 granny 'חזק או חלש?', 2 guy 'חזק, הכי חזק שיש', 3 guy 'זה הכול? אני לא מרגיש כלו', 4 granny 'נעים?', 5 guy squeak 'מאוד', 6 granny 'יופי', 7 granny calling 'אמא! הוא מוכן!', 8 lazy guy 'לי חלש', 9 great-grandmother 'חזק או חלש?', 10 guy 'חלש חלש חלש חלש'. n.mp3 is a narrator. The client rejected another voice for a heavy American accent. For each line: the Hebrew you hear, foreign accent 0 (born in Israel) to 10 (heavy) and which sound gives it away, any artifact or robotic sound. End with the list of lines that must be recast. Short, one row per line."
- },
- {
-  "name": "acc-gemini-3_5-flash-lite",
-  "model": "gemini-3.5-flash-lite",
-  "listen": [
-   "scene.mp3",
-   "n.mp3"
-  ],
-  "ask": "You are a strict Israeli dialect expert with a native ear. scene.mp3 holds ten short lines of a Hebrew animated comedy, 0.7 s of silence between them: 1 granny 'חזק או חלש?', 2 guy 'חזק, הכי חזק שיש', 3 guy 'זה הכול? אני לא מרגיש כלו', 4 granny 'נעים?', 5 guy squeak 'מאוד', 6 granny 'יופי', 7 granny calling 'אמא! הוא מוכן!', 8 lazy guy 'לי חלש', 9 great-grandmother 'חזק או חלש?', 10 guy 'חלש חלש חלש חלש'. n.mp3 is a narrator. The client rejected another voice for a heavy American accent. For each line: the Hebrew you hear, foreign accent 0 (born in Israel) to 10 (heavy) and which sound gives it away, any artifact or robotic sound. End with the list of lines that must be recast. Short, one row per line."
- },
- {
-  "name": "acc-gemini-3-flash-preview",
+  "name": "jn-gemini-3-flash-preview",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "scene.mp3",
-   "n.mp3"
+   "narA.mp3",
+   "narB.mp3",
+   "narC.mp3",
+   "narD.mp3",
+   "gur1.mp3",
+   "gur2.mp3",
+   "gur3.mp3"
   ],
-  "ask": "You are a strict Israeli dialect expert with a native ear. scene.mp3 holds ten short lines of a Hebrew animated comedy, 0.7 s of silence between them: 1 granny 'חזק או חלש?', 2 guy 'חזק, הכי חזק שיש', 3 guy 'זה הכול? אני לא מרגיש כלו', 4 granny 'נעים?', 5 guy squeak 'מאוד', 6 granny 'יופי', 7 granny calling 'אמא! הוא מוכן!', 8 lazy guy 'לי חלש', 9 great-grandmother 'חזק או חלש?', 10 guy 'חלש חלש חלש חלש'. n.mp3 is a narrator. The client rejected another voice for a heavy American accent. For each line: the Hebrew you hear, foreign accent 0 (born in Israel) to 10 (heavy) and which sound gives it away, any artifact or robotic sound. End with the list of lines that must be recast. Short, one row per line."
+  "ask": "You are a strict Israeli dialect expert with a native ear; the client rejected a voice for a heavy American accent. narA, narB, narC, narD: four takes of an announcer saying 'טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק או חלש.' gur1, gur2, gur3: three takes of a lazy young guy saying 'לי חלש'. For each file: foreign accent 0 (born in Israel) to 10 (heavy American), the exact sound that gives it away, is every word pronounced correctly and is the brand name said naturally as an Israeli would, warmth and naturalness 1-10, any robotic artifact. Then rank the announcer takes and the guy takes, best first. Short, one row per file."
  },
  {
-  "name": "acc-gemini-2_5-pro",
-  "model": "gemini-2.5-pro",
+  "name": "jn-gemini-3_5-flash-lite",
+  "model": "gemini-3.5-flash-lite",
   "listen": [
-   "scene.mp3",
-   "n.mp3"
+   "narA.mp3",
+   "narB.mp3",
+   "narC.mp3",
+   "narD.mp3",
+   "gur1.mp3",
+   "gur2.mp3",
+   "gur3.mp3"
   ],
-  "ask": "You are a strict Israeli dialect expert with a native ear. scene.mp3 holds ten short lines of a Hebrew animated comedy, 0.7 s of silence between them: 1 granny 'חזק או חלש?', 2 guy 'חזק, הכי חזק שיש', 3 guy 'זה הכול? אני לא מרגיש כלו', 4 granny 'נעים?', 5 guy squeak 'מאוד', 6 granny 'יופי', 7 granny calling 'אמא! הוא מוכן!', 8 lazy guy 'לי חלש', 9 great-grandmother 'חזק או חלש?', 10 guy 'חלש חלש חלש חלש'. n.mp3 is a narrator. The client rejected another voice for a heavy American accent. For each line: the Hebrew you hear, foreign accent 0 (born in Israel) to 10 (heavy) and which sound gives it away, any artifact or robotic sound. End with the list of lines that must be recast. Short, one row per line."
+  "ask": "You are a strict Israeli dialect expert with a native ear; the client rejected a voice for a heavy American accent. narA, narB, narC, narD: four takes of an announcer saying 'טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק או חלש.' gur1, gur2, gur3: three takes of a lazy young guy saying 'לי חלש'. For each file: foreign accent 0 (born in Israel) to 10 (heavy American), the exact sound that gives it away, is every word pronounced correctly and is the brand name said naturally as an Israeli would, warmth and naturalness 1-10, any robotic artifact. Then rank the announcer takes and the guy takes, best first. Short, one row per file."
  },
  {
-  "name": "acc-gemini-3_1-flash-lite",
+  "name": "jn-gemini-3_1-flash-lite",
   "model": "gemini-3.1-flash-lite",
   "listen": [
-   "scene.mp3",
-   "n.mp3"
+   "narA.mp3",
+   "narB.mp3",
+   "narC.mp3",
+   "narD.mp3",
+   "gur1.mp3",
+   "gur2.mp3",
+   "gur3.mp3"
   ],
-  "ask": "You are a strict Israeli dialect expert with a native ear. scene.mp3 holds ten short lines of a Hebrew animated comedy, 0.7 s of silence between them: 1 granny 'חזק או חלש?', 2 guy 'חזק, הכי חזק שיש', 3 guy 'זה הכול? אני לא מרגיש כלו', 4 granny 'נעים?', 5 guy squeak 'מאוד', 6 granny 'יופי', 7 granny calling 'אמא! הוא מוכן!', 8 lazy guy 'לי חלש', 9 great-grandmother 'חזק או חלש?', 10 guy 'חלש חלש חלש חלש'. n.mp3 is a narrator. The client rejected another voice for a heavy American accent. For each line: the Hebrew you hear, foreign accent 0 (born in Israel) to 10 (heavy) and which sound gives it away, any artifact or robotic sound. End with the list of lines that must be recast. Short, one row per line."
+  "ask": "You are a strict Israeli dialect expert with a native ear; the client rejected a voice for a heavy American accent. narA, narB, narC, narD: four takes of an announcer saying 'טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק או חלש.' gur1, gur2, gur3: three takes of a lazy young guy saying 'לי חלש'. For each file: foreign accent 0 (born in Israel) to 10 (heavy American), the exact sound that gives it away, is every word pronounced correctly and is the brand name said naturally as an Israeli would, warmth and naturalness 1-10, any robotic artifact. Then rank the announcer takes and the guy takes, best first. Short, one row per file."
+ },
+ {
+  "name": "jn-gemini-3_7-flash",
+  "model": "gemini-3.7-flash",
+  "listen": [
+   "narA.mp3",
+   "narB.mp3",
+   "narC.mp3",
+   "narD.mp3",
+   "gur1.mp3",
+   "gur2.mp3",
+   "gur3.mp3"
+  ],
+  "ask": "You are a strict Israeli dialect expert with a native ear; the client rejected a voice for a heavy American accent. narA, narB, narC, narD: four takes of an announcer saying 'טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק או חלש.' gur1, gur2, gur3: three takes of a lazy young guy saying 'לי חלש'. For each file: foreign accent 0 (born in Israel) to 10 (heavy American), the exact sound that gives it away, is every word pronounced correctly and is the brand name said naturally as an Israeli would, warmth and naturalness 1-10, any robotic artifact. Then rank the announcer takes and the guy takes, best first. Short, one row per file."
+ },
+ {
+  "name": "jn-gemini-3_8-flash",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "narA.mp3",
+   "narB.mp3",
+   "narC.mp3",
+   "narD.mp3",
+   "gur1.mp3",
+   "gur2.mp3",
+   "gur3.mp3"
+  ],
+  "ask": "You are a strict Israeli dialect expert with a native ear; the client rejected a voice for a heavy American accent. narA, narB, narC, narD: four takes of an announcer saying 'טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק או חלש.' gur1, gur2, gur3: three takes of a lazy young guy saying 'לי חלש'. For each file: foreign accent 0 (born in Israel) to 10 (heavy American), the exact sound that gives it away, is every word pronounced correctly and is the brand name said naturally as an Israeli would, warmth and naturalness 1-10, any robotic artifact. Then rank the announcer takes and the guy takes, best first. Short, one row per file."
  }
 ]
