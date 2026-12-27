@@ -2,49 +2,41 @@
  {
   "name": "dolly",
   "img": "refs/wide.png",
-  "last": "refs/a.png",
-  "frames": 81,
-  "seed": 40,
-  "prompt": "3D animated film, one continuous shot. The camera flies forward fast and smoothly, a real crane and dolly move with strong parallax, low over the red carpet, up the marble stairs, between the clay and round toy characters standing on both sides. The characters turn their heads and watch the camera pass, blink and smile, and slide out of the frame on both sides. The golden globe and the pillars pass above. The camera keeps going up to the throne, to the young man in white with the compass necklace, and slows down gently in front of his face and chest. He sits calm and proud and looks into the camera. No cut, no fade."
- },
- {
-  "name": "d1",
-  "img": "refs/wide.png",
   "last": "refs/mid.png",
-  "frames": 49,
-  "seed": 41,
-  "prompt": "3D animated film, one continuous shot. The camera flies forward smoothly, a real dolly move with strong parallax, over the red carpet and up the marble stairs, between the characters standing on both sides, who blink, turn their heads and slide out of the frame. It comes closer to the young man in white on the golden throne. No cut, no fade."
+  "frames": 81,
+  "seed": 70,
+  "prompt": "3D animated film, one continuous shot, epic and quiet. A dark marble palace hall at night, a big golden globe shines like a sun above the throne, shafts of light and floating dust. The camera glides forward slowly at first and then steadily, a real crane move with strong parallax, low over the red carpet and up the stairs, between the clay and toy characters who stand on both sides in the half dark, turn their heads towards the throne, and slide out of the frame on the left and on the right. The young man in white sits on the throne completely still, his head bowed, his eyes begin to glow gold. The camera arrives low in front of him and looks up at him. No cut, no fade."
  },
  {
-  "name": "d2",
+  "name": "push",
   "img": "refs/mid.png",
   "last": "refs/a.png",
-  "frames": 41,
-  "seed": 42,
-  "prompt": "3D animated film, one continuous shot. The camera keeps moving forward smoothly and slowly towards the young man in white on the golden throne and slows down gently in front of his face and chest with the compass necklace. He breathes, blinks and smiles proudly. No cut, no fade."
+  "frames": 49,
+  "seed": 71,
+  "prompt": "3D animated film, one continuous shot, epic and quiet. A man in white sits heavy and completely still on a golden throne in a dark hall, head bowed, golden glowing eyes under dark eyebrows, a big golden globe shines behind his head. The camera keeps gliding forward very slowly towards his face and the round compass on his chest. Dust floats in the light. Only his chest breathes slowly. No cut, no fade."
  },
  {
   "name": "st",
   "img": "refs/a.png",
   "last": "refs/t.png",
   "frames": 41,
-  "seed": 50,
-  "prompt": "3D animated comedy film. The young man in white on the golden throne smiles proudly, blinks, then he hears a loud shout from the right side: his shoulders jump, his eyes open wide, and he quickly turns his head to the right side of the image and looks down there, worried, mouth slightly open. The compass necklace swings a little. The camera is static."
+  "seed": 72,
+  "prompt": "3D animated comedy film. A man in white sits completely still on a golden throne, head bowed, golden glowing eyes, serious. Then somebody shouts at him from the right side: the golden glow in his eyes goes out like a lamp, he blinks twice, normal brown eyes, his head comes up and turns to the right side of the image, he looks down there, eyebrows up, surprised and guilty, mouth a little open. The compass swings a little. The camera is static."
  },
  {
   "name": "w1",
   "img": "refs/t.png",
   "last": "refs/m0.png",
   "frames": 33,
-  "seed": 51,
-  "prompt": "3D animated comedy film, one continuous shot in a marble palace hall in golden light. The young man on the throne looks to the right. The camera follows his look in a very fast whip pan to the right with strong horizontal motion blur across the bright hall, and stops on an old bearded man made of mosaic stones who holds a wooden staff. No cut, no fade."
+  "seed": 73,
+  "prompt": "3D animated comedy film, one continuous shot in a dark palace hall with golden light. The man on the throne looks to the right. The camera follows his look in a very fast whip pan to the right with strong horizontal motion blur across the dark hall, and stops on an old bearded man made of mosaic stones who holds a wooden staff. No cut, no fade."
  },
  {
   "name": "w2",
   "img": "refs/m1.png",
   "last": "refs/t.png",
   "frames": 33,
-  "seed": 52,
-  "prompt": "3D animated comedy film, one continuous shot in a marble palace hall in golden light. The camera leaves the old man made of mosaic stones in a very fast whip pan to the left with strong horizontal motion blur across the bright hall, and stops on a young man in white who sits on a golden throne and looks to the right. No cut, no fade."
+  "seed": 74,
+  "prompt": "3D animated comedy film, one continuous shot in a dark palace hall with golden light. The camera leaves the old man made of mosaic stones in a very fast whip pan to the left with strong horizontal motion blur across the dark hall, and stops on a man in white who sits on a golden throne and looks to the right. No cut, no fade."
  }
 ]
