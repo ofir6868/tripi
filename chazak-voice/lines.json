@@ -1,22 +1,18 @@
 [
  {
-  "name": "q-36",
+  "name": "m-36",
   "model": "gemini-3.6-flash",
   "listen": [
-   "q1.mp3",
-   "q2.mp3",
-   "q3.mp3"
+   "mix.mp3"
   ],
-  "ask": "You are a Hebrew phonetician and casting director in Tel Aviv. Judge ONLY by ear, not by what the words suggest. The files are unrelated; some may be fine and some not; do not assume anything is wrong.\nq1: a sweet grandmother at a food stall, four short lines cut together: \"חריף או לא חריף?\", \"חריף?\", \"יופי.\", \"אמא! יש פה אחד שאוהב חריף!\" (a happy call to the kitchen). q2: a guy of 24, four lines cut together: \"חריף. הכי חריף שיש.\", \"זה הכול? אני לא מרגיש כלו...\", a strangled squeak \"מה פתאום!\", \"לא חריף! לא חריף! בבקשה!\" (begging, his mouth is on fire). q3: a narrator.\nFor EACH file one line: FILE | foreign accent 0-10 (0 = native Israeli) | if above 2: which accent and the exact word | stress errors: word or none | any word unclear, wrong or cut: word or none | natural acting 0-10 | re-record: YES or NO.\nThen: in q1, does the LAST line sound like the same woman as the first three (0-10), and does it sound like a statement called out loud or like a question? In q2, does the LAST line sound like the same guy in panic (0-10), and is it funny?"
+  "ask": "You are a film sound mixer and comedy director in Tel Aviv. mix.mp3 is the complete soundtrack of a 25 second animated Hebrew comedy: a guy at a family food stall in Thailand asks for the spiciest food there is. Listen first without assuming anything.\nReport with exact seconds, short bullets:\n1. Write down every spoken line you hear in Hebrew, with start time, word for word.\n2. Any word hard to understand, masked or cut.\n3. Any effect that sounds wrong, painful, too loud, or like a body noise, and what it sounds like.\n4. Does the music stop and restart naturally, and does the end feel finished before it loops?\n5. Voice level: is any line clearly quieter or louder than the rest (say which, by how much)?\n6. Foreign accent of any voice, 0-10, and which.\n7. Is it funny as sound alone, 1-10? The three most useful fixes."
  },
  {
-  "name": "q-3",
+  "name": "m-3",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "q3.mp3",
-   "q2.mp3",
-   "q1.mp3"
+   "mix.mp3"
   ],
-  "ask": "You are a Hebrew phonetician and casting director in Tel Aviv. Judge ONLY by ear, not by what the words suggest. The files are unrelated; some may be fine and some not; do not assume anything is wrong.\nq1: a sweet grandmother at a food stall, four short lines cut together: \"חריף או לא חריף?\", \"חריף?\", \"יופי.\", \"אמא! יש פה אחד שאוהב חריף!\" (a happy call to the kitchen). q2: a guy of 24, four lines cut together: \"חריף. הכי חריף שיש.\", \"זה הכול? אני לא מרגיש כלו...\", a strangled squeak \"מה פתאום!\", \"לא חריף! לא חריף! בבקשה!\" (begging, his mouth is on fire). q3: a narrator.\nFor EACH file one line: FILE | foreign accent 0-10 (0 = native Israeli) | if above 2: which accent and the exact word | stress errors: word or none | any word unclear, wrong or cut: word or none | natural acting 0-10 | re-record: YES or NO.\nThen: in q1, does the LAST line sound like the same woman as the first three (0-10), and does it sound like a statement called out loud or like a question? In q2, does the LAST line sound like the same guy in panic (0-10), and is it funny?"
+  "ask": "You are a film sound mixer and comedy director in Tel Aviv. mix.mp3 is the complete soundtrack of a 25 second animated Hebrew comedy: a guy at a family food stall in Thailand asks for the spiciest food there is. Listen first without assuming anything.\nReport with exact seconds, short bullets:\n1. Write down every spoken line you hear in Hebrew, with start time, word for word.\n2. Any word hard to understand, masked or cut.\n3. Any effect that sounds wrong, painful, too loud, or like a body noise, and what it sounds like.\n4. Does the music stop and restart naturally, and does the end feel finished before it loops?\n5. Voice level: is any line clearly quieter or louder than the rest (say which, by how much)?\n6. Foreign accent of any voice, 0-10, and which.\n7. Is it funny as sound alone, 1-10? The three most useful fixes."
  }
 ]
