@@ -1,0 +1,16 @@
+[
+ {
+  "name": "lead",
+  "img": "lead.png",
+  "frames": 41,
+  "seed": 211,
+  "prompt": "3D animated movie, close-up of a young man with curly dark hair in a mustard yellow sweater at a restaurant table. Calm, restrained, subtle acting. He slowly takes the lettuce leaf from the fork into his mouth and chews gently with closed lips. His head stays almost still. His worried eyebrows stay the same the whole time. Only his eyes move: they slide slowly to the left, then slowly to the right, and then he looks straight ahead and holds still. His face keeps exactly the same shape and the same expression. Static locked camera, slow smooth natural movement, soft warm light."
+ },
+ {
+  "name": "full",
+  "img": "full.png",
+  "frames": 41,
+  "seed": 221,
+  "prompt": "3D animated movie, close-up of a young man with curly dark hair in a mustard yellow sweater at a restaurant table, a chocolate cake with cherries in front of him, a fork with a bite of cake in his hand. Calm, restrained, subtle acting. He looks straight at the viewer and holds still with a small innocent smile. Then he lifts his eyebrows a little, opens his mouth to say one short word, and shrugs his shoulders slightly, holding the fork. After that he closes his mouth and holds the innocent look. His face and cheeks keep exactly the same shape. The cake does not move. Static locked camera, slow smooth natural movement, soft warm light."
+ }
+]
