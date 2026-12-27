@@ -30,6 +30,13 @@ const D = {
 
 module.exports = [
   {
+    id: 'pins-build',
+    title: 'קלן בבנייה, מקום שגוגל מכיר בשם אחר',
+    why: 'The same sight through a build: the corrector is shown what Google found and keeps the stop on the map (routes/ai.js repairPlaces).',
+    dests: [{ name: 'קלן', country: 'גרמניה', lat: 50.9375, lon: 6.9603 }], days: 2, start: '2027-05-10', end: '2027-05-11', build: true, pins: true,
+    notes: 'חייבים את מוזיאון השוקולד (Chocolate Museum) ביום הראשון בבוקר', turns: [],
+  },
+  {
     id: 'pins-other-name',
     title: 'קלן, מקום שגוגל מכיר בשם אחר',
     why: 'A sight Google knows by another name (Dec 27): the Chocolate Museum is its Schokoladenmuseum Köln, and the stop used to lose its place. The stop must carry a pin at 50.932,6.964.',
