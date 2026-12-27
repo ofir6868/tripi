@@ -1,622 +1,354 @@
 [
 {
-"out": "pal1-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Perfectly symmetrical wide shot, low camera. In the center of the picture the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, sits on a white and gold throne at the top of a very wide white marble staircase, full body visible, relaxed and powerful, both forearms on the armrests, calm half smile, looking straight at the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest; the cloak flows down over the top steps. The round back of the throne is a giant golden compass rose. High above the throne there is a wide empty smooth white marble wall panel with a thin gold frame. The bottom half of the picture is the empty staircase with gold edges and an orange carpet runner in the middle. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall1-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Extreme wide establishing shot of a gigantic white and gold throne hall, perfectly symmetrical, camera low at the foot of the stairs. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a huge white marble throne far away at the top of a very wide pyramid of white marble steps, he is small in the picture, about one quarter of the picture height, full body, relaxed, hands on the armrests, looking at the camera. The throne has a giant golden compass rose behind it, four times his size. Above it, near the top of the picture, a long plain horizontal white marble beam with empty smooth surface goes from wall to wall. The empty steps with thin gold edges go from the left wall to the right wall and fill the whole lower half of the picture, a narrow orange carpet in the middle. White columns, long white silk curtains. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 100,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal1-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Perfectly symmetrical wide shot, low camera. In the center of the picture the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, sits on a white and gold throne at the top of a very wide white marble staircase, full body visible, relaxed and powerful, both forearms on the armrests, calm half smile, looking straight at the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest; the cloak flows down over the top steps. The round back of the throne is a giant golden compass rose. High above the throne there is a wide empty smooth white marble wall panel with a thin gold frame. The bottom half of the picture is the empty staircase with gold edges and an orange carpet runner in the middle. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall1-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Extreme wide establishing shot of a gigantic white and gold throne hall, perfectly symmetrical, camera low at the foot of the stairs. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a huge white marble throne far away at the top of a very wide pyramid of white marble steps, he is small in the picture, about one quarter of the picture height, full body, relaxed, hands on the armrests, looking at the camera. The throne has a giant golden compass rose behind it, four times his size. Above it, near the top of the picture, a long plain horizontal white marble beam with empty smooth surface goes from wall to wall. The empty steps with thin gold edges go from the left wall to the right wall and fill the whole lower half of the picture, a narrow orange carpet in the middle. White columns, long white silk curtains. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 107,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal1-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Perfectly symmetrical wide shot, low camera. In the center of the picture the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, sits on a white and gold throne at the top of a very wide white marble staircase, full body visible, relaxed and powerful, both forearms on the armrests, calm half smile, looking straight at the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest; the cloak flows down over the top steps. The round back of the throne is a giant golden compass rose. High above the throne there is a wide empty smooth white marble wall panel with a thin gold frame. The bottom half of the picture is the empty staircase with gold edges and an orange carpet runner in the middle. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall1-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Extreme wide establishing shot of a gigantic white and gold throne hall, perfectly symmetrical, camera low at the foot of the stairs. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a huge white marble throne far away at the top of a very wide pyramid of white marble steps, he is small in the picture, about one quarter of the picture height, full body, relaxed, hands on the armrests, looking at the camera. The throne has a giant golden compass rose behind it, four times his size. Above it, near the top of the picture, a long plain horizontal white marble beam with empty smooth surface goes from wall to wall. The empty steps with thin gold edges go from the left wall to the right wall and fill the whole lower half of the picture, a narrow orange carpet in the middle. White columns, long white silk curtains. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 114,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal1-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Perfectly symmetrical wide shot, low camera. In the center of the picture the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, sits on a white and gold throne at the top of a very wide white marble staircase, full body visible, relaxed and powerful, both forearms on the armrests, calm half smile, looking straight at the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest; the cloak flows down over the top steps. The round back of the throne is a giant golden compass rose. High above the throne there is a wide empty smooth white marble wall panel with a thin gold frame. The bottom half of the picture is the empty staircase with gold edges and an orange carpet runner in the middle. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall1-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Extreme wide establishing shot of a gigantic white and gold throne hall, perfectly symmetrical, camera low at the foot of the stairs. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a huge white marble throne far away at the top of a very wide pyramid of white marble steps, he is small in the picture, about one quarter of the picture height, full body, relaxed, hands on the armrests, looking at the camera. The throne has a giant golden compass rose behind it, four times his size. Above it, near the top of the picture, a long plain horizontal white marble beam with empty smooth surface goes from wall to wall. The empty steps with thin gold edges go from the left wall to the right wall and fill the whole lower half of the picture, a narrow orange carpet in the middle. White columns, long white silk curtains. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 121,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal1-5.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Perfectly symmetrical wide shot, low camera. In the center of the picture the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, sits on a white and gold throne at the top of a very wide white marble staircase, full body visible, relaxed and powerful, both forearms on the armrests, calm half smile, looking straight at the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest; the cloak flows down over the top steps. The round back of the throne is a giant golden compass rose. High above the throne there is a wide empty smooth white marble wall panel with a thin gold frame. The bottom half of the picture is the empty staircase with gold edges and an orange carpet runner in the middle. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall1-5.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Extreme wide establishing shot of a gigantic white and gold throne hall, perfectly symmetrical, camera low at the foot of the stairs. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a huge white marble throne far away at the top of a very wide pyramid of white marble steps, he is small in the picture, about one quarter of the picture height, full body, relaxed, hands on the armrests, looking at the camera. The throne has a giant golden compass rose behind it, four times his size. Above it, near the top of the picture, a long plain horizontal white marble beam with empty smooth surface goes from wall to wall. The empty steps with thin gold edges go from the left wall to the right wall and fill the whole lower half of the picture, a narrow orange carpet in the middle. White columns, long white silk curtains. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 128,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal1-6.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Perfectly symmetrical wide shot, low camera. In the center of the picture the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, sits on a white and gold throne at the top of a very wide white marble staircase, full body visible, relaxed and powerful, both forearms on the armrests, calm half smile, looking straight at the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest; the cloak flows down over the top steps. The round back of the throne is a giant golden compass rose. High above the throne there is a wide empty smooth white marble wall panel with a thin gold frame. The bottom half of the picture is the empty staircase with gold edges and an orange carpet runner in the middle. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall1-6.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Extreme wide establishing shot of a gigantic white and gold throne hall, perfectly symmetrical, camera low at the foot of the stairs. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a huge white marble throne far away at the top of a very wide pyramid of white marble steps, he is small in the picture, about one quarter of the picture height, full body, relaxed, hands on the armrests, looking at the camera. The throne has a giant golden compass rose behind it, four times his size. Above it, near the top of the picture, a long plain horizontal white marble beam with empty smooth surface goes from wall to wall. The empty steps with thin gold edges go from the left wall to the right wall and fill the whole lower half of the picture, a narrow orange carpet in the middle. White columns, long white silk curtains. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 135,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal2-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Majestic symmetrical throne room seen from the bottom of the stairs. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble sits on the throne, small to medium in the frame, seen from head to boots, elbows on the armrests, hands loose, chin slightly raised, a tiny confident smile, eyes on the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Behind him stands a huge golden globe made of rings, like an armillary sphere, glowing softly. Above it a very wide empty white marble beam crosses the hall. Broad white marble steps with thin gold edges fill the lower half of the picture, with an orange carpet in the middle. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall1-7.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Extreme wide establishing shot of a gigantic white and gold throne hall, perfectly symmetrical, camera low at the foot of the stairs. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a huge white marble throne far away at the top of a very wide pyramid of white marble steps, he is small in the picture, about one quarter of the picture height, full body, relaxed, hands on the armrests, looking at the camera. The throne has a giant golden compass rose behind it, four times his size. Above it, near the top of the picture, a long plain horizontal white marble beam with empty smooth surface goes from wall to wall. The empty steps with thin gold edges go from the left wall to the right wall and fill the whole lower half of the picture, a narrow orange carpet in the middle. White columns, long white silk curtains. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
+],
+"seed": 142,
+"w": 1152,
+"h": 2048
+},
+{
+"out": "hall1-8.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Extreme wide establishing shot of a gigantic white and gold throne hall, perfectly symmetrical, camera low at the foot of the stairs. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a huge white marble throne far away at the top of a very wide pyramid of white marble steps, he is small in the picture, about one quarter of the picture height, full body, relaxed, hands on the armrests, looking at the camera. The throne has a giant golden compass rose behind it, four times his size. Above it, near the top of the picture, a long plain horizontal white marble beam with empty smooth surface goes from wall to wall. The empty steps with thin gold edges go from the left wall to the right wall and fill the whole lower half of the picture, a narrow orange carpet in the middle. White columns, long white silk curtains. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
+"refs": [
+"refs/ws.png"
+],
+"seed": 149,
+"w": 1152,
+"h": 2048
+},
+{
+"out": "hall2-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Monumental symmetrical palace interior, vertical, seen from far away. Everything is white marble and polished gold. In the center, on top of twelve wide steps, stands a colossal throne, tall like a building, shaped like the needle of a compass, white stone with gold edges, rising to the ceiling. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on it, full body, one quarter of the picture height, his cloak flows down over the first steps like a waterfall, calm, chin up, looking at the camera. Huge windows glow white on the left and on the right. The steps are very wide, empty and clean, and take the whole lower half of the picture. At the top of the picture a blank white stone frieze from wall to wall. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
+"refs": [
+"refs/ws.png"
 ],
 "seed": 100,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal2-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Majestic symmetrical throne room seen from the bottom of the stairs. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble sits on the throne, small to medium in the frame, seen from head to boots, elbows on the armrests, hands loose, chin slightly raised, a tiny confident smile, eyes on the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Behind him stands a huge golden globe made of rings, like an armillary sphere, glowing softly. Above it a very wide empty white marble beam crosses the hall. Broad white marble steps with thin gold edges fill the lower half of the picture, with an orange carpet in the middle. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall2-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Monumental symmetrical palace interior, vertical, seen from far away. Everything is white marble and polished gold. In the center, on top of twelve wide steps, stands a colossal throne, tall like a building, shaped like the needle of a compass, white stone with gold edges, rising to the ceiling. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on it, full body, one quarter of the picture height, his cloak flows down over the first steps like a waterfall, calm, chin up, looking at the camera. Huge windows glow white on the left and on the right. The steps are very wide, empty and clean, and take the whole lower half of the picture. At the top of the picture a blank white stone frieze from wall to wall. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 107,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal2-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Majestic symmetrical throne room seen from the bottom of the stairs. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble sits on the throne, small to medium in the frame, seen from head to boots, elbows on the armrests, hands loose, chin slightly raised, a tiny confident smile, eyes on the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Behind him stands a huge golden globe made of rings, like an armillary sphere, glowing softly. Above it a very wide empty white marble beam crosses the hall. Broad white marble steps with thin gold edges fill the lower half of the picture, with an orange carpet in the middle. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall2-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Monumental symmetrical palace interior, vertical, seen from far away. Everything is white marble and polished gold. In the center, on top of twelve wide steps, stands a colossal throne, tall like a building, shaped like the needle of a compass, white stone with gold edges, rising to the ceiling. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on it, full body, one quarter of the picture height, his cloak flows down over the first steps like a waterfall, calm, chin up, looking at the camera. Huge windows glow white on the left and on the right. The steps are very wide, empty and clean, and take the whole lower half of the picture. At the top of the picture a blank white stone frieze from wall to wall. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 114,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal2-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Majestic symmetrical throne room seen from the bottom of the stairs. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble sits on the throne, small to medium in the frame, seen from head to boots, elbows on the armrests, hands loose, chin slightly raised, a tiny confident smile, eyes on the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Behind him stands a huge golden globe made of rings, like an armillary sphere, glowing softly. Above it a very wide empty white marble beam crosses the hall. Broad white marble steps with thin gold edges fill the lower half of the picture, with an orange carpet in the middle. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall2-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Monumental symmetrical palace interior, vertical, seen from far away. Everything is white marble and polished gold. In the center, on top of twelve wide steps, stands a colossal throne, tall like a building, shaped like the needle of a compass, white stone with gold edges, rising to the ceiling. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on it, full body, one quarter of the picture height, his cloak flows down over the first steps like a waterfall, calm, chin up, looking at the camera. Huge windows glow white on the left and on the right. The steps are very wide, empty and clean, and take the whole lower half of the picture. At the top of the picture a blank white stone frieze from wall to wall. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 121,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal2-5.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Majestic symmetrical throne room seen from the bottom of the stairs. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble sits on the throne, small to medium in the frame, seen from head to boots, elbows on the armrests, hands loose, chin slightly raised, a tiny confident smile, eyes on the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Behind him stands a huge golden globe made of rings, like an armillary sphere, glowing softly. Above it a very wide empty white marble beam crosses the hall. Broad white marble steps with thin gold edges fill the lower half of the picture, with an orange carpet in the middle. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall2-5.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Monumental symmetrical palace interior, vertical, seen from far away. Everything is white marble and polished gold. In the center, on top of twelve wide steps, stands a colossal throne, tall like a building, shaped like the needle of a compass, white stone with gold edges, rising to the ceiling. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on it, full body, one quarter of the picture height, his cloak flows down over the first steps like a waterfall, calm, chin up, looking at the camera. Huge windows glow white on the left and on the right. The steps are very wide, empty and clean, and take the whole lower half of the picture. At the top of the picture a blank white stone frieze from wall to wall. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 128,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal2-6.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Majestic symmetrical throne room seen from the bottom of the stairs. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble sits on the throne, small to medium in the frame, seen from head to boots, elbows on the armrests, hands loose, chin slightly raised, a tiny confident smile, eyes on the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Behind him stands a huge golden globe made of rings, like an armillary sphere, glowing softly. Above it a very wide empty white marble beam crosses the hall. Broad white marble steps with thin gold edges fill the lower half of the picture, with an orange carpet in the middle. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall2-6.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Monumental symmetrical palace interior, vertical, seen from far away. Everything is white marble and polished gold. In the center, on top of twelve wide steps, stands a colossal throne, tall like a building, shaped like the needle of a compass, white stone with gold edges, rising to the ceiling. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on it, full body, one quarter of the picture height, his cloak flows down over the first steps like a waterfall, calm, chin up, looking at the camera. Huge windows glow white on the left and on the right. The steps are very wide, empty and clean, and take the whole lower half of the picture. At the top of the picture a blank white stone frieze from wall to wall. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 135,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal3-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic symmetrical vertical shot. Top third of the picture: a wide blank white marble wall panel. Middle third: the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble on a tall white marble throne with golden compass points radiating behind his head like a sunburst, sitting upright, legs apart, hands on the armrests, serious playful look into the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest, the white cloak spreads over the steps like a river. Bottom third: very wide white marble stairs with gold edges and a thin orange carpet. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall2-7.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Monumental symmetrical palace interior, vertical, seen from far away. Everything is white marble and polished gold. In the center, on top of twelve wide steps, stands a colossal throne, tall like a building, shaped like the needle of a compass, white stone with gold edges, rising to the ceiling. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on it, full body, one quarter of the picture height, his cloak flows down over the first steps like a waterfall, calm, chin up, looking at the camera. Huge windows glow white on the left and on the right. The steps are very wide, empty and clean, and take the whole lower half of the picture. At the top of the picture a blank white stone frieze from wall to wall. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
+],
+"seed": 142,
+"w": 1152,
+"h": 2048
+},
+{
+"out": "hall2-8.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Monumental symmetrical palace interior, vertical, seen from far away. Everything is white marble and polished gold. In the center, on top of twelve wide steps, stands a colossal throne, tall like a building, shaped like the needle of a compass, white stone with gold edges, rising to the ceiling. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on it, full body, one quarter of the picture height, his cloak flows down over the first steps like a waterfall, calm, chin up, looking at the camera. Huge windows glow white on the left and on the right. The steps are very wide, empty and clean, and take the whole lower half of the picture. At the top of the picture a blank white stone frieze from wall to wall. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
+"refs": [
+"refs/ws.png"
+],
+"seed": 149,
+"w": 1152,
+"h": 2048
+},
+{
+"out": "hall3-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic wide shot, a bright temple of travel. A giant golden globe of rings hangs behind a white and gold throne. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on the throne, seen completely from hair to boots, small in the big hall, about one quarter of the picture height, legs apart, forearms on the armrests, quiet confident smile, cloak spread over the steps on both sides. Below him very wide semicircular white marble stairs with gold edges fill the lower half of the picture, empty, with an orange carpet runner. On both sides tall white columns and white curtains moving in the wind. Above the globe a wide empty white marble lintel. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
+"refs": [
+"refs/ws.png"
 ],
 "seed": 100,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal3-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic symmetrical vertical shot. Top third of the picture: a wide blank white marble wall panel. Middle third: the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble on a tall white marble throne with golden compass points radiating behind his head like a sunburst, sitting upright, legs apart, hands on the armrests, serious playful look into the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest, the white cloak spreads over the steps like a river. Bottom third: very wide white marble stairs with gold edges and a thin orange carpet. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall3-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic wide shot, a bright temple of travel. A giant golden globe of rings hangs behind a white and gold throne. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on the throne, seen completely from hair to boots, small in the big hall, about one quarter of the picture height, legs apart, forearms on the armrests, quiet confident smile, cloak spread over the steps on both sides. Below him very wide semicircular white marble stairs with gold edges fill the lower half of the picture, empty, with an orange carpet runner. On both sides tall white columns and white curtains moving in the wind. Above the globe a wide empty white marble lintel. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 107,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal3-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic symmetrical vertical shot. Top third of the picture: a wide blank white marble wall panel. Middle third: the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble on a tall white marble throne with golden compass points radiating behind his head like a sunburst, sitting upright, legs apart, hands on the armrests, serious playful look into the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest, the white cloak spreads over the steps like a river. Bottom third: very wide white marble stairs with gold edges and a thin orange carpet. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall3-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic wide shot, a bright temple of travel. A giant golden globe of rings hangs behind a white and gold throne. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on the throne, seen completely from hair to boots, small in the big hall, about one quarter of the picture height, legs apart, forearms on the armrests, quiet confident smile, cloak spread over the steps on both sides. Below him very wide semicircular white marble stairs with gold edges fill the lower half of the picture, empty, with an orange carpet runner. On both sides tall white columns and white curtains moving in the wind. Above the globe a wide empty white marble lintel. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 114,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal3-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic symmetrical vertical shot. Top third of the picture: a wide blank white marble wall panel. Middle third: the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble on a tall white marble throne with golden compass points radiating behind his head like a sunburst, sitting upright, legs apart, hands on the armrests, serious playful look into the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest, the white cloak spreads over the steps like a river. Bottom third: very wide white marble stairs with gold edges and a thin orange carpet. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall3-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic wide shot, a bright temple of travel. A giant golden globe of rings hangs behind a white and gold throne. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on the throne, seen completely from hair to boots, small in the big hall, about one quarter of the picture height, legs apart, forearms on the armrests, quiet confident smile, cloak spread over the steps on both sides. Below him very wide semicircular white marble stairs with gold edges fill the lower half of the picture, empty, with an orange carpet runner. On both sides tall white columns and white curtains moving in the wind. Above the globe a wide empty white marble lintel. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 121,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal3-5.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic symmetrical vertical shot. Top third of the picture: a wide blank white marble wall panel. Middle third: the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble on a tall white marble throne with golden compass points radiating behind his head like a sunburst, sitting upright, legs apart, hands on the armrests, serious playful look into the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest, the white cloak spreads over the steps like a river. Bottom third: very wide white marble stairs with gold edges and a thin orange carpet. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall3-5.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic wide shot, a bright temple of travel. A giant golden globe of rings hangs behind a white and gold throne. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on the throne, seen completely from hair to boots, small in the big hall, about one quarter of the picture height, legs apart, forearms on the armrests, quiet confident smile, cloak spread over the steps on both sides. Below him very wide semicircular white marble stairs with gold edges fill the lower half of the picture, empty, with an orange carpet runner. On both sides tall white columns and white curtains moving in the wind. Above the globe a wide empty white marble lintel. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 128,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "pal3-6.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic symmetrical vertical shot. Top third of the picture: a wide blank white marble wall panel. Middle third: the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble on a tall white marble throne with golden compass points radiating behind his head like a sunburst, sitting upright, legs apart, hands on the armrests, serious playful look into the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest, the white cloak spreads over the steps like a river. Bottom third: very wide white marble stairs with gold edges and a thin orange carpet. Colossal bright palace hall of white marble with gold inlay lines like the meridians of a globe, tall windows with soft white daylight, long white curtains on both sides, volumetric light rays, fine dust in the air. The whole wide staircase is completely empty and nobody else is in the picture. No text, no letters. ",
+"out": "hall3-6.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic wide shot, a bright temple of travel. A giant golden globe of rings hangs behind a white and gold throne. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on the throne, seen completely from hair to boots, small in the big hall, about one quarter of the picture height, legs apart, forearms on the armrests, quiet confident smile, cloak spread over the steps on both sides. Below him very wide semicircular white marble stairs with gold edges fill the lower half of the picture, empty, with an orange carpet runner. On both sides tall white columns and white curtains moving in the wind. Above the globe a wide empty white marble lintel. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 135,
 "w": 1152,
 "h": 2048
 },
 {
-"out": "white-front-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Full body character design picture: the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, standing straight, facing the camera, arms relaxed, small half smile, on a plain light grey studio background. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Soft even light, whole body from hair to boots in the frame.",
+"out": "hall3-7.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic wide shot, a bright temple of travel. A giant golden globe of rings hangs behind a white and gold throne. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on the throne, seen completely from hair to boots, small in the big hall, about one quarter of the picture height, legs apart, forearms on the armrests, quiet confident smile, cloak spread over the steps on both sides. Below him very wide semicircular white marble stairs with gold edges fill the lower half of the picture, empty, with an orange carpet runner. On both sides tall white columns and white curtains moving in the wind. Above the globe a wide empty white marble lintel. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
+],
+"seed": 142,
+"w": 1152,
+"h": 2048
+},
+{
+"out": "hall3-8.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Epic wide shot, a bright temple of travel. A giant golden globe of rings hangs behind a white and gold throne. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on the throne, seen completely from hair to boots, small in the big hall, about one quarter of the picture height, legs apart, forearms on the armrests, quiet confident smile, cloak spread over the steps on both sides. Below him very wide semicircular white marble stairs with gold edges fill the lower half of the picture, empty, with an orange carpet runner. On both sides tall white columns and white curtains moving in the wind. Above the globe a wide empty white marble lintel. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
+"refs": [
+"refs/ws.png"
+],
+"seed": 149,
+"w": 1152,
+"h": 2048
+},
+{
+"out": "hall4-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Symmetrical cinematic wide shot of a heroic white palace throne room. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a massive angular white marble throne with golden inlays, slightly slouched like a king who is bored, one elbow on the armrest, his fist near his cheek, looking straight into the camera, full body, one quarter of the picture height. Two tall white stone wings with gold edges rise behind the throne up to the ceiling and between them shines a golden compass star. The wide marble staircase fills the lower half of the picture from wall to wall, empty. A blank wide white marble panel is above everything. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
+"refs": [
+"refs/ws.png"
 ],
 "seed": 100,
-"w": 720,
-"h": 1280
+"w": 1152,
+"h": 2048
 },
 {
-"out": "white-front-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Full body character design picture: the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, standing straight, facing the camera, arms relaxed, small half smile, on a plain light grey studio background. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Soft even light, whole body from hair to boots in the frame.",
+"out": "hall4-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Symmetrical cinematic wide shot of a heroic white palace throne room. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a massive angular white marble throne with golden inlays, slightly slouched like a king who is bored, one elbow on the armrest, his fist near his cheek, looking straight into the camera, full body, one quarter of the picture height. Two tall white stone wings with gold edges rise behind the throne up to the ceiling and between them shines a golden compass star. The wide marble staircase fills the lower half of the picture from wall to wall, empty. A blank wide white marble panel is above everything. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 107,
-"w": 720,
-"h": 1280
+"w": 1152,
+"h": 2048
 },
 {
-"out": "white-front-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Full body character design picture: the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, standing straight, facing the camera, arms relaxed, small half smile, on a plain light grey studio background. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Soft even light, whole body from hair to boots in the frame.",
+"out": "hall4-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Symmetrical cinematic wide shot of a heroic white palace throne room. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a massive angular white marble throne with golden inlays, slightly slouched like a king who is bored, one elbow on the armrest, his fist near his cheek, looking straight into the camera, full body, one quarter of the picture height. Two tall white stone wings with gold edges rise behind the throne up to the ceiling and between them shines a golden compass star. The wide marble staircase fills the lower half of the picture from wall to wall, empty. A blank wide white marble panel is above everything. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 114,
-"w": 720,
-"h": 1280
+"w": 1152,
+"h": 2048
 },
 {
-"out": "white-front-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Full body character design picture: the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, standing straight, facing the camera, arms relaxed, small half smile, on a plain light grey studio background. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Soft even light, whole body from hair to boots in the frame.",
+"out": "hall4-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Symmetrical cinematic wide shot of a heroic white palace throne room. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a massive angular white marble throne with golden inlays, slightly slouched like a king who is bored, one elbow on the armrest, his fist near his cheek, looking straight into the camera, full body, one quarter of the picture height. Two tall white stone wings with gold edges rise behind the throne up to the ceiling and between them shines a golden compass star. The wide marble staircase fills the lower half of the picture from wall to wall, empty. A blank wide white marble panel is above everything. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 121,
-"w": 720,
-"h": 1280
+"w": 1152,
+"h": 2048
 },
 {
-"out": "white-close-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Medium close-up of the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, sitting on a white and gold throne, leaning forward a little, one eyebrow raised, dry amused look, looking slightly to the left of the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Bright white marble palace out of focus behind him, soft daylight.",
+"out": "hall4-5.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Symmetrical cinematic wide shot of a heroic white palace throne room. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a massive angular white marble throne with golden inlays, slightly slouched like a king who is bored, one elbow on the armrest, his fist near his cheek, looking straight into the camera, full body, one quarter of the picture height. Two tall white stone wings with gold edges rise behind the throne up to the ceiling and between them shines a golden compass star. The wide marble staircase fills the lower half of the picture from wall to wall, empty. A blank wide white marble panel is above everything. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
-],
-"seed": 100,
-"w": 720,
-"h": 1280
-},
-{
-"out": "white-close-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Medium close-up of the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, sitting on a white and gold throne, leaning forward a little, one eyebrow raised, dry amused look, looking slightly to the left of the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Bright white marble palace out of focus behind him, soft daylight.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 107,
-"w": 720,
-"h": 1280
-},
-{
-"out": "white-close-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Medium close-up of the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, sitting on a white and gold throne, leaning forward a little, one eyebrow raised, dry amused look, looking slightly to the left of the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Bright white marble palace out of focus behind him, soft daylight.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 114,
-"w": 720,
-"h": 1280
-},
-{
-"out": "white-close-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Medium close-up of the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, sitting on a white and gold throne, leaning forward a little, one eyebrow raised, dry amused look, looking slightly to the left of the camera. He wears an original royal traveler outfit, all white: a long tailored white coat with a high open collar and fine gold embroidery that looks like map contour lines, plain white trousers, white hiking boots with gold laces, a long white cloak on his shoulders with a gold clasp, and the round brass compass pendant on a black cord on his chest. Bright white marble palace out of focus behind him, soft daylight.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 121,
-"w": 720,
-"h": 1280
-},
-{
-"out": "salad-stand-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Full body picture of the young man from the reference image, same curly dark hair, same mustard yellow sweater, blue jeans, white sneakers, standing and turned a little to the right, holding a small white plate with a tiny green salad and a fork, looking up nervously to the right with wide eyes. Plain light grey studio background, soft even light, whole body from hair to shoes in the frame.",
-"refs": [
-"refs/salad.png"
-],
-"seed": 100,
-"w": 720,
-"h": 1280
-},
-{
-"out": "salad-stand-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Full body picture of the young man from the reference image, same curly dark hair, same mustard yellow sweater, blue jeans, white sneakers, standing and turned a little to the right, holding a small white plate with a tiny green salad and a fork, looking up nervously to the right with wide eyes. Plain light grey studio background, soft even light, whole body from hair to shoes in the frame.",
-"refs": [
-"refs/salad.png"
-],
-"seed": 107,
-"w": 720,
-"h": 1280
-},
-{
-"out": "salad-stand-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Full body picture of the young man from the reference image, same curly dark hair, same mustard yellow sweater, blue jeans, white sneakers, standing and turned a little to the right, holding a small white plate with a tiny green salad and a fork, looking up nervously to the right with wide eyes. Plain light grey studio background, soft even light, whole body from hair to shoes in the frame.",
-"refs": [
-"refs/salad.png"
-],
-"seed": 114,
-"w": 720,
-"h": 1280
-},
-{
-"out": "n1-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in a rocky desert under a huge starry sky. In the foreground three tired young soldiers in plain olive green field uniforms with no badges and no weapons, with hiking backpacks and small headlamps that shine dim red light crouch around a big unfolded paper map and argue in whispers: one stocky with short ginger hair points at the map in panic, one skinny with round glasses holds the map upside down, one tall raises a phone to the sky looking for a signal. Behind them, a few steps away, the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in the same plain olive uniform with the compass pendant, stands calm and looks up at the stars. Moonlight, blue night, red glow on the faces, comedy.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 100,
-"w": 720,
-"h": 1280
-},
-{
-"out": "n1-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in a rocky desert under a huge starry sky. In the foreground three tired young soldiers in plain olive green field uniforms with no badges and no weapons, with hiking backpacks and small headlamps that shine dim red light crouch around a big unfolded paper map and argue in whispers: one stocky with short ginger hair points at the map in panic, one skinny with round glasses holds the map upside down, one tall raises a phone to the sky looking for a signal. Behind them, a few steps away, the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in the same plain olive uniform with the compass pendant, stands calm and looks up at the stars. Moonlight, blue night, red glow on the faces, comedy.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 107,
-"w": 720,
-"h": 1280
-},
-{
-"out": "n1-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in a rocky desert under a huge starry sky. In the foreground three tired young soldiers in plain olive green field uniforms with no badges and no weapons, with hiking backpacks and small headlamps that shine dim red light crouch around a big unfolded paper map and argue in whispers: one stocky with short ginger hair points at the map in panic, one skinny with round glasses holds the map upside down, one tall raises a phone to the sky looking for a signal. Behind them, a few steps away, the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in the same plain olive uniform with the compass pendant, stands calm and looks up at the stars. Moonlight, blue night, red glow on the faces, comedy.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 114,
-"w": 720,
-"h": 1280
-},
-{
-"out": "n1-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in a rocky desert under a huge starry sky. In the foreground three tired young soldiers in plain olive green field uniforms with no badges and no weapons, with hiking backpacks and small headlamps that shine dim red light crouch around a big unfolded paper map and argue in whispers: one stocky with short ginger hair points at the map in panic, one skinny with round glasses holds the map upside down, one tall raises a phone to the sky looking for a signal. Behind them, a few steps away, the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in the same plain olive uniform with the compass pendant, stands calm and looks up at the stars. Moonlight, blue night, red glow on the faces, comedy.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 121,
-"w": 720,
-"h": 1280
-},
-{
-"out": "n1-5.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in a rocky desert under a huge starry sky. In the foreground three tired young soldiers in plain olive green field uniforms with no badges and no weapons, with hiking backpacks and small headlamps that shine dim red light crouch around a big unfolded paper map and argue in whispers: one stocky with short ginger hair points at the map in panic, one skinny with round glasses holds the map upside down, one tall raises a phone to the sky looking for a signal. Behind them, a few steps away, the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in the same plain olive uniform with the compass pendant, stands calm and looks up at the stars. Moonlight, blue night, red glow on the faces, comedy.",
-"refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
 "seed": 128,
-"w": 720,
-"h": 1280
+"w": 1152,
+"h": 2048
 },
 {
-"out": "n2-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in the desert. Close-up of the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive green field shirt, moonlight on his face, looking up at the stars with a quiet confident smile, his hand holding the round brass compass pendant at his neck. Huge Milky Way behind him, shallow depth of field.",
+"out": "hall4-6.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Symmetrical cinematic wide shot of a heroic white palace throne room. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a massive angular white marble throne with golden inlays, slightly slouched like a king who is bored, one elbow on the armrest, his fist near his cheek, looking straight into the camera, full body, one quarter of the picture height. Two tall white stone wings with gold edges rise behind the throne up to the ceiling and between them shines a golden compass star. The wide marble staircase fills the lower half of the picture from wall to wall, empty. A blank wide white marble panel is above everything. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
-"seed": 100,
-"w": 720,
-"h": 1280
+"seed": 135,
+"w": 1152,
+"h": 2048
 },
 {
-"out": "n2-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in the desert. Close-up of the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive green field shirt, moonlight on his face, looking up at the stars with a quiet confident smile, his hand holding the round brass compass pendant at his neck. Huge Milky Way behind him, shallow depth of field.",
+"out": "hall4-7.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Symmetrical cinematic wide shot of a heroic white palace throne room. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a massive angular white marble throne with golden inlays, slightly slouched like a king who is bored, one elbow on the armrest, his fist near his cheek, looking straight into the camera, full body, one quarter of the picture height. Two tall white stone wings with gold edges rise behind the throne up to the ceiling and between them shines a golden compass star. The wide marble staircase fills the lower half of the picture from wall to wall, empty. A blank wide white marble panel is above everything. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
-"seed": 107,
-"w": 720,
-"h": 1280
+"seed": 142,
+"w": 1152,
+"h": 2048
 },
 {
-"out": "n2-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in the desert. Close-up of the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive green field shirt, moonlight on his face, looking up at the stars with a quiet confident smile, his hand holding the round brass compass pendant at his neck. Huge Milky Way behind him, shallow depth of field.",
+"out": "hall4-8.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Symmetrical cinematic wide shot of a heroic white palace throne room. The man from the reference image, same face, same white coat with golden map lines, same long white cloak, same white boots, same dark round compass pendant with orange and mint needles on his chest, sits on a massive angular white marble throne with golden inlays, slightly slouched like a king who is bored, one elbow on the armrest, his fist near his cheek, looking straight into the camera, full body, one quarter of the picture height. Two tall white stone wings with gold edges rise behind the throne up to the ceiling and between them shines a golden compass star. The wide marble staircase fills the lower half of the picture from wall to wall, empty. A blank wide white marble panel is above everything. Nobody else is in the picture. No text, no letters. Brilliant soft daylight, volumetric light rays, floating dust, epic scale, crisp detail.",
 "refs": [
-"refs/ts.png"
+"refs/ws.png"
 ],
-"seed": 114,
-"w": 720,
-"h": 1280
+"seed": 149,
+"w": 1152,
+"h": 2048
 },
 {
-"out": "n2-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in the desert. Close-up of the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive green field shirt, moonlight on his face, looking up at the stars with a quiet confident smile, his hand holding the round brass compass pendant at his neck. Huge Milky Way behind him, shallow depth of field.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 121,
-"w": 720,
-"h": 1280
-},
-{
-"out": "n3-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Dawn in the desert. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive uniform with the compass pendant and a hiking backpack, walks toward the camera on the top of a rocky ridge, calm and light on his feet. Behind him in a line walk three exhausted young soldiers in plain olive uniforms with backpacks, amazed, no weapons, no badges. Pink and orange sunrise, long shadows, light mist in the valley.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 100,
-"w": 720,
-"h": 1280
-},
-{
-"out": "n3-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Dawn in the desert. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive uniform with the compass pendant and a hiking backpack, walks toward the camera on the top of a rocky ridge, calm and light on his feet. Behind him in a line walk three exhausted young soldiers in plain olive uniforms with backpacks, amazed, no weapons, no badges. Pink and orange sunrise, long shadows, light mist in the valley.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 107,
-"w": 720,
-"h": 1280
-},
-{
-"out": "n3-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Dawn in the desert. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive uniform with the compass pendant and a hiking backpack, walks toward the camera on the top of a rocky ridge, calm and light on his feet. Behind him in a line walk three exhausted young soldiers in plain olive uniforms with backpacks, amazed, no weapons, no badges. Pink and orange sunrise, long shadows, light mist in the valley.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 114,
-"w": 720,
-"h": 1280
-},
-{
-"out": "n3-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Dawn in the desert. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive uniform with the compass pendant and a hiking backpack, walks toward the camera on the top of a rocky ridge, calm and light on his feet. Behind him in a line walk three exhausted young soldiers in plain olive uniforms with backpacks, amazed, no weapons, no badges. Pink and orange sunrise, long shadows, light mist in the valley.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 121,
-"w": 720,
-"h": 1280
-},
-{
-"out": "w1-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive green t-shirt with the compass pendant and a big travel backpack, walks toward the camera on a narrow mountain trail in high green mountains with snowy peaks. Behind him in one very long line follow dozens of backpackers of all kinds, all looking at him with trust, the line goes back over the whole mountain. He looks at the camera, a little surprised. Bright clear daylight, comedy.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 100,
-"w": 720,
-"h": 1280
-},
-{
-"out": "w1-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive green t-shirt with the compass pendant and a big travel backpack, walks toward the camera on a narrow mountain trail in high green mountains with snowy peaks. Behind him in one very long line follow dozens of backpackers of all kinds, all looking at him with trust, the line goes back over the whole mountain. He looks at the camera, a little surprised. Bright clear daylight, comedy.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 107,
-"w": 720,
-"h": 1280
-},
-{
-"out": "w1-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive green t-shirt with the compass pendant and a big travel backpack, walks toward the camera on a narrow mountain trail in high green mountains with snowy peaks. Behind him in one very long line follow dozens of backpackers of all kinds, all looking at him with trust, the line goes back over the whole mountain. He looks at the camera, a little surprised. Bright clear daylight, comedy.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 114,
-"w": 720,
-"h": 1280
-},
-{
-"out": "w1-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive green t-shirt with the compass pendant and a big travel backpack, walks toward the camera on a narrow mountain trail in high green mountains with snowy peaks. Behind him in one very long line follow dozens of backpackers of all kinds, all looking at him with trust, the line goes back over the whole mountain. He looks at the camera, a little surprised. Bright clear daylight, comedy.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 121,
-"w": 720,
-"h": 1280
-},
-{
-"out": "w2-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive green t-shirt with the compass pendant, walks fast toward the camera down a sunny Tel Aviv street with white Bauhaus buildings and trees. Behind him a huge crowd follows in a line: families with colorful suitcases, a grandmother with a shopping trolley, a father with a baby stroller, a surfer, a bride and groom, a dog. He looks back over his shoulder, worried. Bright summer light, comedy, no text on signs.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 100,
-"w": 720,
-"h": 1280
-},
-{
-"out": "w2-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive green t-shirt with the compass pendant, walks fast toward the camera down a sunny Tel Aviv street with white Bauhaus buildings and trees. Behind him a huge crowd follows in a line: families with colorful suitcases, a grandmother with a shopping trolley, a father with a baby stroller, a surfer, a bride and groom, a dog. He looks back over his shoulder, worried. Bright summer light, comedy, no text on signs.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 107,
-"w": 720,
-"h": 1280
-},
-{
-"out": "w2-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive green t-shirt with the compass pendant, walks fast toward the camera down a sunny Tel Aviv street with white Bauhaus buildings and trees. Behind him a huge crowd follows in a line: families with colorful suitcases, a grandmother with a shopping trolley, a father with a baby stroller, a surfer, a bride and groom, a dog. He looks back over his shoulder, worried. Bright summer light, comedy, no text on signs.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 114,
-"w": 720,
-"h": 1280
-},
-{
-"out": "w2-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive green t-shirt with the compass pendant, walks fast toward the camera down a sunny Tel Aviv street with white Bauhaus buildings and trees. Behind him a huge crowd follows in a line: families with colorful suitcases, a grandmother with a shopping trolley, a father with a baby stroller, a surfer, a bride and groom, a dog. He looks back over his shoulder, worried. Bright summer light, comedy, no text on signs.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 121,
-"w": 720,
-"h": 1280
-},
-{
-"out": "k1-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in a small messy kitchen. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with the compass pendant, sits exhausted at a small table buried under paper maps, sticky notes and five ringing phones with glowing screens, head leaning on his hand. Behind him the front door is open and packed with dozens of curious faces squeezed in the doorway, all looking at him, with suitcases. Warm lamp light, comedy.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 100,
-"w": 720,
-"h": 1280
-},
-{
-"out": "k1-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in a small messy kitchen. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with the compass pendant, sits exhausted at a small table buried under paper maps, sticky notes and five ringing phones with glowing screens, head leaning on his hand. Behind him the front door is open and packed with dozens of curious faces squeezed in the doorway, all looking at him, with suitcases. Warm lamp light, comedy.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 107,
-"w": 720,
-"h": 1280
-},
-{
-"out": "k1-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in a small messy kitchen. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with the compass pendant, sits exhausted at a small table buried under paper maps, sticky notes and five ringing phones with glowing screens, head leaning on his hand. Behind him the front door is open and packed with dozens of curious faces squeezed in the doorway, all looking at him, with suitcases. Warm lamp light, comedy.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 114,
-"w": 720,
-"h": 1280
-},
-{
-"out": "k1-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night in a small messy kitchen. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with the compass pendant, sits exhausted at a small table buried under paper maps, sticky notes and five ringing phones with glowing screens, head leaning on his hand. Behind him the front door is open and packed with dozens of curious faces squeezed in the doorway, all looking at him, with suitcases. Warm lamp light, comedy.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 121,
-"w": 720,
-"h": 1280
-},
-{
-"out": "o1-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night on a quiet small city street. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with the compass pendant, stands on a short ladder and hangs a long blank white glowing sign box above the door of a tiny shop. The sign is completely empty with no text. Warm light from the shop window, wet street reflections, hopeful mood.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 100,
-"w": 720,
-"h": 1280
-},
-{
-"out": "o1-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night on a quiet small city street. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with the compass pendant, stands on a short ladder and hangs a long blank white glowing sign box above the door of a tiny shop. The sign is completely empty with no text. Warm light from the shop window, wet street reflections, hopeful mood.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 107,
-"w": 720,
-"h": 1280
-},
-{
-"out": "o1-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night on a quiet small city street. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with the compass pendant, stands on a short ladder and hangs a long blank white glowing sign box above the door of a tiny shop. The sign is completely empty with no text. Warm light from the shop window, wet street reflections, hopeful mood.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 114,
-"w": 720,
-"h": 1280
-},
-{
-"out": "o1-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Night on a quiet small city street. the man from the reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with the compass pendant, stands on a short ladder and hangs a long blank white glowing sign box above the door of a tiny shop. The sign is completely empty with no text. Warm light from the shop window, wet street reflections, hopeful mood.",
-"refs": [
-"refs/ts.png"
-],
-"seed": 121,
-"w": 720,
-"h": 1280
-},
-{
-"out": "b1-1.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Sunset, a big city highway packed with cars in a traffic jam, tall glass towers behind. A gigantic completely empty white billboard on steel legs stands above the road, lit by lamps. In the foreground a stocky young man with short ginger hair leans out of his car window and stares up at the billboard with his mouth open. Orange and purple sky, no text anywhere.",
+"out": "empty-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Perfectly symmetrical wide shot of a gigantic white and gold throne hall with nobody in it. At the top of very wide white marble steps with thin gold edges stands an empty white marble throne with a giant golden compass rose behind it. A narrow orange carpet in the middle of the steps. White columns, long white silk curtains, tall bright windows. Above the throne a long blank white marble beam. No people, no text. Brilliant soft daylight, light rays.",
 "refs": [],
 "seed": 100,
-"w": 720,
-"h": 1280
+"w": 1152,
+"h": 2048
 },
 {
-"out": "b1-2.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Sunset, a big city highway packed with cars in a traffic jam, tall glass towers behind. A gigantic completely empty white billboard on steel legs stands above the road, lit by lamps. In the foreground a stocky young man with short ginger hair leans out of his car window and stares up at the billboard with his mouth open. Orange and purple sky, no text anywhere.",
+"out": "empty-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Perfectly symmetrical wide shot of a gigantic white and gold throne hall with nobody in it. At the top of very wide white marble steps with thin gold edges stands an empty white marble throne with a giant golden compass rose behind it. A narrow orange carpet in the middle of the steps. White columns, long white silk curtains, tall bright windows. Above the throne a long blank white marble beam. No people, no text. Brilliant soft daylight, light rays.",
 "refs": [],
 "seed": 107,
-"w": 720,
-"h": 1280
+"w": 1152,
+"h": 2048
 },
 {
-"out": "b1-3.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Sunset, a big city highway packed with cars in a traffic jam, tall glass towers behind. A gigantic completely empty white billboard on steel legs stands above the road, lit by lamps. In the foreground a stocky young man with short ginger hair leans out of his car window and stares up at the billboard with his mouth open. Orange and purple sky, no text anywhere.",
+"out": "empty-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Perfectly symmetrical wide shot of a gigantic white and gold throne hall with nobody in it. At the top of very wide white marble steps with thin gold edges stands an empty white marble throne with a giant golden compass rose behind it. A narrow orange carpet in the middle of the steps. White columns, long white silk curtains, tall bright windows. Above the throne a long blank white marble beam. No people, no text. Brilliant soft daylight, light rays.",
 "refs": [],
 "seed": 114,
-"w": 720,
-"h": 1280
+"w": 1152,
+"h": 2048
 },
 {
-"out": "b1-4.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Sunset, a big city highway packed with cars in a traffic jam, tall glass towers behind. A gigantic completely empty white billboard on steel legs stands above the road, lit by lamps. In the foreground a stocky young man with short ginger hair leans out of his car window and stares up at the billboard with his mouth open. Orange and purple sky, no text anywhere.",
+"out": "empty-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Perfectly symmetrical wide shot of a gigantic white and gold throne hall with nobody in it. At the top of very wide white marble steps with thin gold edges stands an empty white marble throne with a giant golden compass rose behind it. A narrow orange carpet in the middle of the steps. White columns, long white silk curtains, tall bright windows. Above the throne a long blank white marble beam. No people, no text. Brilliant soft daylight, light rays.",
 "refs": [],
 "seed": 121,
-"w": 720,
-"h": 1280
-},
-{
-"out": "b1-5.png",
-"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. Sunset, a big city highway packed with cars in a traffic jam, tall glass towers behind. A gigantic completely empty white billboard on steel legs stands above the road, lit by lamps. In the foreground a stocky young man with short ginger hair leans out of his car window and stares up at the billboard with his mouth open. Orange and purple sky, no text anywhere.",
-"refs": [],
-"seed": 128,
-"w": 720,
-"h": 1280
+"w": 1152,
+"h": 2048
 }
 ]
