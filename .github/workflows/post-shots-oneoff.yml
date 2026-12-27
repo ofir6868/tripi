@@ -21,4 +21,4 @@ jobs:
         run: |
           [ -d post-shots ] || exit 0
           git config user.name post-shots && git config user.email post-shots@users.noreply.github.com
-          git add post-shots && git commit -qm "post shots [skip ci]" && git push -q origin HEAD:${{ github.ref_name }}
+          git add post-shots && git commit -qm "post shots [skip ci]" && git pull -q --rebase origin ${{ github.ref_name }} && git push -q origin HEAD:${{ github.ref_name }}
