@@ -16,11 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: cd tools/visual && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
-      - run: DAYS=1 NODE_PATH=tools/visual/node_modules node tools/social/oneoff/shots.js mkt-shots
+      - run: NODE_PATH=tools/visual/node_modules node tools/social/oneoff/shots.js mkt-shots
       - if: always()
         run: |
           [ -d mkt-shots ] || exit 0
           cd mkt-shots && echo '{"git":{"deploymentEnabled":false}}' > vercel.json
-          git init -q -b mkt-shots-days && git config user.name mkt-shots && git config user.email mkt-shots@users.noreply.github.com
+          git init -q -b mkt-shots && git config user.name mkt-shots && git config user.email mkt-shots@users.noreply.github.com
           git add -A && git commit -qm "shots [skip ci]"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mkt-shots-days
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" mkt-shots

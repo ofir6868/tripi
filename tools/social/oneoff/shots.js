@@ -24,6 +24,7 @@ const mask = () => { document.querySelectorAll('[title*="קוד הטיול"]').f
       let [st, j] = await api(''); console.log('GOT', st, 'canEdit', j.canEdit, 'days', j.trip.days, JSON.stringify(j.items.map((i) => [i.id, i.day_number, i.time_label, i.title])));
       const l = j.items.find((i) => /לובר/.test(i.title)); const d0 = new Date('2027-03-09T12:00:00Z'); d0.setUTCDate(d0.getUTCDate() - (l.day_number - 1)); const d1 = new Date(d0); d1.setUTCDate(d1.getUTCDate() + j.trip.days - 1); const iso = (d) => d.toISOString().slice(0, 10);
       console.log('dates', JSON.stringify(await api('/dates', 'PUT', { start_date: iso(d0), end_date: iso(d1) })).slice(0, 300));
+      console.log('note', (await api(`/items/${l.id}`, 'PATCH', { note: 'להזמין כרטיס מראש ולהתחיל במונה ליזה' }))[0]);
       const hrs = await api('/hours'); console.log('hours', JSON.stringify(hrs[1] && hrs[1].stops && hrs[1].stops[l.id]));
       const day = async (n) => { await p.goto('about:blank'); await p.goto(`${BASE}/trip/${code}`, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('.stop-card', { timeout: 45000 }); await p.waitForTimeout(7000); await p.evaluate(mask);
         if (await p.locator(`.cds-btn[data-day="${n}"]`).count() === 0) { const t = p.getByRole('button', { name: /לפי יום/ }); if (await t.count()) await t.first().click(); await p.waitForTimeout(800); }
@@ -40,6 +41,7 @@ const mask = () => { document.querySelectorAll('[title*="קוד הטיול"]').f
       await p.evaluate(() => document.querySelectorAll('[data-xv]').forEach((e) => { e.style.visibility = e.dataset.xv.trim(); }));
       await job('sheet-closed', async () => { await card.click({ position: { x: 200, y: 175 } }); await p.waitForTimeout(2200); await snap(p, 'sheet-closed'); });
       console.log('move', JSON.stringify(await api(`/items/${l.id}`, 'PATCH', { day_number: l.day_number + 1 })).slice(0, 300));
+      const mm = j.items.find((i) => /מונמארטר/.test(i.title)); console.log('mm', (await api(`/items/${mm.id}`, 'PATCH', { time_label: '14:00' }))[0]);
       const h2 = await api('/hours'); console.log('hours after', JSON.stringify(h2[1] && h2[1].stops && h2[1].stops[l.id]));
       await day(l.day_number + 1); await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(500);
       meta.wed = [].concat(await box(p, '.cds-btn'), await box(p, '.stop-card'), await box(p, '.item-shut'));
