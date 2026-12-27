@@ -1,0 +1,24 @@
+[
+ {
+  "name": "p1",
+  "model": "gemini-3.6-flash",
+  "listen": [
+   "t_o.mp3",
+   "t_a.mp3",
+   "t_b.mp3",
+   "t_c.mp3"
+  ],
+  "ask": "You are a native Israeli voice director. Four takes of the same Hebrew line: אחי, כבר היינו פה. The director wants: natural everyday speech, the second part continues the first word in the same voice, same register and loudness, tired quiet despair, no panic. For every file say: does the second part sound like the same person continuing in the same breath, does it sound natural or processed (robotic, metallic, phasey), what emotion you hear, a score 1-10. Then rank the four."
+ },
+ {
+  "name": "p2",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "t_o.mp3",
+   "t_a.mp3",
+   "t_b.mp3",
+   "t_c.mp3"
+  ],
+  "ask": "You are a native Israeli voice director. Four takes of the same Hebrew line: אחי, כבר היינו פה. The director wants: natural everyday speech, the second part continues the first word in the same voice, same register and loudness, tired quiet despair, no panic. For every file say: does the second part sound like the same person continuing in the same breath, does it sound natural or processed (robotic, metallic, phasey), what emotion you hear, a score 1-10. Then rank the four."
+ }
+]
