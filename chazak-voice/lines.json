@@ -1,6 +1,6 @@
 [
  {
-  "name": "mx-gemini-3-flash-preview",
+  "name": "my-gemini-3-flash-preview",
   "model": "gemini-3-flash-preview",
   "listen": [
    "mix.mp3"
@@ -8,7 +8,7 @@
   "ask": "You are a sound mixer and native Israeli dialogue editor. mix.mp3 is the complete soundtrack of a 25 second animated Hebrew comedy Reel: a tiny granny gives a brutal massage on a Thai beach to a macho guy; music, sea, joint cracks, voices, at the end an announcer. Planned lines (seconds): 0.0-1.6 חזק או חלש?; 1.6-3.6 חזק. / הכי חזק שיש.; 3.6-4.8 לי חלש, תודה.; 4.8-7.7 זה הכול? / אני לא מרגיש כלו...; 7.7-9.3 נעים? / מאוד!; 9.3-11.0 s6; 11.0-13.3 יופי. / אמא! הוא מוכן!; 13.3-13.8 s8; 13.8-16.8 חזק או חלש?; 16.8-18.4 חלש! / חלש! חלש! חלש!; 18.4-25.1 s11; from 18.7 announcer: 'טריפמייקר מתכנן לכם את הטיול, ואתם קובעים: חזק או חלש.' No other quotes. Planned effects: knuckle cracks at 0.06, big back crack + bed thump at about 6.6, muffled cracks 9.4-10.4, gong and beads at 13.8, neck crack and knuckles at about 16.1-16.6, knuckles at the very end. Listen and report with exact seconds: 1. any word that is hard to understand or masked; 2. any voice with a foreign accent; 3. any effect that sounds wrong, synthetic, painful, too loud, or that you cannot identify (say what it sounds like to you); 4. is the music pleasant and in tune, does it stop and restart naturally; 5. does the voice level stay even; 6. the three most useful fixes. Short bullet points."
  },
  {
-  "name": "mx-gemini-3_5-flash-lite",
+  "name": "my-gemini-3_5-flash-lite",
   "model": "gemini-3.5-flash-lite",
   "listen": [
    "mix.mp3"
@@ -16,16 +16,8 @@
   "ask": "You are a sound mixer and native Israeli dialogue editor. mix.mp3 is the complete soundtrack of a 25 second animated Hebrew comedy Reel: a tiny granny gives a brutal massage on a Thai beach to a macho guy; music, sea, joint cracks, voices, at the end an announcer. Planned lines (seconds): 0.0-1.6 חזק או חלש?; 1.6-3.6 חזק. / הכי חזק שיש.; 3.6-4.8 לי חלש, תודה.; 4.8-7.7 זה הכול? / אני לא מרגיש כלו...; 7.7-9.3 נעים? / מאוד!; 9.3-11.0 s6; 11.0-13.3 יופי. / אמא! הוא מוכן!; 13.3-13.8 s8; 13.8-16.8 חזק או חלש?; 16.8-18.4 חלש! / חלש! חלש! חלש!; 18.4-25.1 s11; from 18.7 announcer: 'טריפמייקר מתכנן לכם את הטיול, ואתם קובעים: חזק או חלש.' No other quotes. Planned effects: knuckle cracks at 0.06, big back crack + bed thump at about 6.6, muffled cracks 9.4-10.4, gong and beads at 13.8, neck crack and knuckles at about 16.1-16.6, knuckles at the very end. Listen and report with exact seconds: 1. any word that is hard to understand or masked; 2. any voice with a foreign accent; 3. any effect that sounds wrong, synthetic, painful, too loud, or that you cannot identify (say what it sounds like to you); 4. is the music pleasant and in tune, does it stop and restart naturally; 5. does the voice level stay even; 6. the three most useful fixes. Short bullet points."
  },
  {
-  "name": "mx-gemini-3_1-flash-lite",
+  "name": "my-gemini-3_1-flash-lite",
   "model": "gemini-3.1-flash-lite",
-  "listen": [
-   "mix.mp3"
-  ],
-  "ask": "You are a sound mixer and native Israeli dialogue editor. mix.mp3 is the complete soundtrack of a 25 second animated Hebrew comedy Reel: a tiny granny gives a brutal massage on a Thai beach to a macho guy; music, sea, joint cracks, voices, at the end an announcer. Planned lines (seconds): 0.0-1.6 חזק או חלש?; 1.6-3.6 חזק. / הכי חזק שיש.; 3.6-4.8 לי חלש, תודה.; 4.8-7.7 זה הכול? / אני לא מרגיש כלו...; 7.7-9.3 נעים? / מאוד!; 9.3-11.0 s6; 11.0-13.3 יופי. / אמא! הוא מוכן!; 13.3-13.8 s8; 13.8-16.8 חזק או חלש?; 16.8-18.4 חלש! / חלש! חלש! חלש!; 18.4-25.1 s11; from 18.7 announcer: 'טריפמייקר מתכנן לכם את הטיול, ואתם קובעים: חזק או חלש.' No other quotes. Planned effects: knuckle cracks at 0.06, big back crack + bed thump at about 6.6, muffled cracks 9.4-10.4, gong and beads at 13.8, neck crack and knuckles at about 16.1-16.6, knuckles at the very end. Listen and report with exact seconds: 1. any word that is hard to understand or masked; 2. any voice with a foreign accent; 3. any effect that sounds wrong, synthetic, painful, too loud, or that you cannot identify (say what it sounds like to you); 4. is the music pleasant and in tune, does it stop and restart naturally; 5. does the voice level stay even; 6. the three most useful fixes. Short bullet points."
- },
- {
-  "name": "mx-gemini-2_5-flash",
-  "model": "gemini-2.5-flash",
   "listen": [
    "mix.mp3"
   ],
