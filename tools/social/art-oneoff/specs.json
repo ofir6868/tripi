@@ -1,14 +1,63 @@
 [
  {
-  "name": "hold",
-  "width": 1280,
-  "height": 1088,
+  "name": "ready",
+  "width": 832,
+  "height": 1472,
   "seeds": [
-   3,
-   4,
-   5
+   11
   ],
-  "seed": 3,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, warm wide smile, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial. Same clean digital illustration style, dark outlines, soft cel shading. Framed from the waist up, facing the viewer. He proudly holds up two large blank white landscape rectangular cards, one in each hand, on both sides of his head at face height, like showing two big playing cards: each hand grips the bottom edge of its card with the thumb in front and the fingers behind. The cards are wide apart, fully visible, flat toward the viewer, do not overlap his face, completely blank with no text. Plain solid warm yellow background, nothing else."
+  "seed": 11,
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, dark leather cord necklace hanging in a clear V over the shirt with one round pendant. Clean digital illustration, dark outlines, soft cel shading, natural correct hands with five fingers. Vertical picture, framed from the hips up, facing the viewer, head in the upper third with empty space above it. Plain solid warm yellow background, nothing else, no text. He stands like a goalkeeper ready to catch something thrown to him from the viewer: both open hands raised in front of his chest, palms toward the viewer, fingers spread, wide playful grin, eyes looking down to the lower left corner of the picture."
+ },
+ {
+  "name": "card",
+  "width": 832,
+  "height": 1472,
+  "seeds": [
+   12
+  ],
+  "seed": 12,
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, dark leather cord necklace hanging in a clear V over the shirt with one round pendant. Clean digital illustration, dark outlines, soft cel shading, natural correct hands with five fingers. Vertical picture, framed from the hips up, facing the viewer, head in the upper third with empty space above it. Plain solid warm yellow background, nothing else, no text. With his right hand he holds up one single blank cream-coloured laminated sheet next to his face, the flat front of the sheet turned fully to the viewer, completely blank. With the index finger of his other hand he points at the sheet. Skeptical raised eyebrow, small smirk."
+ },
+ {
+  "name": "phone",
+  "width": 832,
+  "height": 1472,
+  "seeds": [
+   13
+  ],
+  "seed": 13,
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, dark leather cord necklace hanging in a clear V over the shirt with one round pendant. Clean digital illustration, dark outlines, soft cel shading, natural correct hands with five fingers. Vertical picture, framed from the hips up, facing the viewer, head in the upper third with empty space above it. Plain solid warm yellow background, nothing else, no text. He holds up one modern smartphone in his right hand at chest height, showing it to the viewer: the front glass display is turned fully toward the viewer and is completely black and empty, no camera lenses visible, his fingers wrap around the phone from behind and only the fingertips and the thumb show at the edges. Proud warm smile."
+ },
+ {
+  "name": "sheet",
+  "width": 832,
+  "height": 1472,
+  "seeds": [
+   14
+  ],
+  "seed": 14,
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, dark leather cord necklace hanging in a clear V over the shirt with one round pendant. Clean digital illustration, dark outlines, soft cel shading, natural correct hands with five fingers. Vertical picture, framed from the hips up, facing the viewer, head in the upper third with empty space above it. Plain solid warm yellow background, nothing else, no text. He holds one large blank white paper sheet with both hands in front of his chest, gripping its two side edges, the flat front of the sheet turned fully to the viewer, the paper has soft crumple folds and is completely blank. Amused smile."
+ },
+ {
+  "name": "ball",
+  "width": 832,
+  "height": 1472,
+  "seeds": [
+   15
+  ],
+  "seed": 15,
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, dark leather cord necklace hanging in a clear V over the shirt with one round pendant. Clean digital illustration, dark outlines, soft cel shading, natural correct hands with five fingers. Vertical picture, framed from the hips up, facing the viewer, head in the upper third with empty space above it. Plain solid warm yellow background, nothing else, no text. A crumpled white paper ball has just bounced off his forehead and is in the air right in front of his forehead, with two small impact lines. He squints with one eye closed and laughs, both hands coming up to catch it."
+ },
+ {
+  "name": "hand",
+  "width": 1024,
+  "height": 1024,
+  "seeds": [
+   16
+  ],
+  "seed": 16,
+  "refs": [],
+  "prompt": "Clean digital illustration, dark outlines, soft cel shading: one forearm and open hand of a young person entering from the lower left corner of the picture, seen from behind as in first person view, palm open and fingers spread toward the upper right, just after throwing something. Correct hand with five fingers, white long sleeve with a navy cuff. Plain solid warm yellow background, nothing else, no text."
  }
 ]
