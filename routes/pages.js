@@ -175,6 +175,7 @@ router.get('/ltr/css/:file', (req, res, next) => {
   const css = i18n.ltrCss(req.params.file);
   if (css == null) return next();
   res.type('css');
+  res.set('Vercel-CDN-Cache-Control', 'max-age=31536000'); // as in server.js: the deploy's own bytes
   res.set('Cache-Control', req.query.v === VERSION ? 'public, max-age=31536000, immutable' : 'no-cache');
   res.send(css);
 });

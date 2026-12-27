@@ -623,7 +623,9 @@ router.post('/api/auth/apple/callback', express.urlencoded({ extended: false, li
 
 router.get('/api/auth/providers', (_req, res) => {
   // reset: a forgotten password gets a link by mail. Until mail is set up (lib/mail.js) the
-  // screen says where to write instead
+  // screen says where to write instead. The environment alone decides it, and a change there
+  // comes with a deploy, which empties Vercel's edge: every page view asks, the function doesn't
+  res.set('Vercel-CDN-Cache-Control', 'max-age=86400');
   res.json({ google: googleConfigured(), apple: apple.webReady(), appleApp: apple.appReady(), reset: mail.ready(), ...(mail.ready() ? {} : { help: OPERATOR.email }) });
 });
 

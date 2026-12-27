@@ -87,6 +87,14 @@ const IMG_DIR = path.join(__dirname, 'public', 'img') + path.sep;
 app.use(express.static(path.join(__dirname, 'public'), {
   index: false,
   setHeaders: (res, filePath) => {
+    // Vercel's own edge keeps every file here, so the function reads each one once per region
+    // and deploy instead of once per visitor. A new phone installs the service worker, which
+    // takes some eighty of them, and at 10 ms of CPU each these were 70% of what the site
+    // spent: 3 of the free plan's 4 hours a month were gone on Dec 27 2026. The edge starts
+    // empty at every deploy, so it can never hand out the previous one's bytes, and it drops
+    // this header on the way out: browsers and Cloudflare still go by Cache-Control below.
+    // Not the pages: those are stamped and have a language (routes/pages.js).
+    if (!/\.html$/i.test(filePath)) res.setHeader('Vercel-CDN-Cache-Control', 'max-age=31536000');
     // …unless the URL names this deploy. A stamped URL (?v=<this commit>, written into
     // every page by lib/asset-version) can only ever mean these exact bytes, so it gets
     // the font rule instead: cached for a year, never revalidated, and served by

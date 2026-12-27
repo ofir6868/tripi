@@ -1656,8 +1656,14 @@ async function everyScreen(page, shot) {
   await screens(page, shot, { base: BASE, trip: made.trip.share_code, bare: made.bare.share_code, blank: made.blank.share_code, draft: made.draft.share_code, visitor: VISITOR_TRIP, only: ONLY.split(',').map((x) => x.trim()).filter((x) => x.startsWith('screen:')).map((x) => x.slice(7)) });
 }
 
+// Every scene is a phone that was never here, so each one installed the service worker, and
+// installing it downloads some eighty files: six thousand requests a walk, which spent three
+// quarters of the site's free server time in December 2026. The scenes that go between pages
+// keep the worker, as a real phone has it; the rest look the same without it.
+const WITH_WORKER = new Set(['screens', 'home', 'long-away', 'trip-owner', 'en-trip-owner']);
+
 async function runScene(browser, sc, own) {
-  const ctx = await browser.newContext({ ...PHONE, ...localAssets.contextOptions(), recordVideo: { dir: path.join(OUT, 'video', sc.name), size: { width: 390, height: 844 } } });
+  const ctx = await browser.newContext({ ...PHONE, ...(WITH_WORKER.has(sc.name) ? {} : { serviceWorkers: 'block' }), ...localAssets.contextOptions(), recordVideo: { dir: path.join(OUT, 'video', sc.name), size: { width: 390, height: 844 } } });
   if (sc.lang) await ctx.addCookies([{ name: 'tm_lang', value: sc.lang, url: BASE }]);
   await localAssets.install(ctx, BASE); // LOCAL_ASSETS=1: this checkout's page and scripts (local-assets.js)
   await ctx.addInitScript(([auth, fresh]) => {

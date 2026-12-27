@@ -1494,7 +1494,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 // latest published announcement, shown once per device until a newer one ships
 async function checkSystemAnnouncement() {
   try {
-    const ann = await TRIPMAKER.api('/api/announcements/current');
+    // without the token: the answer is the same for everyone, and Vercel's edge keeps nothing
+    // that was asked for with an Authorization header (routes/admin.js)
+    const res = await fetch('/api/announcements/current');
+    const ann = res.ok ? await res.json() : null;
     if (!ann || !ann.id) return;
     let seen = 0;
     try { seen = Number(localStorage.getItem('tm_announcement_seen') || 0) || 0; } catch { /* no storage */ }

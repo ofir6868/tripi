@@ -100,8 +100,28 @@ jobs:
           git add -A && git commit -qm "qa pages $label"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-reports
 
-  walk:
+  # GitHub starts the night's walk hours late, often right after the morning review ran its own
+  # (Dec 27: 05:33 and again 06:09), and every walk spends the site's free server time. So the
+  # scheduled one stands down when a whole walk was published in the last 20 hours.
+  fresh:
     if: inputs.only != 'pages'
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.look.outputs.skip }}
+    steps:
+      - id: look
+        if: github.event_name == 'schedule'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          since=$(date -u -d '20 hours ago' +%Y-%m-%dT%H%M)
+          # a folder is <time>-<engine>[-label]; a labelled one is a re-check of a few scenes
+          last=$(gh api "repos/${{ github.repository }}/contents/runs?ref=qa-reports" --jq '.[].name' | grep -E -- '-webkit$' | sort | tail -1 || true)
+          echo "last whole walk: ${last:-none}"
+          if [ -n "$last" ] && [[ "$last" > "$since" ]]; then echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+
+  walk:
+    needs: fresh
+    if: inputs.only != 'pages' && needs.fresh.outputs.skip != '1'
     runs-on: ubuntu-24.04 # WebKit's system libraries for this Playwright exist up to 24.04
     # the full chromium walk takes ~28-30 min (Dec 18: 27, Dec 19: 24, Dec 20: cut at 30)
     timeout-minutes: 60
@@ -141,7 +161,7 @@ jobs:
   # one job publishes both engines, so two runs never race to rewrite the branch
   publish:
     needs: walk
-    if: always() && inputs.only != 'pages'
+    if: always() && inputs.only != 'pages' && needs.walk.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
