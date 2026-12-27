@@ -48,7 +48,11 @@ try {
   const key = crypto.randomBytes(32).toString('hex');
   const text = Buffer.from('{"tables":{"users":[{"name":"דנה"}]}}');
   assert(plainDump(decryptDump(encryptDump(zlib.gzipSync(text), key), key)).equals(text), 'what is locked opens');
-  assert.throws(() => plainDump(decryptDump(encryptDump(zlib.gzipSync(text), key), `${key.slice(1)}x`)), 'another key does not open it');
+  // CBC padding alone lets one wrong key in 256 through without an error: what counts is that
+  // the text does not come out (this line failed by chance on Dec 27)
+  let opened = null;
+  try { opened = plainDump(decryptDump(encryptDump(zlib.gzipSync(text), key), `${key.slice(1)}x`)); } catch { /* refused, as it should */ }
+  assert(!opened || !opened.equals(text), 'another key does not open it');
   for (const [k, ok] of [[key, true], [crypto.randomBytes(32).toString('base64'), true], ['tripmaker', false], ['a'.repeat(64), false], ['', false]]) {
     process.env.DB_BACKUP_KEY = k;
     if (ok) backupKey(); else assert.throws(backupKey, /DB_BACKUP_KEY/, 'a weak key is refused');
