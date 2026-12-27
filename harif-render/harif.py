@@ -37,12 +37,12 @@ class Lounge2:
             if o.name.startswith('straw'): o.parent = s.st
     def hold(s, up=1., jolt=0., gone=0.):
         """gone: 0..1, the coconut leaves to his right (screen left) and the straw stays between his lips"""
-        c = mix((.40, -.78, .95), (-.03, -.74, 1.215), up); s.st.location = (c[0], c[1], c[2]+jolt); g = gone; s.co.location = (c[0]-2.6*g, c[1]-.35*g, c[2]+jolt-.02-.10*math.sin(math.pi*min(1, g))); s.p.arm(1, (c[0]+.20, c[1]+.02, c[2]-.02+jolt), (.72, -.20, .92), 30)
+        c = mix((.40, -.78, .95), (-.03, -.74, 1.215), up); g = gone; q = min(1, g*2.2)*(up > .5); M = Euler((R(16*q), R(-34*q), R(180)), 'XYZ'); T0 = Vector((-.03, -.20, .57)); tip = Vector((c[0]+.03+.045*up, c[1]+.20-.01*up, c[2]+.57-.075*up+jolt)); s.st.rotation_euler = M; s.st.location = tip-(M.to_matrix() @ T0); s.co.location = (c[0]-2.6*g, c[1]-.35*g, c[2]+jolt-.02-.10*math.sin(math.pi*min(1, g))); s.p.arm(1, (c[0]+.20, c[1]+.02, c[2]-.02+jolt), (.72, -.20, .92), 30)
     def glasses(s, u=0.): g = s.p.sun; g.location = (0, -.03*u, .235*u); g.rotation_euler = (R(-6*u), 0, 0)
 class Reel:
     def __init__(s, S, w, h, spp):
         s.S = S; s.k = S['name']; s.kind = K = S['kind']; s.sc = init(w, h, spp); s.cam = C.add_camera(s.sc, (0, -12, 3), (90, 0, 0)); s.sc.frame_set(1); s.sc.cycles.max_bounces = 4; s.sc.view_settings.exposure = .05; build(s.sc, random.Random(5)); s.quad = None; s.t = s.r = s.g = s.o = None
-        TK = ('guy', 'taste', 'ask', 'wide', 'freeze', 'yell', 'end'); X = s.X = {'end': -.44, 'taste': -.10, 'ask': -.22}.get(K, 0.)
+        TK = ('guy', 'taste', 'ask', 'wide', 'freeze', 'yell', 'end'); X = s.X = {'end': -.22, 'taste': -.10, 'ask': -.22}.get(K, 0.)
         if K in TK:
             s.ct = counter(); s.t = tomer((X, 0, .02)); heatable(s.t); heat(s.t, 0); s.st = Steam(s.t); hide(s.t, 'leg', 'shoe'); basket(s.ct, 1.28, .05); condiments(s.ct, -1.28)
             if K in ('guy', 'taste', 'ask', 'wide', 'freeze', 'yell'): s.b = bowl(None, (X+.02, -1.02, TOP), 1.12)
@@ -58,9 +58,9 @@ class Reel:
         if K == 'gur':
             s.g = Lounge2((0, 0, .45), 0); lights(0, -.4)
             if s.k == 's6': pr = printed(ele('eleT', '#1f8f8a', '#fff1d0', '#ffb02e'), .62, (0, .1)); sk = clay('#d9975f', .5, .22, sss=.2); s.tw = (tube('tsl', [(0, 0, 0)]*3, .15, pr), tube('tfo', [(0, 0, 0)]*3, .095, sk), empty('thd')); sphere('tp', 1, (0, 0, 0), sk, s.tw[2], (.13, .10, .12)); [tube('tfi', [(.06, -.05, (i-1.5)*.055), (.15, -.11, (i-1.5)*.06), (.24, -.08, (i-1.5)*.055)], .036, sk, s.tw[2]) for i in range(4)]
-        if K == 'wide': s.r = rosa((.92, .30, .50), 0); s.g = Lounge2((1.92, 1.05, .45), -18); s.co = coconut(s.t.body); [bpy.data.objects.remove(o) for o in list(s.co.children) if o.name.startswith('straw')]; lights(.3, -.4); s.sg = fsign((-.42, 2.0, 3.98), .92); [setattr(o_, 'hide_render', True) for o_ in bpy.data.objects if (o_.name.split('.')[0] == 'lan' and o_.location.x < 1) or o_.name.split('.')[0] == 'lr' or o_.name.split('.')[0] == 'lw']
+        if K == 'wide': s.r = rosa((.92, .30, .50), 0); s.g = Lounge2((1.92, 1.05, .45), -18); s.co = coconut(s.t.body); [bpy.data.objects.remove(c_) for o in list(s.co.children) for c_ in list(o.children)]; [bpy.data.objects.remove(o) for o in list(s.co.children) if o.name.split('.')[0] in ('straw', 'flw')]; lights(.3, -.4); s.sg = fsign((-.42, 2.0, 3.98), .92); [setattr(o_, 'hide_render', True) for o_ in bpy.data.objects if (o_.name.split('.')[0] == 'lan' and o_.location.x < 1) or o_.name.split('.')[0] == 'lr' or o_.name.split('.')[0] == 'lw']
         if K == 'savta': s.o = rosa((-1.95, 3.0, 0), 0, True); s.gc = cauldron(s.o.body); s.bd = Beads(-1.95, 2.26, 2.93, 1.30, 2.72); lights(-1.95, 1.6); LIGHTS['sun'][0].energy = 260; area('in', (-1.95, 3.3, 2.4), (-1.95, 2.6, 1.0), 60, .6, (1, .80, .55)); area('low', (-2.3, .5, .25), (-1.95, 1.7, 1.2), 26, .5, (1, .62, .35))
-        if K == 'end': s.r = rosa((-1.12, .30, .66), 14); s.o = rosa((.62, .55, 1.80), -10, True); s.ch = chili(None, .40, .052); s.ph = handset((.66, -1.95, 1.56), (-7, 0, -8), .94); lights(0, -.6)
+        if K == 'end': s.r = rosa((-1.16, .10, .44), 10); s.ch = chili(None, .40, .052); s.ph = handset((.77, -1.95, 1.58), (-7, 0, -8), .93); lights(0, -.6)
     def lip(s, i, key='lip'): L = s.S.get(key) or []; return L[i] if 0 <= i < len(L) else None
     def set(s, t, i): E = s.S.get('ev', {}); D = s.S['dur']; l = s.lip(i) or (0, .5); tr = math.sin(i*2.1)*.5+math.sin(i*5.3)*.5; boil(i//2); getattr(s, s.kind)(t, i, s.k, E, D, l, tr)
     def put_spoon(s, loc, rot): s.sp.location = loc; s.sp.rotation_euler = [R(a) for a in rot]
@@ -85,7 +85,7 @@ class Reel:
     def gur(s, t, i, k, E, D, l, tr):
         g, p = s.g, s.g.p
         if k == 's3':
-            g.hold(0); g.glasses(0); p.arm(-1, (-.62, -.60, .84), (-.86, -.12, .92), 20)
+            g.hold(.22*rm(t, D*.50, D*.72)); g.glasses(0); p.arm(-1, (-.62, -.60, .84), (-.86, -.12, .92), 20)
             p.pose(lean=-9, yaw=6, pitch=5, roll=-7+4*rm(t, .1, D), gaze=(0, 0), lid=20, lidlow=-20, brow=.03, browbend=.07, browtilt=-5, mouth=lipm(s.lip(i), dict(w=.13, curve=.04), .25, .12, .07, .16)); look(s.cam, (-.10, -3.95, 2.52), (0, -.1, 2.46), 46, (0, -.7, 2.4), 3.2); return
         # s6: a teal arm comes in and takes the coconut; the straw stays
         gr = E['grab']; go = rm(t, gr+.04, gr+.30)**1.4; jn = math.exp(-max(0, t-gr)*7)*math.sin((t-gr)*40) if t >= gr else 0; pk = rm(t, E['peek'], E['peek']+.16); g.hold(1., 0, go); g.glasses(pk)
@@ -93,7 +93,7 @@ class Reel:
         cw = Vector(s.g.p.root.matrix_world.translation) if 0 else Vector((0, 0, .45)); a0 = rm(t, gr-.26, gr); hx = -2.4+2.02*a0-2.6*go; hz = 1.62+.10*(1-a0); s.tw[2].location = (hx+.0, -.98, hz); s.tw[2].rotation_euler = (0, R(4), 0)
         set_tube(s.tw[1], [(hx-1.0, -.90, hz-.16), (hx-.5, -.94, hz-.06), (hx-.05, -.98, hz)]); set_tube(s.tw[0], [(hx-2.4, -.8, hz-.5), (hx-1.4, -.86, hz-.24), (hx-.72, -.92, hz-.10)], radii=[1.1, 1.1, 1.15])
         p.arm(-1, (-.62, -.60, .84), (-.86, -.12, .92), 20); gz = (0, 0) if t < gr+.30 else mix((0, 0), (-4, -30), rm(t, E['peek']+.10, E['peek']+.22))
-        p.pose(lean=-9, yaw=-5*go*(1-pk)+2*pk, pitch=6+4*pk, roll=-3, gaze=gz, lid=62, lidlow=-42, brow=.015+.10*pk, brow2=.015+.13*pk, browbend=.06, mouth=dict(w=.052, open=.055, curve=0, teeth=0), dz=.010*jn, squash=.010*(.5+.5*math.sin(t*9))*(1-go)); look(s.cam, (-.10, -4.10, 2.08), (-.05, -.1, 2.02), 46, (0, -.7, 2.3), 3.2, roll=.5*jn)
+        p.pose(lean=-9, yaw=-5*go*(1-pk)+2*pk, pitch=6+4*pk, roll=-3, gaze=gz, lid=62, lidlow=-42, brow=.015+.10*pk, brow2=.015+.13*pk, browbend=.06, mouth=dict(w=.052, open=.055, curve=0, teeth=0), dz=.010*jn, squash=.010*(.5+.5*math.sin(t*9))*(1-go)); look(s.cam, (-.08, -3.75, 2.26), (-.03, -.1, 2.17), 50, (0, -.7, 2.3), 3.2, roll=.5*jn)
     # ---------------------------------------------------------------- he tastes it
     def taste(s, t, i, k, E, D, l, tr):
         p, r = s.t, s.r; h = E['hit']; e = t-h; q = 1-rm(t, .16, .42); x = s.X
@@ -118,8 +118,8 @@ class Reel:
     # ---------------------------------------------------------------- what the curry made of him
     def wide(s, t, i, k, E, D, l, tr):
         p, r, g = s.t, s.r, s.g; c = E['call']; dr = 1-rm(t, E['down'], E['down']+.16); heat(p, 1.02-.10*dr); s.st.set(t+5, 0, reach=.6+.2*(1-dr), size=.13, right=.35); am = rm(t, E['mom'], E['mom']+.14)
-        hc = mix((-.42, -1.02, TOP+.30), (-.05, -.88, 2.50), dr); p.arm(-1, (hc[0]-.22, hc[1], hc[2]), mix((-.90, -.34, 1.06), (-.86, -.46, 1.62), dr), 90); p.arm(1, mix((.56, -.90, TOP+.12), (.22, -.88, 2.48), dr), mix((.90, -.34, 1.06), (.86, -.46, 1.60), dr), 90); s.co.location = (hc[0], hc[1]-.02, hc[2]); s.co.rotation_euler = (R(-20*dr), R(150*dr), 0); s.co.scale = (.9,)*3; s.put_spoon((s.X+.62, -1.22, TOP+.03), (0, 0, 200))
-        p.pose(pitch=-26*dr, roll=2*tr*.5, gaze=mix((0, 0), (26, 4), am), lid=62+26*am-30*dr, lidlow=-54-20*am+20*dr, brow=.06+.05*am, browtilt=-26, mouth=dict(w=.12, curve=.0, open=.13, teeth=.2) if dr > .5 else dict(w=.15, curve=-.045, open=.05+.07*am, teeth=1 if am < .5 else .4, gap=am < .5, wob=.005, wph=i)); p.sweat(tears(t, 6, 6, .3))
+        hc = mix((-.62, -.98, TOP+.26), (0, -.80, 1.93), dr); p.arm(-1, (hc[0]-.25, hc[1]-.02, hc[2]), mix((-.90, -.34, 1.06), (-.86, -.46, 1.36), dr), 90); p.arm(1, mix((.56, -.90, TOP+.12), (.25, -.82, 1.93), dr), mix((.90, -.34, 1.06), (.86, -.46, 1.36), dr), 90); s.co.location = hc; s.co.rotation_euler = (R(-112*dr), 0, 0); s.co.scale = (.95,)*3; s.put_spoon((s.X+.62, -1.22, TOP+.03), (0, 0, 200))
+        p.pose(pitch=-17*dr, roll=2*tr*.5, gaze=mix((0, 0), (26, 4), am), lid=62+26*am-34*dr, lidlow=-54-20*am+30*dr, brow=.06+.05*am, browtilt=-26, mouth=dict(w=.12, curve=.0, open=.13, teeth=.2) if dr > .5 else dict(w=.15, curve=-.045, open=.05+.07*am, teeth=1 if am < .5 else .4, gap=am < .5, wob=.005, wph=i)); p.sweat(tears(t, 6, 6, .3))
         cl = sum(bump(t, q-.09, .18) for q in E['clap']); tn = rm(t, c-.22, c-.04); wd = .30-.22*cl; r.arm(-1, mix((-wd, -.66, 1.14+.05*cl), (-.52, -.42, 1.62), tn), mix((-.70, -.25, .95), (-.86, -.08, 1.12), tn), 70+70*tn); r.arm(1, mix((wd, -.66, 1.12-.05*cl), (.50, -.30, .86), tn), mix((.70, -.25, .95), (.84, .05, 1.0), tn), 70-20*tn); bangles(r, -1); bangles(r, 1)
         r.pose(yaw=-20-46*tn, pitch=6*(1-tn)-10*tn*l[0], gaze=(-10, -4) if tn < .5 else (-6, 4), lid=62, lidlow=-24, brow=.04+.04*l[0]*tn, browbend=.08, mouth=lipm(s.lip(i), dict(w=.155, curve=.065), .30, .15+.12*tn, .08, .18), dz=.02*l[0]*tn)
         g.hold(1, 0, 0); g.co.location = (0, 0, -30); g.glasses(1); g.p.arm(1, (.17, -.72, 1.19), (.72, -.20, .92), 30); g.p.arm(-1, (-.62, -.60, .84), (-.86, -.12, .92), 20); g.p.pose(lean=-9, yaw=-20, pitch=6, roll=-4, gaze=(-16, 0), lid=60, lidlow=-40, brow=.08, mouth=dict(w=.052, open=.055, teeth=0))
@@ -141,15 +141,12 @@ class Reel:
     def end(s, t, i, k, E, D, l, tr):
         p, r, o = s.t, s.r, s.o; a = E['tap']; bpy.context.view_layer.update(); tgt = s.ph.matrix_world @ Vector((.0, -.10, E.get('row', -.06))); u = rm(t, a-.42, a-.05)*(1-rm(t, a+.22, a+.60)); pr = bump(t, a-.06, .16); X = s.X; c = E['drop']; rf = rm(t, a+.10, a+.75); ey = rm(t, c+.10, c+.20)
         g0 = Vector((.56, -.86, TOP+.10)); g1 = Vector(tgt)-Vector((X, 0, .02))+Vector((-.10, -.16+.08*pr, -.13)); h = Vector(bez(tuple(g0), (.70, -1.6, 1.25), tuple(g1), u)); p.arm(1, tuple(h), mix((.88, -.30, 1.02), (.86, -.95, 1.02), u), 60*(1-u)+165*u); p.arm(-1, (-.56, -.86, TOP+.10), (-.88, -.30, 1.02), 60); s.put_spoon((X-.50, -1.34, TOP+.03), (0, 0, 120))
-        heat(p, 1.02*(1-rf)); s.st.set(t+5, 0, reach=.75, size=.14, off=5+a+.05, right=.5); n = (24, -4) if t < a+.35 else mix((2, 0), (6, -34), ey)
+        heat(p, 1.02*(1-rf)); s.st.set(t+5, 0, reach=.75, size=.14, off=5+a+.05, right=.5); n = (24, -4) if t < a+.35 else mix((2, 0), (0, -36), ey)
         p.pose(yaw=20-15*rf, pitch=3-3*rf+5*ey, roll=4-7*rf, gaze=n, lid=66-36*rf+58*ey, lidlow=-56+28*rf-46*ey, brow=.05-.02*rf+.04*ey, browbend=.06, browtilt=-22+14*rf-12*ey, mouth=dict(w=.12+.03*rf-.03*ey, curve=-.03+.09*rf-.10*ey, open=.0)); p.sweat(tears(.6, 3, 6) if rf < .4 else [])
         j = int((t-a)*15+.01); SCR['tx'].image = SCR['im']['n' if t < a-.02 else 'p' if j < 2 else 't%d' % min(4, j-1)]; b = math.sin(t*2.4); r.arm(-1, (-.36, -.62, 1.02), (-.70, -.2, .9), 40); r.arm(1, (.30, -.62, 1.02), (.70, -.2, .9), 40); bangles(r, -1); bangles(r, 1); r.pose(yaw=10, roll=4+2*b, gaze=(14, -6) if t < a+.3 else (2, 0), lid=62, lidlow=-24, brow=.04, browbend=.08, mouth=dict(w=.155, curve=.068))
         # granny reaches over and lets one more chili fall on the plain rice
-        w = rm(t, c-.45, c-.08)*(1-rm(t, c+.18, c+.50)); hd = mix((.30, -.62, 1.02), (.62, -1.36, 1.46), w); r.arm(1, hd, mix((.70, -.2, .9), (.86, -.66, 1.22), w), 60); bangles(r, 1); f = max(0, t-c); bpy.context.view_layer.update(); W0 = r.body.matrix_world @ Vector(hd); zz = W0.z-.10-4.9*f*f; zb = TOP+.60; dn = zz <= zb and t > c
-        if w < .05 and t < c: s.ch.location = (0, 0, -20)
-        elif dn: s.ch.location = (X+.17, -1.17, zb); s.ch.rotation_euler = (R(82), 0, R(78))
-        else: s.ch.location = mix((W0.x, W0.y-.08, zz), (X-.04, -1.12, zz), min(1, f*5)); s.ch.rotation_euler = (0, R(10), 0)
+        w = rm(t, c-.50, c-.10)*(1-rm(t, c+.15, c+.50)); hd = mix((.30, -.62, 1.02), (.40, -1.80, 1.22), w); r.arm(1, hd, mix((.70, -.2, .9), (.62, -.95, 1.00), w), 60+20*w); bangles(r, 1); f = max(0, t-c); bpy.context.view_layer.update(); W0 = r.body.matrix_world @ Vector(hd); P0 = Vector((W0.x+.36, W0.y-.12, W0.z+.0)); P1 = Vector((X-.02, -1.19, TOP+.485)); q = min(1, f/.20)
+        s.ch.location = (0, 0, -20) if w < .05 and t < c else P0.lerp(P1, q)+Vector((0, 0, .06*math.sin(math.pi*q))); s.ch.rotation_euler = (R(82), 0, R(40+38*q)); dn = q >= 1
         if os.environ.get('DBG'): print('CH', i, round(t, 2), tuple(s.ch.location), dn, W0)
-        o.arm(-1, (-.30, -.62, 1.02), (-.70, -.28, .84), 60); o.arm(1, (.30, -.66, 1.0), (.70, -.28, .84), 60); bangles(o, -1); bangles(o, 1); o.pose(yaw=-6, roll=-4-2*b, pitch=6, gaze=(-8, -14), lid=54, lidlow=-48, brow=.0+.05*ey, browtilt=8, mouth=dict(w=.12+.02*w, curve=.03+.05*rm(t, c-.4, c)))
-        look(s.cam, (.08, -9.0+.45*(t/D), 2.35), (.08, -.3, 2.72), 58, (0, -1.0, 1.9), 4.0); bpy.context.view_layer.update(); s.quad = [[(v := wc(s.sc, s.cam, s.ph.matrix_world @ Vector(q))).x, 1-v.y] for q in SCR['q']]; s.footbox = None
+        look(s.cam, (.06, -9.0+.45*(t/D), 2.35), (.06, -.3, 2.72), 58, (0, -1.0, 1.9), 4.0); bpy.context.view_layer.update(); s.quad = [[(v := wc(s.sc, s.cam, s.ph.matrix_world @ Vector(q))).x, 1-v.y] for q in SCR['q']]; s.footbox = None
 if __name__ == '__main__': Z.Reel = Reel; Z.go()

@@ -75,7 +75,7 @@ def apron_tex():
     return tex('apron', (900, 900), fn)
 def rosa(loc, yaw=0, old=False):
     """a tiny sweet granny with terrible hands. old=True: her mother, even smaller"""
-    d_ = dict(skin='#e6b18a', nosecol='#dc9674', head=(.47, .51, .45, .13), nose=(.10, .12, .10), nosez=-.06, hair='#d9d8dc', browcol='#bcb9c0', shirt='#2f8fb5', sleeve='#2f8fb5', bw=.53, bd=.86, eyer=.128, eyex=.175, eyez=.075, iris='#5b7f3f', lash=.35, lidcol='#d59c7c', browz=.27, browr=.024, browl=.115, mouthz=-.265, lip='#c4685c', lipr=.018, blush=.62, pants='#fff4dc', shoe='#ff8a5c', scale=.82)
+    d_ = dict(skin='#e6b18a', nosecol='#dc9674', head=(.47, .51, .45, .13), nose=(.10, .12, .10), nosez=-.06, hair='#d9d8dc', browcol='#bcb9c0', shirt='#2f8fb5', sleeve='#2f8fb5', bw=.53, bd=.86, eyer=.128, eyex=.175, eyez=.075, iris='#6b4426', lash=.35, lidcol='#d59c7c', browz=.27, browr=.024, browl=.115, mouthz=-.265, lip='#c4685c', lipr=.018, blush=.62, pants='#fff4dc', shoe='#ff8a5c', scale=.82)
     if old: d_.update(skin='#dba27c', nosecol='#cf8665', head=(.46, .49, .43, .16), nose=(.115, .15, .12), nosez=-.075, hair='#f7f5f2', browcol='#efece8', shirt='#5b3f86', sleeve='#5b3f86', long=True, forearm='#5b3f86', eyer=.158, eyex=.19, eyez=.07, pupil=9, irisa=24, iris='#6d8fb8', lash=0, lidcol='#c98d6b', browz=.30, browr=.036, lip='#a8584f', lipr=.015, mouthz=-.285, blush=.35, scale=.60)
     p = Puppet('savta' if old else 'rosa', loc, yaw, d_); H = p.H; hc = d_['hair']; hm = clay(hc, .6, .55, 0, 0, 8)
     if not old:
