@@ -1,138 +1,57 @@
 [
  {
-  "name": "j6",
-  "model": "gemini-3.8-flash-tts",
+  "name": "j7f",
+  "model": "gemini-2.5-flash-preview-tts",
   "voice": "Rasalgethi",
   "turns": [
    {
-    "text": "כְּתַבְתֶּם בַּקְּבוּצָה: \"אֲנִי בִּפְנִים\". וְהִבְרַזְתֶּם!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. רועם, מקריא כתב אישום. קצב טבעי, ערני."
-   },
-   {
-    "text": "גְּזַר הַדִּין: כֶּלֶא!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. חד, סופי."
-   },
-   {
-    "text": "אוֹ, עִסְקַת טִעוּן: לְאַרְגֵּן אֶת הַטִּיּוּל הַבָּא!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. עכשיו הוא איש מכירות: חם, חלק, חיוך בקול, מציע עסקה שאי אפשר לסרב לה. "
-   },
-   {
-    "text": "אֶקְסֶל צָמוּד! כּוֹלֵל נֻסְחָאוֹת!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. עכשיו הוא איש מכירות: חם, חלק, חיוך בקול, מציע עסקה שאי אפשר לסרב לה. גאה מאוד. ערני."
-   },
-   {
-    "text": "סֶקֶר תַּאֲרִיכִים! פָּשׁוּט פֶּלֶא!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. עכשיו הוא איש מכירות: חם, חלק, חיוך בקול, מציע עסקה שאי אפשר לסרב לה. מתאמץ יותר, ערני."
-   },
-   {
-    "text": "לֶאֱסוֹף כֶּסֶף מִכֻּלָּם!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. עכשיו הוא איש מכירות: חם, חלק, חיוך בקול, מציע עסקה שאי אפשר לסרב לה. כבר לחוץ, כמעט מתחנן."
-   },
-   {
-    "text": "טוֹב. אַתֶּם לֹא מְסֻגָּלִים. וְאִם טְרִיפְּמֵייקֶר מְאַרְגֵּן?",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. מובס, נאנח, אדם עייף בסוף משמרת. מדבר פשוט, כמעט לעצמו. השאלה בסוף עם טיפת תקווה."
-   },
-   {
-    "text": "מְתַכְנֵן הַכֹּל, בְּחִנָּם! שׁוֹלְחִים לִינְק לַקְּבוּצָה, וְזֶהוּ!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. האנרגיה חוזרת, הוא באמת מאמין בזה, שמח ופשוט. ערני וברור."
-   },
-   {
-    "text": "כְּתַבְתֶּם בַּקְּבוּצָה: \"אֲנִי בִּפְנִים\". וְהִבְרַזְתֶּם!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. טייק נוסף, רועם יותר, מהיר יותר."
-   },
-   {
-    "text": "אוֹ, עִסְקַת טִעוּן: לְאַרְגֵּן אֶת הַטִּיּוּל הַבָּא!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. עכשיו הוא איש מכירות: חם, חלק, חיוך בקול, מציע עסקה שאי אפשר לסרב לה. טייק נוסף, חיוך גדול יותר."
-   },
-   {
-    "text": "טוֹב. אַתֶּם לֹא מְסֻגָּלִים. וְאִם טְרִיפְּמֵייקֶר מְאַרְגֵּן?",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. טייק נוסף, עייף ויבש."
+    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the Hebrew text after the brackets. Real comic film acting, natural and human, never an advert, never theatrical radio. Native Israeli: everyday Israeli pronunciation, guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nHaShofet: Israeli judge, 60, born in Israel. Deep warm natural voice, dry. Speaks slightly over-correct formal Hebrew like an old sergeant major reading a page. Takes everything completely seriously, and that is the joke.\n\n# SCENE\nA courtroom. Two friends wrote \"I'm in\" in the group chat and then cancelled the trip. He sentences them to prison, then switches to a smooth salesman who offers a deal instead: to organise the next trip. They keep choosing prison, so he gets more and more desperate, and in the end he gives up.\n\n# DIRECTOR'S NOTES\nOne continuous performance, brisk natural talking speed, no words dragged. The brand טריפמייקר is said the Israeli way: TRIP-mey-ker. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nHaShofet: [thundering, reading the charge] כְּתַבְתֶּם בַּקְּבוּצָה \"אֲנִי בִּפְנִים\". וְהִבְרַזְתֶּם!\nHaShofet: [sharp, final] גְּזַר הַדִּין: כֶּלֶא!\nHaShofet: [suddenly smooth and charming, a smile in the voice, offering a deal nobody could refuse] אוֹ, עִסְקַת טִעוּן: לְאַרְגֵּן אֶת הַטִּיּוּל הַבָּא!\nHaShofet: [proud salesman, showing off] אֶקְסֶל צָמוּד! כּוֹלֵל נֻסְחָאוֹת!\nHaShofet: [trying harder, bright, enjoying the rhyme] סֶקֶר תַּאֲרִיכִים! פָּשׁוּט פֶּלֶא!\nHaShofet: [stressed, almost begging, fast] לֶאֱסוֹף כֶּסֶף מִכֻּלָּם!\nHaShofet: [defeated, one sigh, tired man at the end of a shift, simple and quiet, a drop of hope in the question] טוֹב. אַתֶּם לֹא מְסֻגָּלִים. וְאִם טְרִיפְּמֵייקֶר מְאַרְגֵּן?\nHaShofet: [energy comes back, truly believes it, happy and simple, quick] מְתַכְנֵן הַכֹּל, בְּחִנָּם! שׁוֹלְחִים לִינְק לַקְּבוּצָה, וְזֶהוּ!\nHaShofet: [same first line again, faster and louder] כְּתַבְתֶּם בַּקְּבוּצָה \"אֲנִי בִּפְנִים\". וְהִבְרַזְתֶּם!"
    }
   ]
  },
  {
-  "name": "c6",
-  "model": "gemini-3.1-flash-tts-preview",
+  "name": "c7f",
+  "model": "gemini-2.5-flash-preview-tts",
   "speakers": {
-   "A": "Umbriel",
-   "B": "Leda"
+   "Hu": "Umbriel",
+   "Hi": "Leda"
   },
   "turns": [
    {
-    "text": "אֲנַחְנוּ בִּפְנִים!",
-    "style": "ישראלי בן 25, צברי, קול טבעי. מתוך תא כלא נעים, שמח ונרגש, פונה לחברים שלו. ",
-    "speaker": "A"
-   },
-   {
-    "text": "אֲנַחְנוּ בִּפְנִים!",
-    "style": "ישראלית בת 25, צברית, קול טבעי. מתוך תא כלא נעים, שמחה ונרגשת, פונה לחברים שלה. ",
-    "speaker": "B"
-   },
-   {
-    "text": "חֲבֵרִים, מִי בָּא?",
-    "style": "ישראלית בת 25, צברית, קול טבעי. מתוך תא כלא נעים, שמחה ונרגשת, פונה לחברים שלה. מחייכת, בטוחה שכולם יגידו כן.",
-    "speaker": "B"
-   },
-   {
-    "text": "חֲבֵרִים, מִי בָּא?",
-    "style": "ישראלי בן 25, צברי, קול טבעי. מתוך תא כלא נעים, שמח ונרגש, פונה לחברים שלו. מחייך, בטוח שכולם יגידו כן.",
-    "speaker": "A"
-   },
-   {
-    "text": "חֲבֵרִים? מִי בָּא?",
-    "style": "ישראלית בת 25, צברית, קול טבעי. מתוך תא כלא נעים, שמחה ונרגשת, פונה לחברים שלה. טייק נוסף, קצר יותר.",
-    "speaker": "B"
+    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the Hebrew text after the brackets. Real comic film acting, natural and human, never an advert, never theatrical radio. Native Israeli: everyday Israeli pronunciation, guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nHu: Israeli guy, 25, light natural voice.\nHi: Israeli girl, 25, light natural voice.\n\n# SCENE\nTwo friends sit in a cosy prison cell, completely at peace with it. Then they see a finished trip on a phone and light up, and call their friends from behind the bars.\n\n# DIRECTOR'S NOTES\nNatural, small, never shouting into the microphone. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nHu: [calm and polite, like ordering coffee, final] כֶּלֶא.\nHi: [calm and polite, like ordering coffee, final] כֶּלֶא.\nHu: [short, at once, cutting somebody off] כֶּלֶא.\nHi: [short, at once, cutting somebody off] כֶּלֶא.\nHu: [suddenly delighted] אֲנַחְנוּ בִּפְנִים!\nHi: [suddenly delighted] אֲנַחְנוּ בִּפְנִים!\nHi: [calling out to her friends, smiling, sure they will all say yes] חֲבֵרִים! מִי בָּא?\nHu: [calling out to his friends, smiling, sure they will all say yes] חֲבֵרִים! מִי בָּא?"
    }
   ]
  },
  {
-  "name": "j6p",
-  "model": "gemini-3.1-flash-tts-preview",
+  "name": "j7p",
+  "model": "gemini-2.5-pro-preview-tts",
   "voice": "Rasalgethi",
   "turns": [
    {
-    "text": "כְּתַבְתֶּם בַּקְּבוּצָה: \"אֲנִי בִּפְנִים\". וְהִבְרַזְתֶּם!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. רועם, מקריא כתב אישום. קצב טבעי, ערני."
-   },
+    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the Hebrew text after the brackets. Real comic film acting, natural and human, never an advert, never theatrical radio. Native Israeli: everyday Israeli pronunciation, guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nHaShofet: Israeli judge, 60, born in Israel. Deep warm natural voice, dry. Speaks slightly over-correct formal Hebrew like an old sergeant major reading a page. Takes everything completely seriously, and that is the joke.\n\n# SCENE\nA courtroom. Two friends wrote \"I'm in\" in the group chat and then cancelled the trip. He sentences them to prison, then switches to a smooth salesman who offers a deal instead: to organise the next trip. They keep choosing prison, so he gets more and more desperate, and in the end he gives up.\n\n# DIRECTOR'S NOTES\nOne continuous performance, brisk natural talking speed, no words dragged. The brand טריפמייקר is said the Israeli way: TRIP-mey-ker. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nHaShofet: [thundering, reading the charge] כְּתַבְתֶּם בַּקְּבוּצָה \"אֲנִי בִּפְנִים\". וְהִבְרַזְתֶּם!\nHaShofet: [sharp, final] גְּזַר הַדִּין: כֶּלֶא!\nHaShofet: [suddenly smooth and charming, a smile in the voice, offering a deal nobody could refuse] אוֹ, עִסְקַת טִעוּן: לְאַרְגֵּן אֶת הַטִּיּוּל הַבָּא!\nHaShofet: [proud salesman, showing off] אֶקְסֶל צָמוּד! כּוֹלֵל נֻסְחָאוֹת!\nHaShofet: [trying harder, bright, enjoying the rhyme] סֶקֶר תַּאֲרִיכִים! פָּשׁוּט פֶּלֶא!\nHaShofet: [stressed, almost begging, fast] לֶאֱסוֹף כֶּסֶף מִכֻּלָּם!\nHaShofet: [defeated, one sigh, tired man at the end of a shift, simple and quiet, a drop of hope in the question] טוֹב. אַתֶּם לֹא מְסֻגָּלִים. וְאִם טְרִיפְּמֵייקֶר מְאַרְגֵּן?\nHaShofet: [energy comes back, truly believes it, happy and simple, quick] מְתַכְנֵן הַכֹּל, בְּחִנָּם! שׁוֹלְחִים לִינְק לַקְּבוּצָה, וְזֶהוּ!\nHaShofet: [same first line again, faster and louder] כְּתַבְתֶּם בַּקְּבוּצָה \"אֲנִי בִּפְנִים\". וְהִבְרַזְתֶּם!"
+   }
+  ]
+ },
+ {
+  "name": "c7p",
+  "model": "gemini-2.5-pro-preview-tts",
+  "speakers": {
+   "Hu": "Umbriel",
+   "Hi": "Leda"
+  },
+  "turns": [
    {
-    "text": "גְּזַר הַדִּין: כֶּלֶא!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. חד, סופי."
-   },
+    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the Hebrew text after the brackets. Real comic film acting, natural and human, never an advert, never theatrical radio. Native Israeli: everyday Israeli pronunciation, guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nHu: Israeli guy, 25, light natural voice.\nHi: Israeli girl, 25, light natural voice.\n\n# SCENE\nTwo friends sit in a cosy prison cell, completely at peace with it. Then they see a finished trip on a phone and light up, and call their friends from behind the bars.\n\n# DIRECTOR'S NOTES\nNatural, small, never shouting into the microphone. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nHu: [calm and polite, like ordering coffee, final] כֶּלֶא.\nHi: [calm and polite, like ordering coffee, final] כֶּלֶא.\nHu: [short, at once, cutting somebody off] כֶּלֶא.\nHi: [short, at once, cutting somebody off] כֶּלֶא.\nHu: [suddenly delighted] אֲנַחְנוּ בִּפְנִים!\nHi: [suddenly delighted] אֲנַחְנוּ בִּפְנִים!\nHi: [calling out to her friends, smiling, sure they will all say yes] חֲבֵרִים! מִי בָּא?\nHu: [calling out to his friends, smiling, sure they will all say yes] חֲבֵרִים! מִי בָּא?"
+   }
+  ]
+ },
+ {
+  "name": "j7l",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Rasalgethi",
+  "turns": [
    {
-    "text": "אוֹ, עִסְקַת טִעוּן: לְאַרְגֵּן אֶת הַטִּיּוּל הַבָּא!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. עכשיו הוא איש מכירות: חם, חלק, חיוך בקול, מציע עסקה שאי אפשר לסרב לה. "
-   },
-   {
-    "text": "אֶקְסֶל צָמוּד! כּוֹלֵל נֻסְחָאוֹת!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. עכשיו הוא איש מכירות: חם, חלק, חיוך בקול, מציע עסקה שאי אפשר לסרב לה. גאה מאוד. ערני."
-   },
-   {
-    "text": "סֶקֶר תַּאֲרִיכִים! פָּשׁוּט פֶּלֶא!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. עכשיו הוא איש מכירות: חם, חלק, חיוך בקול, מציע עסקה שאי אפשר לסרב לה. מתאמץ יותר, ערני."
-   },
-   {
-    "text": "לֶאֱסוֹף כֶּסֶף מִכֻּלָּם!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. עכשיו הוא איש מכירות: חם, חלק, חיוך בקול, מציע עסקה שאי אפשר לסרב לה. כבר לחוץ, כמעט מתחנן."
-   },
-   {
-    "text": "טוֹב. אַתֶּם לֹא מְסֻגָּלִים. וְאִם טְרִיפְּמֵייקֶר מְאַרְגֵּן?",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. מובס, נאנח, אדם עייף בסוף משמרת. מדבר פשוט, כמעט לעצמו. השאלה בסוף עם טיפת תקווה."
-   },
-   {
-    "text": "מְתַכְנֵן הַכֹּל, בְּחִנָּם! שׁוֹלְחִים לִינְק לַקְּבוּצָה, וְזֶהוּ!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. האנרגיה חוזרת, הוא באמת מאמין בזה, שמח ופשוט. ערני וברור."
-   },
-   {
-    "text": "כְּתַבְתֶּם בַּקְּבוּצָה: \"אֲנִי בִּפְנִים\". וְהִבְרַזְתֶּם!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. טייק נוסף, רועם יותר, מהיר יותר."
-   },
-   {
-    "text": "אוֹ, עִסְקַת טִעוּן: לְאַרְגֵּן אֶת הַטִּיּוּל הַבָּא!",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. עכשיו הוא איש מכירות: חם, חלק, חיוך בקול, מציע עסקה שאי אפשר לסרב לה. טייק נוסף, חיוך גדול יותר."
-   },
-   {
-    "text": "טוֹב. אַתֶּם לֹא מְסֻגָּלִים. וְאִם טְרִיפְּמֵייקֶר מְאַרְגֵּן?",
-    "style": "שופט ישראלי בן 60, צברי, ריש גרונית. סצנה קומית אחת רצופה, משוחקת ברצינות גמורה ובטבעיות. מדבר עברית רשמית ומדויקת מדי, כמו רב סמל ותיק שקורא מדף. קול טבעי ועמוק, לא מתאמץ ולא מצויץ. טייק נוסף, עייף ויבש."
+    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the Hebrew text after the brackets. Real comic film acting, natural and human, never an advert, never theatrical radio. Native Israeli: everyday Israeli pronunciation, guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nHaShofet: Israeli judge, 60, born in Israel. Deep warm natural voice, dry. Speaks slightly over-correct formal Hebrew like an old sergeant major reading a page. Takes everything completely seriously, and that is the joke.\n\n# SCENE\nA courtroom. Two friends wrote \"I'm in\" in the group chat and then cancelled the trip. He sentences them to prison, then switches to a smooth salesman who offers a deal instead: to organise the next trip. They keep choosing prison, so he gets more and more desperate, and in the end he gives up.\n\n# DIRECTOR'S NOTES\nOne continuous performance, brisk natural talking speed, no words dragged. The brand טריפמייקר is said the Israeli way: TRIP-mey-ker. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nHaShofet: [thundering, reading the charge] כְּתַבְתֶּם בַּקְּבוּצָה \"אֲנִי בִּפְנִים\". וְהִבְרַזְתֶּם!\nHaShofet: [sharp, final] גְּזַר הַדִּין: כֶּלֶא!\nHaShofet: [suddenly smooth and charming, a smile in the voice, offering a deal nobody could refuse] אוֹ, עִסְקַת טִעוּן: לְאַרְגֵּן אֶת הַטִּיּוּל הַבָּא!\nHaShofet: [proud salesman, showing off] אֶקְסֶל צָמוּד! כּוֹלֵל נֻסְחָאוֹת!\nHaShofet: [trying harder, bright, enjoying the rhyme] סֶקֶר תַּאֲרִיכִים! פָּשׁוּט פֶּלֶא!\nHaShofet: [stressed, almost begging, fast] לֶאֱסוֹף כֶּסֶף מִכֻּלָּם!\nHaShofet: [defeated, one sigh, tired man at the end of a shift, simple and quiet, a drop of hope in the question] טוֹב. אַתֶּם לֹא מְסֻגָּלִים. וְאִם טְרִיפְּמֵייקֶר מְאַרְגֵּן?\nHaShofet: [energy comes back, truly believes it, happy and simple, quick] מְתַכְנֵן הַכֹּל, בְּחִנָּם! שׁוֹלְחִים לִינְק לַקְּבוּצָה, וְזֶהוּ!\nHaShofet: [same first line again, faster and louder] כְּתַבְתֶּם בַּקְּבוּצָה \"אֲנִי בִּפְנִים\". וְהִבְרַזְתֶּם!"
    }
   ]
  }
