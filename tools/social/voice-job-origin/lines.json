@@ -1,1 +1,33 @@
-[{"name": "p36", "model": "gemini-3.6-flash", "listen": ["nc31.mp3"], "ask": "Hebrew pronunciation check by a native Israeli phonetician. In this recording people shout a man's name again and again. The name is written \u05e6\u05e4\u05d9. For each time it is said give the start second and tell exactly which vowel follows the first consonant ts: e as in \u05e6\u05b6\u05de\u05b6\u05e8 (TSEfi), a as in \u05e6\u05b7\u05d3 (TSAfi), or no real vowel, a shva (TS'FI), and which syllable is stressed. Do not guess what is correct, only report what you hear."}, {"name": "p36g", "model": "gemini-3.6-flash", "listen": ["ng25.mp3"], "ask": "Hebrew pronunciation check by a native Israeli phonetician. In this recording people shout a man's name again and again. The name is written \u05e6\u05e4\u05d9. For each time it is said give the start second and tell exactly which vowel follows the first consonant ts: e as in \u05e6\u05b6\u05de\u05b6\u05e8 (TSEfi), a as in \u05e6\u05b7\u05d3 (TSAfi), or no real vowel, a shva (TS'FI), and which syllable is stressed. Do not guess what is correct, only report what you hear."}]
+[
+ {
+  "name": "d31",
+  "model": "gemini-3.1-flash-tts-preview",
+  "voice": "Sadachbia",
+  "turns": [
+   {
+    "text": "Record one line in Hebrew for a funny, cinematic animated film, several takes. Read aloud only the text after the brackets. Real film acting, never narration, never theatrical radio. A native Israeli: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nYoung Israeli guy, 20, stocky ginger soldier, a lovable whiner. Bright slightly high voice. Right now he is completely worn out.\n\n# SCENE\nThe middle of the night, a hike in the desert with friends, they have been walking in circles for hours. He looks at the map, looks up, and understands that they are at the same spot again.\n\n# DIRECTOR'S NOTES\nDespair, not panic and not a whisper: normal speaking volume, full voice, close to the microphone. A long tired breath out, then the words fall down, slow, flat and heavy, the end of the sentence sinks. He has no strength left even to be angry. Lips hardly move. One and a half seconds of complete silence between takes.\n\n# TRANSCRIPT\n[long tired sigh, then total resignation, falling] אחי... כבר היינו פה.\n[close to tears from exhaustion, voice sinks at the end] אחי. כבר היינו פה.\n[flat, dead inside, slow, almost laughing from despair] אחי... כבר היינו פה.\n[groans quietly, then drags the words] אוף. אחי, כבר היינו פה.\n[one breath out, defeated, stress on already] אחי, כ-בר היינו פה."
+   }
+  ]
+ },
+ {
+  "name": "d25",
+  "model": "gemini-2.5-flash-preview-tts",
+  "voice": "Sadachbia",
+  "turns": [
+   {
+    "text": "Record one line in Hebrew for a funny, cinematic animated film, several takes. Read aloud only the text after the brackets. Real film acting, never narration, never theatrical radio. A native Israeli: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nYoung Israeli guy, 20, stocky ginger soldier, a lovable whiner. Bright slightly high voice. Right now he is completely worn out.\n\n# SCENE\nThe middle of the night, a hike in the desert with friends, they have been walking in circles for hours. He looks at the map, looks up, and understands that they are at the same spot again.\n\n# DIRECTOR'S NOTES\nDespair, not panic and not a whisper: normal speaking volume, full voice, close to the microphone. A long tired breath out, then the words fall down, slow, flat and heavy, the end of the sentence sinks. He has no strength left even to be angry. Lips hardly move. One and a half seconds of complete silence between takes.\n\n# TRANSCRIPT\n[long tired sigh, then total resignation, falling] אחי... כבר היינו פה.\n[close to tears from exhaustion, voice sinks at the end] אחי. כבר היינו פה.\n[flat, dead inside, slow, almost laughing from despair] אחי... כבר היינו פה.\n[groans quietly, then drags the words] אוף. אחי, כבר היינו פה.\n[one breath out, defeated, stress on already] אחי, כ-בר היינו פה."
+   }
+  ]
+ },
+ {
+  "name": "d38",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Sadachbia",
+  "turns": [
+   {
+    "text": "אחי... כבר היינו פה.",
+    "style": "exhausted, defeated, full despair, slow, sinking at the end, normal volume, native Israeli"
+   }
+  ]
+ }
+]
