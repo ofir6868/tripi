@@ -30,7 +30,7 @@ def height(X, Y):
     for i in range(NL):
         yy, zz = lv(i); d = np.maximum(np.abs(x)-XL-1.4, np.maximum(yy-1.7-y, y-yy-3.3)); m = d < np.minimum(best, .6); best[m] = np.minimum(best, d)[m]; zc[m] = zz
     k = np.clip(best/1.1, 0, 1); k = k*k*(3-2*k); n = np.sin(x*1.7+y*.9)*np.cos(y*1.3-x*.6)*.35+np.sin(x*3.9-y*2.7)*.13; z = zc*(1-k)+(zb+n)*k
-    e = np.clip(np.abs(x)-8.9, 0, None); z = z-(e**1.4)*2.6*np.clip(best, 0, 1); return z.reshape(sh)
+    e = np.clip(np.abs(x)-8.9, 0, None)*np.where((x < 0) & (y > -1.9), np.clip((-15-x)/3, 0, 1), 1); z = z-(e**1.4)*2.6*np.clip(best, 0, 1); return z.reshape(sh)
 def ground(x, y): return float(height(np.array([[x]], float), np.array([[y]], float))[0, 0])
 def grid(name, xs, ys, m, F=height):
     X, Y = np.meshgrid(xs, ys); Z = F(X, Y); n = len(xs); V = np.stack([X, Y, Z], -1).reshape(-1, 3); q = np.arange((len(ys)-1)*(n-1)); r = q//(n-1)*n+q % (n-1); Q = np.stack([r, r+1, r+n+1, r+n], -1)

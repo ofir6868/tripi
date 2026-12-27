@@ -8,7 +8,7 @@ from scipy.interpolate import PchipInterpolator as Pc
 HILL2[0] = slopemat('#5fae78', '#86c98a', '#cdd3d6', .22, 0, .5)
 # ---------------------------------------------------------------- build
 W = coll('hill'); rnd = random.Random(11)
-hm = slopemat('#3aa446', '#7cc845', '#b9774c'); yy = np.arange(-41, 13, .2); hill = grid('hill', np.arange(-15, 15.01, .2), yy, hm)
+hm = slopemat('#3aa446', '#7cc845', '#b9774c'); yy = np.arange(-41, 13, .2); hill = grid('hill', np.arange(-18, 15.01, .2), yy, hm)
 _h0 = height
 def pit(X, Y): y1 = lv(1)[0]; return 16*np.exp(-(((X+9.6)/1.5)**2+((Y-y1-.4)/1.7)**2))
 import world as _w
@@ -38,7 +38,7 @@ while nb < 150:
     elif k < .80: fern(x, y, z, rnd.uniform(.6, 1.0), nb)
     else: rock(x, y, z, rnd.uniform(.35, .7), nb)
 PALMS = []
-for x, y, h in ((-6.4, 2.6, 4.4), (6.9, 2.4, 3.8), (-1.8, 5.2, 4.2), (8.8, -2.6, 3.6), (4.9, 4.9, 3.4), (-8.7, 1.0, 3.6)): PALMS.append(palm(x, y, ground(x, y)-.1, h, rnd.uniform(.5, 1.1), rnd.uniform(0, 6), nb+int(h*10)+int(x)))
+for x, y, h in ((-6.4, 2.6, 4.4), (6.9, 2.4, 3.8), (-1.8, 5.2, 4.2), (8.8, -2.6, 3.6), (4.9, 4.9, 3.4), (-8.9, 3.3, 3.8)): PALMS.append(palm(x, y, ground(x, y)-.1, h, rnd.uniform(.5, 1.1), rnd.uniform(0, 6), nb+int(h*10)+int(x)))
 for l in range(1, NL):
     for x, dy, h in ((-6.8+(l % 2)*1.0, 2.5, 3.3), (6.6-(l % 2)*.9, 2.7, 3.0)): PALMS.append(palm(x, lv(l)[0]+dy, ground(x, lv(l)[0]+dy)-.1, h, .6, rnd.uniform(0, 6), l*7+int(x)))
 ob_from(m_grid(lambda u, v: ((u-.5)*900, -150+v*900, -34), 1, 1), 'sea', mat('#19a9c9', .22, .3, rim=0, var=.18, vscale=.03))
@@ -52,6 +52,7 @@ for l in range(NL):                                     # the cliff faces
         if q < .42: bush(x, y, z-.12, rnd.uniform(.40, .72), 300+k+40*l, fl=rnd.choice([None, '#ff4f8a', '#ffd23f', '#ffffff', None]))
         elif q < .62: fern(x, y, z-.05, rnd.uniform(.5, .8), 300+k)
         elif q < .74: rock(x, y, z, rnd.uniform(.25, .45), 300+k, '#c98a5c')
+for x_, y_, k_ in ((-11.5, 2.6, 1), (-12.6, 3.4, 2), (-10.2, 3.0, 3), (-13.6, 2.5, 4), (-9.6, 4.6, 5)): bush(x_, y_, ground(x_, y_)-.1, .95, 700+k_, fl=[None, '#ffd23f', '#ff4f8a'][k_ % 3])
 # stop 0: sign and dogs
 y0, z0 = lv(0); post_sign('road.png', 1.9, 1.1, -3.4, y0+2.3, z0, 1.7, .1); post_sign('road2.png', 1.5, .87, 6.1, lv(4)[0]+2.4, lv(4)[1], 1.2, -.15)
 def hut(x, y, z, yaw=0, col='#d9a566'):
