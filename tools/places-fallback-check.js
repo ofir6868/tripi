@@ -139,6 +139,8 @@ const { plausible } = require('../lib/pin-sweep');
   const samui = { lat: 9.512, lon: 100.013, cc: 'th', contextFull: true };
   assert.ok(plausible(samui, { day_number: 12 }, trip), 'Samui in Thailand with its city matched');
   assert.ok(!plausible({ ...samui, contextFull: false }, { day_number: 12 }, trip), 'country alone is not enough');
+  assert.ok(!plausible({ lat: 7.95, lon: 98.33, cc: 'th', contextFull: false }, { day_number: 2 }, trip), 'a namesake near the destination\'s point is still a namesake');
+  assert.ok(plausible({ lat: 7.95, lon: 98.33, cc: 'th', contextFull: false }, { day_number: 2 }, { ...trip, pinned: [{ day_number: 2, lat: 7.9, lon: 98.3 }] }), 'beside the day\'s own stops it is the place');
   assert.ok(!plausible({ ...samui, cc: 'my' }, { day_number: 12 }, trip), 'another country is not this trip');
   assert.ok(plausible({ lat: 7.95, lon: 98.33, cc: null }, { day_number: 2 }, trip), 'near a located destination');
   trip.pinned.push({ day_number: 11, lat: 9.53, lon: 100.06 });
