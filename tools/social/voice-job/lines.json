@@ -1,47 +1,52 @@
 [
  {
-  "name": "r1",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "voice_522m61o3wcx3",
-  "turns": [
-   {
-    "text": "טריפמייקר יתכנן לכם את הטיול.",
-    "style": "קריין ישראלי ותיק עם קול עבה ועמוק, רגוע ולא רשמי, כאילו הוא מספר לחבר ליד המדורה, חצי חיוך בקול, קצב טבעי וזורם"
-   },
-   {
-    "text": "ישראלים יהיו שם... בכל מקרה.",
-    "style": "אותו קול עמוק, רגוע ומשועשע בשקט, חצי חיוך, יודע שזה בלתי נמנע, הדגש החזק במשפט הוא על המילים בכל מקרה, עוצמה מלאה עד המילה האחרונה"
-   }
-  ]
+  "name": "x30",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3"
+  ],
+  "ask": "Three readings by deep voiced narrators of the two closing lines of a Hebrew comedy Reel (\"TripMaker will plan your trip. Israelis will be there in any case.\" the second line is the punchline and \"בכל מקרה\" is its point). You are an Israeli comedy director from Tel Aviv. For each file, very short: words in Hebrew letters; accent 0-10 native Israeli, name betraying words; depth of voice 0-10; delivery: stiff and formal or relaxed with a half smile 0-10; does \"בכל מקרה\" land as the punchline 0-10; any cut, click, odd pause or unclear word with time. Then: which one do you put in the Reel and why, one sentence."
  },
  {
-  "name": "r2",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "voice_522m61o3wcx3",
-  "turns": [
-   {
-    "text": "טריפמייקר יתכנן לכם את הטיול.",
-    "style": "קריין ישראלי ותיק עם קול עבה ועמוק, רגוע ולא רשמי, כאילו הוא מספר לחבר ליד המדורה, חצי חיוך בקול, קצב טבעי וזורם"
-   },
-   {
-    "text": "ישראלים יהיו שם בכל מקרה.",
-    "style": "אותו קול עמוק, בנחת, כמו פאנץ' של בדיחה יבשה, חיוך קטן בסוף, מאט קצת ומדגיש את בכל מקרה, לא נחלש בסוף"
-   }
-  ]
+  "name": "x31l",
+  "model": "gemini-3.1-flash-lite",
+  "listen": [
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3"
+  ],
+  "ask": "Three readings by deep voiced narrators of the two closing lines of a Hebrew comedy Reel (\"TripMaker will plan your trip. Israelis will be there in any case.\" the second line is the punchline and \"בכל מקרה\" is its point). You are an Israeli comedy director from Tel Aviv. For each file, very short: words in Hebrew letters; accent 0-10 native Israeli, name betraying words; depth of voice 0-10; delivery: stiff and formal or relaxed with a half smile 0-10; does \"בכל מקרה\" land as the punchline 0-10; any cut, click, odd pause or unclear word with time. Then: which one do you put in the Reel and why, one sentence."
  },
  {
-  "name": "r3",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "voice_522m61o3wcx3",
-  "turns": [
-   {
-    "text": "טריפמייקר יתכנן לכם את הטיול.",
-    "style": "קריין ישראלי ותיק עם קול עבה ועמוק, רגוע ולא רשמי, כאילו הוא מספר לחבר ליד המדורה, חצי חיוך בקול, קצב טבעי וזורם"
-   },
-   {
-    "text": "ישראלים, יהיו שם, בכל מקרה.",
-    "style": "אותו קול עמוק, אבא ישראלי שמושך בכתפיים, מה לעשות, חם ומשועשע, ההדגשה על בכל"
-   }
-  ]
+  "name": "x4h",
+  "model": "gemini-4-helium",
+  "listen": [
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3"
+  ],
+  "ask": "Three readings by deep voiced narrators of the two closing lines of a Hebrew comedy Reel (\"TripMaker will plan your trip. Israelis will be there in any case.\" the second line is the punchline and \"בכל מקרה\" is its point). You are an Israeli comedy director from Tel Aviv. For each file, very short: words in Hebrew letters; accent 0-10 native Israeli, name betraying words; depth of voice 0-10; delivery: stiff and formal or relaxed with a half smile 0-10; does \"בכל מקרה\" land as the punchline 0-10; any cut, click, odd pause or unclear word with time. Then: which one do you put in the Reel and why, one sentence."
+ },
+ {
+  "name": "x35l",
+  "model": "gemini-3.5-flash-lite",
+  "listen": [
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3"
+  ],
+  "ask": "Three readings by deep voiced narrators of the two closing lines of a Hebrew comedy Reel (\"TripMaker will plan your trip. Israelis will be there in any case.\" the second line is the punchline and \"בכל מקרה\" is its point). You are an Israeli comedy director from Tel Aviv. For each file, very short: words in Hebrew letters; accent 0-10 native Israeli, name betraying words; depth of voice 0-10; delivery: stiff and formal or relaxed with a half smile 0-10; does \"בכל מקרה\" land as the punchline 0-10; any cut, click, odd pause or unclear word with time. Then: which one do you put in the Reel and why, one sentence."
+ },
+ {
+  "name": "x37",
+  "model": "gemini-3.7-flash",
+  "listen": [
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3"
+  ],
+  "ask": "Three readings by deep voiced narrators of the two closing lines of a Hebrew comedy Reel (\"TripMaker will plan your trip. Israelis will be there in any case.\" the second line is the punchline and \"בכל מקרה\" is its point). You are an Israeli comedy director from Tel Aviv. For each file, very short: words in Hebrew letters; accent 0-10 native Israeli, name betraying words; depth of voice 0-10; delivery: stiff and formal or relaxed with a half smile 0-10; does \"בכל מקרה\" land as the punchline 0-10; any cut, click, odd pause or unclear word with time. Then: which one do you put in the Reel and why, one sentence."
  }
 ]
