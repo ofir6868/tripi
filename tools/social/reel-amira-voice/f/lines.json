@@ -1,0 +1,34 @@
+[
+ {
+  "name": "a1",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "a.mp3"
+  ],
+  "ask": "You are a 24-year-old who grew up in Tel Aviv. You hear this short scene once, sound only, knowing nothing about it. In Hebrew: 1) Write every line you hear, with its time. 2) Retell the story: who are the people, where is each one in each part, what happens and why, what is the joke, what does the ending say. 3) Say honestly where you got lost, or where the next line came before you had understood the last one (give the time). 4) Which line does not sound like something a real person in Israel would say out loud, and how would they say it? 5) Is any voice strange, artificially raised, cut, or wrong in tone for what is said? Is the father believable as a father of 55 and the son as 22? Grade the acting of each line 1-10. Be blunt."
+ },
+ {
+  "name": "a2",
+  "model": "gemini-3.5-flash",
+  "listen": [
+   "a.mp3"
+  ],
+  "ask": "You are a 24-year-old who grew up in Tel Aviv. You hear this short scene once, sound only, knowing nothing about it. In Hebrew: 1) Write every line you hear, with its time. 2) Retell the story: who are the people, where is each one in each part, what happens and why, what is the joke, what does the ending say. 3) Say honestly where you got lost, or where the next line came before you had understood the last one (give the time). 4) Which line does not sound like something a real person in Israel would say out loud, and how would they say it? 5) Is any voice strange, artificially raised, cut, or wrong in tone for what is said? Is the father believable as a father of 55 and the son as 22? Grade the acting of each line 1-10. Be blunt."
+ },
+ {
+  "name": "b1",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "b.mp3"
+  ],
+  "ask": "You hear the sound of a short comic Instagram video, music and effects included. In Hebrew: list the times where words are hard to hear under music or effects; where it is rushed or a cut is sharp; which sound is annoying, robotic or too loud; whether the music fits; whether there is room to breathe between lines. Then grade: clarity of speech, pacing, music, effects, each 1-10, with the single most useful fix for each. Be blunt."
+ },
+ {
+  "name": "a3",
+  "model": "gemini-2.5-flash",
+  "listen": [
+   "a.mp3"
+  ],
+  "ask": "You are a 24-year-old who grew up in Tel Aviv. You hear this short scene once, sound only, knowing nothing about it. In Hebrew: 1) Write every line you hear, with its time. 2) Retell the story: who are the people, where is each one in each part, what happens and why, what is the joke, what does the ending say. 3) Say honestly where you got lost, or where the next line came before you had understood the last one (give the time). 4) Which line does not sound like something a real person in Israel would say out loud, and how would they say it? 5) Is any voice strange, artificially raised, cut, or wrong in tone for what is said? Is the father believable as a father of 55 and the son as 22? Grade the acting of each line 1-10. Be blunt."
+ }
+]
