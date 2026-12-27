@@ -1,43 +1,106 @@
 [
  {
-  "name": "passA",
-  "model": "gemini-3.1-flash-tts-preview",
+  "name": "passM",
+  "model": "gemini-3.8-flash-lite-tts",
   "voice": "Puck",
   "turns": [
    {
-    "text": "בחור ישראלי צעיר ונלהב. עברית טבעית של יום יום.\n\n[מופתע ומאושר] טָסִים?!\n\n[מתלהב] טָסִים?!\n\n[נעלב] אוֹתָהּ?!\n\n[סקרן] נוּ?!\n\n[מודאג] עוד שנה נגמר לי התוקף.\n\n[עייף ומנומס] המספריים מִתַּחְתַּיי.\n\n[מהסס] אֲנִי?\n\n[מהסס, בשקט] אֲנִי?"
+    "text": "אני?",
+    "style": "לוחש, נדהם, לא מאמין, עוצר נשימה, בחור ישראלי בן 23"
+   },
+   {
+    "text": "אני?",
+    "style": "קול קטן וסדוק, מהסס, בחור ישראלי בן 23"
+   },
+   {
+    "text": "...אני?",
+    "style": "בשקט, מצביע על עצמו, מקווה, בחור ישראלי בן 23"
+   },
+   {
+    "text": "המספריים מתחתיי.",
+    "style": "עייף, מנומס, אדיב, כבר ויתר, בחור ישראלי בן 23"
+   },
+   {
+    "text": "המספריים מתחתיי.",
+    "style": "אנחה קטנה ואז בנימוס, בחור ישראלי בן 23"
+   },
+   {
+    "text": "נו?!",
+    "style": "סקרן וחסר סבלנות, בחור ישראלי בן 23"
+   },
+   {
+    "text": "אותה?!",
+    "style": "נעלב נורא, בחור ישראלי בן 23"
    }
   ]
  },
  {
-  "name": "narA",
-  "model": "gemini-3.1-flash-tts-preview",
-  "speakers": {
-   "קריין": "Charon",
-   "אבא": "Umbriel"
-  },
+  "name": "batM",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Gacrux",
   "turns": [
    {
-    "text": "אבא: [לעצמו, מיואש] לא עובדת.\n\nאבא: [קורא מהסלון, שמח] יאללה, יש טיול!\n\nקריין: [רגוע, חם, חיוך קטן] את הטיול טריפמייקר מְתַכְנֵן. אתם רק תביאו דרכון."
+    "text": "לי נגמר באלפיים ושש עשרה.",
+    "style": "מבטאת ברור כל מילה, שטוחה לגמרי, אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה"
+   },
+   {
+    "text": "לי נגמר באלפיים שש עשרה.",
+    "style": "עניינית, קצר ויבש, אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה"
+   },
+   {
+    "text": "רצו יפן.",
+    "style": "רכילות יבשה, מבטאת ברור, אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה"
+   },
+   {
+    "text": "הזמינו סושי.",
+    "style": "פסקה סופית, יבשה, אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה"
+   },
+   {
+    "text": "טסים.",
+    "style": "בשקט, רכה וחמה, אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה"
+   },
+   {
+    "text": "טסים?!",
+    "style": "קופצת בהפתעה, מתלהבת כמו ילדה, אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה"
    }
   ]
  },
  {
-  "name": "hearB1",
-  "model": "gemini-3.6-flash",
-  "listen": [
-   "batA.mp3",
-   "batL.mp3"
-  ],
-  "ask": "Two takes of the same seven Hebrew lines by a woman playing a dead old BATTERY in a dry animated comedy (deadpan, seen it all): מספריים / רצו יפן / לא היה כוח לתכנן / הזמינו סושי / לי נגמר באלפיים ושש עשרה / טסים (quiet, warm) / טסים?! (suddenly thrilled). You are an Israeli comedy director with a native ear. Which file is funnier and drier, line by line? Which sounds older, more native, clearer? Any mispronounced or slurred word (say the word and the time)? Then pick for each of the seven lines the better file. Short."
+  "name": "dadM",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Umbriel",
+  "turns": [
+   {
+    "text": "לא עובדת.",
+    "style": "ממלמל לעצמו מול הטלוויזיה, מבואס"
+   },
+   {
+    "text": "יאללה, יש טיול!",
+    "style": "קורא לאשתו מהסלון, שמח ופשוט, לא קריין"
+   },
+   {
+    "text": "יאללה, יש לנו טיול!",
+    "style": "אדם רגיל בבית, מתלהב, לא קריין"
+   }
+  ]
  },
  {
-  "name": "hearB2",
-  "model": "gemini-3-flash-preview",
-  "listen": [
-   "batL.mp3",
-   "batA.mp3"
-  ],
-  "ask": "Two takes of the same seven Hebrew lines by a woman playing a dead old BATTERY in a dry animated comedy (deadpan, seen it all): מספריים / רצו יפן / לא היה כוח לתכנן / הזמינו סושי / לי נגמר באלפיים ושש עשרה / טסים (quiet, warm) / טסים?! (suddenly thrilled). You are an Israeli comedy director with a native ear. Which file is funnier and drier, line by line? Which sounds older, more native, clearer? Any mispronounced or slurred word (say the word and the time)? Then pick for each of the seven lines the better file. Short."
+  "name": "narM",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "את הטיול טריפמייקר מתכנן.",
+    "style": "קריין ישראלי, רגוע, חם, כמו חבר, בקצב קליל"
+   },
+   {
+    "text": "אתם רק תביאו דרכון.",
+    "style": "חיוך קטן, קליל"
+   },
+   {
+    "text": "את הטיול טריפמייקר מתכנן. אתם רק תביאו דרכון.",
+    "style": "קול נמוך וחם, מהיר יותר, חיוך"
+   }
+  ]
  }
 ]
