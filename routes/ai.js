@@ -1177,7 +1177,9 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
       results = new Map([...results, ...retry]);
       quiet = skipped();
       if (quiet.length) {
-        console.error(`place verification UNAVAILABLE: ${quiet.length}/${queries.length} unverified in "${where}" — stops keep their place_query and no coordinates`);
+        // our own tests are refused Google on purpose (lib/test-traffic.js): not an outage
+        const ours = require('../lib/test-traffic').isTest();
+        (ours ? console.log : console.error)(`place verification ${ours ? 'on a test, without Google' : 'UNAVAILABLE'}: ${quiet.length}/${queries.length} unverified in "${where}" — stops keep their place_query and no coordinates`);
       }
     }
     const setGeo = (e, r) => {

@@ -111,6 +111,11 @@ const { plausible } = require('../lib/pin-sweep');
   const pho = await verifyPlace('Wat Pho, Bangkok, Thailand', { nominatimWaitMs: 5000 });
   assert.ok(pho.verdict === 'ok' && Math.abs(pho.best.lat - 13.7465) < 1e-6, 'the Reclining Buddha, not the temple across town');
 
+  // 3d. the visitors center on the mainland is not the islands
+  nominatimRows = [{ lat: '15.8783', lon: '108.3880', name: 'Cham Islands Visitors Center', address: { city: 'Hoi An', country: 'Vietnam', country_code: 'vn' } }];
+  const cham = await verifyPlace('Cham Islands, Hoi An, Vietnam', { nominatimWaitMs: 5000 });
+  assert.strictEqual(cham.verdict, 'skipped', 'no pin beats a pin 16 km off');
+
   // 4. a caller that will not wait gets no Nominatim call at all
   const before = calls.filter((u) => u.includes('nominatim')).length;
   const quick = await verifyPlace('Ilgwang Beach, Busan, South Korea', { nominatimWaitMs: 0 });
