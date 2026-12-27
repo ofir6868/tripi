@@ -1,0 +1,28 @@
+[
+ {
+  "name": "s1g",
+  "img": "refs/s1g.png",
+  "wav": "a_s1g.wav",
+  "seeds": [
+   1,
+   2
+  ],
+  "prompt": "3D animated comedy film, night in the desert. Close-up of a young ginger soldier with a backpack, lit from below by a red flashlight. He is exhausted and has given up. He speaks quietly and slowly in a normal tired voice, the mouth opens only a little, small relaxed lip movements, no big jaw movements. Heavy half-closed eyelids, sad eyebrows, his shoulders sink with a small sigh after the last word, then he slowly lifts his eyes. Clear natural lip movements that match the speech exactly. The camera and the background stay still. He is alone in the frame, nobody else enters the picture. His face stays turned toward the camera.",
+  "w": 384,
+  "h": 672,
+  "latents": 22
+ },
+ {
+  "name": "s3g",
+  "img": "refs/s3g.png",
+  "wav": "a_s3g.wav",
+  "seeds": [
+   1,
+   2
+  ],
+  "prompt": "3D animated comedy film, sunrise in the desert. A sweating young ginger man with a big backpack leans forward on his hands, completely out of breath. He starts to shout one word, runs out of air in the middle, pants with open mouth, his chest heaves, gasps loudly, and then shouts one short word with all he has left. He wears a plain green t-shirt and a backpack with two shoulder straps. His hands stay on his knees. Clear natural lip movements that match the speech exactly. The camera and the background stay still. He is alone in the frame, nobody else enters the picture. His face stays turned toward the camera.",
+  "w": 384,
+  "h": 672,
+  "latents": 22
+ }
+]
