@@ -1,0 +1,26 @@
+[
+ {
+  "name": "e36lash",
+  "model": "gemini-3.6-flash",
+  "listen": [
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3",
+   "k4.mp3",
+   "k5.mp3"
+  ],
+  "ask": "Five short Hebrew recordings, k1 to k5, different speakers. You are a strict casting director whose ear for accents in Hebrew is excellent. For EACH file: rate the foreign accent from 0 (grew up speaking Hebrew, everyday street Hebrew) to 10 (heavy foreign accent), say how the R is pronounced (uvular or English-like), how the vowels and the L sound, and quote any single word that sounds foreign, wrongly stressed or mispronounced. Write exactly what you hear in Hebrew. Then for each file say in one line whether the acting sounds like a real person or like a machine. Rank the five from most to least native."
+ },
+ {
+  "name": "e3-fview",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "k1.mp3",
+   "k2.mp3",
+   "k3.mp3",
+   "k4.mp3",
+   "k5.mp3"
+  ],
+  "ask": "Five short Hebrew recordings, k1 to k5, different speakers. You are a strict casting director whose ear for accents in Hebrew is excellent. For EACH file: rate the foreign accent from 0 (grew up speaking Hebrew, everyday street Hebrew) to 10 (heavy foreign accent), say how the R is pronounced (uvular or English-like), how the vowels and the L sound, and quote any single word that sounds foreign, wrongly stressed or mispronounced. Write exactly what you hear in Hebrew. Then for each file say in one line whether the acting sounds like a real person or like a machine. Rank the five from most to least native."
+ }
+]
