@@ -1,67 +1,38 @@
 [
  {
-  "name": "x30",
-  "model": "gemini-3-flash-preview",
-  "listen": [
-   "c1.mp3",
-   "c2.mp3",
-   "c3.mp3",
-   "c4.mp3",
-   "c5.mp3",
-   "c6.mp3"
-  ],
-  "ask": "Six recordings of Hebrew speech by men. You are an Israeli dialect coach with a merciless ear, born in Tel Aviv. At least one was called \"heavy American accent\" by a native listener. For each file: (1) write in Hebrew letters exactly what is said, (2) nativeness 0-10 of the accent: resh uvular or American retroflex, lamed light or dark, short pure Israeli vowels or drawled diphthongs, aspirated t k p, stress, English movie trailer melody; name the exact words that betray an accent, also whether the brand TripMaker is said as an Israeli says it or as an American, (3) depth and thickness of the voice 0-10, (4) natural human recording 10 or processed/robotic 0. Then rank by \"deep AND fully Israeli\". Short and blunt, no thinking aloud. One table row per file, then the ranking, nothing else."
- },
- {
-  "name": "x35l",
-  "model": "gemini-3.5-flash-lite",
-  "listen": [
-   "c1.mp3",
-   "c2.mp3",
-   "c3.mp3",
-   "c4.mp3",
-   "c5.mp3",
-   "c6.mp3"
-  ],
-  "ask": "Six recordings of Hebrew speech by men. You are an Israeli dialect coach with a merciless ear, born in Tel Aviv. At least one was called \"heavy American accent\" by a native listener. For each file: (1) write in Hebrew letters exactly what is said, (2) nativeness 0-10 of the accent: resh uvular or American retroflex, lamed light or dark, short pure Israeli vowels or drawled diphthongs, aspirated t k p, stress, English movie trailer melody; name the exact words that betray an accent, also whether the brand TripMaker is said as an Israeli says it or as an American, (3) depth and thickness of the voice 0-10, (4) natural human recording 10 or processed/robotic 0. Then rank by \"deep AND fully Israeli\". Short and blunt, no thinking aloud. One table row per file, then the ranking, nothing else."
- },
- {
-  "name": "x35",
-  "model": "gemini-3.5-flash",
-  "listen": [
-   "c1.mp3",
-   "c2.mp3",
-   "c3.mp3",
-   "c4.mp3",
-   "c5.mp3",
-   "c6.mp3"
-  ],
-  "ask": "Six recordings of Hebrew speech by men. You are an Israeli dialect coach with a merciless ear, born in Tel Aviv. At least one was called \"heavy American accent\" by a native listener. For each file: (1) write in Hebrew letters exactly what is said, (2) nativeness 0-10 of the accent: resh uvular or American retroflex, lamed light or dark, short pure Israeli vowels or drawled diphthongs, aspirated t k p, stress, English movie trailer melody; name the exact words that betray an accent, also whether the brand TripMaker is said as an Israeli says it or as an American, (3) depth and thickness of the voice 0-10, (4) natural human recording 10 or processed/robotic 0. Then rank by \"deep AND fully Israeli\". Short and blunt, no thinking aloud. One table row per file, then the ranking, nothing else."
- },
- {
   "name": "x31l",
   "model": "gemini-3.1-flash-lite",
   "listen": [
-   "c1.mp3",
-   "c2.mp3",
-   "c3.mp3",
-   "c4.mp3",
-   "c5.mp3",
-   "c6.mp3"
+   "m1.mp3",
+   "m2.mp3"
   ],
-  "ask": "Six recordings of Hebrew speech by men. You are an Israeli dialect coach with a merciless ear, born in Tel Aviv. At least one was called \"heavy American accent\" by a native listener. For each file: (1) write in Hebrew letters exactly what is said, (2) nativeness 0-10 of the accent: resh uvular or American retroflex, lamed light or dark, short pure Israeli vowels or drawled diphthongs, aspirated t k p, stress, English movie trailer melody; name the exact words that betray an accent, also whether the brand TripMaker is said as an Israeli says it or as an American, (3) depth and thickness of the voice 0-10, (4) natural human recording 10 or processed/robotic 0. Then rank by \"deep AND fully Israeli\". Short and blunt, no thinking aloud. One table row per file, then the ranking, nothing else."
+  "ask": "Two versions of the last 7 seconds of a Hebrew comedy Reel, with music. The narrator says two lines. You are an Israeli from Tel Aviv with a merciless ear. For each file: the words in Hebrew letters; is the narrator's accent native Israeli or American (0-10 native, name betraying words); depth and thickness of voice 0-10; does he sound like a natural human recording or edited, with any cut, click or odd pause (time); are the words easy to hear over the music. One was called \"heavy American accent\" by a native. Say which. Very short."
+ },
+ {
+  "name": "x30",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "m1.mp3",
+   "m2.mp3"
+  ],
+  "ask": "Two versions of the last 7 seconds of a Hebrew comedy Reel, with music. The narrator says two lines. You are an Israeli from Tel Aviv with a merciless ear. For each file: the words in Hebrew letters; is the narrator's accent native Israeli or American (0-10 native, name betraying words); depth and thickness of voice 0-10; does he sound like a natural human recording or edited, with any cut, click or odd pause (time); are the words easy to hear over the music. One was called \"heavy American accent\" by a native. Say which. Very short."
  },
  {
   "name": "x4h",
   "model": "gemini-4-helium",
   "listen": [
-   "c1.mp3",
-   "c2.mp3",
-   "c3.mp3",
-   "c4.mp3",
-   "c5.mp3",
-   "c6.mp3"
+   "m1.mp3",
+   "m2.mp3"
   ],
-  "ask": "Six recordings of Hebrew speech by men. You are an Israeli dialect coach with a merciless ear, born in Tel Aviv. At least one was called \"heavy American accent\" by a native listener. For each file: (1) write in Hebrew letters exactly what is said, (2) nativeness 0-10 of the accent: resh uvular or American retroflex, lamed light or dark, short pure Israeli vowels or drawled diphthongs, aspirated t k p, stress, English movie trailer melody; name the exact words that betray an accent, also whether the brand TripMaker is said as an Israeli says it or as an American, (3) depth and thickness of the voice 0-10, (4) natural human recording 10 or processed/robotic 0. Then rank by \"deep AND fully Israeli\". Short and blunt, no thinking aloud. One table row per file, then the ranking, nothing else."
+  "ask": "Two versions of the last 7 seconds of a Hebrew comedy Reel, with music. The narrator says two lines. You are an Israeli from Tel Aviv with a merciless ear. For each file: the words in Hebrew letters; is the narrator's accent native Israeli or American (0-10 native, name betraying words); depth and thickness of voice 0-10; does he sound like a natural human recording or edited, with any cut, click or odd pause (time); are the words easy to hear over the music. One was called \"heavy American accent\" by a native. Say which. Very short."
+ },
+ {
+  "name": "x35l",
+  "model": "gemini-3.5-flash-lite",
+  "listen": [
+   "m1.mp3",
+   "m2.mp3"
+  ],
+  "ask": "Two versions of the last 7 seconds of a Hebrew comedy Reel, with music. The narrator says two lines. You are an Israeli from Tel Aviv with a merciless ear. For each file: the words in Hebrew letters; is the narrator's accent native Israeli or American (0-10 native, name betraying words); depth and thickness of voice 0-10; does he sound like a natural human recording or edited, with any cut, click or odd pause (time); are the words easy to hear over the music. One was called \"heavy American accent\" by a native. Say which. Very short."
  }
 ]
