@@ -1,37 +1,16 @@
 [
  {
-  "name": "r-ticket",
+  "name": "r-menu",
   "width": 832,
   "height": 1472,
   "seed": 5,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. Action moment: he snatches a blank white boarding-pass shaped card out of the air with one raised hand, between two fingers, the card tilted with motion; eyes on the card, cocky delighted grin. His other hand beckons the viewer to throw more."
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. He holds a large open blank cream-coloured restaurant menu card with both hands at chest height, its blank front side facing the viewer, and looks down at it over the top edge with one eyebrow raised and a comically suspicious face."
  },
  {
-  "name": "r-scroll",
+  "name": "r-end",
   "width": 832,
   "height": 1472,
   "seed": 5,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. A very long blank white paper scroll has just landed on him: it drapes over his head and shoulders and unrolls down past his waist; his face looks out from under the paper with a surprised, amused look, one hand lifting the paper off his forehead."
- },
- {
-  "name": "r-video",
-  "width": 832,
-  "height": 1472,
-  "seed": 5,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. He catches a big glossy red rounded-rectangle play button, the size of a pillow, with a white triangle on it, hugging it against his chest with both arms, leaning back a little from the impact, laughing."
- },
- {
-  "name": "r-food",
-  "width": 832,
-  "height": 1472,
-  "seed": 5,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. He holds with both hands an open plastic food container full of golden breaded schnitzels, looks straight at the viewer with raised eyebrows, puzzled and amused, mouth slightly open."
- },
- {
-  "name": "r-phone",
-  "width": 832,
-  "height": 1472,
-  "seed": 5,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. He proudly holds up a large modern smartphone with a completely blank dark screen toward the viewer with one straight arm, the phone big in the foreground, straight on; confident smile."
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. He is happily chewing with full puffed cheeks, eyes smiling at the viewer, one hand holds a half-eaten golden breaded cutlet near his mouth, the other hand holds up a large modern smartphone with a completely blank dark screen facing the viewer straight on."
  }
 ]
