@@ -1,0 +1,65 @@
+[
+ {
+  "name": "tower1",
+  "img": "tower.png",
+  "frames": 41,
+  "seed": 301,
+  "prompt": "3D animated movie. Calm, restrained, subtle acting, slow smooth natural movement, soft warm light. Five friends at a restaurant table at night. The man in the yellow sweater in the middle smiles politely with closed lips and slowly lowers his fork toward the chocolate cake standing in front of him. His four friends sit still and stare at the cake in front of him: the two friends on the left keep looking to the right, the two friends on the right keep looking to the left, their eyes stay on the cake and on the man the whole time. Nobody ever looks at the camera. Their mouths stay closed or almost closed, only their eyebrows rise slowly and one friend slowly lowers a wine glass. The cake, the plates and the food do not move or change. The camera moves forward very slowly."
+ },
+ {
+  "name": "tower2",
+  "img": "tower.png",
+  "frames": 41,
+  "seed": 302,
+  "prompt": "3D animated movie. Calm, restrained, subtle acting, slow smooth natural movement, soft warm light. Five friends at a restaurant table at night. The man in the yellow sweater in the middle smiles politely with closed lips and slowly lowers his fork toward the chocolate cake standing in front of him. His four friends sit still and stare at the cake in front of him: the two friends on the left keep looking to the right, the two friends on the right keep looking to the left, their eyes stay on the cake and on the man the whole time. Nobody ever looks at the camera. Their mouths stay closed or almost closed, only their eyebrows rise slowly and one friend slowly lowers a wine glass. The cake, the plates and the food do not move or change. The camera moves forward very slowly."
+ },
+ {
+  "name": "towera",
+  "img": "out/ta1.png",
+  "frames": 41,
+  "seed": 311,
+  "prompt": "3D animated movie. Calm, restrained, subtle acting, slow smooth natural movement, soft warm light. Five friends at a restaurant table at night. The man in the yellow sweater in the middle smiles politely with closed lips and slowly lowers his fork toward the chocolate cake standing in front of him. His four friends sit still and stare at the cake in front of him: the two friends on the left keep looking to the right, the two friends on the right keep looking to the left, their eyes stay on the cake and on the man the whole time. Nobody ever looks at the camera. Their mouths stay closed or almost closed, only their eyebrows rise slowly and one friend slowly lowers a wine glass. The cake, the plates and the food do not move or change. The camera moves forward very slowly."
+ },
+ {
+  "name": "towerb",
+  "img": "out/tb1.png",
+  "frames": 41,
+  "seed": 312,
+  "prompt": "3D animated movie. Calm, restrained, subtle acting, slow smooth natural movement, soft warm light. Five friends at a restaurant table at night. The man in the yellow sweater in the middle smiles politely with closed lips and slowly lowers his fork toward the chocolate cake standing in front of him. His four friends sit still and stare at the cake in front of him: the two friends on the left keep looking to the right, the two friends on the right keep looking to the left, their eyes stay on the cake and on the man the whole time. Nobody ever looks at the camera. Their mouths stay closed or almost closed, only their eyebrows rise slowly and one friend slowly lowers a wine glass. The cake, the plates and the food do not move or change. The camera moves forward very slowly."
+ },
+ {
+  "name": "react1",
+  "img": "react.png",
+  "frames": 41,
+  "seed": 321,
+  "prompt": "3D animated movie. Calm, restrained, subtle acting, slow smooth natural movement, soft warm light. Close shot of two friends at a restaurant table, a man with a grey cap and a woman with round glasses, both holding wine glasses. They look to the left at someone sitting beside them, outside the picture. Their heads stay turned to the left and their eyes stay fixed to the left the whole time, they never look at the camera. Their mouths stay closed. The man swallows, then very slowly both of them turn only their eyes down toward the table and back to the left. Static locked camera."
+ },
+ {
+  "name": "react2",
+  "img": "react.png",
+  "frames": 41,
+  "seed": 322,
+  "prompt": "3D animated movie. Calm, restrained, subtle acting, slow smooth natural movement, soft warm light. Close shot of two friends at a restaurant table, a man with a grey cap and a woman with round glasses, both holding wine glasses. They look to the left at someone sitting beside them, outside the picture. Their heads stay turned to the left and their eyes stay fixed to the left the whole time, they never look at the camera. Their mouths stay closed. The man swallows, then very slowly both of them turn only their eyes down toward the table and back to the left. Static locked camera."
+ },
+ {
+  "name": "reactk",
+  "img": "out/r1.png",
+  "frames": 41,
+  "seed": 331,
+  "prompt": "3D animated movie. Calm, restrained, subtle acting, slow smooth natural movement, soft warm light. Close shot of two friends at a restaurant table, a man with a grey cap and a woman with round glasses, both holding wine glasses. They look to the left at someone sitting beside them, outside the picture. Their heads stay turned to the left and their eyes stay fixed to the left the whole time, they never look at the camera. Their mouths stay closed. The man swallows, then very slowly both of them turn only their eyes down toward the table and back to the left. Static locked camera."
+ },
+ {
+  "name": "full1",
+  "img": "full.png",
+  "frames": 41,
+  "seed": 341,
+  "prompt": "3D animated movie. Calm, restrained, subtle acting, slow smooth natural movement, soft warm light. Close-up of a young man with curly dark hair in a mustard yellow sweater at a restaurant table, a chocolate cake with cherries in front of him, a fork with a bite of cake in his hand. He holds a small innocent smile with closed lips. His mouth stays closed the whole time. He slowly raises his eyebrows, tilts his head a little to the side and shrugs his shoulders slightly. His face and cheeks keep exactly the same shape. The cake does not move. Static locked camera."
+ },
+ {
+  "name": "full2",
+  "img": "full.png",
+  "frames": 41,
+  "seed": 342,
+  "prompt": "3D animated movie. Calm, restrained, subtle acting, slow smooth natural movement, soft warm light. Close-up of a young man with curly dark hair in a mustard yellow sweater at a restaurant table, a chocolate cake with cherries in front of him, a fork with a bite of cake in his hand. He holds a small innocent smile with closed lips. His mouth stays closed the whole time. He slowly raises his eyebrows, tilts his head a little to the side and shrugs his shoulders slightly. His face and cheeks keep exactly the same shape. The cake does not move. Static locked camera."
+ }
+]
