@@ -3,24 +3,36 @@
   "name": "x30",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "m6.mp3"
+   "mA.mp3",
+   "mB.mp3"
   ],
-  "ask": "The last 7 seconds of a Hebrew comedy Reel, with music, looping back to its start right after. A shout, then the narrator says two lines. You are an Israeli from Tel Aviv. Write the narrator's words in Hebrew with start times; accent 0-10 native; relaxed with a half smile or stiff 0-10; is every word up to the last one loud and clear over the music; any click, cut, metallic sound or odd pause with its time; is there air after the last word. Very short."
+  "ask": "Two mixes of the end of a Hebrew Reel, with music. After a shout a narrator says two lines. For each file write exactly the first word he says, in Hebrew letters, as you hear it, do not guess from context, then the rest. Then rate 0-10: how clear the first word is, how native the accent, relaxed half smile (10) or stiff (0), do the two lines sound like the same man in one breath. Any click or metallic sound with its time. Very short."
  },
  {
   "name": "x31l",
   "model": "gemini-3.1-flash-lite",
   "listen": [
-   "m6.mp3"
+   "mA.mp3",
+   "mB.mp3"
   ],
-  "ask": "The last 7 seconds of a Hebrew comedy Reel, with music, looping back to its start right after. A shout, then the narrator says two lines. You are an Israeli from Tel Aviv. Write the narrator's words in Hebrew with start times; accent 0-10 native; relaxed with a half smile or stiff 0-10; is every word up to the last one loud and clear over the music; any click, cut, metallic sound or odd pause with its time; is there air after the last word. Very short."
+  "ask": "Two mixes of the end of a Hebrew Reel, with music. After a shout a narrator says two lines. For each file write exactly the first word he says, in Hebrew letters, as you hear it, do not guess from context, then the rest. Then rate 0-10: how clear the first word is, how native the accent, relaxed half smile (10) or stiff (0), do the two lines sound like the same man in one breath. Any click or metallic sound with its time. Very short."
  },
  {
   "name": "x4h",
   "model": "gemini-4-helium",
   "listen": [
-   "m6.mp3"
+   "mA.mp3",
+   "mB.mp3"
   ],
-  "ask": "The last 7 seconds of a Hebrew comedy Reel, with music, looping back to its start right after. A shout, then the narrator says two lines. You are an Israeli from Tel Aviv. Write the narrator's words in Hebrew with start times; accent 0-10 native; relaxed with a half smile or stiff 0-10; is every word up to the last one loud and clear over the music; any click, cut, metallic sound or odd pause with its time; is there air after the last word. Very short."
+  "ask": "Two mixes of the end of a Hebrew Reel, with music. After a shout a narrator says two lines. For each file write exactly the first word he says, in Hebrew letters, as you hear it, do not guess from context, then the rest. Then rate 0-10: how clear the first word is, how native the accent, relaxed half smile (10) or stiff (0), do the two lines sound like the same man in one breath. Any click or metallic sound with its time. Very short."
+ },
+ {
+  "name": "x35l",
+  "model": "gemini-3.5-flash-lite",
+  "listen": [
+   "mA.mp3",
+   "mB.mp3"
+  ],
+  "ask": "Two mixes of the end of a Hebrew Reel, with music. After a shout a narrator says two lines. For each file write exactly the first word he says, in Hebrew letters, as you hear it, do not guess from context, then the rest. Then rate 0-10: how clear the first word is, how native the accent, relaxed half smile (10) or stiff (0), do the two lines sound like the same man in one breath. Any click or metallic sound with its time. Very short."
  }
 ]
