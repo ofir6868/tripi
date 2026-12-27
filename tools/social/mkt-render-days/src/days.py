@@ -48,7 +48,7 @@ def onpx(M, px, py): return M @ Vector(((px/1290-.5)*SCRW, GLASS_Y-.03, (.5-py/2
 def oncard(M, px, py): return M @ Vector(((px/1080-.5)*CDW, -.05, (.5-py/483)*CDH))
 def path(u):
     """the plane's way, u in seconds after take-off; the ten days fly behind it"""
-    P = [(-.6, (-5.2, 9, -2.6)), (0, (-3.6, 6.0, -.6)), (.55, (-1.0, 1.6, .75)), (1.05, (1.15, -.3, 1.75)), (1.6, (1.55, 3.6, 3.0)), (2.2, (-.3, 8.0, 3.9)), (2.9, (-3.6, 10.5, 4.3)), (3.8, (-9.5, 12, 5.2)), (5.2, (-20, 16, 7.5))]
+    P = [(-.6, (-5.2, 9, -2.6)), (0, (-3.6, 6.0, -.6)), (.55, (-1.0, 1.6, .75)), (1.05, (1.15, -.3, 1.75)), (1.52, (1.55, 3.6, 3.0)), (1.98, (-.3, 8.0, 3.9)), (2.42, (-3.6, 10.5, 4.3)), (2.95, (-9.5, 12, 5.2)), (4.0, (-22, 16, 7.5))]
     if u <= P[0][0]: a, b = P[0], P[1]; k = (u-a[0])/(b[0]-a[0]); return Vector(a[1]).lerp(Vector(b[1]), k)
     if u >= P[-1][0]: a, b = P[-2], P[-1]; k = (u-a[0])/(b[0]-a[0]); return Vector(a[1]).lerp(Vector(b[1]), k)
     i = next(j for j in range(len(P)-1) if u <= P[j+1][0]); g = lambda j: Vector(P[max(0, min(len(P)-1, j))][1]); tm = lambda j: P[max(0, min(len(P)-1, j))][0]; dt = tm(i+1)-tm(i); k = (u-tm(i))/dt
@@ -89,7 +89,7 @@ def pose(t):
     if u > 4.4: PV.location = (0, -60, -20)
     # --- the days
     for i, tl in enumerate(TL):
-        sl = BM @ Vector((slot(i).x, -.04, slot(i).z)); br_ = BM.to_euler(); o_ = i in TAKE; loc, rot, sc_ = Vector((0, -60, -20)), Euler((0, 0, 0)), 1.; t_ = t-E_ if t > E_-.45 else t       # the next round has begun
+        sl = BM @ Vector((slot(i).x, -.04, slot(i).z)); br_ = BM.to_euler(); o_ = i in TAKE; loc, rot, sc_ = Vector((0, -60, -20)), Euler((0, 0, 0)), 1.; t_ = t-E_ if t > E_-(.45 if i == 3 else -.02) else t       # the next round has begun
         if t_ < T['phin']+1.2:
             if o_:
                 a = LAND[i]; d = .30 if i != 3 else .42; k = ph(t_, a-d, d); s0 = Vector(START[i]); loc = s0.lerp(sl, ein(k)); g = 1-ein(k); rot = Euler((br_.x+g*R(70 if i % 2 else -60), g*R(40*(-1)**i), br_.z+g*R(-50*(-1)**i)))
@@ -102,13 +102,12 @@ def pose(t):
             q = ph(t_, T['fly']+.03*i, .66)                                    # into the calculator
             if q > 0: e = eio(q); g_ = onpx(M, 1095-90*i, 1713+126); loc = loc.lerp(g_, e)+Vector(((1 if i < 5 else -1)*.7, -1.1, .5))*math.sin(math.pi*e); sc_ = lerp(1, .15, e); pr = PN.rotation_euler; rot = Euler((lerp(rot.x, pr.x, e)+2*math.pi*e*0, rot.y+R(360)*e*0, lerp(rot.z, 0, e)))
             if q >= 1: loc = Vector((0, -60, -20))
-        elif o_ and T['pick'][0]-.02 <= t < T['go']+.8:                             # exactly these four
+        elif o_ and T['pick'][0]-.02 <= t < T['go']+.56:                             # exactly these four
             j = TAKE.index(i); a = T['pick'][j]; k = eback(ph(t, a, .42), 1.5); h_ = oncard(Mf, 990-90*i, 276); up = Vector(((1.5-j)*.575, -2.75+.05*math.sin(2*t+j), 3.02+.05*math.sin(2.4*t+j*.8))); loc = h_.lerp(up, k); sc_ = lerp(.24, .88, k); rot = Euler((R(-6)+R(-360)*(1-eout(ph(t, a, .5))), 0, R(4*math.sin(1.4*t+j))))
             if t < a: loc = Vector((0, -60, -20))
             b = T['form']+.30+.09*j; e = eio(ph(t, b, .36)); fp = FMm @ Vector(((1.5-j)*.64, -.13, .42)); loc = loc.lerp(fp, e)+Vector((0, -.5, 0))*math.sin(math.pi*e); fr_ = FM.rotation_euler; rot = Euler((lerp(rot.x, fr_.x, e), lerp(rot.y, fr_.y, e), lerp(rot.z, fr_.z, e))) if e > 0 else rot; sc_ = lerp(sc_, .97, e)*(1+ring(t, b+.36, .08, 5.5, 9)) if e > 0 else sc_
-            if t > T['go']+.25+.05*j: loc = Vector((0, -60, -20))
         elif T['go']+.55 < t < T['go']+5.0:                                         # ten days of holiday, in tow
-            v = t-T['go']-.10-.36-.115*i; loc = path(v); d_ = (path(v+.05)-path(v-.05)).normalized(); rot = (d_.to_track_quat('-X', 'Z')).to_euler(); sc_ = .72
+            v = t-T['go']-.10-.36-.095*i; loc = path(v); d_ = (path(v+.05)-path(v-.05)).normalized(); rot = (d_.to_track_quat('-X', 'Z')).to_euler(); sc_ = .72
             if v < -.5: loc = Vector((0, -60, -20))
         tl.location = loc; tl.rotation_euler = rot; tl.scale = (max(.0001, sc_),)*3
     for c_, x0, vx in zip(CL, CX, (.5, -.4, .3, .6, -.5, .5, -.4, .3, .35, -.35, .6, -.5, .22, -.2, .15)): c_.location.x = x0.x+vx*math.sin(2*math.pi*t/E_)*1.6

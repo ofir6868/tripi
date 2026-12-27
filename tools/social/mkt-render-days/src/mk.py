@@ -82,6 +82,10 @@ def bake(objs, pose, n, extra=None):
             l, r, sc_ = P[j][i]; r = [a+2*math.pi*round((b-a)/(2*math.pi)) for a, b in zip(r, prev[i])]; prev[i] = r; o.location, o.rotation_euler, o.scale = l, r, sc_; nx = P[min(j+1, len(P)-1)][i]
             jump = (Vector(nx[0])-Vector(l)).length > 6 or (min(sc_[0], nx[2][0]) < .001 < max(sc_[0], nx[2][0])); kp.keyframe_new_interpolation_type = 'CONSTANT' if jump else 'LINEAR'
             for q in ('location', 'rotation_euler', 'scale'): o.keyframe_insert(q, frame=f)
+            if jump:                                                                  # the jump falls while the shutter is closed: no ghost of it in any frame
+                kp.keyframe_new_interpolation_type = 'LINEAR'; r2 = [a+2*math.pi*round((b-a)/(2*math.pi)) for a, b in zip(nx[1], r)]; o.location, o.rotation_euler, o.scale = nx[0], r2, nx[2]
+                for q in ('location', 'rotation_euler', 'scale'): o.keyframe_insert(q, frame=f+.5)
+                if os.environ.get('JUMPS'): print('JUMP', f+1, o.name, [round(v, 1) for v in l], [round(v, 1) for v in nx[0]], round(sc_[0], 3), round(nx[2][0], 3))
         kp.keyframe_new_interpolation_type = 'LINEAR'
         for i, (d, p) in enumerate(extra or []): setattr(d, p, P[j][m+i]); d.keyframe_insert(p, frame=f)
 def track(s, cam, things, n, sub=8, path=None, shutter=.5):
