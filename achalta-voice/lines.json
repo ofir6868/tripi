@@ -1,35 +1,26 @@
 [
  {
-  "name": "n3",
-  "model": "gemini-3.8-flash-tts",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "טריפמייקר מתכנן לכם את כל הטיול. רק תחשבו טוב, למי שולחים.",
-    "style": "קריין רדיו ישראלי בן 45, קול עבה ועמוק מהחזה, קרוב למיקרופון, רגוע ויבש. ריש גרונית. הפסקה קצרה בין שני המשפטים, והשני נמוך יותר, עם חיוך קטן. המילים האחרונות, למי שולחים, איטיות וברורות: שול-חים, עם חית ברורה."
-   }
-  ]
+  "name": "l-gemini-3.6-flash",
+  "model": "gemini-3.6-flash",
+  "listen": [
+   "clip-1.mp3",
+   "clip-2.mp3",
+   "clip-3.mp3",
+   "clip-4.mp3",
+   "clip-5.mp3"
+  ],
+  "ask": "You are a native Hebrew speaker from Tel Aviv with a very strict ear. Five short clips of Hebrew narration, some may have music under them. For each clip: write exactly the words you hear, word by word, to the very end; was the speaker born and raised in Israel or is there a foreign accent, which one and what gives it away; a score 0-10 for a foreign accent (0 = none, 10 = very heavy); any word that is swallowed, unclear or wrongly stressed. Then rank clip-3, clip-4 and clip-5: clearest last sentence, most natural, best dry comic warning. Do not be polite. Short."
  },
  {
-  "name": "n4",
-  "model": "gemini-3.8-flash-tts",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "טריפמייקר מתכנן לכם את כל הטיול. רק תחשבו טוב למי אתם שולחים אותו.",
-    "style": "קריין רדיו ישראלי בן 45, קול עבה ועמוק מהחזה, קרוב למיקרופון, רגוע ויבש. ריש גרונית. הפסקה קצרה בין שני המשפטים, והשני נמוך יותר, עם חיוך קטן. כל מילה ברורה עד הסוף, לא לבלוע את הסוף."
-   }
-  ]
- },
- {
-  "name": "n5",
-  "model": "gemini-3.8-flash-tts",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "טְרִיפְּמֵיְיקֵר מתכנן לכם את כל הטיול. רק תחשבו טוב לְמִי שׁוֹלְחִים.",
-    "style": "קריין רדיו ישראלי בן 45, קול עבה ועמוק מהחזה, קרוב למיקרופון, רגוע ויבש. ריש גרונית. הפסקה קצרה בין שני המשפטים, והשני נמוך יותר, עם חיוך קטן. לדבר לאט, לא לבלוע את המילה האחרונה."
-   }
-  ]
+  "name": "l-gemini-3-flash-preview",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "clip-1.mp3",
+   "clip-2.mp3",
+   "clip-3.mp3",
+   "clip-4.mp3",
+   "clip-5.mp3"
+  ],
+  "ask": "You are a native Hebrew speaker from Tel Aviv with a very strict ear. Five short clips of Hebrew narration, some may have music under them. For each clip: write exactly the words you hear, word by word, to the very end; was the speaker born and raised in Israel or is there a foreign accent, which one and what gives it away; a score 0-10 for a foreign accent (0 = none, 10 = very heavy); any word that is swallowed, unclear or wrongly stressed. Then rank clip-3, clip-4 and clip-5: clearest last sentence, most natural, best dry comic warning. Do not be polite. Short."
  }
 ]
