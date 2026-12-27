@@ -40,7 +40,8 @@ while nb < 150:
 PALMS = []
 for x, y, h in ((-6.4, 2.6, 4.4), (6.9, 2.4, 3.8), (-1.8, 5.2, 4.2), (8.8, -2.6, 3.6), (4.9, 4.9, 3.4), (-8.9, 3.3, 3.8)): PALMS.append(palm(x, y, ground(x, y)-.1, h, rnd.uniform(.5, 1.1), rnd.uniform(0, 6), nb+int(h*10)+int(x)))
 for l in range(1, NL):
-    for x, dy, h in ((-6.8+(l % 2)*1.0, 2.5, 3.3), (6.6-(l % 2)*.9, 2.7, 3.0)): PALMS.append(palm(x, lv(l)[0]+dy, ground(x, lv(l)[0]+dy)-.1, h, .6, rnd.uniform(0, 6), l*7+int(x)))
+    for x, dy, h in ((-6.8+(l % 2)*1.0 if l != 1 else -3.9, 2.5, 3.3), (6.6-(l % 2)*.9, 2.7, 3.0)):  # level 1: clear of the 'right!' sign
+         PALMS.append(palm(x, lv(l)[0]+dy, ground(x, lv(l)[0]+dy)-.1, h, .6, rnd.uniform(0, 6), l*7+int(x)))
 ob_from(m_grid(lambda u, v: ((u-.5)*900, -150+v*900, -34), 1, 1), 'sea', mat('#19a9c9', .22, .3, rim=0, var=.18, vscale=.03))
 for x, y, w, h, s in ((-34, 190, 13, 33, 1), (30, 210, 15, 38, 2), (-4, 290, 14, 34, 3), (78, 260, 18, 40, 4), (-90, 280, 17, 38, 5), (-13, 150, 6, 17, 6), (11, 170, 5, 13, 7)): karst(x, y, -35, w, h, s)
 for x, y, z, s, k in ((-26, 200, 14, 7, 1), (30, 220, 22, 8, 2), (2, 260, 40, 10, 3), (-70, 240, 34, 10, 4), (75, 230, 10, 7, 5)): cloud(x, y, z, s, k)
@@ -95,7 +96,8 @@ ob_from(m_tube([(mx_-2, y4+2.8, z4+2.66), (mx_, y4+2.8, z4+2.60), (mx_+2, y4+2.8
 ELE = elephant(); TAG = {}
 for k in ('p12', 'p11'): g = empty(k); ob_from(m_box(.86, .05, .70, .03), 't', mat('#ffffff', .5, .2, rim=0), g); ob_from(m_plane(.84, .68), 't', imgmat(k+'.png', emit=.15), g, (0, -.03, 0)); TAG[k] = g
 # the one who never left the sofa (from the first Reel)
-g = empty('sofa'); g.location = (4.4, lv(5)[0]+2.45, lv(5)[1]); g.rotation_euler = (0, 0, -.18); so = mat('#e2483a', .85, 0, bump=.3, bscale=14, rim=.4)
+g = empty('sofa'); g.location = (4.4, lv(5)[0]+2.45, lv(5)[1]-60)  # parked out of sight: he read as a third passenger at 'two left'
+g.rotation_euler = (0, 0, 0); g.rotation_euler = (0, 0, -.18); so = mat('#e2483a', .85, 0, bump=.3, bscale=14, rim=.4)
 for a, l in (((1.7, .9, .42, .14), (0, 0, .38)), ((1.7, .32, 1.0, .14), (0, .38, .72)), ((.34, .95, .74, .14), (-.86, 0, .5)), ((.34, .95, .74, .14), (.86, 0, .5))): ob_from(m_box(*a), 'sf', so, g, l)
 SOFA = ball('sofa', '#3f7f8f', '#2a1a40', brow='#2a1440'); SOFA.e0 = .9; SOFA.maskd = False; nc = mat('#3a2a8a', .8, 0, bump=.3); at(SOFA, m_tube([(0, .1, .80), (0, .15, 1.15), (.25, .15, 1.42), (.62, .1, 1.40), (.85, .05, 1.15)], .60, 18, 'ncap', lambda t: 1.08-.98*t), nc); at(SOFA, m_torus(.70, .11, 40, 10), mat('#ffffff', .9, 0, bump=.5), (0, .08, .70)); at(SOFA, m_sphere(16, 12), mat('#ffffff', .9, 0, bump=.5), (.88, .05, 1.08), sc=.14)
 # stop 5: the bump
@@ -342,7 +344,7 @@ def camera(t):
         F = Vector(CAMF(t)); sh = .16*spring(t, .30, 7, 6)+.12*spring(t, 12.74, 7, 6); hold_ = 0; F.z += sh; w_ = float(_cw(t)); look(F, w_, math.radians(15), .05*math.sin(t*.9), .012*math.sin(t*1.3), (1.7*(1-ss(w_, 5.7, 7.4)) if t < 11.3 else -.4) if t > .5 else 0, .75)
     else:
         b = t-CUT; sh = .22*spring(b, .30, 7, 6)+.18*spring(t, LAND['omer'], 8, 6); u = ss(t, 18.68, 19.40); x = ttM(t)[0].translation.x+.4; F0 = Vector((x, 1.6, 3.5)); q = _bk(t); F = Vector((BX+q[0], 0, q[1]+sh)); F = F.lerp(F0, u); look(F, lerp(float(q[2]), 7.4, u), math.radians(lerp(7, 15, u)), .03*math.sin(t), 0., lerp(1.4, -1.6, ss(t, 15.7, 16.2)) if t < 18.7 else lerp(-1.6, 0, u), lerp(1.1, .75, u))
-_bk = Pc([13.0, 13.45, 13.98, 14.18, 14.55, 14.72, 15.50, 15.78, 16.20, 17.4, 18.7, 20], [(-1.6, 4.4, 10.2), (-1.3, 4.2, 9.4), (-.2, 3.35, 6.0), (-.1, 3.25, 5.5), (-.15, 3.25, 5.3), (-2.3, 4.45, 5.6), (-2.3, 4.55, 5.1), (-1.2, 4.6, 6.6), (.88, 4.75, 8.7), (.88, 4.75, 8.6), (.88, 4.7, 8.7), (.88, 4.7, 8.7)])
+_bk = Pc([13.0, 13.45, 13.98, 14.18, 14.55, 14.72, 15.50, 15.78, 16.20, 17.4, 18.7, 20], [(-1.6, 4.4, 10.2), (-1.5, 4.2, 9.4), (-1.12, 3.45, 6.7), (-1.05, 3.4, 6.4), (-1.1, 3.4, 6.25), (-2.3, 4.45, 5.6), (-2.3, 4.55, 5.1), (-1.2, 4.6, 6.6), (.88, 4.75, 8.7), (.88, 4.75, 8.6), (.88, 4.7, 8.7), (.88, 4.7, 8.7)])
 DYN = None
 def snap(): return {o: (o.location.copy(), o.rotation_euler.copy(), o.scale.copy()) for o in DYN}
 def frame(f, blur=True):
