@@ -1,92 +1,34 @@
 [
  {
-  "name": "gur31",
-  "model": "gemini-3.1-flash-tts-preview",
-  "voice": "Umbriel",
-  "turns": [
-   {
-    "text": "Perform these short lines in Hebrew. Native Israeli born and raised in Tel Aviv, spoken street Hebrew with a completely native Israeli accent: clear light Israeli L, guttural kh, short pure vowels, no trace of English. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nGur: Israeli guy, 24, on a sunbed on the beach with cucumbers on his eyes, totally relaxed, lazy low voice, content, a bit smug.\n\n# TRANSCRIPT\n[lazy, content, quick] לי חלש.\n[half asleep, smiling] לי חלש.\n[stretching lazily] לי... חלש.\n[flat, matter of fact, like ordering coffee] לי חלש, תודה."
-   }
-  ]
- },
- {
-  "name": "gur25",
-  "model": "gemini-2.5-flash-preview-tts",
-  "voice": "Umbriel",
-  "turns": [
-   {
-    "text": "Perform these short lines in Hebrew. Native Israeli born and raised in Tel Aviv, spoken street Hebrew with a completely native Israeli accent: clear light Israeli L, guttural kh, short pure vowels, no trace of English. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nGur: Israeli guy, 24, on a sunbed on the beach with cucumbers on his eyes, totally relaxed, lazy low voice, content, a bit smug.\n\n# TRANSCRIPT\n[lazy, content, quick] לי חלש.\n[half asleep, smiling] לי חלש.\n[stretching lazily] לי... חלש.\n[flat, matter of fact, like ordering coffee] לי חלש, תודה."
-   }
-  ]
- },
- {
-  "name": "jn-gemini-3-flash-preview",
+  "name": "mx-gemini-3-flash-preview",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "narA.mp3",
-   "narB.mp3",
-   "narC.mp3",
-   "narD.mp3",
-   "gur1.mp3",
-   "gur2.mp3",
-   "gur3.mp3"
+   "mix.mp3"
   ],
-  "ask": "You are a strict Israeli dialect expert with a native ear; the client rejected a voice for a heavy American accent. narA, narB, narC, narD: four takes of an announcer saying 'טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק או חלש.' gur1, gur2, gur3: three takes of a lazy young guy saying 'לי חלש'. For each file: foreign accent 0 (born in Israel) to 10 (heavy American), the exact sound that gives it away, is every word pronounced correctly and is the brand name said naturally as an Israeli would, warmth and naturalness 1-10, any robotic artifact. Then rank the announcer takes and the guy takes, best first. Short, one row per file."
+  "ask": "You are a sound mixer and native Israeli dialogue editor. mix.mp3 is the complete soundtrack of a 25 second animated Hebrew comedy Reel: a tiny granny gives a brutal massage on a Thai beach to a macho guy; music, sea, joint cracks, voices, at the end an announcer. Planned lines (seconds): 0.0-1.6 חזק או חלש?; 1.6-3.6 חזק. / הכי חזק שיש.; 3.6-4.8 לי חלש, תודה.; 4.8-7.7 זה הכול? / אני לא מרגיש כלו...; 7.7-9.3 נעים? / מאוד!; 9.3-11.0 s6; 11.0-13.3 יופי. / אמא! הוא מוכן!; 13.3-13.8 s8; 13.8-16.8 חזק או חלש?; 16.8-18.4 חלש! / חלש! חלש! חלש!; 18.4-25.1 s11; from 18.7 announcer: 'טריפמייקר מתכנן לכם את הטיול, ואתם קובעים: חזק או חלש.' No other quotes. Planned effects: knuckle cracks at 0.06, big back crack + bed thump at about 6.6, muffled cracks 9.4-10.4, gong and beads at 13.8, neck crack and knuckles at about 16.1-16.6, knuckles at the very end. Listen and report with exact seconds: 1. any word that is hard to understand or masked; 2. any voice with a foreign accent; 3. any effect that sounds wrong, synthetic, painful, too loud, or that you cannot identify (say what it sounds like to you); 4. is the music pleasant and in tune, does it stop and restart naturally; 5. does the voice level stay even; 6. the three most useful fixes. Short bullet points."
  },
  {
-  "name": "jn-gemini-3_5-flash-lite",
+  "name": "mx-gemini-3_5-flash-lite",
   "model": "gemini-3.5-flash-lite",
   "listen": [
-   "narA.mp3",
-   "narB.mp3",
-   "narC.mp3",
-   "narD.mp3",
-   "gur1.mp3",
-   "gur2.mp3",
-   "gur3.mp3"
+   "mix.mp3"
   ],
-  "ask": "You are a strict Israeli dialect expert with a native ear; the client rejected a voice for a heavy American accent. narA, narB, narC, narD: four takes of an announcer saying 'טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק או חלש.' gur1, gur2, gur3: three takes of a lazy young guy saying 'לי חלש'. For each file: foreign accent 0 (born in Israel) to 10 (heavy American), the exact sound that gives it away, is every word pronounced correctly and is the brand name said naturally as an Israeli would, warmth and naturalness 1-10, any robotic artifact. Then rank the announcer takes and the guy takes, best first. Short, one row per file."
+  "ask": "You are a sound mixer and native Israeli dialogue editor. mix.mp3 is the complete soundtrack of a 25 second animated Hebrew comedy Reel: a tiny granny gives a brutal massage on a Thai beach to a macho guy; music, sea, joint cracks, voices, at the end an announcer. Planned lines (seconds): 0.0-1.6 חזק או חלש?; 1.6-3.6 חזק. / הכי חזק שיש.; 3.6-4.8 לי חלש, תודה.; 4.8-7.7 זה הכול? / אני לא מרגיש כלו...; 7.7-9.3 נעים? / מאוד!; 9.3-11.0 s6; 11.0-13.3 יופי. / אמא! הוא מוכן!; 13.3-13.8 s8; 13.8-16.8 חזק או חלש?; 16.8-18.4 חלש! / חלש! חלש! חלש!; 18.4-25.1 s11; from 18.7 announcer: 'טריפמייקר מתכנן לכם את הטיול, ואתם קובעים: חזק או חלש.' No other quotes. Planned effects: knuckle cracks at 0.06, big back crack + bed thump at about 6.6, muffled cracks 9.4-10.4, gong and beads at 13.8, neck crack and knuckles at about 16.1-16.6, knuckles at the very end. Listen and report with exact seconds: 1. any word that is hard to understand or masked; 2. any voice with a foreign accent; 3. any effect that sounds wrong, synthetic, painful, too loud, or that you cannot identify (say what it sounds like to you); 4. is the music pleasant and in tune, does it stop and restart naturally; 5. does the voice level stay even; 6. the three most useful fixes. Short bullet points."
  },
  {
-  "name": "jn-gemini-3_1-flash-lite",
+  "name": "mx-gemini-3_1-flash-lite",
   "model": "gemini-3.1-flash-lite",
   "listen": [
-   "narA.mp3",
-   "narB.mp3",
-   "narC.mp3",
-   "narD.mp3",
-   "gur1.mp3",
-   "gur2.mp3",
-   "gur3.mp3"
+   "mix.mp3"
   ],
-  "ask": "You are a strict Israeli dialect expert with a native ear; the client rejected a voice for a heavy American accent. narA, narB, narC, narD: four takes of an announcer saying 'טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק או חלש.' gur1, gur2, gur3: three takes of a lazy young guy saying 'לי חלש'. For each file: foreign accent 0 (born in Israel) to 10 (heavy American), the exact sound that gives it away, is every word pronounced correctly and is the brand name said naturally as an Israeli would, warmth and naturalness 1-10, any robotic artifact. Then rank the announcer takes and the guy takes, best first. Short, one row per file."
+  "ask": "You are a sound mixer and native Israeli dialogue editor. mix.mp3 is the complete soundtrack of a 25 second animated Hebrew comedy Reel: a tiny granny gives a brutal massage on a Thai beach to a macho guy; music, sea, joint cracks, voices, at the end an announcer. Planned lines (seconds): 0.0-1.6 חזק או חלש?; 1.6-3.6 חזק. / הכי חזק שיש.; 3.6-4.8 לי חלש, תודה.; 4.8-7.7 זה הכול? / אני לא מרגיש כלו...; 7.7-9.3 נעים? / מאוד!; 9.3-11.0 s6; 11.0-13.3 יופי. / אמא! הוא מוכן!; 13.3-13.8 s8; 13.8-16.8 חזק או חלש?; 16.8-18.4 חלש! / חלש! חלש! חלש!; 18.4-25.1 s11; from 18.7 announcer: 'טריפמייקר מתכנן לכם את הטיול, ואתם קובעים: חזק או חלש.' No other quotes. Planned effects: knuckle cracks at 0.06, big back crack + bed thump at about 6.6, muffled cracks 9.4-10.4, gong and beads at 13.8, neck crack and knuckles at about 16.1-16.6, knuckles at the very end. Listen and report with exact seconds: 1. any word that is hard to understand or masked; 2. any voice with a foreign accent; 3. any effect that sounds wrong, synthetic, painful, too loud, or that you cannot identify (say what it sounds like to you); 4. is the music pleasant and in tune, does it stop and restart naturally; 5. does the voice level stay even; 6. the three most useful fixes. Short bullet points."
  },
  {
-  "name": "jn-gemini-3_7-flash",
-  "model": "gemini-3.7-flash",
+  "name": "mx-gemini-2_5-flash",
+  "model": "gemini-2.5-flash",
   "listen": [
-   "narA.mp3",
-   "narB.mp3",
-   "narC.mp3",
-   "narD.mp3",
-   "gur1.mp3",
-   "gur2.mp3",
-   "gur3.mp3"
+   "mix.mp3"
   ],
-  "ask": "You are a strict Israeli dialect expert with a native ear; the client rejected a voice for a heavy American accent. narA, narB, narC, narD: four takes of an announcer saying 'טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק או חלש.' gur1, gur2, gur3: three takes of a lazy young guy saying 'לי חלש'. For each file: foreign accent 0 (born in Israel) to 10 (heavy American), the exact sound that gives it away, is every word pronounced correctly and is the brand name said naturally as an Israeli would, warmth and naturalness 1-10, any robotic artifact. Then rank the announcer takes and the guy takes, best first. Short, one row per file."
- },
- {
-  "name": "jn-gemini-3_8-flash",
-  "model": "gemini-3.8-flash",
-  "listen": [
-   "narA.mp3",
-   "narB.mp3",
-   "narC.mp3",
-   "narD.mp3",
-   "gur1.mp3",
-   "gur2.mp3",
-   "gur3.mp3"
-  ],
-  "ask": "You are a strict Israeli dialect expert with a native ear; the client rejected a voice for a heavy American accent. narA, narB, narC, narD: four takes of an announcer saying 'טריפמייקר מתכנן לכם את הטיול. ואתם קובעים: חזק או חלש.' gur1, gur2, gur3: three takes of a lazy young guy saying 'לי חלש'. For each file: foreign accent 0 (born in Israel) to 10 (heavy American), the exact sound that gives it away, is every word pronounced correctly and is the brand name said naturally as an Israeli would, warmth and naturalness 1-10, any robotic artifact. Then rank the announcer takes and the guy takes, best first. Short, one row per file."
+  "ask": "You are a sound mixer and native Israeli dialogue editor. mix.mp3 is the complete soundtrack of a 25 second animated Hebrew comedy Reel: a tiny granny gives a brutal massage on a Thai beach to a macho guy; music, sea, joint cracks, voices, at the end an announcer. Planned lines (seconds): 0.0-1.6 חזק או חלש?; 1.6-3.6 חזק. / הכי חזק שיש.; 3.6-4.8 לי חלש, תודה.; 4.8-7.7 זה הכול? / אני לא מרגיש כלו...; 7.7-9.3 נעים? / מאוד!; 9.3-11.0 s6; 11.0-13.3 יופי. / אמא! הוא מוכן!; 13.3-13.8 s8; 13.8-16.8 חזק או חלש?; 16.8-18.4 חלש! / חלש! חלש! חלש!; 18.4-25.1 s11; from 18.7 announcer: 'טריפמייקר מתכנן לכם את הטיול, ואתם קובעים: חזק או חלש.' No other quotes. Planned effects: knuckle cracks at 0.06, big back crack + bed thump at about 6.6, muffled cracks 9.4-10.4, gong and beads at 13.8, neck crack and knuckles at about 16.1-16.6, knuckles at the very end. Listen and report with exact seconds: 1. any word that is hard to understand or masked; 2. any voice with a foreign accent; 3. any effect that sounds wrong, synthetic, painful, too loud, or that you cannot identify (say what it sounds like to you); 4. is the music pleasant and in tune, does it stop and restart naturally; 5. does the voice level stay even; 6. the three most useful fixes. Short bullet points."
  }
 ]
