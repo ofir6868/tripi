@@ -28,7 +28,7 @@ const jst = (d) => new Date(d.getTime() + 2 * 3600e3).toISOString();
     await p.goto(`${BASE}/trip/${trip.share_code}#plan`); await p.reload(); await p.locator('#plan-input').waitFor({ timeout: 40000 });
     const ai = async () => (await api(`/api/trips/code/${trip.share_code}/plan`, { token })).messages.filter((m) => m.role === 'ai'); for (let i = 0; i < 40 && !(await ai()).length; i++) await sleep(2000);
     const n = (await ai()).length; await p.locator('input[type=file]').first().setInputFiles(`${OUT}/הכרטיס.png`); await sleep(9000);
-    await p.locator('#plan-input').fill('זה הכרטיס שלי'); await sleep(300); await p.locator('#plan-form .cp-send').click(); log('ticket sent');
+    await p.locator('#plan-input').fill('זה הכרטיס שלי. תזכיר לי 4 שעות לפני הטיסה'); await sleep(300); await p.locator('#plan-form .cp-send').click(); log('ticket sent');
     let a = []; for (let i = 0; i < 60; i++) { a = await ai(); if (a.length > n) break; await sleep(2000); } await sleep(3500); await snap('m1-chat'); log('answer:', a.length > n ? a[a.length - 1].text : 'none');
     let list = (await api(`/api/trips/code/${trip.share_code}/moments`, { token })); fs.writeFileSync(`${OUT}/moments.json`, JSON.stringify(list, null, 1)); const m = list.moments[0]; if (!m) throw new Error('no reminder was written');
     log('reminder', m.kind, m.title, m.local_time, m.tz, 'lead', m.lead_minutes, 'docs', JSON.stringify(m.docs), 'hour right:', m.local_time.slice(0, 16) === `${day}T${hm}`); const due = new Date(m.starts_at).getTime() - m.lead_minutes * 60e3; log('due', new Date(due).toISOString().slice(11, 19));

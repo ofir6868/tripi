@@ -9,13 +9,13 @@ permissions:
 jobs:
   shots:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: cd tools/visual && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium && sudo apt-get install -y -q fonts-noto-color-emoji fonts-noto-cjk
-      - run: google-chrome --version; NODE_PATH=tools/visual/node_modules xvfb-run -a node tools/social/oneoff/flight2.js /tmp/shots 2>&1 | tee log.txt
+      - run: google-chrome --version; NODE_PATH=tools/visual/node_modules xvfb-run -a bash -c 'node tools/social/oneoff/flight2.js /tmp/shots; node tools/social/oneoff/flight.js /tmp/shots/real' 2>&1 | tee log.txt
       - if: always()
         run: |
           mkdir -p /tmp/shots; cp log.txt /tmp/shots/; cd /tmp/shots; echo '{"git":{"deploymentEnabled":false}}' > vercel.json
