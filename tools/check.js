@@ -108,6 +108,7 @@ const CHECKS = [
   'tools/generic-photos-check.js',
   'tools/place-near-check.js',
   'tools/places-fallback-check.js',
+  'tools/place-names-check.js',
   'tools/place-alias-check.js',
   'tools/ui-build-check.js',
   'tools/checklist-sync-check.js',
