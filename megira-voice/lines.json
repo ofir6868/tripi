@@ -1,38 +1,32 @@
 [
  {
-  "name": "sw1",
+  "name": "abc1",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "x1.mp3",
-   "x2.mp3",
-   "o1.mp3",
-   "o2.mp3",
-   "o3.mp3"
+   "a.mp3",
+   "b.mp3",
+   "c.mp3"
   ],
-  "ask": "Native Israeli ear needed. x1.mp3 and x2.mp3 are two recordings of the same talk for an adult animated sitcom: a passport (young man, warm, excitable, easily hurt) and a dead battery (woman about 60, low, dry). Wording differs slightly; ignore it.\n1. Which one sounds more like two real Israelis talking and less like reading a script? Which is funnier? Choose one, say why in a sentence, and give each a score 1-10 for naturalness and for comedy.\n2. Line by line (טסים / זה רק מספריים / טסים / ביי / מה אותה / נו / רצו יפן / יפן / לא היה להם כוח לתכנן / אז הזמינו סושי / עוד שנה נגמר לי התוקף, את קולטת / לי נגמר ב-2016 / המספריים מתחתיי / אני / אתה, טסים / טסים): which file has the better take? One word each: x1 or x2, and flag anything mispronounced or foreign.\n3. Do the two passports sound like the same actor, and the two batteries? Could lines from both be mixed without hearing it?\nThen o1.mp3, o2.mp3, o3.mp3: a home owner calling from the living room (\"לא עובדת\", \"יאללה, סגרנו יפן!\" said twice in o1, or \"יאללה, יש טיול!\") and a narrator's closing line (o1, o2). Which owner takes sound like a real person at home? Which narrator line sounds like a friend and not an advert? Anything mispronounced? Short answer."
+  "ask": "Native Israeli ear needed. a.mp3, b.mp3 and c.mp3 are full soundtracks of three cuts of one drawn Israeli sitcom Reel for adults: an excitable passport (young man), a dry dead battery (woman about 60), the home's owner from the living room, a closing narrator. The client said of one of them: \"the speech and the flow are problematic\".\n1. Rank the three for: speech that sounds like real people, comedy, flow as one conversation. Scores 1-10 for each cut on each.\n2. For the best cut only: every line that is unclear, cut, too quiet, too loud or out of place, with its time; any hole; any sound effect or music moment that disturbs.\n3. The three changes that would help the best cut most: time and exact instruction. Say if none is needed. Short answer."
  },
  {
-  "name": "sw2",
+  "name": "abc2",
   "model": "gemini-3.6-flash",
   "listen": [
-   "x2.mp3",
-   "x1.mp3",
-   "o2.mp3",
-   "o1.mp3",
-   "o3.mp3"
+   "c.mp3",
+   "a.mp3",
+   "b.mp3"
   ],
-  "ask": "Native Israeli ear needed. x2.mp3 and x1.mp3 are two recordings of the same talk for an adult animated sitcom: a passport (young man, warm, excitable, easily hurt) and a dead battery (woman about 60, low, dry). Wording differs slightly; ignore it.\n1. Which one sounds more like two real Israelis talking and less like reading a script? Which is funnier? Choose one, say why in a sentence, and give each a score 1-10 for naturalness and for comedy.\n2. Line by line (טסים / זה רק מספריים / טסים / ביי / מה אותה / נו / רצו יפן / יפן / לא היה להם כוח לתכנן / אז הזמינו סושי / עוד שנה נגמר לי התוקף, את קולטת / לי נגמר ב-2016 / המספריים מתחתיי / אני / אתה, טסים / טסים): which file has the better take? One word each: x2 or x1, and flag anything mispronounced or foreign.\n3. Do the two passports sound like the same actor, and the two batteries? Could lines from both be mixed without hearing it?\nThen o1.mp3, o2.mp3, o3.mp3: a home owner calling from the living room (\"לא עובדת\", \"יאללה, סגרנו יפן!\" said twice in o1, or \"יאללה, יש טיול!\") and a narrator's closing line (o1, o2). Which owner takes sound like a real person at home? Which narrator line sounds like a friend and not an advert? Anything mispronounced? Short answer."
+  "ask": "Native Israeli ear needed. a.mp3, b.mp3 and c.mp3 are full soundtracks of three cuts of one drawn Israeli sitcom Reel for adults: an excitable passport (young man), a dry dead battery (woman about 60), the home's owner from the living room, a closing narrator. The client said of one of them: \"the speech and the flow are problematic\".\n1. Rank the three for: speech that sounds like real people, comedy, flow as one conversation. Scores 1-10 for each cut on each.\n2. For the best cut only: every line that is unclear, cut, too quiet, too loud or out of place, with its time; any hole; any sound effect or music moment that disturbs.\n3. The three changes that would help the best cut most: time and exact instruction. Say if none is needed. Short answer."
  },
  {
-  "name": "sw3",
-  "model": "gemini-3.5-flash",
+  "name": "abc3",
+  "model": "gemini-3.5-flash-lite",
   "listen": [
-   "x1.mp3",
-   "x2.mp3",
-   "o1.mp3",
-   "o2.mp3",
-   "o3.mp3"
+   "b.mp3",
+   "c.mp3",
+   "a.mp3"
   ],
-  "ask": "Native Israeli ear needed. x1.mp3 and x2.mp3 are two recordings of the same talk for an adult animated sitcom: a passport (young man, warm, excitable, easily hurt) and a dead battery (woman about 60, low, dry). Wording differs slightly; ignore it.\n1. Which one sounds more like two real Israelis talking and less like reading a script? Which is funnier? Choose one, say why in a sentence, and give each a score 1-10 for naturalness and for comedy.\n2. Line by line (טסים / זה רק מספריים / טסים / ביי / מה אותה / נו / רצו יפן / יפן / לא היה להם כוח לתכנן / אז הזמינו סושי / עוד שנה נגמר לי התוקף, את קולטת / לי נגמר ב-2016 / המספריים מתחתיי / אני / אתה, טסים / טסים): which file has the better take? One word each: x1 or x2, and flag anything mispronounced or foreign.\n3. Do the two passports sound like the same actor, and the two batteries? Could lines from both be mixed without hearing it?\nThen o1.mp3, o2.mp3, o3.mp3: a home owner calling from the living room (\"לא עובדת\", \"יאללה, סגרנו יפן!\" said twice in o1, or \"יאללה, יש טיול!\") and a narrator's closing line (o1, o2). Which owner takes sound like a real person at home? Which narrator line sounds like a friend and not an advert? Anything mispronounced? Short answer."
+  "ask": "Native Israeli ear needed. a.mp3, b.mp3 and c.mp3 are full soundtracks of three cuts of one drawn Israeli sitcom Reel for adults: an excitable passport (young man), a dry dead battery (woman about 60), the home's owner from the living room, a closing narrator. The client said of one of them: \"the speech and the flow are problematic\".\n1. Rank the three for: speech that sounds like real people, comedy, flow as one conversation. Scores 1-10 for each cut on each.\n2. For the best cut only: every line that is unclear, cut, too quiet, too loud or out of place, with its time; any hole; any sound effect or music moment that disturbs.\n3. The three changes that would help the best cut most: time and exact instruction. Say if none is needed. Short answer."
  }
 ]
