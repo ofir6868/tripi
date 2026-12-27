@@ -1,16 +1,14 @@
 [
  {
-  "name": "r-menu",
-  "width": 832,
-  "height": 1472,
-  "seed": 5,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. He holds a large open blank cream-coloured restaurant menu card with both hands at chest height, its blank front side facing the viewer, and looks down at it over the top edge with one eyebrow raised and a comically suspicious face."
- },
- {
-  "name": "r-end",
-  "width": 832,
-  "height": 1472,
-  "seed": 5,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial and a red needle. Same clean digital illustration style, dark outlines, soft cel shading. Vertical picture, framed from the waist up. Plain solid warm yellow background. No text, no letters, no logos anywhere. Hands are well drawn with five fingers. He is happily chewing with full puffed cheeks, eyes smiling at the viewer, one hand holds a half-eaten golden breaded cutlet near his mouth, the other hand holds up a large modern smartphone with a completely blank dark screen facing the viewer straight on."
+  "name": "hold",
+  "width": 1280,
+  "height": 1088,
+  "seeds": [
+   3,
+   4,
+   5
+  ],
+  "seed": 3,
+  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, warm wide smile, olive green crew-neck t-shirt, thin dark leather cord necklace with a round brass compass pendant with a white dial. Same clean digital illustration style, dark outlines, soft cel shading. Framed from the waist up, facing the viewer. He proudly holds up two large blank white landscape rectangular cards, one in each hand, on both sides of his head at face height, like showing two big playing cards: each hand grips the bottom edge of its card with the thumb in front and the fingers behind. The cards are wide apart, fully visible, flat toward the viewer, do not overlap his face, completely blank with no text. Plain solid warm yellow background, nothing else."
  }
 ]
