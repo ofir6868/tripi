@@ -1,76 +1,38 @@
 [
  {
-  "name": "d3",
+  "name": "d5",
   "design": {
-   "display_name": "sabra 18 d3",
+   "display_name": "sabra d5",
    "gender": "female",
    "language_code": "he-IL",
    "model": "gemini-3.8-flash-tts",
-   "input": "A cheeky Israeli girl, 18, just finished high school, first job. High, bright, clear, energetic voice with a smile and an eye-roll in it. Native Israeli Hebrew, fast and direct, zero politeness."
+   "input": "Speaks only Hebrew, never English. A young Israeli woman, 19, born and raised in Israel, first job at the airport. Clear bright voice, quick street Hebrew, sharp and cheeky, amused, full of chutzpah."
   }
  },
  {
-  "name": "d4",
+  "name": "d6",
   "design": {
-   "display_name": "sabra 18 d4",
+   "display_name": "sabra d6",
    "gender": "female",
    "language_code": "he-IL",
    "model": "gemini-3.8-flash-tts",
-   "input": "Young Israeli woman, 18, native Hebrew, cool and quick-witted, confident Tel Aviv teenager. Medium-high voice, firm and lively, sharp consonants, dry sense of humor, amused rather than tired."
+   "input": "Speaks only Hebrew, never English. A young Israeli woman, 20, born in Haifa. Light, crisp, slightly nasal voice, fast and direct, unimpressed and funny, lively energy, natural everyday Israeli accent."
   }
  },
  {
-  "name": "lite-d1",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "voice_van56s3w97y6",
-  "turns": [
-   {
-    "text": "ארזת לבד? <long pause>",
-    "style": "quick, bright, cheeky, by rote"
-   },
-   {
-    "text": "אהה. <long pause>",
-    "style": "short sassy mm-hm, yeah right"
-   },
-   {
-    "text": "נו. <long pause>",
-    "style": "snappy, impatient, come on already"
-   },
-   {
-    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
-    "style": "snappy, dry, with attitude, amused"
-   },
-   {
-    "text": "לארוז תארזו לבד. את הטיול נתכנן לכם. <long pause>",
-    "style": "lively, confident, tiny smirk"
+  "name": "j1",
+  "model": "gemini-3.6-flash",
+  "listen": [
+   "c.mp3",
+   "a.mp3",
+   "d.mp3",
+   "b.mp3"
+  ],
+  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate voice for an animated comedy Reel. Role: airport security screener, an Israeli girl of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed. Some files read the actual lines, others are free talk; judge the VOICE. For each file: accent (native Israeli, or American / foreign / robotic, and exactly where), how old she sounds, energy (depressed or lively), scores 1-10 for native accent, sounds 18, energy, naturalness. Then rank. Be concrete, short and honest.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
    }
-  ]
- },
- {
-  "name": "lite-d2",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "voice_pex9zn490khk",
-  "turns": [
-   {
-    "text": "ארזת לבד? <long pause>",
-    "style": "quick, bright, cheeky, by rote"
-   },
-   {
-    "text": "אהה. <long pause>",
-    "style": "short sassy mm-hm, yeah right"
-   },
-   {
-    "text": "נו. <long pause>",
-    "style": "snappy, impatient, come on already"
-   },
-   {
-    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
-    "style": "snappy, dry, with attitude, amused"
-   },
-   {
-    "text": "לארוז תארזו לבד. את הטיול נתכנן לכם. <long pause>",
-    "style": "lively, confident, tiny smirk"
-   }
-  ]
+  }
  }
 ]
