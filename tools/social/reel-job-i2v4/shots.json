@@ -7,6 +7,13 @@
   "prompt": "3D animated movie. Calm, restrained, subtle acting, slow smooth natural movement, soft warm light. Five friends at a restaurant table at night. The man in the yellow sweater in the middle has a big chocolate cake in front of him. He smiles innocently with closed lips, raises his eyebrows a little and tilts his head slightly. His four friends sit almost still, stunned, and stare at him and at his cake the whole time: the two friends on the left keep looking to the right at him, the two friends on the right keep looking to the left at him. Their heads never turn to the camera and they never look at the camera. Their mouths slowly close, one of them swallows, eyebrows stay raised. The cake, the plates and the food do not move or change. The camera moves forward very slowly."
  },
  {
+  "name": "full1",
+  "img": "full.png",
+  "frames": 33,
+  "seed": 361,
+  "prompt": "3D animated movie. Calm natural acting, smooth movement, soft warm light. Close-up of a young man with curly dark hair in a mustard yellow sweater at a restaurant table, a big chocolate cake with cherries in front of him. He looks down at the bite of cake on his fork, lifts the fork up into his mouth, closes his lips around it and pulls the empty fork out. Then he chews slowly with closed lips, closes his eyes with pleasure and smiles blissfully, then calmly looks to the side at his friends. He does not look at the camera. His face keeps exactly the same shape. The cake does not move. Static locked camera."
+ },
+ {
   "name": "react1",
   "img": "react.png",
   "frames": 41,
@@ -18,14 +25,7 @@
   "img": "shout.png",
   "frames": 33,
   "seed": 351,
-  "prompt": "3D animated movie. Natural acting, smooth movement, soft warm light. Five friends at a restaurant table at night. The man in the yellow sweater in the middle holds a fork with lettuce at his mouth and freezes, uncomfortable, only his eyes move from side to side. His four friends laugh and cheer at him and raise their wine glasses a little toward him, the glasses stay below his face and beside him, his face is always fully visible. All four friends keep looking at the man in the middle the whole time: the two on the left look to the right at him, the two on the right look to the left at him. Nobody ever looks at the camera. Plates and food do not change. The camera moves forward very slowly."
- },
- {
-  "name": "full1",
-  "img": "full.png",
-  "frames": 25,
-  "seed": 341,
-  "prompt": "3D animated movie. Calm, restrained, subtle acting, slow smooth natural movement, soft warm light. Close-up of a young man with curly dark hair in a mustard yellow sweater at a restaurant table, a chocolate cake with cherries in front of him, a fork with a bite of cake in his hand. He holds a small innocent smile with closed lips. His mouth stays closed the whole time. He slowly raises his eyebrows, tilts his head a little to the side and shrugs his shoulders slightly. His face and cheeks keep exactly the same shape. The cake does not move. Static locked camera."
+  "prompt": "3D animated movie. Natural acting, smooth movement, soft warm light. Five friends at a restaurant table at night. The man in the yellow sweater in the middle holds a fork with lettuce at his mouth and freezes, uncomfortable, only his eyes move from side to side. His four friends laugh and cheer at him and raise their wine glasses a little toward him, the glasses stay below his face and beside him, his face is always fully visible. All four friends keep looking at the man in the middle the whole time: the two on the left look to the right at him, the two on the right look to the left at him. Nobody ever looks at the camera. Plates, food and the black bill folder on the table do not move or change. The camera moves forward very slowly."
  },
  {
   "name": "tower2",
@@ -33,6 +33,13 @@
   "frames": 41,
   "seed": 302,
   "prompt": "3D animated movie. Calm, restrained, subtle acting, slow smooth natural movement, soft warm light. Five friends at a restaurant table at night. The man in the yellow sweater in the middle has a big chocolate cake in front of him. He smiles innocently with closed lips, raises his eyebrows a little and tilts his head slightly. His four friends sit almost still, stunned, and stare at him and at his cake the whole time: the two friends on the left keep looking to the right at him, the two friends on the right keep looking to the left at him. Their heads never turn to the camera and they never look at the camera. Their mouths slowly close, one of them swallows, eyebrows stay raised. The cake, the plates and the food do not move or change. The camera moves forward very slowly."
+ },
+ {
+  "name": "full2",
+  "img": "full.png",
+  "frames": 33,
+  "seed": 362,
+  "prompt": "3D animated movie. Calm natural acting, smooth movement, soft warm light. Close-up of a young man with curly dark hair in a mustard yellow sweater at a restaurant table, a big chocolate cake with cherries in front of him. He looks down at the bite of cake on his fork, lifts the fork up into his mouth, closes his lips around it and pulls the empty fork out. Then he chews slowly with closed lips, closes his eyes with pleasure and smiles blissfully, then calmly looks to the side at his friends. He does not look at the camera. His face keeps exactly the same shape. The cake does not move. Static locked camera."
  },
  {
   "name": "react2",
@@ -46,6 +53,6 @@
   "img": "shout.png",
   "frames": 33,
   "seed": 352,
-  "prompt": "3D animated movie. Natural acting, smooth movement, soft warm light. Five friends at a restaurant table at night. The man in the yellow sweater in the middle holds a fork with lettuce at his mouth and freezes, uncomfortable, only his eyes move from side to side. His four friends laugh and cheer at him and raise their wine glasses a little toward him, the glasses stay below his face and beside him, his face is always fully visible. All four friends keep looking at the man in the middle the whole time: the two on the left look to the right at him, the two on the right look to the left at him. Nobody ever looks at the camera. Plates and food do not change. The camera moves forward very slowly."
+  "prompt": "3D animated movie. Natural acting, smooth movement, soft warm light. Five friends at a restaurant table at night. The man in the yellow sweater in the middle holds a fork with lettuce at his mouth and freezes, uncomfortable, only his eyes move from side to side. His four friends laugh and cheer at him and raise their wine glasses a little toward him, the glasses stay below his face and beside him, his face is always fully visible. All four friends keep looking at the man in the middle the whole time: the two on the left look to the right at him, the two on the right look to the left at him. Nobody ever looks at the camera. Plates, food and the black bill folder on the table do not move or change. The camera moves forward very slowly."
  }
 ]
