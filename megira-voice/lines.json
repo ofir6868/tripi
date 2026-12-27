@@ -5,38 +5,39 @@
   "voice": "Puck",
   "turns": [
    {
-    "text": "בחור ישראלי צעיר, נלהב, עברית טבעית של יום יום, מדבר מהר. להקריא את השורות בהפסקות:\n\n[מופתע ומאושר] טָסִים?!\n\n[שוב, מתלהב] טָסִים?!\n\n[נעלב] אוֹתָהּ?!\n\n[סקרן] נוּ?!\n\n[מודאג, בשקט] עוד שנה נגמר לי התוקף.\n\n[עייף, מנומס] הַמִּסְפָּרַיִם מִתַּחְתַּיי.\n\n[בלחש, מהסס] אֲנִי?\n\n[בשקט, מהסס] אֲנִי?"
+    "text": "בחור ישראלי צעיר ונלהב. עברית טבעית של יום יום.\n\n[מופתע ומאושר] טָסִים?!\n\n[מתלהב] טָסִים?!\n\n[נעלב] אוֹתָהּ?!\n\n[סקרן] נוּ?!\n\n[מודאג] עוד שנה נגמר לי התוקף.\n\n[עייף ומנומס] המספריים מִתַּחְתַּיי.\n\n[מהסס] אֲנִי?\n\n[מהסס, בשקט] אֲנִי?"
    }
   ]
  },
  {
-  "name": "batA",
+  "name": "narA",
   "model": "gemini-3.1-flash-tts-preview",
-  "voice": "Gacrux",
+  "speakers": {
+   "קריין": "Charon",
+   "אבא": "Umbriel"
+  },
   "turns": [
    {
-    "text": "אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה ומצחיקה. עברית טבעית של יום יום. להקריא את השורות בהפסקות:\n\n[יבש] מִסְפָּרַיִם.\n\n[מרכלת] רָצוּ יַפָּן.\n\n[יבש] לא היה כוח לתכנן.\n\n[יבש מאוד] הזמינו סוּשִׁי.\n\n[עניינית] לי נגמר באלפיים ושש עשרה.\n\n[בשקט, חם] טָסִים.\n\n[מתלהבת פתאום] טָסִים?!"
+    "text": "אבא: [לעצמו, מיואש] לא עובדת.\n\nאבא: [קורא מהסלון, שמח] יאללה, יש טיול!\n\nקריין: [רגוע, חם, חיוך קטן] את הטיול טריפמייקר מְתַכְנֵן. אתם רק תביאו דרכון."
    }
   ]
  },
  {
-  "name": "hear1",
+  "name": "hearB1",
   "model": "gemini-3.6-flash",
   "listen": [
-   "passL.mp3",
-   "batL.mp3",
-   "narL.mp3"
+   "batA.mp3",
+   "batL.mp3"
   ],
-  "ask": "You are a demanding Israeli voice director with a native Hebrew ear. Three files: passL.mp3 (a young man playing an over-eager PASSPORT in an animated comedy; lines: טסים?! / טסים?! / אותה?! / נו?! / עוד שנה נגמר לי התוקף / המספריים מתחתיי / המספריים מתחתיי / אני? / אני? / טסים!), batL.mp3 (an old dry woman playing a dead BATTERY: מספריים / רצו יפן / לא היה כוח לתכנן / הזמינו סושי / לי נגמר באלפיים ושש עשרה / טסים / טסים?!), narL.mp3 (לא עובדת / יאללה, יש טיול! / את הטיול טריפמייקר מתכנן. אתם רק תביאו דרכון). For every single line give: accent native Israeli or not (say where), clear or mumbled, acting 1-10 for a dry comedy, and any glitch. Is the woman's voice really an older woman? Then the three lines most worth re-recording and how. Short and concrete."
+  "ask": "Two takes of the same seven Hebrew lines by a woman playing a dead old BATTERY in a dry animated comedy (deadpan, seen it all): מספריים / רצו יפן / לא היה כוח לתכנן / הזמינו סושי / לי נגמר באלפיים ושש עשרה / טסים (quiet, warm) / טסים?! (suddenly thrilled). You are an Israeli comedy director with a native ear. Which file is funnier and drier, line by line? Which sounds older, more native, clearer? Any mispronounced or slurred word (say the word and the time)? Then pick for each of the seven lines the better file. Short."
  },
  {
-  "name": "hear2",
+  "name": "hearB2",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "narL.mp3",
    "batL.mp3",
-   "passL.mp3"
+   "batA.mp3"
   ],
-  "ask": "You are a demanding Israeli voice director with a native Hebrew ear. Three files: passL.mp3 (a young man playing an over-eager PASSPORT in an animated comedy; lines: טסים?! / טסים?! / אותה?! / נו?! / עוד שנה נגמר לי התוקף / המספריים מתחתיי / המספריים מתחתיי / אני? / אני? / טסים!), batL.mp3 (an old dry woman playing a dead BATTERY: מספריים / רצו יפן / לא היה כוח לתכנן / הזמינו סושי / לי נגמר באלפיים ושש עשרה / טסים / טסים?!), narL.mp3 (לא עובדת / יאללה, יש טיול! / את הטיול טריפמייקר מתכנן. אתם רק תביאו דרכון). For every single line give: accent native Israeli or not (say where), clear or mumbled, acting 1-10 for a dry comedy, and any glitch. Is the woman's voice really an older woman? Then the three lines most worth re-recording and how. Short and concrete."
+  "ask": "Two takes of the same seven Hebrew lines by a woman playing a dead old BATTERY in a dry animated comedy (deadpan, seen it all): מספריים / רצו יפן / לא היה כוח לתכנן / הזמינו סושי / לי נגמר באלפיים ושש עשרה / טסים (quiet, warm) / טסים?! (suddenly thrilled). You are an Israeli comedy director with a native ear. Which file is funnier and drier, line by line? Which sounds older, more native, clearer? Any mispronounced or slurred word (say the word and the time)? Then pick for each of the seven lines the better file. Short."
  }
 ]
