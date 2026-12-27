@@ -1,20 +1,29 @@
 [
  {
-  "name": "mix1",
+  "name": "fin1",
   "model": "gemini-3.6-flash",
   "listen": [
-   "m1.mp3",
-   "m2.mp3"
+   "k1.mp3",
+   "voices_only.mp3"
   ],
-  "ask": "m1.mp3 and m2.mp3 are full soundtracks of two versions of the same drawn Israeli sitcom Reel (27 s): a passport (young man), a dead battery (dry older woman), the home's owner calling from another room, and a narrator who closes with one line for TripMaker. The third voice and the narrator's line belong to the script. The client heard one of them and said: \"the speech is problematic, and the flow\". You are a tough Israeli sound director with a native ear.\n1. Which version flows better as one continuous conversation, and which has better acting? One sentence why.\n2. For EACH version list, with times, every spot where the speech sounds read, cut, robotic, foreign, too quiet, too loud or hard to understand, and every gap that feels like a hole rather than a joke's pause.\n3. m1 only: is the owner (\"לא עובדת\", \"יאללה, יש טיול!\") in the same world as the others or pasted on? Is the narrator natural and Israeli, or an advert? Is any word swallowed (especially the year 2016, \"מתחתיי\", \"אותה\", \"טסים\")?\n4. m1 only: music and effects against speech: anything in the way, any sound you can't identify?\n5. The three most valuable changes to m1, each with a time and an exact instruction. If a line should be re-recorded, say how it should be acted."
+  "ask": "k1.mp3 is the full soundtrack of a finished drawn Israeli sitcom Reel (27 s) and voices_only.mp3 its voices alone: a passport (young man, warm, excitable), a dead battery (dry older woman, low voice), the home's owner calling from the living room, and a closing narrator. Script: טסים?! / זה רק מספריים. / טסים?! / ביי. / מה, אותה?! / לא עובדת. (owner) / נו?! / רצו יפן. / יפן?! / לא היה להם כוח לתכנן. / אז הזמינו סושי. / עוד שנה נגמר לי התוקף, את קולטת? / לי נגמר ב-2016. / יאללה, יש טיול! (owner) / המספריים מתחתיי. / ...אני? / אתה. טסים. / את הטיול טריפמייקר כבר מתכנן, אתם רק תביאו דרכון. (narrator) / טסים?! (battery)\nYou are a tough Israeli sound director with a native ear. The client's complaint on an earlier version: the speech and the flow.\n1. Write down every line as you actually hear it, with its time. Mark any word that is swallowed, cut at its end, or sounds foreign.\n2. Score 1-10: naturalness of the speech, comic acting, flow as one conversation, clarity over music and effects.\n3. The weakest three lines, and how each should be acted instead.\n4. Any gap that is a hole, any line that starts too early over the last one.\n5. Any sound that is unpleasant or unclear, and whether the music helps.\n6. Would you air it? The one change that matters most."
  },
  {
-  "name": "mix2",
+  "name": "fin2",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "m1.mp3",
-   "m2.mp3"
+   "k1.mp3",
+   "voices_only.mp3"
   ],
-  "ask": "m1.mp3 and m2.mp3 are full soundtracks of two versions of the same drawn Israeli sitcom Reel (27 s): a passport (young man), a dead battery (dry older woman), the home's owner calling from another room, and a narrator who closes with one line for TripMaker. The third voice and the narrator's line belong to the script. The client heard one of them and said: \"the speech is problematic, and the flow\". You are a tough Israeli sound director with a native ear.\n1. Which version flows better as one continuous conversation, and which has better acting? One sentence why.\n2. For EACH version list, with times, every spot where the speech sounds read, cut, robotic, foreign, too quiet, too loud or hard to understand, and every gap that feels like a hole rather than a joke's pause.\n3. m1 only: is the owner (\"לא עובדת\", \"יאללה, יש טיול!\") in the same world as the others or pasted on? Is the narrator natural and Israeli, or an advert? Is any word swallowed (especially the year 2016, \"מתחתיי\", \"אותה\", \"טסים\")?\n4. m1 only: music and effects against speech: anything in the way, any sound you can't identify?\n5. The three most valuable changes to m1, each with a time and an exact instruction. If a line should be re-recorded, say how it should be acted."
+  "ask": "k1.mp3 is the full soundtrack of a finished drawn Israeli sitcom Reel (27 s) and voices_only.mp3 its voices alone: a passport (young man, warm, excitable), a dead battery (dry older woman, low voice), the home's owner calling from the living room, and a closing narrator. Script: טסים?! / זה רק מספריים. / טסים?! / ביי. / מה, אותה?! / לא עובדת. (owner) / נו?! / רצו יפן. / יפן?! / לא היה להם כוח לתכנן. / אז הזמינו סושי. / עוד שנה נגמר לי התוקף, את קולטת? / לי נגמר ב-2016. / יאללה, יש טיול! (owner) / המספריים מתחתיי. / ...אני? / אתה. טסים. / את הטיול טריפמייקר כבר מתכנן, אתם רק תביאו דרכון. (narrator) / טסים?! (battery)\nYou are a tough Israeli sound director with a native ear. The client's complaint on an earlier version: the speech and the flow.\n1. Write down every line as you actually hear it, with its time. Mark any word that is swallowed, cut at its end, or sounds foreign.\n2. Score 1-10: naturalness of the speech, comic acting, flow as one conversation, clarity over music and effects.\n3. The weakest three lines, and how each should be acted instead.\n4. Any gap that is a hole, any line that starts too early over the last one.\n5. Any sound that is unpleasant or unclear, and whether the music helps.\n6. Would you air it? The one change that matters most."
+ },
+ {
+  "name": "fin3",
+  "model": "gemini-3.5-flash",
+  "listen": [
+   "k1.mp3",
+   "voices_only.mp3"
+  ],
+  "ask": "k1.mp3 is the full soundtrack of a finished drawn Israeli sitcom Reel (27 s) and voices_only.mp3 its voices alone: a passport (young man, warm, excitable), a dead battery (dry older woman, low voice), the home's owner calling from the living room, and a closing narrator. Script: טסים?! / זה רק מספריים. / טסים?! / ביי. / מה, אותה?! / לא עובדת. (owner) / נו?! / רצו יפן. / יפן?! / לא היה להם כוח לתכנן. / אז הזמינו סושי. / עוד שנה נגמר לי התוקף, את קולטת? / לי נגמר ב-2016. / יאללה, יש טיול! (owner) / המספריים מתחתיי. / ...אני? / אתה. טסים. / את הטיול טריפמייקר כבר מתכנן, אתם רק תביאו דרכון. (narrator) / טסים?! (battery)\nYou are a tough Israeli sound director with a native ear. The client's complaint on an earlier version: the speech and the flow.\n1. Write down every line as you actually hear it, with its time. Mark any word that is swallowed, cut at its end, or sounds foreign.\n2. Score 1-10: naturalness of the speech, comic acting, flow as one conversation, clarity over music and effects.\n3. The weakest three lines, and how each should be acted instead.\n4. Any gap that is a hole, any line that starts too early over the last one.\n5. Any sound that is unpleasant or unclear, and whether the music helps.\n6. Would you air it? The one change that matters most."
  }
 ]
