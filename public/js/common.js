@@ -191,13 +191,21 @@ const TRIPMAKER = {
   // someone to own the trip about to be created: the signed-in user, the guest this
   // browser already is, or a guest minted right now. Rejects only when even that
   // fails, and the caller falls back to the sign-up it used to open.
-  async ensureIdentity() {
-    if (!this.user && window.__tmBack) await window.__tmBack.then(takeBack); // the one they were, before a new one
-    if (this.user) return this.user;
-    const data = await this.api('/api/auth/guest', { method: 'POST' });
-    this.saveAuth(data.token, data.user);
-    renderHeader();
-    return this.user;
+  // One at a time: two presses a second apart used to mint two guests, and the second one's
+  // sign-in replaced the first's, so the trip just made opened as a stranger's (Dec 27 2026).
+  _identity: null,
+  ensureIdentity() {
+    if (!this._identity) {
+      this._identity = (async () => {
+        if (!this.user && window.__tmBack) await window.__tmBack.then(takeBack); // the one they were, before a new one
+        if (this.user) return this.user;
+        const data = await this.api('/api/auth/guest', { method: 'POST' });
+        this.saveAuth(data.token, data.user);
+        renderHeader();
+        return this.user;
+      })().finally(() => { this._identity = null; });
+    }
+    return this._identity;
   },
   // run `fn` with someone to own what it makes: the signed-in user, this browser's
   // guest, or a guest minted now. Copying a trip is not one of the two doors that need

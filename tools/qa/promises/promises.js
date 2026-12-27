@@ -523,6 +523,48 @@ module.exports = [
     },
   },
   {
+    name: 'one-trip', said: 'מי שלוחץ כמה פעמים על "לבנות את הטיול" מקבל טיול אחד, שלו, שמתחיל להיבנות; אם השמירה נכשלה, הכפתור עובד שוב',
+    async run({ BASE, phone, db, must, sleep }) {
+      const ready = async () => {
+        const page = await phone(null); const sent = [];
+        page.on('request', (r) => { if (r.method() === 'POST') sent.push(new URL(r.url()).pathname); });
+        // a slow network: the guest takes a second and a half, long enough to press again
+        await page.route('**/api/auth/guest', async (r) => { await sleep(1500); await r.continue(); });
+        await page.goto(`${BASE}/plan`); await page.waitForFunction(() => window.PlanWizard); await sleep(800);
+        await page.evaluate(() => PlanWizard.add({ name: 'נאפליו', country: 'יוון', cc: 'gr', lat: 37.56, lon: 22.8 }));
+        return { page, count: (p) => sent.filter((s) => s === p).length, sent };
+      };
+      const press = (page, sel, waits) => page.locator(sel).evaluate(async (b, ms) => { b.click(); for (const w of ms) { await new Promise((r) => setTimeout(r, w)); b.click(); } }, waits);
+      const booting = (page) => page.evaluate(() => getComputedStyle(document.getElementById('build-boot')).display !== 'none');
+
+      for (const sel of ['#ai-full', '#go-manual']) {
+        const { page, count, sent } = await ready();
+        await press(page, sel, [110, 500]);
+        must(sel !== '#ai-full' || await booting(page), 'אחרי הלחיצה לא רואים ששום דבר קורה');
+        await page.waitForURL(/\/trip\//, { timeout: 15_000 });
+        must(count('/api/auth/guest') === 1, `שלוש לחיצות פתחו ${count('/api/auth/guest')} אורחים`);
+        must(count('/api/trips') === 1, `שלוש לחיצות פתחו ${count('/api/trips')} טיולים`);
+        const code = new URL(page.url()).pathname.split('/')[2];
+        const me = await page.evaluate(() => JSON.parse(localStorage.getItem('tripmaker_user')).id);
+        const { rows: [t] } = await db.query('SELECT owner_id FROM trips WHERE share_code = $1', [code]);
+        must(t && t.owner_id === me, 'הטיול שנפתח שייך לאורח אחר');
+        if (sel === '#ai-full') {
+          for (let i = 0; i < 40 && !sent.some((s) => s.endsWith('/plan/build')); i++) await sleep(250);
+          must(sent.some((s) => s.endsWith('/plan/build')), 'הטיול נפתח, והבנייה לא התחילה');
+        }
+      }
+
+      const { page, count } = await ready();
+      await page.route('**/api/trips', (r) => (r.request().method() === 'POST' ? r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"שגיאת שרת"}' }) : r.continue()), { times: 1 });
+      await press(page, '#ai-full', [110]);
+      await page.locator('#retry-save').waitFor({ state: 'attached' });
+      must(!(await booting(page)) && await page.locator('#ai-full').isEnabled(), 'השמירה נכשלה, והכפתור נשאר תפוס');
+      await press(page, '#ai-full', [110]);
+      await page.waitForURL(/\/trip\//, { timeout: 15_000 });
+      must(count('/api/auth/guest') === 1, 'הניסיון השני פתח אורח חדש');
+    },
+  },
+  {
     name: 'phone-back', said: '"חזרה" של הטלפון סוגרת את מה שפתוח, ולא זורקת מהטיול',
     async run({ person, romeTrip, phone, open, onDay, must, sleep }) {
       const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);

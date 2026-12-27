@@ -116,6 +116,7 @@ const CHECKS = [
   'tools/guest-merge-check.js',
   'tools/backup-check.js',
   'tools/way-back-check.js',
+  'tools/one-press-check.js',
   'tools/password-reset-check.js',
   'tools/apple-signin-check.js',
   'tools/plan-state-check.js',

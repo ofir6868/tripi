@@ -477,27 +477,46 @@
   // (routes/plan.js openingMessage has the numbers).
   const aiBtn = document.getElementById('ai-full');
   const aiLabel = aiBtn.textContent;
+  const goManualBtn = document.getElementById('go-manual');
+  const goManualLabel = goManualBtn.textContent;
+  // One press makes one trip. The press is taken here, before the guest is asked for: until
+  // Dec 27 2026 the button answered only once the guest had arrived, so people pressed again.
+  // It is given back when the save fails, and not when it worked: the page is leaving.
+  let making = false;
+  function take() {
+    making = true;
+    aiBtn.disabled = goManualBtn.disabled = true;
+  }
+  function giveBack() {
+    making = false;
+    document.documentElement.classList.remove('tm-boot');
+    aiBtn.disabled = goManualBtn.disabled = false;
+    aiBtn.textContent = aiLabel;
+    goManualBtn.textContent = goManualLabel;
+  }
   // back from the trip page into this one as it was left (the back-forward cache):
   // the build screen it held up through the move is not this page's any more
   addEventListener('pageshow', (e) => {
-    if (!e.persisted || !document.documentElement.classList.contains('tm-boot')) return;
-    document.documentElement.classList.remove('tm-boot');
+    if (!e.persisted || !making) return;
     savingTrip = false;
-    aiBtn.disabled = false;
-    aiBtn.textContent = aiLabel;
+    giveBack();
   });
   aiBtn.onclick = async () => {
+    if (making || savingTrip) return;
+    making = true;
     // asked here, on the tap, and not over the build screen a page later
-    if (!(await TRIPMAKER.askAi())) return;
-    const go = async () => {
-      if (savingTrip) return;
-      aiBtn.disabled = true;
+    if (!(await TRIPMAKER.askAi().catch(() => false))) { making = false; return; }
+    const show = () => {
+      take();
       aiBtn.textContent = 'פותחים את התכנון…';
       // the build screen goes up in this very frame and stays through the move to the
       // trip page, which paints the same screen first (lib/build-boot.js): the chat is
       // never seen again between the tap and the build
       document.documentElement.classList.add('tm-boot');
-      await saveDraftTrip(buildTripPayload([]), {
+    };
+    const go = async () => {
+      show();
+      return saveDraftTrip(buildTripPayload([]), {
         plan_state: {
           interests: [...selectedInterests], notes: document.getElementById('ai-notes').value.trim(), mode: 'manual', autobuild: true,
           // the conversation with צפי, carried into the trip's chat (js/plan-chat.js)
@@ -507,10 +526,8 @@
         },
         path: 'ai',
       });
-      // still here = the save failed and rendered a retry into #ai-status
-      aiBtn.disabled = false;
-      aiBtn.textContent = aiLabel;
     };
+    show();
     TRIPMAKER.track?.('trip_create_attempt', {
       path: 'ai', signed_in: TRIPMAKER.account(), guest: TRIPMAKER.isGuest(), destinations: destinations.length,
     });
@@ -522,7 +539,8 @@
   // and shared. The wall comes back only if even a guest cannot be minted — the
   // server refusing, the network gone — because a trip has to belong to someone.
   function withIdentity(go, reason) {
-    TRIPMAKER.ensureIdentity().then(go, () => openAuthModal(go, 'register', reason));
+    const save = () => go().then((left) => { if (!left) giveBack(); }, giveBack);
+    TRIPMAKER.ensureIdentity().then(save, () => { giveBack(); openAuthModal(save, 'register', reason); });
   }
 
   // A one-country trip is built as areas — the ones the traveller ticked, or the ones
@@ -577,7 +595,8 @@
   }
 
   // POST the draft and move to the trip page — into the planning chat on the AI path.
-  // A failed save keeps the payload for a retry that costs nothing.
+  // A failed save keeps the payload for a retry that costs nothing. → true once the page
+  // is on its way out; anything else and the visitor is still here, with a retry on screen.
   let savingTrip = false;
   async function saveDraftTrip(payload, { plan_state = null, path = '' } = {}) {
     if (savingTrip) return;
@@ -608,6 +627,7 @@
       // tmCurtainOff): the planning chat never shows for a split second first
       if (plan_state && plan_state.autobuild) { try { sessionStorage.setItem('tm_build_curtain', trip.share_code); } catch { /* the chat may show for a moment */ } }
       location.href = '/trip/' + trip.share_code + (path === 'ai' ? '#plan' : '');
+      return true;
     } catch (e) {
       savingTrip = false;
       if (show) show.abort();
@@ -624,18 +644,11 @@
 
   // manual path: same creation moment, just with an empty itinerary — stops are
   // added on the trip page itself, which is the only manual builder now
-  const goManualBtn = document.getElementById('go-manual');
-  const goManualLabel = goManualBtn.textContent;
   goManualBtn.onclick = () => {
-    const go = async () => {
-      if (savingTrip) return;
-      goManualBtn.disabled = true;
-      goManualBtn.textContent = 'יוצרים את הטיול…';
-      await saveDraftTrip(buildTripPayload([]), { path: 'manual' });
-      // still here = the save failed and rendered a retry into #ai-status
-      goManualBtn.disabled = false;
-      goManualBtn.textContent = goManualLabel;
-    };
+    if (making || savingTrip) return;
+    const show = () => { take(); goManualBtn.textContent = 'יוצרים את הטיול…'; };
+    const go = async () => { show(); return saveDraftTrip(buildTripPayload([]), { path: 'manual' }); };
+    show();
     TRIPMAKER.track?.('trip_create_attempt', {
       path: 'manual', signed_in: TRIPMAKER.account(), guest: TRIPMAKER.isGuest(), destinations: destinations.length,
     });
