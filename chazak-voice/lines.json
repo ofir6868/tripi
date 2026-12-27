@@ -1,7 +1,7 @@
 [
  {
   "name": "hb-a",
-  "model": "gemini-2.5-flash-preview-tts",
+  "model": "gemini-3.1-flash-tts-preview",
   "turns": [
    {
     "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. The word חריף is said kha-RIF, stress on the last syllable, with a guttural Israeli r. בבקשה is said be-va-ka-SHA. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song. She runs a little food stall.\nTomer: Israeli guy, 24, his mouth is on fire from the spiciest curry in the world. High, breathless, desperate.\n\n# TRANSCRIPT\nRosa: [calls happily over her shoulder to the kitchen, loud, proud, quick] אמא! יש פה אחד שאוהב חריף!\nRosa: [same call, even more delighted, sing-song] אמא! יש פה אחד שאוהב חריף!\nTomer: [high panicked begging, voice breaking, fast, the last word a tiny broken plea] לא חריף! לא חריף! בבקשה!\nTomer: [first one a shocked yelp, then faster and higher, last word almost crying] לא חריף!! לא חריף! בבקשה..."
@@ -13,8 +13,8 @@
   }
  },
  {
-  "name": "hb-b",
-  "model": "gemini-2.5-flash-preview-tts",
+  "name": "hb-c",
+  "model": "gemini-3.8-flash-tts",
   "turns": [
    {
     "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. The word חריף is said kha-RIF, stress on the last syllable, with a guttural Israeli r. בבקשה is said be-va-ka-SHA. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song. She runs a little food stall.\nTomer: Israeli guy, 24, his mouth is on fire from the spiciest curry in the world. High, breathless, desperate.\n\n# TRANSCRIPT\nRosa: [calls happily over her shoulder to the kitchen, loud, proud, quick, short] אמא! יש פה אחד שאוהב חריף!\nRosa: [same call, even more delighted, sing-song] אמא! יש פה אחד שאוהב חריף!\nTomer: [high panicked begging, voice breaking, fast, the last word a tiny broken plea] לא חריף! לא חריף! בבקשה!\nTomer: [first one a shocked yelp, then faster and higher, last word almost crying] לא חריף!! לא חריף! בבקשה..."
