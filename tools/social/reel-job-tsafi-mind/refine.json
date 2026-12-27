@@ -1,38 +1,26 @@
 [
  {
-  "name": "T1a",
-  "src": "out/T1a-P*.mp4",
+  "name": "T1b",
+  "src": "out/T1b-P*.mp4",
   "img": "refs/T1.png",
   "s": [
    0.5
-  ],
-  "at": [
-   0,
-   36
   ]
  },
  {
-  "name": "N1",
-  "src": "out/N1-P*.mp4",
-  "img": "refs/N1.png",
+  "name": "T2",
+  "src": "out/T2-P*.mp4",
+  "img": "refs/T2.png",
   "s": [
    0.5
-  ],
-  "at": [
-   0,
-   36
   ]
  },
  {
-  "name": "T1e",
-  "src": "out/T1e-P*.mp4",
-  "img": "refs/T1.png",
+  "name": "T3",
+  "src": "out/T3-P*.mp4",
+  "img": "refs/T3.png",
   "s": [
    0.5
-  ],
-  "at": [
-   0,
-   36
   ]
  }
 ]
