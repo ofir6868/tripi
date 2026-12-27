@@ -1,26 +1,35 @@
 [
  {
-  "name": "l-gemini-3.6-flash",
-  "model": "gemini-3.6-flash",
-  "listen": [
-   "clip-a.mp3",
-   "clip-b.mp3",
-   "clip-c.mp3",
-   "clip-d.mp3",
-   "clip-e.mp3"
-  ],
-  "ask": "You are a native Hebrew speaker from Tel Aviv with a very strict ear. Five clips of spoken Hebrew, some may have music under them. Listen to each one from start to end.\nclip-e.mp3 has two speakers, an older woman and a young man who whispers. Expected there, in order: 'אתה ישן?', 'בטח, אמא. כבר ישן.', 'עם משקפי שמש?', 'אתה ישן?', 'בטח, אמא. כבר ישן.'\nclip-a, clip-c and clip-d end with a sentence about TripMaker, pronounced טריפמייקר.\nFor every speaker in every clip: write exactly the words you hear; was this person born and raised in Israel, or is there a foreign accent, and which one (say what gives it away: r, l, vowels); a score 0-10 for a foreign accent (0 = none, 10 = very heavy); any word that is wrong, unclear or wrongly stressed, with its time. Then for clip-e: which of the two 'אתה ישן?' and which of the two 'בטח, אמא. כבר ישן.' is clearer and funnier, with a score 0-10 for acting. And which of clip-a and clip-d is the better narrator take. Do not be polite. Short."
+  "name": "n3",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "טריפמייקר מתכנן לכם את כל הטיול. רק תחשבו טוב, למי שולחים.",
+    "style": "קריין רדיו ישראלי בן 45, קול עבה ועמוק מהחזה, קרוב למיקרופון, רגוע ויבש. ריש גרונית. הפסקה קצרה בין שני המשפטים, והשני נמוך יותר, עם חיוך קטן. המילים האחרונות, למי שולחים, איטיות וברורות: שול-חים, עם חית ברורה."
+   }
+  ]
  },
  {
-  "name": "l-gemini-3-flash-preview",
-  "model": "gemini-3-flash-preview",
-  "listen": [
-   "clip-a.mp3",
-   "clip-b.mp3",
-   "clip-c.mp3",
-   "clip-d.mp3",
-   "clip-e.mp3"
-  ],
-  "ask": "You are a native Hebrew speaker from Tel Aviv with a very strict ear. Five clips of spoken Hebrew, some may have music under them. Listen to each one from start to end.\nclip-e.mp3 has two speakers, an older woman and a young man who whispers. Expected there, in order: 'אתה ישן?', 'בטח, אמא. כבר ישן.', 'עם משקפי שמש?', 'אתה ישן?', 'בטח, אמא. כבר ישן.'\nclip-a, clip-c and clip-d end with a sentence about TripMaker, pronounced טריפמייקר.\nFor every speaker in every clip: write exactly the words you hear; was this person born and raised in Israel, or is there a foreign accent, and which one (say what gives it away: r, l, vowels); a score 0-10 for a foreign accent (0 = none, 10 = very heavy); any word that is wrong, unclear or wrongly stressed, with its time. Then for clip-e: which of the two 'אתה ישן?' and which of the two 'בטח, אמא. כבר ישן.' is clearer and funnier, with a score 0-10 for acting. And which of clip-a and clip-d is the better narrator take. Do not be polite. Short."
+  "name": "n4",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "טריפמייקר מתכנן לכם את כל הטיול. רק תחשבו טוב למי אתם שולחים אותו.",
+    "style": "קריין רדיו ישראלי בן 45, קול עבה ועמוק מהחזה, קרוב למיקרופון, רגוע ויבש. ריש גרונית. הפסקה קצרה בין שני המשפטים, והשני נמוך יותר, עם חיוך קטן. כל מילה ברורה עד הסוף, לא לבלוע את הסוף."
+   }
+  ]
+ },
+ {
+  "name": "n5",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "טְרִיפְּמֵיְיקֵר מתכנן לכם את כל הטיול. רק תחשבו טוב לְמִי שׁוֹלְחִים.",
+    "style": "קריין רדיו ישראלי בן 45, קול עבה ועמוק מהחזה, קרוב למיקרופון, רגוע ויבש. ריש גרונית. הפסקה קצרה בין שני המשפטים, והשני נמוך יותר, עם חיוך קטן. לדבר לאט, לא לבלוע את המילה האחרונה."
+   }
+  ]
  }
 ]
