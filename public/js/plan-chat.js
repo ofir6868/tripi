@@ -709,7 +709,9 @@ const PlanChat = (() => {
     if (/רגוע|נינוח|לאט|relax|slow|chill/.test(s)) out.pace = 'רגוע ונינוח';
     else if (/אינטנסיב|לראות הכל|intense|packed|see everything/.test(s)) out.pace = 'אינטנסיבי';
 
-    INTEREST_WORDS.forEach(([re, label]) => { if (re.test(s)) out.interests.push(label); });
+    // "בלי מוזיאונים" asks for the opposite of the museums chip; the words themselves still go to the AI
+    const wanted = s.replace(/(^|[\s,.])(בלי|ללא|לא (?:אוהבים|אוהב|אוהבת|רוצים|רוצה|מתים על)|without|no) (?:(?:הרבה|יותר מדי|too many|many) )?[^\s,.]+(?: (?:ו(?:בלי |לא )?|or |and )[^\s,.]+)?/g, '$1');
+    INTEREST_WORDS.forEach(([re, label]) => { if (re.test(wanted)) out.interests.push(label); });
     if (out.who === 'משפחה עם ילדים') out.interests.push('מתאים לילדים');
     out.month = (MONTHS.exec(s) || [])[1] || null;
     return out;
