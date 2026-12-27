@@ -1,68 +1,14 @@
 [
  {
-  "name": "lite-d5",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "voice_cusolec0xdfe",
-  "turns": [
-   {
-    "text": "ארזת לבד? <long pause>",
-    "style": "quick, bright, cheeky, by rote"
-   },
-   {
-    "text": "אהה. <long pause>",
-    "style": "short sassy mm-hm, yeah right"
-   },
-   {
-    "text": "נו. <long pause>",
-    "style": "snappy, impatient, come on already"
-   },
-   {
-    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
-    "style": "snappy, dry, with attitude, amused"
-   },
-   {
-    "text": "לארוז תארזו לבד. את הטיול נתכנן לכם. <long pause>",
-    "style": "lively, confident, tiny smirk"
-   }
-  ]
- },
- {
-  "name": "lite-d6",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "voice_1e74edvksvmk",
-  "turns": [
-   {
-    "text": "ארזת לבד? <long pause>",
-    "style": "quick, bright, cheeky, by rote"
-   },
-   {
-    "text": "אהה. <long pause>",
-    "style": "short sassy mm-hm, yeah right"
-   },
-   {
-    "text": "נו. <long pause>",
-    "style": "snappy, impatient, come on already"
-   },
-   {
-    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
-    "style": "snappy, dry, with attitude, amused"
-   },
-   {
-    "text": "לארוז תארזו לבד. את הטיול נתכנן לכם. <long pause>",
-    "style": "lively, confident, tiny smirk"
-   }
-  ]
- },
- {
-  "name": "j1",
-  "model": "gemini-3.5-flash",
+  "name": "j-3.7-flash",
+  "model": "gemini-3.7-flash",
   "listen": [
    "c.mp3",
-   "e.mp3",
-   "a.mp3",
-   "d.mp3",
-   "f.mp3",
-   "b.mp3"
+   "g.mp3",
+   "o.mp3",
+   "h.mp3",
+   "b.mp3",
+   "e.mp3"
   ],
   "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate voice for an animated comedy Reel. Role: airport security screener, an Israeli girl of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed. Some files read the actual lines, others are free talk; judge the VOICE. For each file: accent (native Israeli, or American / foreign / robotic, and exactly where), how old she sounds, energy (depressed or lively), scores 1-10 for native accent, sounds 18, energy, naturalness. Then rank. Be concrete, short and honest.",
   "config": {
@@ -72,15 +18,51 @@
   }
  },
  {
-  "name": "j2",
-  "model": "gemini-3.6-flash",
+  "name": "j-3-flash-preview",
+  "model": "gemini-3-flash-preview",
   "listen": [
+   "g.mp3",
+   "o.mp3",
+   "h.mp3",
    "b.mp3",
-   "f.mp3",
-   "d.mp3",
-   "a.mp3",
    "e.mp3",
    "c.mp3"
+  ],
+  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate voice for an animated comedy Reel. Role: airport security screener, an Israeli girl of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed. Some files read the actual lines, others are free talk; judge the VOICE. For each file: accent (native Israeli, or American / foreign / robotic, and exactly where), how old she sounds, energy (depressed or lively), scores 1-10 for native accent, sounds 18, energy, naturalness. Then rank. Be concrete, short and honest.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
+   }
+  }
+ },
+ {
+  "name": "j-3.8-flash",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "o.mp3",
+   "h.mp3",
+   "b.mp3",
+   "e.mp3",
+   "c.mp3",
+   "g.mp3"
+  ],
+  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate voice for an animated comedy Reel. Role: airport security screener, an Israeli girl of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed. Some files read the actual lines, others are free talk; judge the VOICE. For each file: accent (native Israeli, or American / foreign / robotic, and exactly where), how old she sounds, energy (depressed or lively), scores 1-10 for native accent, sounds 18, energy, naturalness. Then rank. Be concrete, short and honest.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
+   }
+  }
+ },
+ {
+  "name": "j-3.5-flash-lite",
+  "model": "gemini-3.5-flash-lite",
+  "listen": [
+   "h.mp3",
+   "b.mp3",
+   "e.mp3",
+   "c.mp3",
+   "g.mp3",
+   "o.mp3"
   ],
   "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate voice for an animated comedy Reel. Role: airport security screener, an Israeli girl of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed. Some files read the actual lines, others are free talk; judge the VOICE. For each file: accent (native Israeli, or American / foreign / robotic, and exactly where), how old she sounds, energy (depressed or lively), scores 1-10 for native accent, sounds 18, energy, naturalness. Then rank. Be concrete, short and honest.",
   "config": {
