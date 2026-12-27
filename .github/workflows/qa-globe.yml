@@ -74,6 +74,9 @@ jobs:
         if: inputs.arrive == '1'
         env: { NODE_PATH: tools/visual/node_modules }
         run: node tools/qa/globe-arrive.js --out globe-out --engine ${{ matrix.engine }} --runs "${{ inputs.runs }}" && echo '{}' > globe-out/globe.json
+      # the reports are public: a key a page happened to show is cut out first
+      - if: always()
+        run: node tools/secrets.js --scrub globe-out
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -120,6 +120,8 @@ const CHECKS = [
   'tools/plan-state-check.js',
   'tools/trip-lock-check.js',
   'tools/import-order-check.js',
+  'tools/secrets.js',
+  'tools/secrets-check.js',
 ];
 for (const script of CHECKS) {
   const r = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, DATABASE_URL: '' } });

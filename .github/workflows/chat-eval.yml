@@ -34,6 +34,7 @@ jobs:
       - name: results
         if: always()
         run: |
+          node tools/secrets.js --scrub out
           echo '=====RESULTS-MD-BEGIN====='
           cat out/results.md || true
           echo '=====RESULTS-MD-END====='
