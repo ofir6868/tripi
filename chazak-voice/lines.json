@@ -1,28 +1,22 @@
 [
  {
-  "name": "hb-a",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. The word חריף is said kha-RIF, stress on the last syllable, with a guttural Israeli r. בבקשה is said be-va-ka-SHA. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song. She runs a little food stall.\nTomer: Israeli guy, 24, his mouth is on fire from the spiciest curry in the world. High, breathless, desperate.\n\n# TRANSCRIPT\nRosa: [calls happily over her shoulder to the kitchen, loud, proud, quick] אמא! יש פה אחד שאוהב חריף!\nRosa: [same call, even more delighted, sing-song] אמא! יש פה אחד שאוהב חריף!\nTomer: [high panicked begging, voice breaking, fast, the last word a tiny broken plea] לא חריף! לא חריף! בבקשה!\nTomer: [first one a shocked yelp, then faster and higher, last word almost crying] לא חריף!! לא חריף! בבקשה..."
-   }
+  "name": "q-36",
+  "model": "gemini-3.6-flash",
+  "listen": [
+   "q1.mp3",
+   "q2.mp3",
+   "q3.mp3"
   ],
-  "speakers": {
-   "Rosa": "Sulafat",
-   "Tomer": "Algieba"
-  }
+  "ask": "You are a Hebrew phonetician and casting director in Tel Aviv. Judge ONLY by ear, not by what the words suggest. The files are unrelated; some may be fine and some not; do not assume anything is wrong.\nq1: a sweet grandmother at a food stall, four short lines cut together: \"חריף או לא חריף?\", \"חריף?\", \"יופי.\", \"אמא! יש פה אחד שאוהב חריף!\" (a happy call to the kitchen). q2: a guy of 24, four lines cut together: \"חריף. הכי חריף שיש.\", \"זה הכול? אני לא מרגיש כלו...\", a strangled squeak \"מה פתאום!\", \"לא חריף! לא חריף! בבקשה!\" (begging, his mouth is on fire). q3: a narrator.\nFor EACH file one line: FILE | foreign accent 0-10 (0 = native Israeli) | if above 2: which accent and the exact word | stress errors: word or none | any word unclear, wrong or cut: word or none | natural acting 0-10 | re-record: YES or NO.\nThen: in q1, does the LAST line sound like the same woman as the first three (0-10), and does it sound like a statement called out loud or like a question? In q2, does the LAST line sound like the same guy in panic (0-10), and is it funny?"
  },
  {
-  "name": "hb-c",
-  "model": "gemini-3.8-flash-tts",
-  "turns": [
-   {
-    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. The word חריף is said kha-RIF, stress on the last syllable, with a guttural Israeli r. בבקשה is said be-va-ka-SHA. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song. She runs a little food stall.\nTomer: Israeli guy, 24, his mouth is on fire from the spiciest curry in the world. High, breathless, desperate.\n\n# TRANSCRIPT\nRosa: [calls happily over her shoulder to the kitchen, loud, proud, quick, short] אמא! יש פה אחד שאוהב חריף!\nRosa: [same call, even more delighted, sing-song] אמא! יש פה אחד שאוהב חריף!\nTomer: [high panicked begging, voice breaking, fast, the last word a tiny broken plea] לא חריף! לא חריף! בבקשה!\nTomer: [first one a shocked yelp, then faster and higher, last word almost crying] לא חריף!! לא חריף! בבקשה..."
-   }
+  "name": "q-3",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "q3.mp3",
+   "q2.mp3",
+   "q1.mp3"
   ],
-  "speakers": {
-   "Rosa": "Sulafat",
-   "Tomer": "Algieba"
-  }
+  "ask": "You are a Hebrew phonetician and casting director in Tel Aviv. Judge ONLY by ear, not by what the words suggest. The files are unrelated; some may be fine and some not; do not assume anything is wrong.\nq1: a sweet grandmother at a food stall, four short lines cut together: \"חריף או לא חריף?\", \"חריף?\", \"יופי.\", \"אמא! יש פה אחד שאוהב חריף!\" (a happy call to the kitchen). q2: a guy of 24, four lines cut together: \"חריף. הכי חריף שיש.\", \"זה הכול? אני לא מרגיש כלו...\", a strangled squeak \"מה פתאום!\", \"לא חריף! לא חריף! בבקשה!\" (begging, his mouth is on fire). q3: a narrator.\nFor EACH file one line: FILE | foreign accent 0-10 (0 = native Israeli) | if above 2: which accent and the exact word | stress errors: word or none | any word unclear, wrong or cut: word or none | natural acting 0-10 | re-record: YES or NO.\nThen: in q1, does the LAST line sound like the same woman as the first three (0-10), and does it sound like a statement called out loud or like a question? In q2, does the LAST line sound like the same guy in panic (0-10), and is it funny?"
  }
 ]
