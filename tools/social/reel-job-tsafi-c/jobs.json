@@ -1,0 +1,172 @@
+[
+{
+"out": "op-g0.png",
+"prompt": "Zoom out of this picture: the flat grey border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No grey border, no frame, no text, nobody else.",
+"refs": [
+"refs/g.png"
+],
+"seed": 10,
+"w": 1440,
+"h": 2560
+},
+{
+"out": "op-r0.png",
+"prompt": "Zoom out of this picture: the blurred border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No blurred border, no frame, no text, nobody else.",
+"refs": [
+"refs/r.png"
+],
+"seed": 10,
+"w": 1440,
+"h": 2560
+},
+{
+"out": "op-g1.png",
+"prompt": "Zoom out of this picture: the flat grey border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No grey border, no frame, no text, nobody else.",
+"refs": [
+"refs/g.png"
+],
+"seed": 11,
+"w": 1440,
+"h": 2560
+},
+{
+"out": "op-r1.png",
+"prompt": "Zoom out of this picture: the blurred border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No blurred border, no frame, no text, nobody else.",
+"refs": [
+"refs/r.png"
+],
+"seed": 11,
+"w": 1440,
+"h": 2560
+},
+{
+"out": "op-g2.png",
+"prompt": "Zoom out of this picture: the flat grey border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No grey border, no frame, no text, nobody else.",
+"refs": [
+"refs/g.png"
+],
+"seed": 12,
+"w": 1440,
+"h": 2560
+},
+{
+"out": "op-r2.png",
+"prompt": "Zoom out of this picture: the blurred border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No blurred border, no frame, no text, nobody else.",
+"refs": [
+"refs/r.png"
+],
+"seed": 12,
+"w": 1440,
+"h": 2560
+},
+{
+"out": "op-g3.png",
+"prompt": "Zoom out of this picture: the flat grey border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No grey border, no frame, no text, nobody else.",
+"refs": [
+"refs/g.png"
+],
+"seed": 13,
+"w": 1440,
+"h": 2560
+},
+{
+"out": "op-r3.png",
+"prompt": "Zoom out of this picture: the blurred border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No blurred border, no frame, no text, nobody else.",
+"refs": [
+"refs/r.png"
+],
+"seed": 13,
+"w": 1440,
+"h": 2560
+},
+{
+"out": "face-blink0.png",
+"prompt": "The same picture of the same man, but his eyes are gently closed. Everything else stays identical: face, smile, beard, hair, throne, collar, light.",
+"refs": [
+"refs/head.png"
+],
+"seed": 20,
+"w": 1024,
+"h": 1024
+},
+{
+"out": "face-blink1.png",
+"prompt": "The same picture of the same man, but his eyes are gently closed. Everything else stays identical: face, smile, beard, hair, throne, collar, light.",
+"refs": [
+"refs/head.png"
+],
+"seed": 21,
+"w": 1024,
+"h": 1024
+},
+{
+"out": "face-blink2.png",
+"prompt": "The same picture of the same man, but his eyes are gently closed. Everything else stays identical: face, smile, beard, hair, throne, collar, light.",
+"refs": [
+"refs/head.png"
+],
+"seed": 22,
+"w": 1024,
+"h": 1024
+},
+{
+"out": "face-smirk0.png",
+"prompt": "The same picture of the same man, but with a dry amused half smile on one side of his mouth and his left eyebrow raised high. Eyes still look at the camera. Everything else stays identical: face shape, beard, hair, throne, collar, light.",
+"refs": [
+"refs/head.png"
+],
+"seed": 20,
+"w": 1024,
+"h": 1024
+},
+{
+"out": "face-smirk1.png",
+"prompt": "The same picture of the same man, but with a dry amused half smile on one side of his mouth and his left eyebrow raised high. Eyes still look at the camera. Everything else stays identical: face shape, beard, hair, throne, collar, light.",
+"refs": [
+"refs/head.png"
+],
+"seed": 21,
+"w": 1024,
+"h": 1024
+},
+{
+"out": "face-smirk2.png",
+"prompt": "The same picture of the same man, but with a dry amused half smile on one side of his mouth and his left eyebrow raised high. Eyes still look at the camera. Everything else stays identical: face shape, beard, hair, throne, collar, light.",
+"refs": [
+"refs/head.png"
+],
+"seed": 22,
+"w": 1024,
+"h": 1024
+},
+{
+"out": "face-left0.png",
+"prompt": "The same picture of the same man, but his eyes look down to the lower right corner of the picture. Everything else stays identical: head position, smile, beard, hair, throne, collar, light.",
+"refs": [
+"refs/head.png"
+],
+"seed": 20,
+"w": 1024,
+"h": 1024
+},
+{
+"out": "face-left1.png",
+"prompt": "The same picture of the same man, but his eyes look down to the lower right corner of the picture. Everything else stays identical: head position, smile, beard, hair, throne, collar, light.",
+"refs": [
+"refs/head.png"
+],
+"seed": 21,
+"w": 1024,
+"h": 1024
+},
+{
+"out": "face-left2.png",
+"prompt": "The same picture of the same man, but his eyes look down to the lower right corner of the picture. Everything else stays identical: head position, smile, beard, hair, throne, collar, light.",
+"refs": [
+"refs/head.png"
+],
+"seed": 22,
+"w": 1024,
+"h": 1024
+}
+]
