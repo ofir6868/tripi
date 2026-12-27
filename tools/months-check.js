@@ -73,6 +73,9 @@ m.ORDER.forEach((slug, i) => {
   if (/undefined|NaN/.test(html)) fail(`hub in ${slug}: "undefined" in the page`);
 });
 // a dated question leaves with its year
+const after = m.renderMonth(m.MONTHS.august, new Date('2027-09-05T12:00:00Z'));
+if (/ליקוי|ב-?2027/.test(after)) fail('August 2028 still speaks of the 2027 eclipse');
+if (!m.renderMonth(m.MONTHS.august, new Date('2027-07-05T12:00:00Z')).includes('id="eclipse"')) fail('August 2027 without the eclipse');
 if (m.renderMonth(m.MONTHS.february, new Date('2027-03-05T12:00:00Z')).includes('ב-2027?')) fail('February 2028 still answers about 2027');
 // the year in the title rolls over when the month has passed, by Israel's clock
 if (m.yearOf(m.MONTHS.january, new Date('2026-12-23T12:00:00Z')) !== 2027) fail('January 2027 from December 2026');
