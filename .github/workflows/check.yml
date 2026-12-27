@@ -50,3 +50,7 @@ jobs:
       - name: a letter leaves once, and only an approved one, on a real Postgres
         env: { DATABASE_URL: 'postgres://postgres:check@localhost:5432/check' }
         run: node tools/outbox-check.js
+      - name: saves of one trip at the same moment all land, on a real Postgres
+        if: ${{ !cancelled() }}
+        env: { DATABASE_URL: 'postgres://postgres:check@localhost:5432/check' }
+        run: node tools/trip-lock-check.js

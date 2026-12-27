@@ -23,6 +23,7 @@ const jwt = require('jsonwebtoken');
 const { authRequired, JWT_SECRET } = require('../lib/auth');
 const { tripWithEditAuth } = require('../lib/trips');
 const moments = require('../lib/moments');
+const { lockTrip } = require('../lib/trip-lock');
 const connectors = require('../lib/connectors');
 const push = require('../lib/push');
 const { dailyQuota, exhausted } = require('../lib/quota');
@@ -40,10 +41,11 @@ const EXTRACT_CHARS = 6000;
 
 const tripOf = (row) => ({ ...row, days: Math.max(+row.days || 1, 1) });
 
-async function withTx(res, fn) {
+async function withTx(tripId, fn) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    await lockTrip(client, tripId);
     const out = await fn(client);
     await client.query('COMMIT');
     return out;
@@ -99,7 +101,7 @@ router.post('/api/trips/code/:code/moments', authRequired, async (req, res) => {
     if (bad && cleaned.length === 1) return res.status(400).json({ error: bad.error });
     const good = cleaned.filter((c) => !c.error);
     if (!good.length) return res.status(400).json({ error: bad ? bad.error : 'אין תזכורות תקינות לשמור' });
-    const rows = await withTx(res, async (client) => {
+    const rows = await withTx(trip.id, async (client) => {
       const out = [];
       for (const m of good) {
         const { row } = await moments.createMoment(client, trip, m, req.user.id);
@@ -125,7 +127,7 @@ router.patch('/api/trips/code/:code/moments/:id', authRequired, async (req, res)
     if (!trip.id) return;
     const id = parseInt(req.params.id, 10);
     if (!Number.isInteger(id)) return res.status(400).json({ error: 'מזהה לא תקין' });
-    const r = await withTx(res, (client) => moments.updateMoment(client, trip, id, req.body || {}));
+    const r = await withTx(trip.id, (client) => moments.updateMoment(client, trip, id, req.body || {}));
     if (!r) return res.status(404).json({ error: 'התזכורת לא נמצאה' });
     if (r.error) return res.status(400).json({ error: r.error });
     moments.armAsync(r.row);

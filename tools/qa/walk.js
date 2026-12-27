@@ -156,6 +156,33 @@ async function leaveForGood(page, shot) {
   if (me.status !== 401 || trip.status !== 404) throw new Error(`after deleting: /api/me ${me.status}, the trip ${trip.status}`);
   LIVE.delete(t.id);
 }
+// The planning chat opened four times in the same instant (two tabs, a co-planner, a reload)
+// is one opening: until 2026-12-27 one of them could answer "שגיאת שרת" (lib/trip-lock.js).
+// And saves of different kinds beside each other all land.
+async function chatOpenedTwice(page, shot) {
+  const intake = Array.from({ length: 10 }, (_, i) => ({ role: i % 2 ? 'user' : 'ai', text: `שורה ${i + 1}` }));
+  for (const plan_state of [{}, { autobuild: true, intake }]) {
+    const t = await api('/api/trips', { method: 'POST', token: OWN.token, body: { title: 'פתיחה כפולה', destination: 'רומא', country: 'איטליה', destinations: [{ name: 'רומא', country: 'איטליה', lat: 41.9, lon: 12.49 }], days: 4, draft: true, items: [], plan_state } });
+    const at = `/api/trips/code/${t.share_code}`;
+    try {
+      const four = await Promise.all([1, 2, 3, 4].map(() => api(`${at}/plan`, { token: OWN.token })));
+      const kept = (await api(`${at}/plan`, { token: OWN.token })).messages.length;
+      const want = plan_state.autobuild ? 11 : 1;
+      if (kept !== want || four.some((r) => r.messages.length !== want)) throw new Error(`the chat holds ${kept} messages and answered ${four.map((r) => r.messages.length).join(' ')}, not ${want}`);
+      if (plan_state.autobuild) continue; // its page would start a build
+      const put = (method, p, body) => api(at + p, { method, token: OWN.token, body });
+      await Promise.all([put('PUT', '/length', { days: 5 }), put('PUT', '/budget', { total: 3000, currency: 'ILS', travelers: 2 }), put('POST', '/plan/flights', { skip: true }),
+        put('POST', '/recs/apply', { ops: [{ action: 'add', day_number: 2, time_label: '11:00', title: 'קולוסיאום', category: 'היסטוריה' }], actions: [] })]);
+      const now = await api(at, { token: OWN.token });
+      if (now.trip.days !== 5 || !now.items.some((i) => i.title === 'קולוסיאום')) throw new Error(`after four saves at once: ${now.trip.days} days, ${now.items.length} stops`);
+      await page.evaluate((a) => { localStorage.setItem('tripmaker_token', a.token); localStorage.setItem('tripmaker_user', JSON.stringify(a.user)); }, OWN);
+      await page.goto(`${BASE}/trip/${t.share_code}#plan`);
+      await page.getByText('היי, זה צפי').first().waitFor({ timeout: 20000 }); await sleep(800); await shot('chat');
+      const hellos = await page.getByText('היי, זה צפי').count();
+      if (hellos !== 1) throw new Error(`צפי says hello ${hellos} times`);
+    } finally { await api(`/api/trips/${t.id}`, { method: 'DELETE', token: OWN.token }); }
+  }
+}
 // Safari emptied the site's storage (a week without a visit): the guest is recognized by the
 // server's cookie (lib/way-back.js), sees the trip and can edit it, and on another device its
 // link shows the whole route. The guest is made here, marked as a test, and deletes itself.
@@ -205,6 +232,7 @@ function scenes(own) {
     S('asks-ai', '/', { fresh: true, steps: [aiQuestion] }),
     S('asks-leave', '/', { fresh: true, steps: [leaveForGood] }),
     S('long-away', '/', { fresh: true, steps: [longAway] }),
+    S('chat-open-twice', '/', { steps: [chatOpenedTwice] }),
     S('asks-report', `/trip/${SOURCE_TRIP}`, { fresh: true, steps: [reportQuestion] }),
     // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)
     S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),

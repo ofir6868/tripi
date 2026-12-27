@@ -1,6 +1,7 @@
 const express = require('express');
 const { MAX_TRIP_DAYS, clampDays, setLength } = require('../lib/trip-length');
 const tripDays = require('../lib/trip-days');
+const { lockTrip } = require('../lib/trip-lock');
 const arrivalFit = require('../lib/arrival-fit');
 const { keepAlive } = require('../lib/background');
 const { pool, readTogether, lit } = require('../lib/db');
@@ -624,6 +625,7 @@ router.post('/api/trips/code/:code/items/:itemId/to-hotel', authOptional, async 
     }
     client = await pool.connect();
     await client.query('BEGIN');
+    await lockTrip(client, trip.id);
     let hotel = null;
     for (const a of acts) {
       const h = cleanHotel(a, trip);
@@ -899,6 +901,7 @@ router.put('/api/trips/code/:code/days/order', authOptional, async (req, res) =>
     const tos = pairs.map((p) => p[1]);
     client = await pool.connect();
     await client.query('BEGIN');
+    await lockTrip(client, trip.id);
     // through an offset, so a swap never meets the (trip, day) key of the day it swaps with
     const remap = async (table) => {
       await client.query(
@@ -957,7 +960,10 @@ router.put('/api/trips/code/:code/budget', authOptional, async (req, res) => {
     const total = Number.isFinite(+b.total) && +b.total > 0 ? Math.min(+b.total, 999999999) : null;
     const currency = BUDGET_CURRENCIES.includes(b.currency) ? b.currency : 'ILS';
     const travelers = Math.min(Math.max(parseInt(b.travelers, 10) || 1, 1), 50);
-    const r = await inTransaction(pool, (client) => setBudget(client, trip.id, { total, currency, travelers }));
+    const r = await inTransaction(pool, async (client) => {
+      await lockTrip(client, trip.id); // a second tap finds the currency already switched, and converts nothing
+      return setBudget(client, trip.id, { total, currency, travelers });
+    });
     if (!r.converted) return res.json(r.row);
     // another currency: every sum on the trip was converted with it (lib/trip-currency.js)
     const [e, h, i] = await Promise.all([
