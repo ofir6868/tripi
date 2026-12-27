@@ -119,12 +119,8 @@ def pants_me():
         return fin(bm, 'pants', True, 40)
     return cached('pants', f)
 def wear_pants(c, k):
-    """Elephant trousers pulled up almost to the eyes."""
-    g = empty('worn', c.sq); m = imgmat('pants%d.png' % k, rough=.85)
-    def F(u, v): a = u*2*math.pi; z = -.99+v*.90; r = math.sqrt(max(0, 1-z*z))*1.05+.02; return (r*math.sin(a), -r*math.cos(a), z)
-    o = ob_from(m_grid(F, 48, 14, 'worn'), 'w', m, g); o.data.uv_layers[0].data.foreach_set('uv', (np.array([x.uv[:] for x in o.data.uv_layers[0].data])*np.array([3, .75])).ravel().astype('f')); ob_from(m_torus(1.045, .05, 56, 10), 'wb', mat('#ffe27a', .7, 0, bump=.3), g, (0, 0, -.09), sc=(1, 1, 1)); 
-    for s in (-1, 1): ob_from(m_tube([(s*.05, -1.09, -.10), (s*.10, -1.16, -.25), (s*.07, -1.17, -.42)], .035, 8, ('bow', s)), 'wb', mat('#ffe27a', .7, 0), g)
-    return g
+    """The elephant trousers he finally got: worn as a hat, legs up."""
+    g = empty('worn', c.sq); g.location = (0, -.05, 1.36); g.rotation_euler = (.12, math.pi-.14, .10); ob_from(pants_me(), 'w', imgmat('pants%d.png' % k, rough=.85), g, (0, -.05, 0), sc=1.16); return g
 def tuktuk():
     q = Ch(); q.root = empty('tt'); q.b = b = empty('ttb', q.root); blu, yel, red, wht = mat('#1259e8', .28, .8), mat('#ffc01e', .28, .8), mat('#e5291c', .28, .8), mat('#fff6e4', .4, .5, rim=0); chrome = mat('#dfe5ee', .12, .5, metal=1); tyre = mat('#1b1b20', .75, 0, rim=.2); dark = mat('#20242f', .6, .1)
     A = lambda me, m, loc, rot=(0, 0, 0), sc=(1, 1, 1), p=b: ob_from(me, 'tt', m, p, loc, rot, sc)

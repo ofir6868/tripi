@@ -132,7 +132,7 @@ BAN = empty('ban'); ob_from(m_box(4.1, .16, 1.32, .16, 5), 'bn', mat('#ffffff', 
 TTL = empty('ttl'); ob_from(m_box(4.66, .14, 1.30, .14, 5), 'tl', mat('#ff9a4a', .35, .5, rim=0, emit=.2), TTL); ob_from(m_plane(4.46, 1.113), 'tl', imgmat('title.png', emit=1.0), TTL, (0, -.078, 0))
 LNK = []
 for k in range(7): g = empty('lnk'); ob_from(m_box(.62, .16, .62, .15, 5), 'lk', mat('#23c25e', .3, .7, emit=.25, rim=0), g); [ob_from(m_torus(.115, .036, 24, 8), 'lk', mat('#ffffff', .4, .3, emit=.4, rim=0), g, (sg*.075, -.10, sg*.075), (math.pi/2, .785, 0), (1.35, .8, 1)) for sg in (-1, 1)]; LNK.append(g)
-WORN = wear_pants(C['moti'], 0); SM = mat('#fff3e0', .95, 0, rim=0); DUST = [ob_from(m_sphere(14, 10), 'du', mat('#efd3ae', .95, 0, rim=0), None) for _ in range(44)]; SMOKE = [ob_from(m_sphere(14, 10), 'smk', mat('#c9ccd4', .95, 0, rim=0), None) for _ in range(10)]; GRAIN = [ob_from(m_sphere(10, 8), 'gr', mat('#f0cf96' if k % 2 else '#e4bd7e', .95, 0, rim=0), None) for k in range(90)]; HEART = [ob_from(heart_me(), 'he', mat('#ff2f5e', .3, .7, rim=.6), None) for _ in range(12)]; STAR = ob_from(m_sphere(8, 6), 'star', mat('#fffbe0', .5, 0, emit=12, rim=0), None); LEAFP = [ob_from(LEAF(.6, .22, .3, 9), 'lp', mat('#3fae3f' if k % 2 else '#8ccc3a', .5, .2), None) for k in range(16)]
+WORN = wear_pants(C['moti'], 1); SM = mat('#fff3e0', .95, 0, rim=0); DUST = [ob_from(m_sphere(14, 10), 'du', mat('#efd3ae', .95, 0, rim=0), None) for _ in range(44)]; SMOKE = [ob_from(m_sphere(14, 10), 'smk', mat('#c9ccd4', .95, 0, rim=0), None) for _ in range(10)]; GRAIN = [ob_from(m_sphere(10, 8), 'gr', mat('#f0cf96' if k % 2 else '#e4bd7e', .95, 0, rim=0), None) for k in range(90)]; HEART = [ob_from(heart_me(), 'he', mat('#ff2f5e', .3, .7, rim=.6), None) for _ in range(12)]; STAR = ob_from(m_sphere(8, 6), 'star', mat('#fffbe0', .5, 0, emit=12, rim=0), None); LEAFP = [ob_from(LEAF(.6, .22, .3, 9), 'lp', mat('#3fae3f' if k % 2 else '#8ccc3a', .5, .2), None) for k in range(16)]
 ZZ = [ob_from(m_text('Z', .5, .06, .02), 'z', mat('#ffffff', .4, .4, emit=.6, rim=0), None) for _ in range(3)]
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; N, L = w.node_tree.nodes, w.node_tree.links; bgd = N['Background']; tc = N.new('ShaderNodeTexCoord'); sx = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['Generated'], sx.inputs[0]); WR = N.new('ShaderNodeValToRGB'); L.new(sx.outputs['Z'], WR.inputs[0]); L.new(WR.outputs[0], bgd.inputs[0]); WR.color_ramp.elements.new(.18)
 SUN = bpy.data.lights.new('sun', 'SUN'); SUN.angle = .045; SO = link(bpy.data.objects.new('sun', SUN)); sc.collection
@@ -181,7 +181,7 @@ def squ(t, t0, a=.5, f=3.4, d=7): return -a*spring(t, t0, f, d)
 def tt_heading(t): v = (ttM(t)[0]).to_3x3() @ Vector((1, 0, 0)); return v
 def yaw_to(v, k=1.): return cl(math.atan2(v[0], -v[1]), -1.15*k, 1.15*k)
 def vis(o, v): [hide(q, not v) for q in walk(o)]
-PL = {k: Vector((BX+x, y, R)) for k, x, y in (('dana', -2.75, -2.9), ('nav', -1.75, -1.6), ('ron', -.55, -1.9), ('gal', .62, -2.4), ('noa', 1.35, -4.0), ('moti', .10, -4.3), ('omer', -1.45, -4.0))}
+PL = {k: Vector((BX+x, y, R)) for k, x, y in (('dana', -2.38, -3.0), ('nav', -1.38, -1.4), ('ron', -.40, -1.8), ('gal', .72, -2.1), ('noa', 1.80, -3.9), ('moti', .50, -4.4), ('omer', -.95, -4.3))}
 def ride(n, t, scale=1., **k):
     """On the tuk-tuk, holding on."""
     hd = tt_heading(t); p = seat(n, t); r = math.asin(cl(((ttM(t)[0] @ ttM(t)[1]).to_3x3() @ Vector((1, 0, 0))).z, -1, 1)); d = dict(yaw=yaw_to(hd)*.45, roll=-r*.9*(1 if hd.x > 0 else -1), pitch=0, sq=.05*math.sin(t*22+len(n))+(-.35*spring(t, .30, 3, 5) if t < 2 else 0)+(-.4*spring(t, 12.74, 3, 5) if t > 12 else 0)); d.update(k); put(C[n], p, t, scale, **d); return p
@@ -227,7 +227,7 @@ def pose(t):
     elif f0 and t < 6.0:
         a = e; k = eout(t, a, a+.48, 2); p0 = seat('nav', a); p = p0.lerp(hold, k); lk = ss(t, 5.50, 5.58); cam_ = ss(t, 5.70, 5.76); fall = max(0, t-5.86); p = p+Vector((0, 0, .05*math.sin(t*30)*(1-lk)-30*fall**2)); put(nv, p, t, yaw=lerp(-.9, .15, lk), pitch=lerp(0, .30, lk)*(1-cam_), mouth='yell' if t < 5.45 else 'smile' if cam_ < .5 else 'wavy' if t < 5.86 else 'yell', lid=.0 if cam_ else .25*lk, gz=-.7*lk*(1-cam_), br=.2+.8*cam_, ba=.9*cam_, ey=1+.25*cam_, sq=.35*ss(t, 5.86, 5.95)-.12*pulse(t, 5.76, 5.8, 5.84, 5.87), hl=(-.5, -.75, -.30) if t < 5.86 else (-.4, -.1, .95), hr=(.5, -.75, -.30) if t < 5.86 else (.4, -.1, .95), noblink=True); mp = (p, .30, .95) if t < 6 else None
     elif f0:
-        fc = CAMF(t); j = (t-6.95)/1.15 if t < 9 else (t-11.5)/1.6; d_ = 3.6 if t < 9 else 4.4; sg = -1 if t < 9 else 1; p = Vector((fc[0]+sg*d_-sg*.6*j, fc[1]-1.5, fc[2]+5.6-6.5*j)) if (0 < j < 1.05) else Vector((0, 0, -200)); sway = .22*math.sin(t*3.2); put(nv, p, t, yaw=-sg*.5, roll=sway, mouth='grin', hl=(-.42, -.1, .92), hr=(.42, -.1, .92), low=.4); chute = (p, sway)
+        put(nv, Vector((0, 0, -200)), t)          # gone until the beach. No parachutes in this film: a canopy over a beach party reads as 7 October
     # the pair
     for i, nme in enumerate(('ron', 'gal')):
         e = EX[nme]; q = C[nme]
@@ -280,24 +280,22 @@ def pose(t):
     bs = back(t, 16.20, 16.40, 2.2)*(1-ss(t, 18.70, 18.82)); vis(BAN, not f0 and bs > .02); BAN.scale = (max(bs, .01),)*3; BAN.location = (BX+2.55, -2.0, 6.02+.05*math.sin(t*3)); BAN.rotation_euler = (-.05, .05*spring(t, 16.4, 3, 4), -.10)
     bs = back(t, 16.42, 16.62, 1.8)*(1-ss(t, 18.70, 18.82)); vis(TTL, not f0 and bs > .02); TTL.scale = (max(bs*.94, .01),)*3; TTL.location = (BX+2.28, -2.15, 3.55+.04*math.sin(t*3+1)); TTL.rotation_euler = (-.04, .03*math.sin(t*2.2), -.08)
     for i, g in enumerate(LNK):
-        k = (t-16.30-.035*i)/.55; v = not f0 and 0 < k < 1; vis(g, v)
+        k = (t-16.30-.035*i)/.55; v = False; vis(g, v)          # flying link icons: off, the card already says it
         if v: e_ = [(-7.5, 3.5), (-6.5, 6.5), (-3.5, 8.5), (-8, .5), (3.4, 6.5), (3.6, 1.5), (0, 9)][i]; q = eout(k, 0, 1, 1.5); g.location = (BX+2.55+e_[0]*q, -2.2-.6*q, 3.6+e_[1]*q+1.2*math.sin(math.pi*k)); g.scale = (.55+.75*ss(k, 0, .3),)*3; g.rotation_euler = (.3*math.sin(k*9+i), k*5*(1 if i % 2 else -1)*.5, .3)
     if t > 18.85-.2: PHONE.location.z -= 8*ein(t, 18.75, 19.1, 2)
     if not f0:
         for n_, L_ in LAND.items():
             q = C[n_]; P = PL[n_]; bk = 18.72+.03*list(LAND).index(n_); inn = bk+.36
-            if t < L_-.42 and not (n_ == 'nav' and t > 15.3): show(q, False); continue
+            if t < L_-.42: show(q, False); continue
             show(q, True); [setattr(o, 'hide_render', k != 'zz') for k in () for o in ()]
             ch_ = 17.95 < t < bk; dz = .55*abs(math.sin((t-17.95)*7.4+P.x)) if ch_ else 0; ex = dict(mouth='grin', low=.5, br=.4, lid=.05, hl=(-.6, -.2, .1), hr=(.6, -.2, .1))
             if t < L_:
-                k = (t-(L_-.42))/.42; src = {'nav': (-1.5, 0, 9.5), 'ron': (-7, 1, 3), 'gal': (-7, 1, 4), 'noa': (6.5, 1.5, 3), 'moti': (6.5, 0, 2.5), 'dana': (-7, -1, 2), 'omer': (0, 0, 13)}[n_]; p = P+Vector(src)*(1-k)+Vector((0, 0, 0 if n_ in ('omer', 'nav') else 4*1.3*k*(1-k))); ex.update(mouth='yell', lid=0, br=.8, roll=(0 if n_ in ('nav',) else (1-k)*4), hl=(-.7, -.2, .6), hr=(.7, -.2, .6))
-                if n_ == 'nav': k = cl((t-15.3)/(L_-15.3)); p = P+Vector((-1.6*(1-k), 0, 11*(1-k))); ex.update(mouth='grin', roll=.2*math.sin(t*3.5)); chute = (p, .2*math.sin(t*3.5))
+                k = (t-(L_-.42))/.42; src = {'nav': (-7, 0, 3.5), 'ron': (-7, 1, 3), 'gal': (-7, 1, 4), 'noa': (6.5, 1.5, 3), 'moti': (6.5, 0, 2.5), 'dana': (-7, -1, 2), 'omer': (0, 0, 13)}[n_]; p = P+Vector(src)*(1-k)+Vector((0, 0, 0 if n_ == 'omer' else 4*1.3*k*(1-k))); ex.update(mouth='yell', lid=0, br=.8, roll=(1-k)*4, hl=(-.7, -.2, .6), hr=(.7, -.2, .6))
             else:
                 p = P+Vector((0, 0, dz)); ex['sq'] = squ(t, L_, .6)+(.12*(dz-.25) if ch_ else 0)
                 if ch_: ex.update(mouth='yell' if (t*3+P.x) % 1 < .6 else 'grin', hl=(-.72, -.2, .65), hr=(.72, -.2, .65))
                 if n_ == 'omer' and t < 17.98: ex.update(mouth='wavy', cross=.5, roll=.12*math.sin(t*14), br=.6, ba=.6, lid=.25); p.z -= .16*(1-ss(t, 17.85, 17.98))
                 if n_ == 'dana': ex.update(low=.3)
-                if n_ == 'nav' and t < 17.1: k = cl((t-L_)/.55); chute = (p+Vector((-.4*k, .8*k, -1.0*k)), .9*k)
             if t >= bk:
                 p = hop(P, seat(n_, max(t, inn)) if t < inn else seat(n_, t), t, bk, inn, 1.6); w_ = 1-ss(t, inn+.3, inn+.6); ex.update(mouth='yell', lid=0, br=.9, ey=1.1, sq=squ(t, inn, .4), hl=(-.55, -.2, .45), hr=(.55, -.2, .45), hrl=.4, hrr=-.4, noblink=True)
             hdx = {'nav': .1, 'ron': .15, 'gal': .3, 'noa': .3, 'moti': .25, 'dana': .05, 'omer': .1}[n_]; put(q, p, t, yaw=hdx if t < bk else lerp(hdx, .52, ss(t, bk, inn)), **ex)
