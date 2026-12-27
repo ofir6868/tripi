@@ -1,0 +1,85 @@
+{
+ "moments": [
+  {
+   "id": 42,
+   "trip_id": 2675,
+   "kind": "flight",
+   "title": "המראה לטוקיו",
+   "starts_at": "2027-03-22T16:15:00.000Z",
+   "local_time": "2027-03-22T18:15",
+   "tz": "Asia/Jerusalem",
+   "lead_minutes": 180,
+   "details": {
+    "to": "NRT",
+    "code": "TK-204815",
+    "from": "TLV",
+    "note": "מספר טיסה ושעת הגעה לא נקראו בבירור.",
+    "terminal": "3"
+   },
+   "docs": [
+    {
+     "name": "הכרטיס.png"
+    }
+   ],
+   "source": {
+    "type": "chat"
+   },
+   "status": "active",
+   "hotel_id": null,
+   "item_id": null,
+   "created_by": null,
+   "notified_at": null,
+   "created_at": "2026-12-27T22:53:31.874Z",
+   "updated_at": "2026-12-27T22:53:31.874Z",
+   "reached": null
+  },
+  {
+   "id": 43,
+   "trip_id": 2675,
+   "kind": "flight",
+   "title": "המראה חזרה לישראל",
+   "starts_at": "2027-03-31T02:40:00.000Z",
+   "local_time": "2027-03-31T11:40",
+   "tz": "Asia/Tokyo",
+   "lead_minutes": 180,
+   "details": {
+    "to": "TLV",
+    "code": "TK-204815",
+    "from": "NRT",
+    "note": "מספר טיסה ושעת הגעה לא נקראו בבירור."
+   },
+   "docs": [
+    {
+     "name": "הכרטיס.png"
+    }
+   ],
+   "source": {
+    "type": "chat"
+   },
+   "status": "active",
+   "hotel_id": null,
+   "item_id": null,
+   "created_by": null,
+   "notified_at": null,
+   "created_at": "2026-12-27T22:53:31.874Z",
+   "updated_at": "2026-12-27T22:53:31.874Z",
+   "reached": null
+  }
+ ],
+ "tz": "Asia/Tokyo",
+ "zones": {
+  "1": "Asia/Tokyo",
+  "2": "Asia/Tokyo",
+  "3": "Asia/Tokyo",
+  "4": "Asia/Tokyo",
+  "5": "Asia/Tokyo",
+  "6": "Asia/Tokyo",
+  "7": "Asia/Tokyo",
+  "8": "Asia/Tokyo",
+  "9": "Asia/Tokyo",
+  "10": "Asia/Tokyo"
+ },
+ "leaves": "18:15",
+ "suggestions": [],
+ "devices": 1
+}

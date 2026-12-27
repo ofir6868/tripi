@@ -1,0 +1,14 @@
+22:52:23 bus leaves 2027-03-22T18:15:00.000Z Israel time
+22:53:03 push {"ok":"on","needsInstall":false,"ep":"fcm.googleapis.com"}
+22:53:17 ticket sent
+22:53:46 shot m1-chat
+22:53:46 answer: מהכרטיס קראתי הלוך TLV–NRT ב־22 במרץ ב־18:15, וחזור NRT–TLV ב־31 במרץ ב־11:40. עדכנתי את הטיול ל־22–31 במרץ (10 ימים) והוספתי את שתי הטיסות למסלול. שעות ההגעה ומספרי הטיסות לא נקראו בבירור, אז השארתי אותם ריקים. איך נבנה אותו? 🧭 שלב אחרי שלב יוצא מדויק יותר — ותמיד אפשר לשנות.
+22:53:47 reminder flight המראה לטוקיו 2027-03-22T18:15 Asia/Jerusalem lead 180 docs [{"name":"הכרטיס.png"}] hour right: true
+22:53:47 due 13:15:00
+22:53:57 closed the share sheet
+22:54:04 shot m5-trip
+22:54:11 shot m6-day1
+22:54:11 push off failed page.evaluate: ReferenceError: TRIPMAKER_PUSH is not defined
+    at eval (eval at evaluate (:234:30)
+22:54:12 deleted trip
+22:54:14 deleted guest
