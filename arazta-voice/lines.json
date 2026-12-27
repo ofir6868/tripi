@@ -3,34 +3,12 @@
   "name": "j-3-flash-preview",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "k1.mp3",
-   "k2.mp3",
-   "k3.mp3",
-   "k4.mp3",
-   "k5.mp3",
-   "k6.mp3",
-   "k7.mp3"
+   "r1.mp3",
+   "r2.mp3",
+   "r3.mp3",
+   "r4.mp3"
   ],
-  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate take of the same five Hebrew lines: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Role: airport security screener in an animated comedy, an Israeli woman of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed, not heavy. For each file: accent (native Israeli, or American / foreign / robotic, and on which word), any mispronounced word, how old she sounds, energy, is it funny, any glitch or unnatural speed. Scores 1-10: native accent, sounds 18, energy, comedy, naturalness. Then rank ALL, best first. Be concrete, short and honest; do not give everyone the same score.",
-  "config": {
-   "thinkingConfig": {
-    "thinkingLevel": "low"
-   }
-  }
- },
- {
-  "name": "j-3.7-flash",
-  "model": "gemini-3.7-flash",
-  "listen": [
-   "k3.mp3",
-   "k4.mp3",
-   "k5.mp3",
-   "k6.mp3",
-   "k7.mp3",
-   "k1.mp3",
-   "k2.mp3"
-  ],
-  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate take of the same five Hebrew lines: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Role: airport security screener in an animated comedy, an Israeli woman of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed, not heavy. For each file: accent (native Israeli, or American / foreign / robotic, and on which word), any mispronounced word, how old she sounds, energy, is it funny, any glitch or unnatural speed. Scores 1-10: native accent, sounds 18, energy, comedy, naturalness. Then rank ALL, best first. Be concrete, short and honest; do not give everyone the same score.",
+  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate take of the same five Hebrew lines: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Role: airport security screener in an animated comedy, an Israeli woman of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed, not heavy. For each file: accent (native Israeli, or American / foreign / robotic, and on which word), any mispronounced word, how old she sounds, energy, is it funny, any glitch or unnatural speed. Scores 1-10: native accent, sounds 18, energy, comedy, naturalness. Then rank ALL, best first. Be concrete, short and honest; do not give everyone the same score. Listen especially for: ארזת must have a clear voiced Z (a-RAZ-ta), not S; sentence 4 must not sound sped up; the last sentence must sound confident and clear, because it sells the product.",
   "config": {
    "thinkingConfig": {
     "thinkingLevel": "low"
@@ -41,15 +19,12 @@
   "name": "j-3.5-flash-lite",
   "model": "gemini-3.5-flash-lite",
   "listen": [
-   "k5.mp3",
-   "k6.mp3",
-   "k7.mp3",
-   "k1.mp3",
-   "k2.mp3",
-   "k3.mp3",
-   "k4.mp3"
+   "r4.mp3",
+   "r3.mp3",
+   "r2.mp3",
+   "r1.mp3"
   ],
-  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate take of the same five Hebrew lines: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Role: airport security screener in an animated comedy, an Israeli woman of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed, not heavy. For each file: accent (native Israeli, or American / foreign / robotic, and on which word), any mispronounced word, how old she sounds, energy, is it funny, any glitch or unnatural speed. Scores 1-10: native accent, sounds 18, energy, comedy, naturalness. Then rank ALL, best first. Be concrete, short and honest; do not give everyone the same score.",
+  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate take of the same five Hebrew lines: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Role: airport security screener in an animated comedy, an Israeli woman of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed, not heavy. For each file: accent (native Israeli, or American / foreign / robotic, and on which word), any mispronounced word, how old she sounds, energy, is it funny, any glitch or unnatural speed. Scores 1-10: native accent, sounds 18, energy, comedy, naturalness. Then rank ALL, best first. Be concrete, short and honest; do not give everyone the same score. Listen especially for: ארזת must have a clear voiced Z (a-RAZ-ta), not S; sentence 4 must not sound sped up; the last sentence must sound confident and clear, because it sells the product.",
   "config": {
    "thinkingConfig": {
     "thinkingLevel": "low"
@@ -57,17 +32,19 @@
   }
  },
  {
-  "name": "j-2.5-flash",
-  "model": "gemini-2.5-flash",
+  "name": "j-3.1-flash-lite",
+  "model": "gemini-3.1-flash-lite",
   "listen": [
-   "k7.mp3",
-   "k1.mp3",
-   "k2.mp3",
-   "k3.mp3",
-   "k4.mp3",
-   "k5.mp3",
-   "k6.mp3"
+   "r3.mp3",
+   "r4.mp3",
+   "r1.mp3",
+   "r2.mp3"
   ],
-  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate take of the same five Hebrew lines: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Role: airport security screener in an animated comedy, an Israeli woman of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed, not heavy. For each file: accent (native Israeli, or American / foreign / robotic, and on which word), any mispronounced word, how old she sounds, energy, is it funny, any glitch or unnatural speed. Scores 1-10: native accent, sounds 18, energy, comedy, naturalness. Then rank ALL, best first. Be concrete, short and honest; do not give everyone the same score."
+  "ask": "You are a demanding Israeli casting director with a native Hebrew ear. Each file is one candidate take of the same five Hebrew lines: 'ארזת לבד?' / 'אהה' / 'נו' / 'אדוני. שאלתי רק אם ארזת לבד' / 'לארוז תארזו לבד. את הטיול נתכנן לכם'. Role: airport security screener in an animated comedy, an Israeli woman of about 18, a real sabra: energetic, sharp, cheeky, bored by the job but alive, NOT depressed, not heavy. For each file: accent (native Israeli, or American / foreign / robotic, and on which word), any mispronounced word, how old she sounds, energy, is it funny, any glitch or unnatural speed. Scores 1-10: native accent, sounds 18, energy, comedy, naturalness. Then rank ALL, best first. Be concrete, short and honest; do not give everyone the same score. Listen especially for: ארזת must have a clear voiced Z (a-RAZ-ta), not S; sentence 4 must not sound sped up; the last sentence must sound confident and clear, because it sells the product.",
+  "config": {
+   "thinkingConfig": {
+    "thinkingLevel": "low"
+   }
+  }
  }
 ]
