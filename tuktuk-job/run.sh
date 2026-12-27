@@ -5,7 +5,7 @@ import sys; f = list(eval(sys.argv[1])); n = int(sys.argv[2])
 for k in range(n): open(f'list{k}', 'w').write(','.join(map(str, f[k::n]))+(',' if len(f[k::n]) == 1 else ''))
 P
 nvidia-smi --query-gpu=name,memory.total --format=csv 2>/dev/null; nproc
-for k in $(seq 0 $((N-1))); do timeout ${LIMIT:-6000} $PY -u gpu_run.py $DEV src/scene.py -- $PWD/fr $W $H $SPP "$(sed 's/,$//' list$k)" > out/log$k.txt 2>&1 & PIDS="$PIDS $!"; done
+for k in $(seq 0 $((N-1))); do timeout ${MYLIMIT:-6000} $PY -u gpu_run.py $DEV src/scene.py -- $PWD/fr $W $H $SPP "$(sed 's/,$//' list$k)" > out/log$k.txt 2>&1 & PIDS="$PIDS $!"; done
 ( while sleep 60; do echo "$(date +%T) $(ls fr | wc -l) frames"; done ) & T=$!
 RC=0; for p in $PIDS; do wait $p || RC=1; done; kill $T
 grep -hE "^GPU|Error|Traceback" out/log*.txt | sort | uniq -c | head
