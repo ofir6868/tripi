@@ -1,106 +1,58 @@
 [
  {
-  "name": "passM",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Puck",
-  "turns": [
-   {
-    "text": "אני?",
-    "style": "לוחש, נדהם, לא מאמין, עוצר נשימה, בחור ישראלי בן 23"
-   },
-   {
-    "text": "אני?",
-    "style": "קול קטן וסדוק, מהסס, בחור ישראלי בן 23"
-   },
-   {
-    "text": "...אני?",
-    "style": "בשקט, מצביע על עצמו, מקווה, בחור ישראלי בן 23"
-   },
-   {
-    "text": "המספריים מתחתיי.",
-    "style": "עייף, מנומס, אדיב, כבר ויתר, בחור ישראלי בן 23"
-   },
-   {
-    "text": "המספריים מתחתיי.",
-    "style": "אנחה קטנה ואז בנימוס, בחור ישראלי בן 23"
-   },
-   {
-    "text": "נו?!",
-    "style": "סקרן וחסר סבלנות, בחור ישראלי בן 23"
-   },
-   {
-    "text": "אותה?!",
-    "style": "נעלב נורא, בחור ישראלי בן 23"
-   }
-  ]
+  "name": "pick1",
+  "model": "gemini-3.6-flash",
+  "listen": [
+   "ani1.mp3",
+   "ani2.mp3",
+   "ani4.mp3",
+   "ani5.mp3",
+   "mis1.mp3",
+   "mis2.mp3",
+   "mis3.mp3",
+   "mis4.mp3",
+   "nar1.mp3",
+   "nar2.mp3",
+   "nar3.mp3",
+   "shesh1.mp3",
+   "shesh2.mp3",
+   "shesh3.mp3",
+   "tas1.mp3",
+   "tas2.mp3",
+   "tasQ1.mp3",
+   "tasQ2.mp3",
+   "yalla1.mp3",
+   "yalla2.mp3",
+   "yalla3.mp3"
+  ],
+  "ask": "You are casting takes for a dry Israeli animated comedy; native Hebrew ear. Each group holds takes of ONE line. For every group: rank the takes (best first), say in a few words why, and flag slurring, foreign accent, odd reading or a stage direction read aloud.\nani*: a passport who no longer believes anyone will pick him, realises the hand is holding HIM: '...אני?' (small, stunned, hopeful).\nmis*: the same passport, tired and polite, helping whoever looks for scissors: 'המספריים מתחתיי.'\nshesh*: a dead old battery, a dry woman, deadpan: 'לי נגמר באלפיים ושש עשרה.' (the year must be clear)\ntas*: the battery, quiet and warm: 'טסים.'   tasQ*: the battery suddenly thrilled: 'טסים?!'\nyalla*: an ordinary guy calling out at home: 'יאללה, יש טיול!' (or 'יש לנו טיול') must not sound like an announcer.\nnar*: narrator: 'את הטיול טריפמייקר מתכנן. אתם רק תביאו דרכון.' warm, friendly, not salesy.\nShort answer, one line per group."
  },
  {
-  "name": "batM",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Gacrux",
-  "turns": [
-   {
-    "text": "לי נגמר באלפיים ושש עשרה.",
-    "style": "מבטאת ברור כל מילה, שטוחה לגמרי, אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה"
-   },
-   {
-    "text": "לי נגמר באלפיים שש עשרה.",
-    "style": "עניינית, קצר ויבש, אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה"
-   },
-   {
-    "text": "רצו יפן.",
-    "style": "רכילות יבשה, מבטאת ברור, אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה"
-   },
-   {
-    "text": "הזמינו סושי.",
-    "style": "פסקה סופית, יבשה, אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה"
-   },
-   {
-    "text": "טסים.",
-    "style": "בשקט, רכה וחמה, אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה"
-   },
-   {
-    "text": "טסים?!",
-    "style": "קופצת בהפתעה, מתלהבת כמו ילדה, אישה ישראלית מבוגרת, קול נמוך וצרוד, יבשה"
-   }
-  ]
- },
- {
-  "name": "dadM",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Umbriel",
-  "turns": [
-   {
-    "text": "לא עובדת.",
-    "style": "ממלמל לעצמו מול הטלוויזיה, מבואס"
-   },
-   {
-    "text": "יאללה, יש טיול!",
-    "style": "קורא לאשתו מהסלון, שמח ופשוט, לא קריין"
-   },
-   {
-    "text": "יאללה, יש לנו טיול!",
-    "style": "אדם רגיל בבית, מתלהב, לא קריין"
-   }
-  ]
- },
- {
-  "name": "narM",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "את הטיול טריפמייקר מתכנן.",
-    "style": "קריין ישראלי, רגוע, חם, כמו חבר, בקצב קליל"
-   },
-   {
-    "text": "אתם רק תביאו דרכון.",
-    "style": "חיוך קטן, קליל"
-   },
-   {
-    "text": "את הטיול טריפמייקר מתכנן. אתם רק תביאו דרכון.",
-    "style": "קול נמוך וחם, מהיר יותר, חיוך"
-   }
-  ]
+  "name": "pick2",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "yalla3.mp3",
+   "yalla2.mp3",
+   "yalla1.mp3",
+   "tasQ2.mp3",
+   "tasQ1.mp3",
+   "tas2.mp3",
+   "tas1.mp3",
+   "shesh3.mp3",
+   "shesh2.mp3",
+   "shesh1.mp3",
+   "nar3.mp3",
+   "nar2.mp3",
+   "nar1.mp3",
+   "mis4.mp3",
+   "mis3.mp3",
+   "mis2.mp3",
+   "mis1.mp3",
+   "ani5.mp3",
+   "ani4.mp3",
+   "ani2.mp3",
+   "ani1.mp3"
+  ],
+  "ask": "You are casting takes for a dry Israeli animated comedy; native Hebrew ear. Each group holds takes of ONE line. For every group: rank the takes (best first), say in a few words why, and flag slurring, foreign accent, odd reading or a stage direction read aloud.\nani*: a passport who no longer believes anyone will pick him, realises the hand is holding HIM: '...אני?' (small, stunned, hopeful).\nmis*: the same passport, tired and polite, helping whoever looks for scissors: 'המספריים מתחתיי.'\nshesh*: a dead old battery, a dry woman, deadpan: 'לי נגמר באלפיים ושש עשרה.' (the year must be clear)\ntas*: the battery, quiet and warm: 'טסים.'   tasQ*: the battery suddenly thrilled: 'טסים?!'\nyalla*: an ordinary guy calling out at home: 'יאללה, יש טיול!' (or 'יש לנו טיול') must not sound like an announcer.\nnar*: narrator: 'את הטיול טריפמייקר מתכנן. אתם רק תביאו דרכון.' warm, friendly, not salesy.\nShort answer, one line per group."
  }
 ]
