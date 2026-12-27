@@ -1,0 +1,18 @@
+[
+ {
+  "name": "mix-36",
+  "model": "gemini-3.6-flash",
+  "listen": [
+   "mix.mp3"
+  ],
+  "ask": "You are a film sound mixer in Tel Aviv. mix.mp3 is the complete soundtrack of a 24 second animated Hebrew comedy about a guy eating very spicy food at a family stall: harp and marimba music, sea, kitchen sounds, voices, an announcer at the end. Planned lines in seconds: 0.0-1.5 חריף או לא חריף?; 1.5-3.8 חריף. / הכי חריף שיש.; 3.8-5.3 לי לא חריף, תודה.; 5.3-8.1 זה הכול? / אני לא מרגיש כלו...; 8.1-10.0 חריף? / מה פתאום!; 10.0-11.5 (s6); 11.5-14.7 יופי. / אמא! יש פה אחד חזק!; 14.7-15.2 (s8); 15.2-17.7 חריף או לא חריף?; 17.7-19.5 לא חריף! / לא חריף! / לא חריף!; 19.5-24.3 (s11); from 19.6 an announcer: \"טריפמייקר מתכנן לכם את הטיול, ואתם קובעים כמה חריף.\" Planned effects: spoon at 5.3, sizzle rising before 7.2, a steam whistle and a burst at 7.2-8.1, short steam puffs at 9, sip and a swoosh at 10.4, gulps at 11.5, bead curtain, gong and boiling pot from 15.1, tap at 20.9, soft plop near the end.\nReport with exact seconds, short bullets: 1. any word hard to understand or masked; 2. any effect that sounds wrong, painful, vulgar (like a body noise), too loud, or that you cannot identify, and what it sounds like to you; 3. does the music stop and restart naturally; 4. is the voice level even; 5. the three most useful fixes."
+ },
+ {
+  "name": "mix-3",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "mix.mp3"
+  ],
+  "ask": "You are a film sound mixer in Tel Aviv. mix.mp3 is the complete soundtrack of a 24 second animated Hebrew comedy about a guy eating very spicy food at a family stall: harp and marimba music, sea, kitchen sounds, voices, an announcer at the end. Planned lines in seconds: 0.0-1.5 חריף או לא חריף?; 1.5-3.8 חריף. / הכי חריף שיש.; 3.8-5.3 לי לא חריף, תודה.; 5.3-8.1 זה הכול? / אני לא מרגיש כלו...; 8.1-10.0 חריף? / מה פתאום!; 10.0-11.5 (s6); 11.5-14.7 יופי. / אמא! יש פה אחד חזק!; 14.7-15.2 (s8); 15.2-17.7 חריף או לא חריף?; 17.7-19.5 לא חריף! / לא חריף! / לא חריף!; 19.5-24.3 (s11); from 19.6 an announcer: \"טריפמייקר מתכנן לכם את הטיול, ואתם קובעים כמה חריף.\" Planned effects: spoon at 5.3, sizzle rising before 7.2, a steam whistle and a burst at 7.2-8.1, short steam puffs at 9, sip and a swoosh at 10.4, gulps at 11.5, bead curtain, gong and boiling pot from 15.1, tap at 20.9, soft plop near the end.\nReport with exact seconds, short bullets: 1. any word hard to understand or masked; 2. any effect that sounds wrong, painful, vulgar (like a body noise), too loud, or that you cannot identify, and what it sounds like to you; 3. does the music stop and restart naturally; 4. is the voice level even; 5. the three most useful fixes."
+ }
+]
