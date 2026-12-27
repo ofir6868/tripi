@@ -1,63 +1,32 @@
 [
  {
-  "name": "ready",
+  "name": "seat",
+  "seeds": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "prompt": "The man from the reference image: exactly the same face, messy black hair, thick eyebrows, short stubble, plain olive green crew-neck t-shirt, black cord necklace. Vertical frame. He sits upright in a white airplane seat with thin orange piping, a simple grey lap belt with a metal buckle fastened across his hips only, nothing across his chest, both hands resting on his thighs. He looks straight into the camera with a calm deadpan host expression, mouth closed, eyebrows slightly raised. Next to him, in the seat on the right side of the picture, stands a big orange suitcase strapped in with its own lap belt, so overstuffed that its shell bulges and white papers stick out of the zipper on all sides. Camera close: from the knees up, his face is large in the upper middle of the frame. Style: still from a high-end 3D animated feature film, soft skin shading, detailed hair strands, gentle cinematic light with soft shadows, shallow depth of field, rich contrast. Set: abstract white airline safety-video studio, big matte white and pale grey rectangular blocks floating at different depths, one dark green block and one mint block far behind, glossy white floor.",
   "width": 832,
   "height": 1472,
-  "seeds": [
-   11
+  "refs": [
+   "tm.png"
   ],
-  "seed": 11,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, dark leather cord necklace hanging in a clear V over the shirt with one round pendant. Clean digital illustration, dark outlines, soft cel shading, natural correct hands with five fingers. Vertical picture, framed from the hips up, facing the viewer, head in the upper third with empty space above it. Plain solid warm yellow background, nothing else, no text. He stands like a goalkeeper ready to catch something thrown to him from the viewer: both open hands raised in front of his chest, palms toward the viewer, fingers spread, wide playful grin, eyes looking down to the lower left corner of the picture."
+  "seed": 1
  },
  {
-  "name": "card",
+  "name": "arms",
+  "seeds": [
+   1,
+   2
+  ],
+  "prompt": "The man from the reference image: exactly the same face, messy black hair, thick eyebrows, short stubble, plain olive green crew-neck t-shirt, black cord necklace. Vertical frame. He stands in the middle, seen from the hips up, facing the camera like a flight attendant showing the exits: left arm stretched straight out to the side and right arm stretched straight out to the other side, each hand pointing with two fingers. Deadpan serious face, mouth closed. Style: still from a high-end 3D animated feature film, soft skin shading, detailed hair strands, gentle cinematic light with soft shadows, shallow depth of field, rich contrast. Set: abstract white airline safety-video studio, big matte white and pale grey rectangular blocks floating at different depths, one dark green block and one mint block far behind, glossy white floor.",
   "width": 832,
   "height": 1472,
-  "seeds": [
-   12
+  "refs": [
+   "tm.png"
   ],
-  "seed": 12,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, dark leather cord necklace hanging in a clear V over the shirt with one round pendant. Clean digital illustration, dark outlines, soft cel shading, natural correct hands with five fingers. Vertical picture, framed from the hips up, facing the viewer, head in the upper third with empty space above it. Plain solid warm yellow background, nothing else, no text. With his right hand he holds up one single blank cream-coloured laminated sheet next to his face, the flat front of the sheet turned fully to the viewer, completely blank. With the index finger of his other hand he points at the sheet. Skeptical raised eyebrow, small smirk."
- },
- {
-  "name": "phone",
-  "width": 832,
-  "height": 1472,
-  "seeds": [
-   13
-  ],
-  "seed": 13,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, dark leather cord necklace hanging in a clear V over the shirt with one round pendant. Clean digital illustration, dark outlines, soft cel shading, natural correct hands with five fingers. Vertical picture, framed from the hips up, facing the viewer, head in the upper third with empty space above it. Plain solid warm yellow background, nothing else, no text. He holds up one modern smartphone in his right hand at chest height, showing it to the viewer: the front glass display is turned fully toward the viewer and is completely black and empty, no camera lenses visible, his fingers wrap around the phone from behind and only the fingertips and the thumb show at the edges. Proud warm smile."
- },
- {
-  "name": "sheet",
-  "width": 832,
-  "height": 1472,
-  "seeds": [
-   14
-  ],
-  "seed": 14,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, dark leather cord necklace hanging in a clear V over the shirt with one round pendant. Clean digital illustration, dark outlines, soft cel shading, natural correct hands with five fingers. Vertical picture, framed from the hips up, facing the viewer, head in the upper third with empty space above it. Plain solid warm yellow background, nothing else, no text. He holds one large blank white paper sheet with both hands in front of his chest, gripping its two side edges, the flat front of the sheet turned fully to the viewer, the paper has soft crumple folds and is completely blank. Amused smile."
- },
- {
-  "name": "ball",
-  "width": 832,
-  "height": 1472,
-  "seeds": [
-   15
-  ],
-  "seed": 15,
-  "prompt": "The same illustrated young man as in the reference image: same face, same dark tousled quiff, short stubble, olive green crew-neck t-shirt, dark leather cord necklace hanging in a clear V over the shirt with one round pendant. Clean digital illustration, dark outlines, soft cel shading, natural correct hands with five fingers. Vertical picture, framed from the hips up, facing the viewer, head in the upper third with empty space above it. Plain solid warm yellow background, nothing else, no text. A crumpled white paper ball has just bounced off his forehead and is in the air right in front of his forehead, with two small impact lines. He squints with one eye closed and laughs, both hands coming up to catch it."
- },
- {
-  "name": "hand",
-  "width": 1024,
-  "height": 1024,
-  "seeds": [
-   16
-  ],
-  "seed": 16,
-  "refs": [],
-  "prompt": "Clean digital illustration, dark outlines, soft cel shading: one forearm and open hand of a young person entering from the lower left corner of the picture, seen from behind as in first person view, palm open and fingers spread toward the upper right, just after throwing something. Correct hand with five fingers, white long sleeve with a navy cuff. Plain solid warm yellow background, nothing else, no text."
+  "seed": 1
  }
 ]
