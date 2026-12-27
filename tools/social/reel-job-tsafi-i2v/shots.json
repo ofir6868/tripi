@@ -1,0 +1,30 @@
+[
+ {
+  "name": "bolt1",
+  "img": "two.png",
+  "frames": 33,
+  "seed": 11,
+  "prompt": "3D animated movie. Fast energetic natural movement, bright even daylight, the light and the colours never change. Inside a parked airplane cabin. The young woman with the high curly bun and the yellow hoodie jumps up from her seat in panic, grabs the handle of the orange suitcase beside her and rushes out of the picture to the right, pulling the suitcase behind her. Her white seat stays empty. The man on the left does not react at all: his eyes stay closed the whole time, his fingertips stay on his temple, completely calm. Static locked camera."
+ },
+ {
+  "name": "n3",
+  "img": "n3.png",
+  "frames": 25,
+  "seed": 21,
+  "prompt": "3D animated movie. Restrained natural acting, bright even daylight, the light and the colours never change. Close-up inside an airplane cabin of a young woman with a high curly bun and a yellow hoodie who has just understood that she is on the wrong plane. She freezes in shock and stares at the man beside her, outside the picture to the left. Her eyes stay wide open, she blinks once, her mouth closes slowly and she swallows. Her head stays turned to the left, she never looks at the camera. She does not speak. Static locked camera."
+ },
+ {
+  "name": "two1",
+  "img": "two.png",
+  "frames": 25,
+  "seed": 31,
+  "prompt": "3D animated movie. Restrained natural acting, bright even daylight, the light and the colours never change. Inside a parked airplane cabin. The man on the left concentrates like a mind reader: his eyes stay closed the whole time, his fingertips stay on his temple, his other open hand trembles slightly as if he is feeling an invisible signal, a slight frown. The young woman beside him with crossed arms watches him with doubt, raises one eyebrow and tilts her head a little. Nobody speaks, mouths stay closed. Static locked camera."
+ },
+ {
+  "name": "bolt2",
+  "img": "two.png",
+  "frames": 33,
+  "seed": 12,
+  "prompt": "3D animated movie. Fast energetic natural movement, bright even daylight, the light and the colours never change. Inside a parked airplane cabin. The young woman with the high curly bun and the yellow hoodie jumps up from her seat in panic, grabs the handle of the orange suitcase beside her and rushes out of the picture to the right, pulling the suitcase behind her. Her white seat stays empty. The man on the left does not react at all: his eyes stay closed the whole time, his fingertips stay on his temple, completely calm. Static locked camera."
+ }
+]
