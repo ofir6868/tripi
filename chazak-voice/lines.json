@@ -1,44 +1,57 @@
 [
  {
-  "name": "acc_gemini-3_5-flash",
-  "model": "gemini-3.5-flash",
-  "listen": [
-   "ref.mp3",
-   "a25-sulafat-algieba.mp3",
-   "a25-vinde-fenrir.mp3",
-   "x-algieba-vinde.mp3",
-   "y-umbriel-sulafat.mp3",
-   "b.mp3",
-   "n.mp3"
-  ],
-  "ask": "You are a strict Israeli dialect expert. ref.mp3 is a voice recording that an Israeli client approved as sounding truly Israeli. The client rejected another voice for 'a heavy American accent', so accent is all that matters now. Compare every other file with ref.mp3. Speakers: a25-* = granny + young guy; x-* = young guy squeaking + great-grandmother; y-* = granny + relaxed guy; b = relaxed guy + great-grandmother; n = narrator. For each speaker in each file (granny, young guy, relaxed guy, great-grandmother, narrator): rate foreign accent from 0 (born in Israel) to 10 (heavy), name the exact words and sounds that give it away with their time (resh, khaf/khet, lamed, vowels, stress, melody), and say whether an ordinary Israeli of 25 would notice. Be honest and harsh; do not be polite. End with the list of speakers that must be recast."
+  "name": "nar",
+  "model": "gemini-2.5-flash-preview-tts",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "Perform this line in Hebrew. Native Israeli born and raised in Israel, completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English. Read only the transcript aloud. Leave a clear pause of a second and a half between lines.\n\n# AUDIO PROFILE\nThe announcer: Israeli man, about 45, deep, warm, calm, unhurried voice, dry smile. Closing line of a funny commercial, close to the microphone.\n\n# TRANSCRIPT\n[calm, deep, amused; tiny pause after the comma, and a playful pause before the last three words] בטיול שלכם, אתם קובעים: חזק... או חלש.\n[deeper, softer, flowing] בטיול שלכם, אתם קובעים. חזק, או חלש.\n[deep, deadpan, sure of himself] בטיול שלכם אתם קובעים, חזק או חלש."
+   }
+  ]
  },
  {
-  "name": "acc_gemini-3-flash-preview",
+  "name": "acc-gemini-2_5-flash",
+  "model": "gemini-2.5-flash",
+  "listen": [
+   "scene.mp3",
+   "n.mp3"
+  ],
+  "ask": "You are a strict Israeli dialect expert with a native ear. scene.mp3 holds ten short lines of a Hebrew animated comedy, 0.7 s of silence between them: 1 granny 'חזק או חלש?', 2 guy 'חזק, הכי חזק שיש', 3 guy 'זה הכול? אני לא מרגיש כלו', 4 granny 'נעים?', 5 guy squeak 'מאוד', 6 granny 'יופי', 7 granny calling 'אמא! הוא מוכן!', 8 lazy guy 'לי חלש', 9 great-grandmother 'חזק או חלש?', 10 guy 'חלש חלש חלש חלש'. n.mp3 is a narrator. The client rejected another voice for a heavy American accent. For each line: the Hebrew you hear, foreign accent 0 (born in Israel) to 10 (heavy) and which sound gives it away, any artifact or robotic sound. End with the list of lines that must be recast. Short, one row per line."
+ },
+ {
+  "name": "acc-gemini-3_5-flash-lite",
+  "model": "gemini-3.5-flash-lite",
+  "listen": [
+   "scene.mp3",
+   "n.mp3"
+  ],
+  "ask": "You are a strict Israeli dialect expert with a native ear. scene.mp3 holds ten short lines of a Hebrew animated comedy, 0.7 s of silence between them: 1 granny 'חזק או חלש?', 2 guy 'חזק, הכי חזק שיש', 3 guy 'זה הכול? אני לא מרגיש כלו', 4 granny 'נעים?', 5 guy squeak 'מאוד', 6 granny 'יופי', 7 granny calling 'אמא! הוא מוכן!', 8 lazy guy 'לי חלש', 9 great-grandmother 'חזק או חלש?', 10 guy 'חלש חלש חלש חלש'. n.mp3 is a narrator. The client rejected another voice for a heavy American accent. For each line: the Hebrew you hear, foreign accent 0 (born in Israel) to 10 (heavy) and which sound gives it away, any artifact or robotic sound. End with the list of lines that must be recast. Short, one row per line."
+ },
+ {
+  "name": "acc-gemini-3-flash-preview",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "ref.mp3",
-   "a25-sulafat-algieba.mp3",
-   "a25-vinde-fenrir.mp3",
-   "x-algieba-vinde.mp3",
-   "y-umbriel-sulafat.mp3",
-   "b.mp3",
+   "scene.mp3",
    "n.mp3"
   ],
-  "ask": "You are a strict Israeli dialect expert. ref.mp3 is a voice recording that an Israeli client approved as sounding truly Israeli. The client rejected another voice for 'a heavy American accent', so accent is all that matters now. Compare every other file with ref.mp3. Speakers: a25-* = granny + young guy; x-* = young guy squeaking + great-grandmother; y-* = granny + relaxed guy; b = relaxed guy + great-grandmother; n = narrator. For each speaker in each file (granny, young guy, relaxed guy, great-grandmother, narrator): rate foreign accent from 0 (born in Israel) to 10 (heavy), name the exact words and sounds that give it away with their time (resh, khaf/khet, lamed, vowels, stress, melody), and say whether an ordinary Israeli of 25 would notice. Be honest and harsh; do not be polite. End with the list of speakers that must be recast."
+  "ask": "You are a strict Israeli dialect expert with a native ear. scene.mp3 holds ten short lines of a Hebrew animated comedy, 0.7 s of silence between them: 1 granny 'חזק או חלש?', 2 guy 'חזק, הכי חזק שיש', 3 guy 'זה הכול? אני לא מרגיש כלו', 4 granny 'נעים?', 5 guy squeak 'מאוד', 6 granny 'יופי', 7 granny calling 'אמא! הוא מוכן!', 8 lazy guy 'לי חלש', 9 great-grandmother 'חזק או חלש?', 10 guy 'חלש חלש חלש חלש'. n.mp3 is a narrator. The client rejected another voice for a heavy American accent. For each line: the Hebrew you hear, foreign accent 0 (born in Israel) to 10 (heavy) and which sound gives it away, any artifact or robotic sound. End with the list of lines that must be recast. Short, one row per line."
  },
  {
-  "name": "acc_gemini-3_8-flash",
-  "model": "gemini-3.8-flash",
+  "name": "acc-gemini-2_5-pro",
+  "model": "gemini-2.5-pro",
   "listen": [
-   "ref.mp3",
-   "a25-sulafat-algieba.mp3",
-   "a25-vinde-fenrir.mp3",
-   "x-algieba-vinde.mp3",
-   "y-umbriel-sulafat.mp3",
-   "b.mp3",
+   "scene.mp3",
    "n.mp3"
   ],
-  "ask": "You are a strict Israeli dialect expert. ref.mp3 is a voice recording that an Israeli client approved as sounding truly Israeli. The client rejected another voice for 'a heavy American accent', so accent is all that matters now. Compare every other file with ref.mp3. Speakers: a25-* = granny + young guy; x-* = young guy squeaking + great-grandmother; y-* = granny + relaxed guy; b = relaxed guy + great-grandmother; n = narrator. For each speaker in each file (granny, young guy, relaxed guy, great-grandmother, narrator): rate foreign accent from 0 (born in Israel) to 10 (heavy), name the exact words and sounds that give it away with their time (resh, khaf/khet, lamed, vowels, stress, melody), and say whether an ordinary Israeli of 25 would notice. Be honest and harsh; do not be polite. End with the list of speakers that must be recast."
+  "ask": "You are a strict Israeli dialect expert with a native ear. scene.mp3 holds ten short lines of a Hebrew animated comedy, 0.7 s of silence between them: 1 granny 'חזק או חלש?', 2 guy 'חזק, הכי חזק שיש', 3 guy 'זה הכול? אני לא מרגיש כלו', 4 granny 'נעים?', 5 guy squeak 'מאוד', 6 granny 'יופי', 7 granny calling 'אמא! הוא מוכן!', 8 lazy guy 'לי חלש', 9 great-grandmother 'חזק או חלש?', 10 guy 'חלש חלש חלש חלש'. n.mp3 is a narrator. The client rejected another voice for a heavy American accent. For each line: the Hebrew you hear, foreign accent 0 (born in Israel) to 10 (heavy) and which sound gives it away, any artifact or robotic sound. End with the list of lines that must be recast. Short, one row per line."
+ },
+ {
+  "name": "acc-gemini-3_1-flash-lite",
+  "model": "gemini-3.1-flash-lite",
+  "listen": [
+   "scene.mp3",
+   "n.mp3"
+  ],
+  "ask": "You are a strict Israeli dialect expert with a native ear. scene.mp3 holds ten short lines of a Hebrew animated comedy, 0.7 s of silence between them: 1 granny 'חזק או חלש?', 2 guy 'חזק, הכי חזק שיש', 3 guy 'זה הכול? אני לא מרגיש כלו', 4 granny 'נעים?', 5 guy squeak 'מאוד', 6 granny 'יופי', 7 granny calling 'אמא! הוא מוכן!', 8 lazy guy 'לי חלש', 9 great-grandmother 'חזק או חלש?', 10 guy 'חלש חלש חלש חלש'. n.mp3 is a narrator. The client rejected another voice for a heavy American accent. For each line: the Hebrew you hear, foreign accent 0 (born in Israel) to 10 (heavy) and which sound gives it away, any artifact or robotic sound. End with the list of lines that must be recast. Short, one row per line."
  }
 ]
