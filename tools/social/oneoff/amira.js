@@ -13,13 +13,13 @@ const log = []; const say = (...a) => { const s = a.join(' '); console.log(s); l
   const hide = () => p.evaluate(() => { document.querySelectorAll('[title*="קוד הטיול"]').forEach((e) => e.remove()); document.querySelectorAll('.toast,.install-banner,#install-banner,.push-card,.cookie-banner,#ask-ai-pill').forEach((e) => e.remove()); });
   try {
     await p.goto(`${BASE}/plan?dest=${encodeURIComponent('ארגנטינה')}&cc=ar&country=${encodeURIComponent('ארגנטינה')}`, { waitUntil: 'domcontentloaded', timeout: 60000 }); await p.waitForTimeout(5000);
-    const want = [/בונים את המסלול/, /לבנות את הטיול/, /בנו לי/, /מאשר/, /הבנתי/, /גמיש/, /עוד לא יודע|בלי תאריכים|לא סגור/, /שבועיים/, /14 ימים/, /חברים/, /הכל|הכול/, /טבע/, /ממשיכים|המשך|הלאה/, /דלג|לדלג|אין לי/];
+    const want = [/מאשר|^אישור|^הבנתי/, /^לבנות את הטיול/, /לבנות את הטיול/, /אהבתי|שומרים|נשמע טוב|מתאים לי/, /ממשיכים|המשך|הלאה/, /לפתוח את הטיול|לטיול/];
     const done = {}; let quiet = 0;
-    for (let k = 0; k < 60 && !/\/trip\/\d/.test(p.url()); k++) {
-      const bs = await p.evaluate(() => [...document.querySelectorAll('button, a.btn, [role=button], .pc-actions *, li')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.top < innerHeight && r.bottom > 0 && !e.disabled && getComputedStyle(e).visibility !== 'hidden'; }).map((e) => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 50)).filter(Boolean));
+    for (let k = 0; k < 90 && !/\/trip\/\d/.test(p.url()); k++) {
+      const bs = await p.evaluate(() => [...document.querySelectorAll('button, a.btn, [role=button], .pc-actions *, li')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && !e.disabled && getComputedStyle(e).visibility !== 'hidden'; }).map((e) => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 50)).filter(Boolean));
       say('STEP', k, p.url().replace(/\d{6}/, 'CODE'), JSON.stringify([...new Set(bs)].slice(0, 40)));
-      let hit = null; for (const w of want) { const t = bs.find((x) => w.test(x) && (done[x] || 0) < 2); if (t) { hit = t; break; } }
-      if (hit) { done[hit] = (done[hit] || 0) + 1; say(' CLICK', hit); await snap('s' + k); await p.getByRole('button', { name: hit.slice(0, 40) }).last().click({ timeout: 4000 }).catch((e) => say('  x', e.message.slice(0, 120))); quiet = 0; } else { quiet++; if (quiet % 4 === 1) await snap('w' + k); }
+      let hit = null; for (const w of want) { const t = bs.find((x) => w.test(x) && (done[x] || 0) < 3); if (t) { hit = t; break; } }
+      if (hit) { done[hit] = (done[hit] || 0) + 1; say(' CLICK', hit); await snap('s' + k); await p.locator('button, a.btn, [role=button]').filter({ hasText: hit.slice(0, 40) }).last().click({ timeout: 4000 }).catch((e) => say('  x', e.message.slice(0, 120))); quiet = 0; } else { quiet++; if (quiet % 4 === 1) await snap('w' + k); }
       await p.waitForTimeout(hit ? 2500 : 5000); if (quiet > 26) break;
     }
     say('URL', p.url().replace(/\d{6}/, 'CODE')); await p.waitForTimeout(9000); await hide(); await snap('trip');
