@@ -1,172 +1,366 @@
 [
 {
-"out": "op-g0.png",
-"prompt": "Zoom out of this picture: the flat grey border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No grey border, no frame, no text, nobody else.",
+"out": "c1-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in a rocky desert, huge starry sky. In the foreground three lost tired young soldiers in plain olive green field uniforms with no badges and no weapons, hiking backpacks: the stocky young man with short ginger hair from the third reference image crouches over a big paper map lit by a small red flashlight and looks up in panic; a very tall thin soldier with round glasses stands beside him and stretches a phone up to the sky as high as he can; a third small soldier sits on a rock, exhausted. Far behind them, alone and calm, the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in the same plain olive uniform, looks up at the stars, with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image. Blue moonlight, red glow, comedy.",
 "refs": [
-"refs/g.png"
+"refs/ts.png",
+"refs/pend.png",
+"refs/ginger.png"
 ],
-"seed": 10,
-"w": 1440,
-"h": 2560
+"seed": 300,
+"w": 720,
+"h": 1280
 },
 {
-"out": "op-r0.png",
-"prompt": "Zoom out of this picture: the blurred border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No blurred border, no frame, no text, nobody else.",
+"out": "c1-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in a rocky desert, huge starry sky. In the foreground three lost tired young soldiers in plain olive green field uniforms with no badges and no weapons, hiking backpacks: the stocky young man with short ginger hair from the third reference image crouches over a big paper map lit by a small red flashlight and looks up in panic; a very tall thin soldier with round glasses stands beside him and stretches a phone up to the sky as high as he can; a third small soldier sits on a rock, exhausted. Far behind them, alone and calm, the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in the same plain olive uniform, looks up at the stars, with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image. Blue moonlight, red glow, comedy.",
 "refs": [
-"refs/r.png"
+"refs/ts.png",
+"refs/pend.png",
+"refs/ginger.png"
 ],
-"seed": 10,
-"w": 1440,
-"h": 2560
+"seed": 311,
+"w": 720,
+"h": 1280
 },
 {
-"out": "op-g1.png",
-"prompt": "Zoom out of this picture: the flat grey border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No grey border, no frame, no text, nobody else.",
+"out": "c1-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in a rocky desert, huge starry sky. In the foreground three lost tired young soldiers in plain olive green field uniforms with no badges and no weapons, hiking backpacks: the stocky young man with short ginger hair from the third reference image crouches over a big paper map lit by a small red flashlight and looks up in panic; a very tall thin soldier with round glasses stands beside him and stretches a phone up to the sky as high as he can; a third small soldier sits on a rock, exhausted. Far behind them, alone and calm, the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in the same plain olive uniform, looks up at the stars, with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image. Blue moonlight, red glow, comedy.",
 "refs": [
-"refs/g.png"
+"refs/ts.png",
+"refs/pend.png",
+"refs/ginger.png"
 ],
-"seed": 11,
-"w": 1440,
-"h": 2560
+"seed": 322,
+"w": 720,
+"h": 1280
 },
 {
-"out": "op-r1.png",
-"prompt": "Zoom out of this picture: the blurred border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No blurred border, no frame, no text, nobody else.",
+"out": "c1-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in a rocky desert, huge starry sky. In the foreground three lost tired young soldiers in plain olive green field uniforms with no badges and no weapons, hiking backpacks: the stocky young man with short ginger hair from the third reference image crouches over a big paper map lit by a small red flashlight and looks up in panic; a very tall thin soldier with round glasses stands beside him and stretches a phone up to the sky as high as he can; a third small soldier sits on a rock, exhausted. Far behind them, alone and calm, the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in the same plain olive uniform, looks up at the stars, with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image. Blue moonlight, red glow, comedy.",
 "refs": [
-"refs/r.png"
+"refs/ts.png",
+"refs/pend.png",
+"refs/ginger.png"
 ],
-"seed": 11,
-"w": 1440,
-"h": 2560
+"seed": 333,
+"w": 720,
+"h": 1280
 },
 {
-"out": "op-g2.png",
-"prompt": "Zoom out of this picture: the flat grey border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No grey border, no frame, no text, nobody else.",
+"out": "c2-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in the desert, close-up. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive green field shirt, looks down at the compass that he holds up in his palm at the chest: a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, the needle clearly visible. Moonlight on his face, quiet confident half smile, Milky Way behind him, shallow depth of field.",
 "refs": [
-"refs/g.png"
+"refs/ts.png",
+"refs/pend.png"
 ],
-"seed": 12,
-"w": 1440,
-"h": 2560
+"seed": 300,
+"w": 720,
+"h": 1280
 },
 {
-"out": "op-r2.png",
-"prompt": "Zoom out of this picture: the blurred border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No blurred border, no frame, no text, nobody else.",
+"out": "c2-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in the desert, close-up. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive green field shirt, looks down at the compass that he holds up in his palm at the chest: a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, the needle clearly visible. Moonlight on his face, quiet confident half smile, Milky Way behind him, shallow depth of field.",
 "refs": [
-"refs/r.png"
+"refs/ts.png",
+"refs/pend.png"
 ],
-"seed": 12,
-"w": 1440,
-"h": 2560
+"seed": 311,
+"w": 720,
+"h": 1280
 },
 {
-"out": "op-g3.png",
-"prompt": "Zoom out of this picture: the flat grey border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No grey border, no frame, no text, nobody else.",
+"out": "c2-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in the desert, close-up. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive green field shirt, looks down at the compass that he holds up in his palm at the chest: a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, the needle clearly visible. Moonlight on his face, quiet confident half smile, Milky Way behind him, shallow depth of field.",
 "refs": [
-"refs/g.png"
+"refs/ts.png",
+"refs/pend.png"
 ],
-"seed": 13,
-"w": 1440,
-"h": 2560
+"seed": 322,
+"w": 720,
+"h": 1280
 },
 {
-"out": "op-r3.png",
-"prompt": "Zoom out of this picture: the blurred border around the picture is filled with the natural continuation of the same white marble palace. At the top the hall continues upward with a high white marble ceiling, more columns and soft daylight, on the left and on the right the white columns and the white silk curtains continue, at the bottom the white marble stairs with gold edges and the orange carpet continue toward the camera. The inside of the picture stays exactly the same: the man on the throne, the golden globe, the marble beam, the stairs. No blurred border, no frame, no text, nobody else.",
+"out": "c2-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in the desert, close-up. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive green field shirt, looks down at the compass that he holds up in his palm at the chest: a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, the needle clearly visible. Moonlight on his face, quiet confident half smile, Milky Way behind him, shallow depth of field.",
 "refs": [
-"refs/r.png"
+"refs/ts.png",
+"refs/pend.png"
 ],
-"seed": 13,
-"w": 1440,
-"h": 2560
+"seed": 333,
+"w": 720,
+"h": 1280
 },
 {
-"out": "face-blink0.png",
-"prompt": "The same picture of the same man, but his eyes are gently closed. Everything else stays identical: face, smile, beard, hair, throne, collar, light.",
+"out": "c3-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Sunrise in the desert, on a high rocky ridge. In front the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive uniform with a hiking backpack and a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, walks toward the camera, calm, light and fresh. Right behind him the stocky young man with short ginger hair from the third reference image, in the same plain olive uniform, red faced and out of breath, stumbles after him with one arm stretched out, shouting, mouth wide open. Two more exhausted soldiers crawl far behind. In the valley far below a small parked white bus. Pink and orange sky, long shadows, comedy, no weapons, no badges.",
 "refs": [
-"refs/head.png"
+"refs/ts.png",
+"refs/pend.png",
+"refs/ginger.png"
 ],
-"seed": 20,
-"w": 1024,
-"h": 1024
+"seed": 300,
+"w": 720,
+"h": 1280
 },
 {
-"out": "face-blink1.png",
-"prompt": "The same picture of the same man, but his eyes are gently closed. Everything else stays identical: face, smile, beard, hair, throne, collar, light.",
+"out": "c3-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Sunrise in the desert, on a high rocky ridge. In front the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive uniform with a hiking backpack and a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, walks toward the camera, calm, light and fresh. Right behind him the stocky young man with short ginger hair from the third reference image, in the same plain olive uniform, red faced and out of breath, stumbles after him with one arm stretched out, shouting, mouth wide open. Two more exhausted soldiers crawl far behind. In the valley far below a small parked white bus. Pink and orange sky, long shadows, comedy, no weapons, no badges.",
 "refs": [
-"refs/head.png"
+"refs/ts.png",
+"refs/pend.png",
+"refs/ginger.png"
 ],
-"seed": 21,
-"w": 1024,
-"h": 1024
+"seed": 311,
+"w": 720,
+"h": 1280
 },
 {
-"out": "face-blink2.png",
-"prompt": "The same picture of the same man, but his eyes are gently closed. Everything else stays identical: face, smile, beard, hair, throne, collar, light.",
+"out": "c3-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Sunrise in the desert, on a high rocky ridge. In front the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive uniform with a hiking backpack and a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, walks toward the camera, calm, light and fresh. Right behind him the stocky young man with short ginger hair from the third reference image, in the same plain olive uniform, red faced and out of breath, stumbles after him with one arm stretched out, shouting, mouth wide open. Two more exhausted soldiers crawl far behind. In the valley far below a small parked white bus. Pink and orange sky, long shadows, comedy, no weapons, no badges.",
 "refs": [
-"refs/head.png"
+"refs/ts.png",
+"refs/pend.png",
+"refs/ginger.png"
 ],
-"seed": 22,
-"w": 1024,
-"h": 1024
+"seed": 322,
+"w": 720,
+"h": 1280
 },
 {
-"out": "face-smirk0.png",
-"prompt": "The same picture of the same man, but with a dry amused half smile on one side of his mouth and his left eyebrow raised high. Eyes still look at the camera. Everything else stays identical: face shape, beard, hair, throne, collar, light.",
+"out": "c3-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Sunrise in the desert, on a high rocky ridge. In front the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in a plain olive uniform with a hiking backpack and a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, walks toward the camera, calm, light and fresh. Right behind him the stocky young man with short ginger hair from the third reference image, in the same plain olive uniform, red faced and out of breath, stumbles after him with one arm stretched out, shouting, mouth wide open. Two more exhausted soldiers crawl far behind. In the valley far below a small parked white bus. Pink and orange sky, long shadows, comedy, no weapons, no badges.",
 "refs": [
-"refs/head.png"
+"refs/ts.png",
+"refs/pend.png",
+"refs/ginger.png"
 ],
-"seed": 20,
-"w": 1024,
-"h": 1024
+"seed": 333,
+"w": 720,
+"h": 1280
 },
 {
-"out": "face-smirk1.png",
-"prompt": "The same picture of the same man, but with a dry amused half smile on one side of his mouth and his left eyebrow raised high. Eyes still look at the camera. Everything else stays identical: face shape, beard, hair, throne, collar, light.",
+"out": "c4-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive green t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image and a big travel backpack, walks toward the camera on a narrow trail in high green mountains with snowy peaks. Behind him in one endless line hundreds of colorful backpackers follow, out of breath, waving and shouting to him to wait; the line goes back over the whole mountain. He looks at the camera, surprised. Bright clear daylight, comedy.",
 "refs": [
-"refs/head.png"
+"refs/ts.png",
+"refs/pend.png"
 ],
-"seed": 21,
-"w": 1024,
-"h": 1024
+"seed": 300,
+"w": 720,
+"h": 1280
 },
 {
-"out": "face-smirk2.png",
-"prompt": "The same picture of the same man, but with a dry amused half smile on one side of his mouth and his left eyebrow raised high. Eyes still look at the camera. Everything else stays identical: face shape, beard, hair, throne, collar, light.",
+"out": "c4-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive green t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image and a big travel backpack, walks toward the camera on a narrow trail in high green mountains with snowy peaks. Behind him in one endless line hundreds of colorful backpackers follow, out of breath, waving and shouting to him to wait; the line goes back over the whole mountain. He looks at the camera, surprised. Bright clear daylight, comedy.",
 "refs": [
-"refs/head.png"
+"refs/ts.png",
+"refs/pend.png"
 ],
-"seed": 22,
-"w": 1024,
-"h": 1024
+"seed": 311,
+"w": 720,
+"h": 1280
 },
 {
-"out": "face-left0.png",
-"prompt": "The same picture of the same man, but his eyes look down to the lower right corner of the picture. Everything else stays identical: head position, smile, beard, hair, throne, collar, light.",
+"out": "c4-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive green t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image and a big travel backpack, walks toward the camera on a narrow trail in high green mountains with snowy peaks. Behind him in one endless line hundreds of colorful backpackers follow, out of breath, waving and shouting to him to wait; the line goes back over the whole mountain. He looks at the camera, surprised. Bright clear daylight, comedy.",
 "refs": [
-"refs/head.png"
+"refs/ts.png",
+"refs/pend.png"
 ],
-"seed": 20,
-"w": 1024,
-"h": 1024
+"seed": 322,
+"w": 720,
+"h": 1280
 },
 {
-"out": "face-left1.png",
-"prompt": "The same picture of the same man, but his eyes look down to the lower right corner of the picture. Everything else stays identical: head position, smile, beard, hair, throne, collar, light.",
+"out": "c4-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive green t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image and a big travel backpack, walks toward the camera on a narrow trail in high green mountains with snowy peaks. Behind him in one endless line hundreds of colorful backpackers follow, out of breath, waving and shouting to him to wait; the line goes back over the whole mountain. He looks at the camera, surprised. Bright clear daylight, comedy.",
 "refs": [
-"refs/head.png"
+"refs/ts.png",
+"refs/pend.png"
 ],
-"seed": 21,
-"w": 1024,
-"h": 1024
+"seed": 333,
+"w": 720,
+"h": 1280
 },
 {
-"out": "face-left2.png",
-"prompt": "The same picture of the same man, but his eyes look down to the lower right corner of the picture. Everything else stays identical: head position, smile, beard, hair, throne, collar, light.",
+"out": "c5-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in a small messy kitchen. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, sits at a small round table buried under paper maps, sticky notes and ringing phones, and raises both hands in despair. Behind him the open front door is packed with dozens of faces squeezed in the doorway, all talking to him at once and waving maps and suitcases. Warm lamp light, comedy.",
 "refs": [
-"refs/head.png"
+"refs/ts.png",
+"refs/pend.png"
 ],
-"seed": 22,
-"w": 1024,
-"h": 1024
+"seed": 300,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c5-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in a small messy kitchen. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, sits at a small round table buried under paper maps, sticky notes and ringing phones, and raises both hands in despair. Behind him the open front door is packed with dozens of faces squeezed in the doorway, all talking to him at once and waving maps and suitcases. Warm lamp light, comedy.",
+"refs": [
+"refs/ts.png",
+"refs/pend.png"
+],
+"seed": 311,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c5-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in a small messy kitchen. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, sits at a small round table buried under paper maps, sticky notes and ringing phones, and raises both hands in despair. Behind him the open front door is packed with dozens of faces squeezed in the doorway, all talking to him at once and waving maps and suitcases. Warm lamp light, comedy.",
+"refs": [
+"refs/ts.png",
+"refs/pend.png"
+],
+"seed": 322,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c5-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in a small messy kitchen. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, sits at a small round table buried under paper maps, sticky notes and ringing phones, and raises both hands in despair. Behind him the open front door is packed with dozens of faces squeezed in the doorway, all talking to him at once and waving maps and suitcases. Warm lamp light, comedy.",
+"refs": [
+"refs/ts.png",
+"refs/pend.png"
+],
+"seed": 333,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c6-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in the same small messy kitchen as in the third reference image. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, sits at the round table behind an open laptop, his finger on a key, face lit by the screen, and looks back over his shoulder. In the open doorway behind him a crowd of people stands in total silence, everyone looking down at their own glowing phone with delighted open mouths, faces lit by the screens. Warm lamp light, comedy.",
+"refs": [
+"refs/ts.png",
+"refs/pend.png",
+"refs/kitchen.png"
+],
+"seed": 300,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c6-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in the same small messy kitchen as in the third reference image. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, sits at the round table behind an open laptop, his finger on a key, face lit by the screen, and looks back over his shoulder. In the open doorway behind him a crowd of people stands in total silence, everyone looking down at their own glowing phone with delighted open mouths, faces lit by the screens. Warm lamp light, comedy.",
+"refs": [
+"refs/ts.png",
+"refs/pend.png",
+"refs/kitchen.png"
+],
+"seed": 311,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c6-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in the same small messy kitchen as in the third reference image. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, sits at the round table behind an open laptop, his finger on a key, face lit by the screen, and looks back over his shoulder. In the open doorway behind him a crowd of people stands in total silence, everyone looking down at their own glowing phone with delighted open mouths, faces lit by the screens. Warm lamp light, comedy.",
+"refs": [
+"refs/ts.png",
+"refs/pend.png",
+"refs/kitchen.png"
+],
+"seed": 322,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c6-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in the same small messy kitchen as in the third reference image. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, sits at the round table behind an open laptop, his finger on a key, face lit by the screen, and looks back over his shoulder. In the open doorway behind him a crowd of people stands in total silence, everyone looking down at their own glowing phone with delighted open mouths, faces lit by the screens. Warm lamp light, comedy.",
+"refs": [
+"refs/ts.png",
+"refs/pend.png",
+"refs/kitchen.png"
+],
+"seed": 333,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c7-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in the same small kitchen as in the third reference image, now quiet and empty, the open front door shows an empty dark stairwell. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, leans back on his chair with his feet on the table beside a laptop and a cup of coffee, relieved, and looks up at a wide empty plain dark board that hangs high on the wall above him, softly lit by warm orange light. The board is completely empty.",
+"refs": [
+"refs/ts.png",
+"refs/pend.png",
+"refs/kitchen.png"
+],
+"seed": 300,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c7-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in the same small kitchen as in the third reference image, now quiet and empty, the open front door shows an empty dark stairwell. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, leans back on his chair with his feet on the table beside a laptop and a cup of coffee, relieved, and looks up at a wide empty plain dark board that hangs high on the wall above him, softly lit by warm orange light. The board is completely empty.",
+"refs": [
+"refs/ts.png",
+"refs/pend.png",
+"refs/kitchen.png"
+],
+"seed": 311,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c7-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in the same small kitchen as in the third reference image, now quiet and empty, the open front door shows an empty dark stairwell. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, leans back on his chair with his feet on the table beside a laptop and a cup of coffee, relieved, and looks up at a wide empty plain dark board that hangs high on the wall above him, softly lit by warm orange light. The board is completely empty.",
+"refs": [
+"refs/ts.png",
+"refs/pend.png",
+"refs/kitchen.png"
+],
+"seed": 322,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c7-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Night in the same small kitchen as in the third reference image, now quiet and empty, the open front door shows an empty dark stairwell. the man from the first reference image, same face, same messy black hair, same thick eyebrows and stubble, in an olive t-shirt with a round black compass pendant with a star shaped needle, orange and mint green, on a black cord on his chest, exactly like the second reference image, leans back on his chair with his feet on the table beside a laptop and a cup of coffee, relieved, and looks up at a wide empty plain dark board that hangs high on the wall above him, softly lit by warm orange light. The board is completely empty.",
+"refs": [
+"refs/ts.png",
+"refs/pend.png",
+"refs/kitchen.png"
+],
+"seed": 333,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c8-1.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Sunset, a big city highway packed with cars in a traffic jam, tall glass towers behind. In the foreground the stocky young man with short ginger hair from the reference image, in a t-shirt, stands up through the window of his car with both arms spread and shouts in despair up at a gigantic completely empty white billboard on steel legs that stands above the road, lit by lamps. Orange and purple sky, comedy, no text anywhere.",
+"refs": [
+"refs/ginger.png"
+],
+"seed": 300,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c8-2.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Sunset, a big city highway packed with cars in a traffic jam, tall glass towers behind. In the foreground the stocky young man with short ginger hair from the reference image, in a t-shirt, stands up through the window of his car with both arms spread and shouts in despair up at a gigantic completely empty white billboard on steel legs that stands above the road, lit by lamps. Orange and purple sky, comedy, no text anywhere.",
+"refs": [
+"refs/ginger.png"
+],
+"seed": 311,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c8-3.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Sunset, a big city highway packed with cars in a traffic jam, tall glass towers behind. In the foreground the stocky young man with short ginger hair from the reference image, in a t-shirt, stands up through the window of his car with both arms spread and shouts in despair up at a gigantic completely empty white billboard on steel legs that stands above the road, lit by lamps. Orange and purple sky, comedy, no text anywhere.",
+"refs": [
+"refs/ginger.png"
+],
+"seed": 322,
+"w": 720,
+"h": 1280
+},
+{
+"out": "c8-4.png",
+"prompt": "Still from a 3D animated feature film, detailed, cinematic lighting, vertical frame. No text, no letters. Sunset, a big city highway packed with cars in a traffic jam, tall glass towers behind. In the foreground the stocky young man with short ginger hair from the reference image, in a t-shirt, stands up through the window of his car with both arms spread and shouts in despair up at a gigantic completely empty white billboard on steel legs that stands above the road, lit by lamps. Orange and purple sky, comedy, no text anywhere.",
+"refs": [
+"refs/ginger.png"
+],
+"seed": 333,
+"w": 720,
+"h": 1280
 }
 ]
