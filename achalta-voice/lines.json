@@ -1,67 +1,37 @@
 [
  {
-  "name": "acc-gemini-3.6-flash",
-  "model": "gemini-3.6-flash",
-  "listen": [
-   "ref.mp3",
-   "v1.mp3",
-   "v2.mp3",
-   "v3.mp3",
-   "v4.mp3",
-   "v5.mp3"
+  "name": "open",
+  "model": "gemini-3.1-flash-tts-preview",
+  "turns": [
+   {
+    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nRivka: Israeli mother around 57, warm, sharp, knows everything. She never shouts, she does not need to: the calmer she is, the more dangerous. Full, warm, slightly husky chest voice, a little over the top like a sitcom mother. Native Israeli, everyday spoken Hebrew.\nOmer: Israeli guy around 25, travelling in Thailand after the army, a terrible liar. He is at a loud beach party and pretends to be asleep. He starts with a fake sleepy whisper and gets more and more squeezed. Native Israeli, everyday spoken Hebrew, swallowed syllables.\n\n# SCENE\nA video call. The mother calls, he lies, she takes him apart with very short questions. Then it turns out she is standing right behind him.\n\n# DIRECTOR'S NOTES\nBig contrast: she is slow, dry and sure, he is quick and sweating. Leave a clear pause between lines. The last line flips in one second from interrogation to pure motherly love.\n\n# TRANSCRIPT\nRivka: [video call just picked up; suspicious at once, sing-song, direct, awake and strong] אתה ישן?\nOmer: [fake sleepy whisper, breathy, playing it up, but every word clear] בטח, אמא. כבר ישן.\nRivka: [dry, slow, does not believe a word] עם משקפי שמש?\nRivka: [the same first question again, shorter, drier, more dangerous] אתה ישן?\nOmer: [the same lie again, a small fake yawn first, then half asleep, clear words] בטח, אמא. כבר ישן."
+   }
   ],
-  "ask": "You are a strict native Israeli dialect coach. ref.mp3 is a male voice the client already approved as sounding truly Israeli. The client just rejected another narrator because of a heavy American accent, so be suspicious. For each of v1, v2, v3 (male narrators), v4 (a mother, short lines) and v5 (a young man, short lines): does it sound born in Israel, or American/foreign? Listen to the resh (must be uvular, not an English r), the lamed (must be light, not dark English l), pure short vowels with no English gliding (o is not ou, e is not ei), the khaf/het, and word stress and melody. For each file give: accent score 0-10 (10 = native Israeli, no doubt), the exact words where you hear anything foreign and what, and pass or fail. Compare v1, v2, v3 against ref. Do not be polite. Short."
+  "speakers": {
+   "Rivka": "Gacrux",
+   "Omer": "Puck"
+  }
  },
  {
-  "name": "acc-gemini-3.5-flash",
-  "model": "gemini-3.5-flash",
-  "listen": [
-   "ref.mp3",
-   "v1.mp3",
-   "v2.mp3",
-   "v3.mp3",
-   "v4.mp3",
-   "v5.mp3"
-  ],
-  "ask": "You are a strict native Israeli dialect coach. ref.mp3 is a male voice the client already approved as sounding truly Israeli. The client just rejected another narrator because of a heavy American accent, so be suspicious. For each of v1, v2, v3 (male narrators), v4 (a mother, short lines) and v5 (a young man, short lines): does it sound born in Israel, or American/foreign? Listen to the resh (must be uvular, not an English r), the lamed (must be light, not dark English l), pure short vowels with no English gliding (o is not ou, e is not ei), the khaf/het, and word stress and melody. For each file give: accent score 0-10 (10 = native Israeli, no doubt), the exact words where you hear anything foreign and what, and pass or fail. Compare v1, v2, v3 against ref. Do not be polite. Short."
+  "name": "nar-1",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "טריפמייקר מתכנן לכם את כל הטיול. רק תחשבו טוב למי שולחים.",
+    "style": "Native Israeli male narrator, about 45, thick deep chest voice, close to the microphone, calm and dry, like a friend who tells you a fact and then a small warning. Natural spoken Israeli Hebrew, Israeli r and light l. A short pause between the two sentences; the second one lower, amused underneath."
+   }
+  ]
  },
  {
-  "name": "acc-gemini-3-flash-preview",
-  "model": "gemini-3-flash-preview",
-  "listen": [
-   "ref.mp3",
-   "v1.mp3",
-   "v2.mp3",
-   "v3.mp3",
-   "v4.mp3",
-   "v5.mp3"
-  ],
-  "ask": "You are a strict native Israeli dialect coach. ref.mp3 is a male voice the client already approved as sounding truly Israeli. The client just rejected another narrator because of a heavy American accent, so be suspicious. For each of v1, v2, v3 (male narrators), v4 (a mother, short lines) and v5 (a young man, short lines): does it sound born in Israel, or American/foreign? Listen to the resh (must be uvular, not an English r), the lamed (must be light, not dark English l), pure short vowels with no English gliding (o is not ou, e is not ei), the khaf/het, and word stress and melody. For each file give: accent score 0-10 (10 = native Israeli, no doubt), the exact words where you hear anything foreign and what, and pass or fail. Compare v1, v2, v3 against ref. Do not be polite. Short."
- },
- {
-  "name": "acc-gemini-3.1-flash-lite",
-  "model": "gemini-3.1-flash-lite",
-  "listen": [
-   "ref.mp3",
-   "v1.mp3",
-   "v2.mp3",
-   "v3.mp3",
-   "v4.mp3",
-   "v5.mp3"
-  ],
-  "ask": "You are a strict native Israeli dialect coach. ref.mp3 is a male voice the client already approved as sounding truly Israeli. The client just rejected another narrator because of a heavy American accent, so be suspicious. For each of v1, v2, v3 (male narrators), v4 (a mother, short lines) and v5 (a young man, short lines): does it sound born in Israel, or American/foreign? Listen to the resh (must be uvular, not an English r), the lamed (must be light, not dark English l), pure short vowels with no English gliding (o is not ou, e is not ei), the khaf/het, and word stress and melody. For each file give: accent score 0-10 (10 = native Israeli, no doubt), the exact words where you hear anything foreign and what, and pass or fail. Compare v1, v2, v3 against ref. Do not be polite. Short."
- },
- {
-  "name": "acc-gemini-2.5-flash",
-  "model": "gemini-2.5-flash",
-  "listen": [
-   "ref.mp3",
-   "v1.mp3",
-   "v2.mp3",
-   "v3.mp3",
-   "v4.mp3",
-   "v5.mp3"
-  ],
-  "ask": "You are a strict native Israeli dialect coach. ref.mp3 is a male voice the client already approved as sounding truly Israeli. The client just rejected another narrator because of a heavy American accent, so be suspicious. For each of v1, v2, v3 (male narrators), v4 (a mother, short lines) and v5 (a young man, short lines): does it sound born in Israel, or American/foreign? Listen to the resh (must be uvular, not an English r), the lamed (must be light, not dark English l), pure short vowels with no English gliding (o is not ou, e is not ei), the khaf/het, and word stress and melody. For each file give: accent score 0-10 (10 = native Israeli, no doubt), the exact words where you hear anything foreign and what, and pass or fail. Compare v1, v2, v3 against ref. Do not be polite. Short."
+  "name": "nar-2",
+  "model": "gemini-3.8-flash-tts",
+  "voice": "Charon",
+  "turns": [
+   {
+    "text": "טריפמייקר מתכנן לכם את כל הטיול. רק תחשבו טוב למי שולחים.",
+    "style": "Native Israeli male narrator, about 45, thick deep chest voice, close to the microphone, calm and dry, like a friend who tells you a fact and then a small warning. Natural spoken Israeli Hebrew, Israeli r and light l. A short pause between the two sentences; the second one lower, amused underneath. A bit faster, conversational."
+   }
+  ]
  }
 ]
