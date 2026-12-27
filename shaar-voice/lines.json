@@ -1,60 +1,27 @@
 [
  {
-  "name": "c-algenib",
-  "model": "gemini-2.5-flash-preview-tts",
-  "voice": "Algenib",
-  "turns": [
-   {
-    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the text after the brackets. Real comic film acting with total commitment, never an advert. Everybody is a native Israeli: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nHaparshan: Israeli football commentator on the Saturday radio, 50, deep warm raspy chest voice. He lives and dies with every ball. Fast, rhythmic, rising, breathless; on the big moments he really screams with all his chest and his voice cracks.\n\n# SCENE\nDead serious live broadcast of a cup final. Only it is an airport: friends run to their departure gate, and their friend Ido is still in the duty free.\n\n# DIRECTOR'S NOTES\nHuge dynamic range, from a stunned whisper to a full stadium scream. Never ironic, he means every word. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nHaparshan: [fast, rising, thrilled, then stops dead, worried] ארבעה על שער ריק! רגע... איפה עידו?\nHaparshan: [cannot believe what he hears, voice cracks, outraged] עכשיו?!\nHaparshan: [shouting, desperate, the clock has run out] דקה תשעים!\nHaparshan: [heartbroken scream] לא! זה בצד השני!\nHaparshan: [stunned admiration that explodes into the longest goal scream of his life, more than three seconds long] איזה מיקום של עידו! שַׁעַעַעַעַעַר!\nHaparshan: [hoarse, happy, out of breath, calming down, smiling, clear] את השער תמצאו לבד. את הטיול טְרִיפְּמֵייקֶר מתכנן לכם. בחינם."
-   }
-  ]
- },
- {
-  "name": "c-fenrir",
-  "model": "gemini-2.5-flash-preview-tts",
-  "voice": "Fenrir",
-  "turns": [
-   {
-    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the text after the brackets. Real comic film acting with total commitment, never an advert. Everybody is a native Israeli: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nHaparshan: Israeli football commentator on the Saturday radio, 50, deep warm raspy chest voice. He lives and dies with every ball. Fast, rhythmic, rising, breathless; on the big moments he really screams with all his chest and his voice cracks.\n\n# SCENE\nDead serious live broadcast of a cup final. Only it is an airport: friends run to their departure gate, and their friend Ido is still in the duty free.\n\n# DIRECTOR'S NOTES\nHuge dynamic range, from a stunned whisper to a full stadium scream. Never ironic, he means every word. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nHaparshan: [fast, rising, thrilled, then stops dead, worried] ארבעה על שער ריק! רגע... איפה עידו?\nHaparshan: [cannot believe what he hears, voice cracks, outraged] עכשיו?!\nHaparshan: [shouting, desperate, the clock has run out] דקה תשעים!\nHaparshan: [heartbroken scream] לא! זה בצד השני!\nHaparshan: [stunned admiration that explodes into the longest goal scream of his life, more than three seconds long] איזה מיקום של עידו! שַׁעַעַעַעַעַר!\nHaparshan: [hoarse, happy, out of breath, calming down, smiling, clear] את השער תמצאו לבד. את הטיול טְרִיפְּמֵייקֶר מתכנן לכם. בחינם."
-   }
-  ]
- },
- {
-  "name": "rd-puck-aoede",
-  "model": "gemini-2.5-flash-preview-tts",
+  "name": "hr-31",
+  "model": "gemini-3.1-flash-tts-preview",
   "speakers": {
-   "Katav": "Puck",
+   "Magish": "Algenib",
    "Katevet": "Aoede"
   },
   "turns": [
    {
-    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the text after the brackets. Real comic film acting with total commitment, never an advert. Everybody is a native Israeli: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nKatav: Israeli radio football reporter, 30, high excited voice, bursts into the broadcast from the ground, screaming over a crowd.\nKatevet: Israeli radio reporter, 35, whispers very close to the microphone, like at a golf match or watching a wild animal, tense and completely serious.\n\n# SCENE\nDead serious live football broadcast, only it is an airport. The Hebrew word שער is both a goal and a departure gate. Katav stands at the gates. Katevet hides in the duty free shop and watches a man called Ido (עִידוֹ) smelling perfumes.\n\n# DIRECTOR'S NOTES\nKatav really screams, long vowels. Katevet only whispers, never full voice. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nKatav: [bursting in, screaming with joy, very long vowel on the first shaar] יש שַׁעַעַעַר! יש שער בְּבִּי-שֶׁבַע!\nKatevet: [tense whisper, slow] אני עם עידו בדיוטי. הוא מריח בושם.\nKatevet: [whisper, after a small pause, deadpan] הוא מנסה עוד אחד.\nKatav: [bursting in, shocked scream] השער נפסל! עוברים לסִי-שְׁתַּיִם!\nKatevet: [whisper, slowly realising, almost no air] רגע. סִי-שְׁתַּיִם זה פה."
+    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the text after the brackets. Real comic film acting with total commitment, never an advert. Everybody is a native Israeli: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nMagish: Israeli TV news anchor, 50, deep warm authoritative studio voice with gravitas. Tonight is the biggest night of his life. He can jump from velvet calm to a full shout, and he breaks when it goes wrong.\nKatevet: Israeli field reporter, 32, whispers very close to the microphone, like someone filming a wild animal, tense and completely serious.\n\n# SCENE\nA dead serious live election-night broadcast, only the vote is where seven friends fly on holiday: Greece or Thailand. It is a tie, and the seventh friend, Noam (נֹעַם), is asleep. Katevet stands at his bedroom door.\n\n# DIRECTOR'S NOTES\nNever ironic, they mean every word. Katevet only whispers. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nMagish: [solemn, slow, a long suspenseful pause at the dots, then a thunderous shout on the last word] ואלה תוצאות המדגם... תֵּיקוּ!\nMagish: [fast, urgent, then truly alarmed on the question] שלוש שלוש! חסר רק נועם. איפה נועם?!\nKatevet: [tense whisper, almost no air] אני אצל נועם. הוא ישן.\nKatevet: [whisper that rises with excitement, stretched pause at the dots, then a whispered cry] הוא מתהפך... לְיָוָון!\nMagish: [wakes up with a jump and shouts at the top of his lungs, one long historic cry] מַהְפָּךְ!\nKatevet: [whisper, flat, dry disappointment] חזר.\nMagish: [quiet, broken man, takes off his glasses, long pause between the two sentences] חמש שנים. אפס טיסות.\nMagish: [reading from a screen, not believing his eyes, rising] טְרִיפְּמֵייקֶר בנה להם טיול... לְיַפָּן?!\nMagish: [choking with tears of joy, voice cracks on the last two words] שבעה מתוך שבעה! גם נועם!"
    }
   ]
  },
  {
-  "name": "rd-sada-leda",
-  "model": "gemini-2.5-flash-preview-tts",
+  "name": "nc-31",
+  "model": "gemini-3.1-flash-tts-preview",
   "speakers": {
-   "Katav": "Sadachbia",
-   "Katevet": "Leda"
+   "Noam": "Achird",
+   "Itonai": "Fenrir"
   },
   "turns": [
    {
-    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the text after the brackets. Real comic film acting with total commitment, never an advert. Everybody is a native Israeli: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nKatav: Israeli radio football reporter, 30, high excited voice, bursts into the broadcast from the ground, screaming over a crowd.\nKatevet: Israeli radio reporter, 35, whispers very close to the microphone, like at a golf match or watching a wild animal, tense and completely serious.\n\n# SCENE\nDead serious live football broadcast, only it is an airport. The Hebrew word שער is both a goal and a departure gate. Katav stands at the gates. Katevet hides in the duty free shop and watches a man called Ido (עִידוֹ) smelling perfumes.\n\n# DIRECTOR'S NOTES\nKatav really screams, long vowels. Katevet only whispers, never full voice. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nKatav: [bursting in, screaming with joy, very long vowel on the first shaar] יש שַׁעַעַעַר! יש שער בְּבִּי-שֶׁבַע!\nKatevet: [tense whisper, slow] אני עם עידו בדיוטי. הוא מריח בושם.\nKatevet: [whisper, after a small pause, deadpan] הוא מנסה עוד אחד.\nKatav: [bursting in, shocked scream] השער נפסל! עוברים לסִי-שְׁתַּיִם!\nKatevet: [whisper, slowly realising, almost no air] רגע. סִי-שְׁתַּיִם זה פה."
-   }
-  ]
- },
- {
-  "name": "if-achird-umbriel",
-  "model": "gemini-2.5-flash-preview-tts",
-  "speakers": {
-   "Ido": "Achird",
-   "Haver": "Umbriel"
-  },
-  "turns": [
-   {
-    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the text after the brackets. Real comic film acting with total commitment, never an advert. Everybody is a native Israeli: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nIdo: Israeli guy, 24, the calmest man in the world. Soft, slow, light young voice, a little disappointed, never raises it.\nHaver: his friend, 24, has just run across a whole airport with a suitcase, totally out of breath, can hardly speak.\n\n# SCENE\nIdo stands relaxed at the gate with a duty free bag. His friends arrive crawling.\n\n# DIRECTOR'S NOTES\nSmall and real. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nHaver: [collapsing, panting heavily, one long wheezing breath out] עי... דו...\nIdo: [calm, honestly puzzled, a little disappointed in them] איפה הייתם?\nIdo: [the same, even more innocent, small shrug in the voice] נו, איפה הייתם?"
+    "text": "Record lines in Hebrew for a funny animated short film. Read aloud only the text after the brackets. Real comic film acting with total commitment, never an advert. Everybody is a native Israeli: everyday spoken Israeli Hebrew, Israeli guttural resh, never a foreign accent.\n\n# AUDIO PROFILE\nNoam: Israeli guy, 24, just woke up, the calmest man in the world. Slow, soft, light young voice, a little hoarse from sleep, friendly.\nItonai: Israeli news reporter, 40, loud, pushy, excited, shouting from the crowd.\n\n# SCENE\nSeven friends vote where to fly. It is a tie, and the whole country waits outside Noam's door for his deciding vote. He opens the door in pyjamas. He is the friend who never decides anything.\n\n# DIRECTOR'S NOTES\nItonai shouts with all his chest. Noam is small, flat and kind, no wink. One and a half seconds of complete silence between lines.\n\n# TRANSCRIPT\nItonai: [wild victory shout, jumping] ניצחנו!\nItonai: [another man, higher voice, wild victory shout] ניצחנו!\nItonai: [shouting over a crowd, urgent] נועם! נועם! יוון או תאילנד?!\nNoam: [sleepy, surprised that they ask him, a short pause, then a warm lazy shrug] אני?... זורם.\nNoam: [the same, even flatter and sleepier] אני? זורם."
    }
   ]
  }
