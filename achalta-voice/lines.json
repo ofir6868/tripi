@@ -1,37 +1,26 @@
 [
  {
-  "name": "open",
-  "model": "gemini-3.1-flash-tts-preview",
-  "turns": [
-   {
-    "text": "Perform this short comedy scene in Hebrew. Two native Israelis, spoken street Hebrew, real sitcom timing. Read only the transcript aloud.\n\n# AUDIO PROFILE\nRivka: Israeli mother around 57, warm, sharp, knows everything. She never shouts, she does not need to: the calmer she is, the more dangerous. Full, warm, slightly husky chest voice, a little over the top like a sitcom mother. Native Israeli, everyday spoken Hebrew.\nOmer: Israeli guy around 25, travelling in Thailand after the army, a terrible liar. He is at a loud beach party and pretends to be asleep. He starts with a fake sleepy whisper and gets more and more squeezed. Native Israeli, everyday spoken Hebrew, swallowed syllables.\n\n# SCENE\nA video call. The mother calls, he lies, she takes him apart with very short questions. Then it turns out she is standing right behind him.\n\n# DIRECTOR'S NOTES\nBig contrast: she is slow, dry and sure, he is quick and sweating. Leave a clear pause between lines. The last line flips in one second from interrogation to pure motherly love.\n\n# TRANSCRIPT\nRivka: [video call just picked up; suspicious at once, sing-song, direct, awake and strong] אתה ישן?\nOmer: [fake sleepy whisper, breathy, playing it up, but every word clear] בטח, אמא. כבר ישן.\nRivka: [dry, slow, does not believe a word] עם משקפי שמש?\nRivka: [the same first question again, shorter, drier, more dangerous] אתה ישן?\nOmer: [the same lie again, a small fake yawn first, then half asleep, clear words] בטח, אמא. כבר ישן."
-   }
+  "name": "l-gemini-3.8-flash",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "ref.mp3",
+   "rejected.mp3",
+   "open.mp3",
+   "nar-1.mp3",
+   "nar-2.mp3"
   ],
-  "speakers": {
-   "Rivka": "Gacrux",
-   "Omer": "Puck"
-  }
+  "ask": "You are a strict native Israeli dialect coach and casting director. ref.mp3 = a male voice the client approved as truly Israeli. rejected.mp3 = a voice the client threw out for a heavy American accent. Judge the other files against both.\nopen.mp3: a mother (about 57) and her son (about 25). Expected lines in order: mother 'אתה ישן?', son (fake sleepy whisper) 'בטח, אמא. כבר ישן.', mother 'עם משקפי שמש?', mother 'אתה ישן?' again, son 'בטח, אמא. כבר ישן.' again.\nnar-1.mp3 and nar-2.mp3: narrator, 'טריפמייקר מתכנן לכם את כל הטיול. רק תחשבו טוב למי שולחים.' (TripMaker is a brand; an Israeli says 'טריפמייקר' with Hebrew vowels).\nFor every line give: start and end time in seconds; exactly what you hear; any wrong, missing or mis-stressed word; accent score 0-10 (10 = born in Israel, no doubt) and where you hear anything foreign (r, l, vowels gliding, kh); acting score 0-10. Then: which of the two 'אתה ישן?' is better, which of the two son lines is clearer and funnier, and which narrator take is better. Do not be polite. Short."
  },
  {
-  "name": "nar-1",
-  "model": "gemini-3.8-flash-tts",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "טריפמייקר מתכנן לכם את כל הטיול. רק תחשבו טוב למי שולחים.",
-    "style": "Native Israeli male narrator, about 45, thick deep chest voice, close to the microphone, calm and dry, like a friend who tells you a fact and then a small warning. Natural spoken Israeli Hebrew, Israeli r and light l. A short pause between the two sentences; the second one lower, amused underneath."
-   }
-  ]
- },
- {
-  "name": "nar-2",
-  "model": "gemini-3.8-flash-tts",
-  "voice": "Charon",
-  "turns": [
-   {
-    "text": "טריפמייקר מתכנן לכם את כל הטיול. רק תחשבו טוב למי שולחים.",
-    "style": "Native Israeli male narrator, about 45, thick deep chest voice, close to the microphone, calm and dry, like a friend who tells you a fact and then a small warning. Natural spoken Israeli Hebrew, Israeli r and light l. A short pause between the two sentences; the second one lower, amused underneath. A bit faster, conversational."
-   }
-  ]
+  "name": "l-gemini-3.7-flash",
+  "model": "gemini-3.7-flash",
+  "listen": [
+   "ref.mp3",
+   "rejected.mp3",
+   "open.mp3",
+   "nar-1.mp3",
+   "nar-2.mp3"
+  ],
+  "ask": "You are a strict native Israeli dialect coach and casting director. ref.mp3 = a male voice the client approved as truly Israeli. rejected.mp3 = a voice the client threw out for a heavy American accent. Judge the other files against both.\nopen.mp3: a mother (about 57) and her son (about 25). Expected lines in order: mother 'אתה ישן?', son (fake sleepy whisper) 'בטח, אמא. כבר ישן.', mother 'עם משקפי שמש?', mother 'אתה ישן?' again, son 'בטח, אמא. כבר ישן.' again.\nnar-1.mp3 and nar-2.mp3: narrator, 'טריפמייקר מתכנן לכם את כל הטיול. רק תחשבו טוב למי שולחים.' (TripMaker is a brand; an Israeli says 'טריפמייקר' with Hebrew vowels).\nFor every line give: start and end time in seconds; exactly what you hear; any wrong, missing or mis-stressed word; accent score 0-10 (10 = born in Israel, no doubt) and where you hear anything foreign (r, l, vowels gliding, kh); acting score 0-10. Then: which of the two 'אתה ישן?' is better, which of the two son lines is clearer and funnier, and which narrator take is better. Do not be polite. Short."
  }
 ]
