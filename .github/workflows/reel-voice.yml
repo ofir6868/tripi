@@ -18,6 +18,7 @@ permissions:
 concurrency:
   group: reel-voice
   cancel-in-progress: false
+  queue: max   # wait in line; the default drops a waiting job when another one is sent
 jobs:
   speak:
     if: github.ref == 'refs/heads/main'
