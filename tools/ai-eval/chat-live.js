@@ -98,7 +98,7 @@ function summarizeMsg(m) {
 // day → the stops' titles, short, to read what a rebuild put where
 const summarizeDays = (items) => {
   const by = new Map();
-  for (const it of items) { if (!by.has(it.day_number)) by.set(it.day_number, []); by.get(it.day_number).push(`${it.title}${it.area ? ' (' + it.area + ')' : ''}`); }
+  for (const it of items) { if (!by.has(it.day_number)) by.set(it.day_number, []); by.get(it.day_number).push(`${it.title}${it.area ? ' (' + it.area + ')' : ''}${it.lat != null ? ` 📍${(+it.lat).toFixed(4)},${(+it.lon).toFixed(4)}` : ' (no pin)'}`); }
   return [...by.keys()].sort((x, y) => x - y).map((d) => `${d}: ${by.get(d).slice(0, 4).join(' · ')}`);
 };
 
