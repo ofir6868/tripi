@@ -1,7 +1,7 @@
 [
  {
   "name": "hr2",
-  "model": "gemini-3.1-flash-tts-preview",
+  "model": "gemini-3.8-flash-tts",
   "speakers": {
    "Magish": "Algenib",
    "Katevet": "Aoede"
@@ -14,7 +14,7 @@
  },
  {
   "name": "nc2",
-  "model": "gemini-3.1-flash-tts-preview",
+  "model": "gemini-3.8-flash-tts",
   "speakers": {
    "Noam": "Achird",
    "Haver": "Fenrir"
