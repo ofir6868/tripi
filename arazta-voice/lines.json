@@ -1,132 +1,76 @@
 [
  {
-  "name": "v38-leda-laomedeia",
-  "model": "gemini-3.8-flash-tts",
+  "name": "d3",
+  "design": {
+   "display_name": "sabra 18 d3",
+   "gender": "female",
+   "language_code": "he-IL",
+   "model": "gemini-3.8-flash-tts",
+   "input": "A cheeky Israeli girl, 18, just finished high school, first job. High, bright, clear, energetic voice with a smile and an eye-roll in it. Native Israeli Hebrew, fast and direct, zero politeness."
+  }
+ },
+ {
+  "name": "d4",
+  "design": {
+   "display_name": "sabra 18 d4",
+   "gender": "female",
+   "language_code": "he-IL",
+   "model": "gemini-3.8-flash-tts",
+   "input": "Young Israeli woman, 18, native Hebrew, cool and quick-witted, confident Tel Aviv teenager. Medium-high voice, firm and lively, sharp consonants, dry sense of humor, amused rather than tired."
+  }
+ },
+ {
+  "name": "lite-d1",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "voice_van56s3w97y6",
   "turns": [
    {
     "text": "ארזת לבד? <long pause>",
-    "style": "18 year old Israeli girl, quick, bright, cheeky, by rote",
-    "speaker": "A"
+    "style": "quick, bright, cheeky, by rote"
    },
    {
     "text": "אהה. <long pause>",
-    "style": "18 year old Israeli girl, short sassy mm-hm, yeah right",
-    "speaker": "A"
+    "style": "short sassy mm-hm, yeah right"
    },
    {
     "text": "נו. <long pause>",
-    "style": "18 year old Israeli girl, snappy, impatient, come on already",
-    "speaker": "A"
+    "style": "snappy, impatient, come on already"
    },
    {
     "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
-    "style": "18 year old Israeli girl, snappy, dry, with attitude, amused",
-    "speaker": "A"
+    "style": "snappy, dry, with attitude, amused"
    },
    {
     "text": "לארוז תארזו לבד. את הטיול נתכנן לכם. <long pause>",
-    "style": "18 year old Israeli girl, lively, confident, tiny smirk",
-    "speaker": "A"
-   },
-   {
-    "text": "ארזת לבד? <long pause>",
-    "style": "18 year old Israeli girl, quick, bright, cheeky, by rote",
-    "speaker": "A"
-   },
-   {
-    "text": "אהה. <long pause>",
-    "style": "18 year old Israeli girl, short sassy mm-hm, yeah right",
-    "speaker": "A"
-   },
-   {
-    "text": "נו. <long pause>",
-    "style": "18 year old Israeli girl, snappy, impatient, come on already",
-    "speaker": "A"
-   },
-   {
-    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
-    "style": "18 year old Israeli girl, snappy, dry, with attitude, amused",
-    "speaker": "A"
-   },
-   {
-    "text": "לארוז תארזו לבד. את הטיול נתכנן לכם. <long pause>",
-    "style": "18 year old Israeli girl, lively, confident, tiny smirk",
-    "speaker": "A"
-   },
-   {
-    "text": "ארזת לבד? <long pause>",
-    "style": "18 year old Israeli girl, quick, bright, cheeky, by rote",
-    "speaker": "B"
-   },
-   {
-    "text": "אהה. <long pause>",
-    "style": "18 year old Israeli girl, short sassy mm-hm, yeah right",
-    "speaker": "B"
-   },
-   {
-    "text": "נו. <long pause>",
-    "style": "18 year old Israeli girl, snappy, impatient, come on already",
-    "speaker": "B"
-   },
-   {
-    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
-    "style": "18 year old Israeli girl, snappy, dry, with attitude, amused",
-    "speaker": "B"
-   },
-   {
-    "text": "לארוז תארזו לבד. את הטיול נתכנן לכם. <long pause>",
-    "style": "18 year old Israeli girl, lively, confident, tiny smirk",
-    "speaker": "B"
-   },
-   {
-    "text": "ארזת לבד? <long pause>",
-    "style": "18 year old Israeli girl, quick, bright, cheeky, by rote",
-    "speaker": "B"
-   },
-   {
-    "text": "אהה. <long pause>",
-    "style": "18 year old Israeli girl, short sassy mm-hm, yeah right",
-    "speaker": "B"
-   },
-   {
-    "text": "נו. <long pause>",
-    "style": "18 year old Israeli girl, snappy, impatient, come on already",
-    "speaker": "B"
-   },
-   {
-    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
-    "style": "18 year old Israeli girl, snappy, dry, with attitude, amused",
-    "speaker": "B"
-   },
-   {
-    "text": "לארוז תארזו לבד. את הטיול נתכנן לכם. <long pause>",
-    "style": "18 year old Israeli girl, lively, confident, tiny smirk",
-    "speaker": "B"
+    "style": "lively, confident, tiny smirk"
    }
-  ],
-  "speakers": {
-   "A": "Leda",
-   "B": "Laomedeia"
-  }
+  ]
  },
  {
-  "name": "d1",
-  "design": {
-   "display_name": "sabra 18 a",
-   "gender": "female",
-   "language_code": "he-IL",
-   "model": "gemini-3.8-flash-tts",
-   "input": "An 18 year old Israeli girl, a real sabra from the center of Israel, native Hebrew speaker. Bright, light, youthful voice, quick and sharp, cheeky, full of chutzpah, a bit bored but wide awake. Clear crisp studio recording."
-  }
- },
- {
-  "name": "d2",
-  "design": {
-   "display_name": "sabra 18 b",
-   "gender": "female",
-   "language_code": "he-IL",
-   "model": "gemini-3.8-flash-tts",
-   "input": "Teenage-sounding young Israeli woman of 18, native Hebrew, everyday street Hebrew. Lively, sassy, slightly nasal, fast talker, gum-chewing attitude, playful and direct, never breathy, never sad."
-  }
+  "name": "lite-d2",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "voice_pex9zn490khk",
+  "turns": [
+   {
+    "text": "ארזת לבד? <long pause>",
+    "style": "quick, bright, cheeky, by rote"
+   },
+   {
+    "text": "אהה. <long pause>",
+    "style": "short sassy mm-hm, yeah right"
+   },
+   {
+    "text": "נו. <long pause>",
+    "style": "snappy, impatient, come on already"
+   },
+   {
+    "text": "אדוני... שאלתי רק אם ארזת לבד. <long pause>",
+    "style": "snappy, dry, with attitude, amused"
+   },
+   {
+    "text": "לארוז תארזו לבד. את הטיול נתכנן לכם. <long pause>",
+    "style": "lively, confident, tiny smirk"
+   }
+  ]
  }
 ]
