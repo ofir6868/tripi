@@ -1,0 +1,41 @@
+[
+ {
+  "name": "v3-25a",
+  "model": "gemini-2.5-flash-preview-tts",
+  "turns": [
+   {
+    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song.\nTomer: Israeli guy, 24, just out of the army, macho, being crushed by her massage. Only a tiny, high, strangled squeak is left of his voice.\n\n# TRANSCRIPT\nRosa: [caring, innocent, like asking a grandchild who scraped a knee] כואב?\nTomer: [tiny high strangled squeak through clenched teeth, in agony, pretending everything is fine] מה פתאום!\nRosa: [sweet and caring, a bit slower] כואב לך?\nTomer: [even higher, trembling, almost crying, trying to sound tough] בכלל לא!\nRosa: [satisfied, to herself] יופי.\nRosa: [calls cheerfully to the back room, stretched, the way Israeli grandmothers call, then amused] אמא! יש פה אחד חזק!\nRosa: [calls louder and more delighted, teasing on the last word] אמא! יש פה אחד חזק!"
+   }
+  ],
+  "speakers": {
+   "Rosa": "Sulafat",
+   "Tomer": "Algieba"
+  }
+ },
+ {
+  "name": "v3-25b",
+  "model": "gemini-2.5-flash-preview-tts",
+  "turns": [
+   {
+    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song.\nTomer: Israeli guy, 24, just out of the army, macho, being crushed by her massage. Only a tiny, high, strangled squeak is left of his voice.\n\n# TRANSCRIPT\nRosa: [caring, innocent, like asking a grandchild who scraped a knee] כואב?\nTomer: [tiny high strangled squeak through clenched teeth, in agony, pretending everything is fine] מה פתאום!\nRosa: [sweet and caring, a bit slower] כואב לך?\nTomer: [even higher, trembling, almost crying, trying to sound tough] בכלל לא!\nRosa: [satisfied, to herself] יופי.\nRosa: [calls cheerfully to the back room, stretched, the way Israeli grandmothers call, then amused] אמא! יש פה אחד חזק!\nRosa: [calls louder and more delighted, teasing on the last word] אמא! יש פה אחד חזק!"
+   }
+  ],
+  "speakers": {
+   "Rosa": "Sulafat",
+   "Tomer": "Algieba"
+  }
+ },
+ {
+  "name": "v3-31",
+  "model": "gemini-3.1-flash-tts-preview",
+  "turns": [
+   {
+    "text": "Perform these short comedy lines in Hebrew. Native Israelis born and raised in Israel, spoken street Hebrew with a completely native Israeli accent: Israeli guttural r and kh, short pure vowels, no trace of English or Russian. Read only the transcript aloud. Leave a clear pause of a second between lines.\n\n# AUDIO PROFILE\nRosa: a tiny, sweet Israeli grandmother, 72, soft honeyed slightly cracked voice, always smiling, sing-song.\nTomer: Israeli guy, 24, just out of the army, macho, being crushed by her massage. Only a tiny, high, strangled squeak is left of his voice.\n\n# TRANSCRIPT\nRosa: [caring, innocent, like asking a grandchild who scraped a knee] כואב?\nTomer: [tiny high strangled squeak through clenched teeth, in agony, pretending everything is fine] מה פתאום!\nRosa: [sweet and caring, a bit slower] כואב לך?\nTomer: [even higher, trembling, almost crying, trying to sound tough] בכלל לא!\nRosa: [satisfied, to herself] יופי.\nRosa: [calls cheerfully to the back room, stretched, the way Israeli grandmothers call, then amused] אמא! יש פה אחד חזק!\nRosa: [calls louder and more delighted, teasing on the last word] אמא! יש פה אחד חזק!"
+   }
+  ],
+  "speakers": {
+   "Rosa": "Sulafat",
+   "Tomer": "Algieba"
+  }
+ }
+]
