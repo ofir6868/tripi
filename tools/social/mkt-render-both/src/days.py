@@ -15,10 +15,10 @@ CX = [c.location.copy() for c in CL]; A += CL
 sun((50, 0, -32), 2.7, 2.0); area('key', (-4.5, -8, 6.5), (0, 0, 2.2), 430, 2.2, (1, .94, .84)); area('rim', (4.6, 2.2, 5.5), (0, -1, 2), 360, 1.4, (1, .86, .66)); area('fill', (4, -8, 1.0), (0, 0, 2), 170, 4, (.8, .9, 1)).visible_glossy = False
 # ================= the ten days
 DAYS = [22, 23, 24, 25, 26, 27, 28, 29, 30, 1]; TAKE = [3, 4, 5, 7]; REST = [i for i in range(10) if i not in TAKE]; K = .60; SP = .675
-org, tea, wht, ink = clay('#ff7a12', .28, .02, .8, 0, 9.), clay('#12897e', .30, .02, .8, 0, 9.), clay('#f3fffc', .4, 0, .2, 0, emit=.10), clay('#2a1004', .45, 0, .2, 0); TL = []
+org, tea, wht, ink = clay('#ff7a12', .28, .02, .8, 0, 9.), clay('#12897e', .30, .02, .8, 0, 9.), clay('#f3fffc', .4, 0, .2, 0, emit=.10), clay('#1c0a02', 1., 0, 0, 0); TL = []
 for i, n in enumerate(DAYS):
     e = empty('tile'); o_ = i in TAKE; slab('t', K, K, .24, .15, org if o_ else tea, e, .055); txt3d(str(n), .335, (0, -.125, -.005), ink if o_ else wht, e, .012, .004); TL.append(e)
-A += TL
+A += TL; ink.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0
 BD = empty('board'); slab('bd', 5*SP+.24, 2*SP+.24, .16, .26, clay('#fbf7ee', .5, .05, .3, 0, 6.), BD, .05, (0, .16, 0)); slot = lambda i: Vector(((2-i % 5)*SP, -.02, (.5-i//5)*SP))
 for i in range(10): p = slot(i); slab('sl', K+.02, K+.02, .03, .16, clay('#ddd3c0', .8, 0, 0, 0), BD, .01, (p.x, .072, p.z))
 A.append(BD)
@@ -78,7 +78,7 @@ def pose(t):
     if t < f0-.03 or t > T['go']+.7: FM.location.z = -9.
     FMm = Matrix.LocRotScale(FM.location, FM.rotation_euler, None); OK.scale = (1, 1, 1) if t >= hs else (.0001,)*3
     # --- the stamp: comes, hangs there, thinks about it, and falls
-    c0 = FMm @ Vector((0, -.02, -.98)); u = t-T['stampin']; hov = Vector((.95+.10*math.sin(2.3*t), -2.15+.12*math.sin(1.7*t), 1.55+.16*math.sin(2.9*t))); rh = (-32+5*math.sin(2.3*t), 12+7*math.sin(1.9*t), 38+6*math.sin(1.6*t)); k = eout(ph(t, T['stampin'], .55)); L_ = Vector((5.2, -3.0, 3.6)).lerp(hov, k); r_ = list(rh)
+    c0 = FMm @ Vector((0, -.02, -.98)); u = t-T['stampin']; hov = Vector((1.18+.10*math.sin(2.3*t), -2.15+.12*math.sin(1.7*t), 1.02+.14*math.sin(2.9*t))); rh = (-32+5*math.sin(2.3*t), 12+7*math.sin(1.9*t), 38+6*math.sin(1.6*t)); k = eout(ph(t, T['stampin'], .55)); L_ = Vector((5.2, -3.0, 3.6)).lerp(hov, k); r_ = list(rh)
     w_ = eio(ph(t, hs-.42, .24)); L_ = L_.lerp(Vector((.55, -3.0, 1.75)), w_); r_ = [lerp(a, b, w_) for a, b in zip(r_, (-14, 0, 16))]; d_ = ein(ph(t, hs-.14, .14)); L_ = L_.lerp(c0, d_); r_ = [lerp(a, b, d_) for a, b in zip(r_, (-7, -7.5, 5))]
     if t > hs: q = eio(ph(t, hs+.10, .55)); L_ = c0.lerp(Vector((4.6, -3.4, .4)), q)+Vector((0, -.9, 0))*math.sin(math.pi*min(1, q*1.4)) if q < 1 else Vector((0, -60, 0)); r_ = [lerp(a, b, q) for a, b in zip((-7, -7.5, 5), (-35, 24, 60))]
     if u < -.02: L_ = Vector((0, -60, 0))
@@ -107,7 +107,7 @@ def pose(t):
             if t < a: loc = Vector((0, -60, -20))
             b = T['form']+.30+.09*j; e = eio(ph(t, b, .36)); fp = FMm @ Vector(((1.5-j)*.64, -.13, .42)); loc = loc.lerp(fp, e)+Vector((0, -.5, 0))*math.sin(math.pi*e); fr_ = FM.rotation_euler; rot = Euler((lerp(rot.x, fr_.x, e), lerp(rot.y, fr_.y, e), lerp(rot.z, fr_.z, e))) if e > 0 else rot; sc_ = lerp(sc_, .97, e)*(1+ring(t, b+.36, .08, 5.5, 9)) if e > 0 else sc_
         elif T['go']+.55 < t < T['go']+5.0:                                         # ten days of holiday, in tow
-            v = t-T['go']-.10-.36-.095*i; loc = path(v); d_ = (path(v+.05)-path(v-.05)).normalized(); rot = (d_.to_track_quat('-X', 'Z')).to_euler(); sc_ = .72
+            v = t-T['go']-.10-.36-.095*i; loc = path(v); d_ = (path(v+.05)-path(v-.05)).normalized(); rot = Euler((R(-6), -.75*math.atan2(d_.z, max(.35, abs(d_.x)))*(1 if d_.x > 0 else -1), R(14*math.sin(3.2*t+.55*i)))); sc_ = .80        # the dates stay readable all the way
             if v < -.5: loc = Vector((0, -60, -20))
         tl.location = loc; tl.rotation_euler = rot; tl.scale = (max(.0001, sc_),)*3
     for c_, x0, vx in zip(CL, CX, (.5, -.4, .3, .6, -.5, .5, -.4, .3, .35, -.35, .6, -.5, .22, -.2, .15)): c_.location.x = x0.x+vx*math.sin(2*math.pi*t/E_)*1.6
@@ -117,7 +117,7 @@ def pose(t):
     cam.location = (cp[0], cp[1], cp[2]+shk); tgt.location = (tp[0]+shk*.4, tp[1], tp[2]+shk*.5)
     foc.location = (0, kf(t, [(0, -.2), (T['pop'], -.6), (T['pop']+.4, -2.8), (T['phout'], -2.8), (T['form']+.4, 0.), (T['go']+.2, 0), (T['go']+.7, 1.5), (T['go']+2, 6), (E_-1.0, 5), (E_-.3, -.2)]), 2.3)
 bake(A, pose, N)
-TH = dict(screen=(PN, scr_corners()), **{f'c{i}': (c, rect(CDW, CDH-.03, -.042)) for i, c in enumerate(CDS)}, **{f't{i}': (TL[i], rect(K, K, -.12)) for i in range(10)})
+TH = dict(screen=(PN, scr_corners()), **{f'c{i}': (c, rect(CDW, CDH-.03, -.042)) for i, c in enumerate(CDS)}, **{f't{i}': (TL[i], rect(K, K, -.12)) for i in range(10)}, **{f'u{i}': (TL[i], rect(K, K, .12)) for i in TAKE})
 if what == 'track': track(s, cam, TH, N, 8, out+'/track_days.json'); sys.exit()
 fr = range(N) if what == 'all' else [int(v) for p in what.split(',') for v in (range(int(p.split('-')[0]), int(p.split('-')[1])) if '-' in p else [p])]
 for f in fr:

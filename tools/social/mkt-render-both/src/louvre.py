@@ -40,16 +40,39 @@ for sx in (-1, 1):
 PY, HB, HP = 34., 14.5, 17.6; ap = Vector((0, PY, HP)); P0, P1 = Vector((-HB, PY-HB, 0)), Vector((HB, PY-HB, 0)); nn = 15; br = clay('#f4f8ff', .3, 0, .4, 0, emit=.05)
 panes = [clay(c, .05, 0, 1., 0, metal=.55, emit=.06) for c in ('#8cc4e6', '#a2d3ee', '#7db8de', '#b6dff3', '#94cbea')]
 def onf(i, j): return P0+(P1-P0)*((i+j*.5)/nn)+(ap-(P0+P1)/2)*(j/nn)
+OW, OH_ = 1.72, 3.62
+def cut(P, f):                                                                     # the part of a polygon where f >= 0
+    o = []
+    for a, b in zip(P, P[1:]+P[:1]):
+        u, v = f(a), f(b)
+        if u >= 0: o.append(a)
+        if (u >= 0) != (v >= 0): o.append(a.lerp(b, u/(u-v)))
+    return o if len(o) > 2 else None
+def around(P):                                                                     # the glass goes round the way in
+    if min(p.z for p in P) >= OH_ or min(p.x for p in P) >= OW or max(p.x for p in P) <= -OW: return [P]
+    mid = cut(P, lambda p: p.x+OW); mid = mid and cut(mid, lambda p: OW-p.x); return [q for q in (cut(P, lambda p: p.x-OW), cut(P, lambda p: -OW-p.x), mid and cut(mid, lambda p: p.z-OH_)) if q]
 for j in range(nn):
     for i in range(nn-j):
         for tri in ([onf(i, j), onf(i+1, j), onf(i, j+1)],)+(([onf(i+1, j), onf(i+1, j+1), onf(i, j+1)],) if i < nn-j-1 else ()):
-            c = sum(tri, Vector())/3; tilt = [Vector((0, rng.normal(0, .035), 0)) for _ in tri]; mesh('pane', [c+(p-c)*.97+q for p, q in zip(tri, tilt)], [(0, 1, 2)], panes[rng.integers(5)], None, False)
+            c = sum(tri, Vector())/3; tilt = [Vector((0, rng.normal(0, .035), 0)) for _ in tri]; mt = panes[rng.integers(5)]
+            for P_ in around([c+(p-c)*.97+q for p, q in zip(tri, tilt)]): mesh('pane', P_, [tuple(range(len(P_)))], mt, None, False)
 for i in range(nn+1):
     for a, b in ((onf(i, 0), onf(0, i)), (onf(i, 0), onf(i, nn-i)), (onf(0, i), onf(nn-i, i))):
-        if (a-b).length > .1: tube('bar', [a+Vector((0, -.08, 0)), b+Vector((0, -.08, 0))], .055, br, bez=False)
+        if (a-b).length < .1: continue
+        L_ = [a.lerp(b, q/400) for q in range(401)]; on = [not (abs(p.x) < OW and p.z < OH_) for p in L_]; q0 = None
+        for q in range(402):
+            ok = q < 401 and on[q]
+            if ok and q0 is None: q0 = q
+            if not ok and q0 is not None:
+                if q-1 > q0: tube('bar', [L_[q0]+Vector((0, -.08, 0)), L_[q-1]+Vector((0, -.08, 0))], .055, br, bez=False)
+                q0 = None
 side = clay('#79b3d8', .1, 0, 1., 0, metal=.4); mesh('pside', [P0+Vector((0, .02, 0)), P0+Vector((0, 2*HB, 0)), ap, P1+Vector((0, .02, 0)), P1+Vector((0, 2*HB, 0))], [(0, 2, 1), (3, 4, 2)], side, None, False)
 for sx in (-1, 1): box('ej', (.42, 2.4, 3.5), (sx*1.65, PY-HB-.5, 1.75), stn2, None, .06)
-box('el', (3.72, 2.4, .46), (0, PY-HB-.5, 3.70), stn2, None, .06); box('ei', (2.9, .1, 3.5), (0, PY-HB-.35, 1.75), clay('#ffcf7d', .8, 0, 0, 0, emit=1.15), None, 0); box('ef', (2.9, 1.4, .06), (0, PY-HB-1.0, .03), clay('#ffe2ae', .5, 0, 0, 0, emit=.5), None, 0)
+box('el', (3.72, 2.4, .46), (0, PY-HB-.5, 3.70), stn2, None, .06); box('ef', (9, 4.6, .06), (0, PY-HB+2.3, .0), clay('#ffe2ae', .35, 0, .3, 0, emit=.45), None, 0)
+def hall(d, im):                                                                   # a lit hall behind it: warm wall, an arch, a stair of light
+    y, x = np.mgrid[0:600, 0:900].astype(np.float32); g = np.clip(1-np.hypot((x-450)/520, (y-250)/430), 0, 1)[..., None]; a = np.array((236, 168, 84))*(1-g)+np.array((255, 238, 196))*g; im.paste(Image.fromarray(a.astype(np.uint8)))
+    for x0 in (120, 450, 780): d.rounded_rectangle((x0-95, 130, x0+95, 700), 95, fill=(255, 244, 214)); d.rounded_rectangle((x0-78, 148, x0+78, 700), 78, fill=(250, 214, 150))
+quad('ei', 9, 4.0, (0, PY-HB+4.4, 1.9), imgmat('hall', tex('hall', (900, 600), hall), 1.05, 1)); box('ec', (3.4, 3.9, .1), (0, PY-HB+2.4, 3.72), clay('#f0c98a', .8, 0, 0, 0, emit=.4), None, 0)
 for sx in (-1, 1): box('rim', (9.5, 5, .35), (sx*9.6, 13.5, .175), stn2, None, .08); box('pool', (8.7, 4.2, .1), (sx*9.6, 13.5, .33), clay('#4d9cc8', .03, 0, 1., 0, metal=.3), None, 0)
 cm = clay('#ffffff', .95, .2, 0, 0, 2., emit=.30); CL = [cloud(*a, None, cm) for a in ((-14.5, 70, 21.5, 2.7), (14.0, 74, 23.0, 2.9), (31, 80, 30, 3.2), (16.5, 66, 13.5, 2.4), (-18, 68, 12.5, 2.4))]; CX = [c.location.x for c in CL]; A += CL
 # ================= the doors
@@ -93,7 +116,7 @@ slab('grip', .78, .15, .16, .07, dk, HD, .05, (0, 0, .22)); slab('hgr', .46, .10
 def stk(d, im): d.ellipse((8, 8, 503, 503), fill='#f6f5fb'); im.paste(LG, (76, 76), LG)
 LG = Image.open(HERE+'/icon.png').convert('RGBA').resize((360, 360), Image.LANCZOS); m_ = Image.new('L', (360, 360)); ImageDraw.Draw(m_).ellipse((2, 2, 357, 357), fill=255); LG.putalpha(m_)
 quad('stk', .50, .50, (.30, -.405, 1.52), imgmat('stk', tex('stk', (512, 512), stk, 'RGBA', (0, 0, 0, 0)), 0, .35, True), SB, (90, 0, 0))
-TG = empty('tag', (-.23, -.12, 2.05), SB); slab('tg', .30, .46, .03, .06, clay('#17968a', .4, 0, .4, 0), TG, .01, (0, -.30, -.26)); A += [SC, SB, HD, TG]
+TG = empty('tag', (-.23, -.12, 2.05), SB); slab('tg', .30, .46, .03, .06, clay('#17968a', .4, 0, .4, 0), TG, .01, (0, -.37, -.26)); A += [SC, SB, HD, TG]
 # ================= the calendar
 CA = empty('cal'); CWd, CHt = 2.9, 3.35; slab('cbk', CWd+.16, CHt+.30, .16, .20, clay('#0f6a5f', .3, .04, .6, 0), CA, .05, (0, .12, -.02)); slab('cstack', CWd, CHt-.02, .11, .07, clay('#f3ede0', .8, .1, 0, 0), CA, .01, (0, .075, -.10))
 box('chead', (CWd+.10, .26, .52), (0, 0, CHt/2-.02), clay('#d42c25', .25, .02, .8, 0), CA, .09)
@@ -153,8 +176,8 @@ def pose(t):
         if q > 0: hop += .55*max(0, math.sin(math.pi*ph(t, T['sign']+.26, .36))); y -= .35*eout(ph(t, T['sign']+.26, .36)); tilt += 15*math.sin(math.pi*ph(t, T['sign']+.26, .5)); sq += ring(t, T['sign']+.62, -.09, 3.2, 6)
     if t > T['doors']:
         r = T['roll']; j = ph(t, r-.42, .42); hop = .42*math.sin(math.pi*j); hd = .42*eback(ph(t, r-.5, .35)); yaw = 10*(1-eio(j)); tilt = 0; sq = .09*math.sin(math.pi*ph(t, r-.55, .16))+ring(t, r, -.07, 3.4, 8)
-        g = ph(t, r+.02, 1.62); y = lerp(stop-1.40, PY-HB+.9, .35*g*g+.65*g); tilt = -12*math.sin(math.pi*min(1, g*2)) if g < .5 else 0; hop += .10*abs(math.sin(14*(t-r)))*(1-g)*(j >= 1); x = lerp(.62, 0, eio(ph(t, r, .5)))
-        if t > r+1.64: y = lerp(-1.9, stop, ph(t, E_-.75, b+.75)) if t > E_-.78 else -14.; y = lerp(-9.0, -1.9, ph(t, E_-1.75, 1.0)) if E_-1.78 < t <= E_-.75 else y; tilt = -9; hd = .42; x = .62; yaw = 0; hop = sq = 0
+        g = ph(t, r+.02, 1.32); y = lerp(stop-1.40, PY-HB+1.5, .30*g*g+.70*g); tilt = -12*math.sin(math.pi*min(1, g*2)) if g < .5 else 0; hop += .10*abs(math.sin(14*(t-r)))*(1-g)*(j >= 1); x = lerp(.62, 0, eio(ph(t, r, .5)))+2.9*ein(ph(t, r+1.24, .42)); y += 1.6*ph(t, r+1.24, .42); yaw += -58*eio(ph(t, r+1.16, .30))
+        if t > r+1.70: y = lerp(-1.9, stop, ph(t, E_-.75, b+.75)) if t > E_-.78 else -14.; y = lerp(-9.0, -1.9, ph(t, E_-1.75, 1.0)) if E_-1.78 < t <= E_-.75 else y; tilt = -9; hd = .42; x = .62; yaw = 0; hop = sq = 0
     SC.location = (x, y, 0); SC.rotation_euler = (0, 0, R(yaw)); SB.location = (0, 0, max(0, hop)); SB.rotation_euler = (R(tilt), 0, 0); SB.scale = (1+sq*.5, 1+sq*.5, 1-sq); HD.location = (0, .12, 1.60+hd); TG.rotation_euler = (R(10*math.sin(7*t)*math.exp(-((t-b) % 5)*1.0)), R(16*math.sin(5.2*t)*math.exp(-((t-b) % 7)*.8)), 0)
     # --- the calendar
     c = T['cal']; k = ph(t, c, .42); z = lerp(8.4, 2.22, eback(k, 1.1)); rx = -10*(1-eio(k)); ry = ring(t, c+.25, 3.0, 1.7, 3.5); q = ein(ph(t, T['calout'], .36)); z += 6.8*q; ry += 14*q
@@ -172,7 +195,7 @@ def pose(t):
     p = T['phin']; k = ph(t, p, 1.0); kk = eout(k); z = lerp(-4.2, 2.16, eback(k, .7)); rz = lerp(-34, 0, kk); ry = lerp(-250, 0, eout(ph(t, p, 1.25)))
     pp = kf(t, [(p, (0, 0, 0, 0)), (T['scroll'], (0, .0, 0, 7)), (T['pop']+.1, (0, .15, 0, -9)), (T['grab'], (0, .1, 0, 6)), (T['wed']+.2, (0, .0, 0, -5)), (T['phout'], (0, 0, 0, 5))])
     q = ph(t, T['phout'], .55); z -= 7.6*ein(q); ry += 70*ein(q)
-    PN.location = (pp[0], -1.35+pp[1], z+.035*math.sin(2.1*t)); PN.rotation_euler = (R(-4+2.2*math.sin(1.7*t)), R(rz+1.6*math.sin(1.25*t)), R(ry+pp[3]+2.0*math.sin(1.45*t+.5)))
+    PN.location = (pp[0], -1.35-1.35*(1-eio(ph(t, p+.42, .55)))+pp[1], z+.035*math.sin(2.1*t)); PN.rotation_euler = (R(-4+2.2*math.sin(1.7*t)), R(rz+1.6*math.sin(1.25*t)), R(ry+pp[3]+2.0*math.sin(1.45*t+.5)))
     if t < p-.03 or t > T['phout']+.7: PN.location.z = -9.
     # --- the card leaves the glass, is carried to Wednesday, and comes back open
     M = Matrix.LocRotScale(PN.location, PN.rotation_euler, None); hm = lambda px, py: M @ Vector(((px/1170-.5)*SCRW, GLASS_Y-.03, (.5-py/2532)*SCRH))
@@ -186,7 +209,7 @@ def pose(t):
     k = eback(ph(t, T['chip'], .36), 1.9)*(1-ein(ph(t, T['grab']+.02, .16))); a0 = Mc @ Vector((.40*CDW, -.06, -.36*CDH)); a1 = Mc @ Vector((.50, -.40, -.92)); CP.location = a0.lerp(a1, min(1.15, k)) if k > .01 else (0, -60, 0); CP.scale = (max(.0001, lerp(.28, 1.12+.05*math.sin(5.5*t), k)),)*3 if k > .01 else (.0001,)*3; CP.rotation_euler = (R(rot[0]), R(rot[1]-7+2.5*math.sin(3*t)), R(rot[2]))
     k = eback(ph(t, T['openchip'], .36), 1.9)*(1-ein(ph(t, T['phout']-.34, .2))); a1 = Mc @ Vector((.20, -.40, -.94)); CO = a0.lerp(a1, min(1.15, k)); OC.location = CO if k > .01 else (0, -60, 0); OC.scale = (max(.0001, lerp(.28, 1.08+.03*math.sin(4*t), k)),)*3 if k > .01 else (.0001,)*3; OC.rotation_euler = (R(rot[0]), R(rot[1]-5+2*math.sin(2.6*t)), R(rot[2]))
     # --- light from inside
-    GL_.data.energy = 2600*eio(ph(t, T['doors']+.1, .7))*(1-eio(ph(t, E_-.7, .6))) if t > T['doors'] else 2600*(1-ph(t, 0, .25))*0
+    GL_.data.energy = 1200*eio(ph(t, T['doors']+.1, .7))*(1-eio(ph(t, E_-.7, .6))) if t > T['doors'] else 2600*(1-ph(t, 0, .25))*0
     for c_, x0, vx in zip(CL, CX, (.35, -.25, .3, .28, -.3)): c_.location.x = x0+vx*(t-E_*(t > E_-3))*(1 if t <= E_-3 else 1) if False else x0+1.2*vx*math.sin(2*math.pi*t/E_)
     # --- the eye
     slam = sum(a*math.exp(-(t-b_)*9)*math.sin(48*(t-b_)) for a, b_ in ((.10, T['slam']), (.045, T['sign']+.24), (.03, T['stamp0']), (.03, T['bump2']), (.03, T['bump3'])) if t >= b_)

@@ -76,14 +76,24 @@ def bake(objs, pose, n, extra=None):
     kp = bpy.context.preferences.edit; F_ = range(-1, n+2); P = []
     for f in F_:
         pose(f/FPS); P.append([(tuple(o.location), tuple(o.rotation_euler), tuple(o.scale)) for o in objs]+[getattr(d, p) for d, p in (extra or [])])
-    m = len(objs); prev = [list(P[0][i][1]) for i in range(m)]
+    J = {}; m = len(objs); prev = [list(P[0][i][1]) for i in range(m)]
     for j, f in enumerate(F_):
         for i, o in enumerate(objs):
             l, r, sc_ = P[j][i]; r = [a+2*math.pi*round((b-a)/(2*math.pi)) for a, b in zip(r, prev[i])]; prev[i] = r; o.location, o.rotation_euler, o.scale = l, r, sc_; nx = P[min(j+1, len(P)-1)][i]
             jump = (Vector(nx[0])-Vector(l)).length > 6 or (min(sc_[0], nx[2][0]) < .001 < max(sc_[0], nx[2][0])); kp.keyframe_new_interpolation_type = 'CONSTANT' if jump else 'LINEAR'
             for q in ('location', 'rotation_euler', 'scale'): o.keyframe_insert(q, frame=f)
+            if jump: J.setdefault(i, set()).add(f)
+            if jump:                                                                  # the jump falls while the shutter is closed: no ghost of it in any frame
+                kp.keyframe_new_interpolation_type = 'LINEAR'; r2 = [a+2*math.pi*round((b-a)/(2*math.pi)) for a, b in zip(nx[1], r)]; o.location, o.rotation_euler, o.scale = nx[0], r2, nx[2]
+                for q in ('location', 'rotation_euler', 'scale'): o.keyframe_insert(q, frame=f+.5)
+                if os.environ.get('JUMPS'): print('JUMP', f+1, o.name, [round(v, 1) for v in l], [round(v, 1) for v in nx[0]], round(sc_[0], 3), round(nx[2][0], 3))
         kp.keyframe_new_interpolation_type = 'LINEAR'
         for i, (d, p) in enumerate(extra or []): setattr(d, p, P[j][m+i]); d.keyframe_insert(p, frame=f)
+    for i, F in J.items():                                                          # said once more to the keys themselves: hold still, then jump
+        act = objs[i].animation_data.action; bag = act.layers[0].strips[0].channelbag(objs[i].animation_data.action_slot)
+        for fc in bag.fcurves:
+            for k_ in fc.keyframe_points:
+                if round(k_.co.x, 3) in F: k_.interpolation = 'CONSTANT'
 def track(s, cam, things, n, sub=8, path=None, shutter=.5):
     """things: name -> (object, 4 corners). Image positions (0..1) at `sub` moments of every frame."""
     from bpy_extras.object_utils import world_to_camera_view as w2c
