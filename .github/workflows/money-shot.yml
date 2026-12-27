@@ -23,4 +23,4 @@ jobs:
           sleep 3; node tools/social/oneoff/money-shot.js shots
       - run: |
           git config user.name tripmaker-shots; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p tools/social/oneoff/shots; cp shots/* tools/social/oneoff/shots/; git add tools/social/oneoff/shots; git commit -qm "money page shots (working branch only) [skip ci]"; git push -q origin HEAD:claude/project-thread-fyh5xu
+          mkdir -p tools/social/oneoff/shots; cp shots/* tools/social/oneoff/shots/; git add tools/social/oneoff/shots; git commit -qm "money page shots (working branch only) [skip ci]"; git pull -q --rebase origin claude/project-thread-fyh5xu; git push -q origin HEAD:claude/project-thread-fyh5xu
