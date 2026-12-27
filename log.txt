@@ -1,0 +1,17 @@
+art 6290e03d5a5bfe72: cloudflare can't draw now (daily allowance used (429)), trying the next one
+art 6290e03d5a5bfe72: drawn by space (black-forest-labs/flux-3-image-klein (832x1472)) in 26s
+art 6ad95482eb902186: drawn by space (black-forest-labs/flux-3-image-klein (832x1472)) in 24s
+art 29db79bd9b1f0457: drawn by space (black-forest-labs/flux-3-image-klein (832x1472)) in 24s
+art 81a5073af4be9ffc: space can't draw now (space black-forest-labs/FLUX.2-klein-9B: AppError: You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token for more quota - https://huggingface.co/settings/tokens | space black-forest-labs/FLUX.2-klein-4B: AppError: You have exceeded your ZeroGPU runs limit. Authenticate wi), trying the next one
+art 81a5073af4be9ffc: no provider drew it:
+  cloudflare: daily allowance used (429)
+  space: space black-forest-labs/FLUX.2-klein-9B: AppError: You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token for more quota - https://hu
+seat a אף שירות ציור לא הצליח לצייר עכשיו (Cloudflare, Hugging Face והמחשב של GitHub). כדאי לנסות שוב מאוחר יותר.
+art 2d16eac57c2ea129: no provider drew it:
+  cloudflare: daily allowance used (429)
+  space: space black-forest-labs/FLUX.2-klein-9B: AppError: You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token for more quota - https://hu
+arms a אף שירות ציור לא הצליח לצייר עכשיו (Cloudflare, Hugging Face והמחשב של GitHub). כדאי לנסות שוב מאוחר יותר.
+art 13bff7e62a6fec72: no provider drew it:
+  cloudflare: daily allowance used (429)
+  space: space black-forest-labs/FLUX.2-klein-9B: AppError: You have exceeded your ZeroGPU runs limit. Authenticate with a Hugging Face token for more quota - https://hu
+arms a אף שירות ציור לא הצליח לצייר עכשיו (Cloudflare, Hugging Face והמחשב של GitHub). כדאי לנסות שוב מאוחר יותר.
