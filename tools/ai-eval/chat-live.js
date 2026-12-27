@@ -146,6 +146,8 @@ async function runScenario(sc) {
       flags = flagsFor(turn, r);
       if (r.json && r.json.state) log.stage = r.json.state.stage;
       if (r.json && Array.isArray(r.json.items)) log.stops = r.json.items.length;
+      // a change that was made at once, with no card: where its stops stand on the map
+      if (turn.pins && r.json && Array.isArray(r.json.items) && reply) reply.text += `  \n🗺 ${summarizeDays(r.json.items).join(' | ')}`;
     }
     // `approve: true` presses the card's אישור like a person would, and records what it did
     let approved = null;

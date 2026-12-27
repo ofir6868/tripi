@@ -32,11 +32,11 @@ module.exports = [
   {
     id: 'pins-other-name',
     title: 'קלן, מקום שגוגל מכיר בשם אחר',
-    why: 'A sight Google knows by another name (Dec 27): the Chocolate Museum is its Schokoladenmuseum Köln, and the stop used to lose its place. The approved stop must carry a pin at 50.932,6.964.',
+    why: 'A sight Google knows by another name (Dec 27): the Chocolate Museum is its Schokoladenmuseum Köln, and the stop used to lose its place. The stop must carry a pin at 50.932,6.964.',
     dests: [{ name: 'קלן', country: 'גרמניה', lat: 50.9375, lon: 6.9603 }], days: 2, start: '2027-05-10', end: '2027-05-11', build: false,
     turns: [
-      { say: 'תוסיף ליום 1 בשעה 10:00 את מוזיאון השוקולד של קלן (Chocolate Museum, Cologne)', change: true, approve: true, good: 'the stop, with a pin on the Rhine at 50.932,6.964' },
-      { say: 'תוסיף ליום 2 בשעה 09:00 את גשר הוהנצולרן', change: true, approve: true, good: 'the bridge, with a pin at 50.941,6.965' },
+      { say: 'תוסיף ליום 1 בשעה 10:00 את מוזיאון השוקולד של קלן', change: true, pins: true, good: 'the stop, with a pin on the Rhine at 50.932,6.964' },
+      { say: 'תוסיף ליום 2 בשעה 09:00 את גשר הוהנצולרן', change: true, pins: true, good: 'the bridge, with a pin at 50.941,6.965' },
     ],
   },
   {
