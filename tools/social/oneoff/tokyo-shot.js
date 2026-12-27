@@ -9,6 +9,7 @@ const mask = () => { document.querySelectorAll('[title*="קוד הטיול"]').f
   await ctx.addInitScript(() => { try { localStorage.setItem('tm_trips_seen', JSON.stringify(Array(5).fill(location.pathname))); localStorage.setItem('tm_analytics_optout', '1'); } catch {} });
   const p = await ctx.newPage(); await p.goto(`${BASE}/itineraries/3/open`, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await p.waitForSelector('.stop-card', { timeout: 45000 }); await p.waitForTimeout(9000); await p.evaluate(mask);
+  for (let i = 0; i < 5; i++) { await p.waitForTimeout(12000); await p.screenshot({ path: `${OUT}/globe-${i}.png`, clip: { x: 0, y: 0, width: 390, height: 330 } }); }
   await p.screenshot({ path: `${OUT}/tokyo-top.png` });
   await p.evaluate(() => window.scrollTo(0, 420)); await p.waitForTimeout(2500); await p.evaluate(mask); await p.screenshot({ path: `${OUT}/tokyo-420.png` });
   await p.evaluate(() => window.scrollTo(0, 1000)); await p.waitForTimeout(2500); await p.screenshot({ path: `${OUT}/tokyo-1000.png` });
