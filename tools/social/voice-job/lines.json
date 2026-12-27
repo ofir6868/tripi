@@ -3,50 +3,24 @@
   "name": "x30",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "k1.mp3",
-   "k2.mp3",
-   "k3.mp3"
+   "m6.mp3"
   ],
-  "ask": "Three readings by deep voiced narrators of the two closing lines of a Hebrew comedy Reel (\"TripMaker will plan your trip. Israelis will be there in any case.\" the second line is the punchline and \"בכל מקרה\" is its point). You are an Israeli comedy director from Tel Aviv. For each file, very short: words in Hebrew letters; accent 0-10 native Israeli, name betraying words; depth of voice 0-10; delivery: stiff and formal or relaxed with a half smile 0-10; does \"בכל מקרה\" land as the punchline 0-10; any cut, click, odd pause or unclear word with time. Then: which one do you put in the Reel and why, one sentence."
+  "ask": "The last 7 seconds of a Hebrew comedy Reel, with music, looping back to its start right after. A shout, then the narrator says two lines. You are an Israeli from Tel Aviv. Write the narrator's words in Hebrew with start times; accent 0-10 native; relaxed with a half smile or stiff 0-10; is every word up to the last one loud and clear over the music; any click, cut, metallic sound or odd pause with its time; is there air after the last word. Very short."
  },
  {
   "name": "x31l",
   "model": "gemini-3.1-flash-lite",
   "listen": [
-   "k1.mp3",
-   "k2.mp3",
-   "k3.mp3"
+   "m6.mp3"
   ],
-  "ask": "Three readings by deep voiced narrators of the two closing lines of a Hebrew comedy Reel (\"TripMaker will plan your trip. Israelis will be there in any case.\" the second line is the punchline and \"בכל מקרה\" is its point). You are an Israeli comedy director from Tel Aviv. For each file, very short: words in Hebrew letters; accent 0-10 native Israeli, name betraying words; depth of voice 0-10; delivery: stiff and formal or relaxed with a half smile 0-10; does \"בכל מקרה\" land as the punchline 0-10; any cut, click, odd pause or unclear word with time. Then: which one do you put in the Reel and why, one sentence."
+  "ask": "The last 7 seconds of a Hebrew comedy Reel, with music, looping back to its start right after. A shout, then the narrator says two lines. You are an Israeli from Tel Aviv. Write the narrator's words in Hebrew with start times; accent 0-10 native; relaxed with a half smile or stiff 0-10; is every word up to the last one loud and clear over the music; any click, cut, metallic sound or odd pause with its time; is there air after the last word. Very short."
  },
  {
   "name": "x4h",
   "model": "gemini-4-helium",
   "listen": [
-   "k1.mp3",
-   "k2.mp3",
-   "k3.mp3"
+   "m6.mp3"
   ],
-  "ask": "Three readings by deep voiced narrators of the two closing lines of a Hebrew comedy Reel (\"TripMaker will plan your trip. Israelis will be there in any case.\" the second line is the punchline and \"בכל מקרה\" is its point). You are an Israeli comedy director from Tel Aviv. For each file, very short: words in Hebrew letters; accent 0-10 native Israeli, name betraying words; depth of voice 0-10; delivery: stiff and formal or relaxed with a half smile 0-10; does \"בכל מקרה\" land as the punchline 0-10; any cut, click, odd pause or unclear word with time. Then: which one do you put in the Reel and why, one sentence."
- },
- {
-  "name": "x35l",
-  "model": "gemini-3.5-flash-lite",
-  "listen": [
-   "k1.mp3",
-   "k2.mp3",
-   "k3.mp3"
-  ],
-  "ask": "Three readings by deep voiced narrators of the two closing lines of a Hebrew comedy Reel (\"TripMaker will plan your trip. Israelis will be there in any case.\" the second line is the punchline and \"בכל מקרה\" is its point). You are an Israeli comedy director from Tel Aviv. For each file, very short: words in Hebrew letters; accent 0-10 native Israeli, name betraying words; depth of voice 0-10; delivery: stiff and formal or relaxed with a half smile 0-10; does \"בכל מקרה\" land as the punchline 0-10; any cut, click, odd pause or unclear word with time. Then: which one do you put in the Reel and why, one sentence."
- },
- {
-  "name": "x37",
-  "model": "gemini-3.7-flash",
-  "listen": [
-   "k1.mp3",
-   "k2.mp3",
-   "k3.mp3"
-  ],
-  "ask": "Three readings by deep voiced narrators of the two closing lines of a Hebrew comedy Reel (\"TripMaker will plan your trip. Israelis will be there in any case.\" the second line is the punchline and \"בכל מקרה\" is its point). You are an Israeli comedy director from Tel Aviv. For each file, very short: words in Hebrew letters; accent 0-10 native Israeli, name betraying words; depth of voice 0-10; delivery: stiff and formal or relaxed with a half smile 0-10; does \"בכל מקרה\" land as the punchline 0-10; any cut, click, odd pause or unclear word with time. Then: which one do you put in the Reel and why, one sentence."
+  "ask": "The last 7 seconds of a Hebrew comedy Reel, with music, looping back to its start right after. A shout, then the narrator says two lines. You are an Israeli from Tel Aviv. Write the narrator's words in Hebrew with start times; accent 0-10 native; relaxed with a half smile or stiff 0-10; is every word up to the last one loud and clear over the music; any click, cut, metallic sound or odd pause with its time; is there air after the last word. Very short."
  }
 ]
