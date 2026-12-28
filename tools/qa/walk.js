@@ -121,6 +121,40 @@ async function makeOwnerTrip() {
   return { token: guest.token, user: guest.user, trip: created };
 }
 
+// They say no to the AI and still leave with a trip (public/js/plan-chat.js Q.ready). The
+// guest is a test's and deletes itself with the trip.
+const notNow = (name, country, cc, want) => async (page, shot) => {
+  const { MODEL_ROUTES } = require('../../lib/ai-ip-cap');
+  const model = [];
+  page.on('request', (r) => { const p = new URL(r.url()).pathname; if (r.method() === 'POST' && MODEL_ROUTES.test(p)) model.push(p); });
+  await page.route('**/api/auth/guest', (r) => r.continue({ headers: { ...r.request().headers(), 'x-tripmaker-test': '1' } }));
+  await page.waitForFunction(() => window.PlanWizard);
+  await page.evaluate((d) => PlanWizard.add(d), { name, country, cc });
+  await page.locator('.pc-w #ai-full').waitFor({ timeout: 15000 });
+  await sleep(1500);
+  await page.locator('#ai-full').click();
+  await page.locator('#ai-ask').waitFor({ timeout: 6000 }); await sleep(500); await shot('ask');
+  await page.locator('#ai-ask .ask-no').click();
+  await sleep(3500); await shot('offer', { check: true });
+  const go = page.locator(`.pc-ready-go[data-do="${want}"]`);
+  if (!(await go.count())) throw new Error(`after "לא עכשיו" for ${name} there is no way to a trip`);
+  let token = null;
+  try {
+    await go.click();
+    await page.waitForURL(/\/trip\/\d{6}/, { timeout: 20000 });
+    token = await page.evaluate(() => localStorage.getItem('tripmaker_token'));
+    await page.locator('.day-add-row').first().waitFor({ timeout: 20000 });
+    await sleep(5000); await shot('trip', { check: true });
+    const { items } = await api(`/api/trips/code/${new URL(page.url()).pathname.split('/')[2]}`, { token });
+    console.log(`not now, ${name}: ${items.length} stops, asked of the model: ${model.length}`);
+    if (want === 'route' ? items.length < 8 : items.length) throw new Error(`${items.length} stops in the trip that opened`);
+    if (await page.locator('.ask-backdrop:visible').count()) throw new Error('the trip asks about the AI again');
+    if (model.length) throw new Error(`the page asked the model: ${model.join(', ')}`);
+  } finally {
+    if (token) await api('/api/me/delete', { method: 'POST', token, body: { confirm: true } });
+  }
+};
+
 // ---- the scenes ------------------------------------------------------------------------
 // Each scene: where to go, as whom, and what to do. `frames` are viewport shots taken at
 // those milliseconds after the page starts loading — the moments a flash or a jump shows.
@@ -288,6 +322,10 @@ function scenes(own) {
     // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)
     S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),
     S('plan-pressed-twice', '/plan', { fresh: true, steps: [pressedTwice] }),
+    // "לא עכשיו" to the AI, on two new phones: a place with a guide opens its route, a place
+    // without one an empty trip, and nothing of either is sent to the model
+    S('plan-no-ai', '/plan', { fresh: true, steps: [notNow('פריז', 'צרפת', 'fr', 'route')] }),
+    S('plan-no-ai-empty', '/plan', { fresh: true, steps: [notNow('נאפולי', 'איטליה', 'it', 'empty')] }),
     S('plan-type-dest', '/plan', { steps: [typeInPlan('רומא')], full: false }),
     S('trip-owner', T, { owner: true, globe: true, frames: [300, 900, 2000, 4000, 7000], full: true, scrollShots: true }),
     S('trip-owner-tabs', T, { owner: true, steps: [eachTab] }),
