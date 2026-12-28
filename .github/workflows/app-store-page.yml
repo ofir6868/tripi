@@ -5,7 +5,8 @@
 # that box is ticked). Only by hand, and only from main. Only "submit" sends to App Review; it
 # leaves the reviewer's account, the privacy answers and the age rating to the owner.
 # "submit" sends the version to App Review as it stands (ios/tools/submit.js), and answers
-# no open question for the owner.
+# no open question for the owner. "check release" reads the approved version's state and
+# countries; "release" puts it on the App Store (ios/tools/release.js).
 # Same team key as testflight.yml: the secret ASC_PRIVATE_KEY, and its Key ID and Issuer ID
 # from the run's form or the secrets ASC_KEY_ID and ASC_ISSUER_ID.
 name: app-store-page
@@ -16,7 +17,7 @@ on:
         description: What to do
         type: choice
         default: look
-        options: [look, fill in, submit]
+        options: [look, fill in, submit, check release, release]
       build:
         description: Build number to put on the version (empty for the newest Apple has processed)
       name:
@@ -69,7 +70,7 @@ jobs:
         env: { P8: "${{ secrets.ASC_PRIVATE_KEY }}" }
         run: sh ios/tools/key.sh "$RUNNER_TEMP/key.p8"
       - name: the page
-        if: inputs.what != 'submit'
+        if: inputs.what == 'look' || inputs.what == 'fill in'
         env:
           KEY_FILE: ${{ runner.temp }}/key.p8
           FILL: ${{ inputs.what == 'fill in' && 'yes' || 'no' }}
@@ -97,5 +98,11 @@ jobs:
         env:
           KEY_FILE: ${{ runner.temp }}/key.p8
         run: node ios/tools/submit.js
+      - name: to the App Store
+        if: inputs.what == 'check release' || inputs.what == 'release'
+        env:
+          KEY_FILE: ${{ runner.temp }}/key.p8
+          RELEASE: ${{ inputs.what == 'release' && 'yes' || 'no' }}
+        run: node ios/tools/release.js
       - if: always()
         run: rm -f "$RUNNER_TEMP/key.p8"
