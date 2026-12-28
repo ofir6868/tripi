@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
 API = os.environ.get('COLAB_API', 'https://colaboratory.googleapis.com/mcp'); SITE = os.environ.get('COLAB_SITE', 'https://colab.research.google.com'); GITHUB = os.environ.get('GITHUB_API_URL', 'https://api.github.com')
 RATE = {'T4': 1.32, 'L4': 2.73}  # units an hour, read 2026-12-26
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '120')); WAIT_MIN = int(os.environ.get('WAIT_MINUTES', '200'))
-RUN = 'gh-' + (os.environ.get('RUN_ID') or uuid.uuid4().hex[:10]); GPUS = 1  # that Google gives at once, tried 2026-12-26
+RUN = 'gh-' + (os.environ.get('RUN_ID') or uuid.uuid4().hex[:10]); GPUS = 1  # that Google gives at once, whatever the kind; tried 2026-12-26 and 2026-12-28 (a TPU does come beside it)
 FIRST = os.environ.get('FIRST') == 'true'  # next in line, whoever came before
 BUSY = ('recondition', 'xhausted', 'EXHAUSTED', 'too many', 'uota')
 _tok = {'t': '', 'end': 0}
@@ -98,11 +98,11 @@ def machine(accs):
 
 def main(job, out, accs='L4,T4'):
     assert os.path.exists(job + '/run.sh'), 'the job has no run.sh'
-    acc, rt = machine(accs); t = time.time()
+    acc, rt = machine(accs); t = time.time(); rate = RATE.get(acc) or units().get('rate')
     try: work(rt['name'], job, out, t)
     finally:
         delete(rt['name']); m = (time.time() - t) / 60
-        log('%s for %.1f min' % (acc, m) + (', about %.2f units' % (RATE[acc] * m / 60) if acc in RATE else ''))
+        log('%s for %.1f min' % (acc, m) + (', about %.2f units' % (rate * m / 60) if rate else ''))
 
 def bench(job, out, accs):
     """the same short job on every kind of GPU we can get, one after the other, with what each one costs"""

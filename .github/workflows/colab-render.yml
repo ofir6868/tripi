@@ -19,7 +19,7 @@ on:
         description: '<branch>:<folder> of the job (empty = only check the key)'
         default: ''
       gpu:
-        description: GPUs to ask for, first one Google gives
+        description: GPUs to ask for, first one Google gives (L4 alone asks for A100 first)
         default: L4,T4
       first:
         description: Next in line for the GPU, for a Reel with a deadline

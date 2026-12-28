@@ -23,6 +23,9 @@ git ls-remote --heads "$URL" 'render-out-*' | sed 's#.*refs/heads/##' | while re
   if [ $(( $(date +%s) - $(date -d "$D" +%s) )) -gt 43200 ]; then git push -q "$URL" --delete "$B" && echo "old result removed: $B" || true; fi
 done
 git clone -q --depth 1 -b "${JOB%%:*}" "$URL" "$RUNNER_TEMP/job"
+# "L4" alone means a model too big for a T4: an A100 does those much faster, and Google can only give one
+# while no other GPU runs, so ask for it first. Blender jobs ask L4,T4 and stay there (an A100 has no ray cores).
+if [ -z "$MODE" ] && [ "${GPU:-}" = L4 ]; then GPU=A100,L4; fi
 RC=0; OUT="$RUNNER_TEMP/out"; python tools/social/colab/render.py $MODE "$RUNNER_TEMP/job/${JOB#*:}" "$OUT" "${GPU:-L4,T4}" || RC=$?
 [ -d "$OUT" ] || exit 1
 cd "$OUT"; find . -size +95M -print -delete | sed 's/^/too big for GitHub, left out: /'
