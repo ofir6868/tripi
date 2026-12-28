@@ -10,7 +10,7 @@ Voice library and designed voices (3.8 only; they speak through the interactions
   {"name": "a", "model": "gemini-3.8-flash-tts", "voice": "voice_...", "turns": [...]}
 A second pair of ears: Gemini listens to takes and answers in text (its own free quota):
   {"name": "models", "models": 1}                                                writes models.txt: the names Google serves
-  {"name": "j", "model": "...", "listen": ["a.mp3", "b.mp3"], "ask": "..."}       files next to lines.json; writes j.txt
+  {"name": "j", "model": "...", "listen": ["a.mp3", "b.mp3"], "ask": "..."}       files next to lines.json (.mp3, .wav, or .mp4 to have it watch a film, under 14 MB); writes j.txt
 Prints states only: no key, no account."""
 import base64, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
@@ -37,7 +37,7 @@ def ask(x):
     elif x.get('models'): url, b = ROOT + 'models?pageSize=200', None
     elif x.get('listen'):
         parts = [{'text': x['ask']}]
-        for f in x['listen']: parts += [{'text': 'FILE ' + os.path.basename(f)}, {'inlineData': {'mimeType': 'audio/mp3' if f.endswith('.mp3') else 'audio/wav', 'data': base64.b64encode(open(os.path.join(x['_dir'], f), 'rb').read()).decode()}}]
+        for f in x['listen']: parts += [{'text': 'FILE ' + os.path.basename(f)}, {'inlineData': {'mimeType': 'audio/mp3' if f.endswith('.mp3') else 'video/mp4' if f.endswith('.mp4') else 'audio/wav', 'data': base64.b64encode(open(os.path.join(x['_dir'], f), 'rb').read()).decode()}}]
         url, b = API + x['model'] + ':generateContent', {'contents': [{'role': 'user', 'parts': parts}], 'generationConfig': {'temperature': .2, **x.get('config', {})}}
     elif x.get('design'):
         d = dict(x['design']); url, b = ROOT + 'voices', {'store': True, 'voice': {'type': 'prompted', 'prompted': {'input': d.pop('input')}, **d}}
