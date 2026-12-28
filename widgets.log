@@ -1,0 +1,1270 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild test -project ios/TripMaker.xcodeproj -scheme Walk "-only-testing:TripMakerWalk/WidgetWalk" -destination id=A66857B3-93B2-4247-BE12-745766188F35 -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual
+
+Build settings from command line:
+    CODE_SIGN_IDENTITY = -
+    CODE_SIGN_STYLE = Manual
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:A66857B3-93B2-4247-BE12-745766188F35, OS:26.2, name:iPhone 16 Pro Max }
+{ platform:iOS Simulator, arch:x86_64, id:A66857B3-93B2-4247-BE12-745766188F35, OS:26.2, name:iPhone 16 Pro Max }
+note: Using codesigning identity override: -
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (3 targets)
+    Target 'TripMakerWalk' in project 'TripMaker'
+        ➜ Explicit dependency on target 'TripMaker' in project 'TripMaker'
+    Target 'TripMaker' in project 'TripMaker'
+        ➜ Explicit dependency on target 'TripMakerWidget' in project 'TripMaker'
+    Target 'TripMakerWidget' in project 'TripMaker' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/runner/work/tripi/tripi/ios/TripMaker/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+ExecuteExternalTool /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+Build description signature: 9d9a6a0e637804c4a19b8e71c2b2f927
+Build description path: /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/XCBuildData/9d9a6a0e637804c4a19b8e71c2b2f927.xcbuilddata
+ClangStatCache /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk /Users/runner/work/tripi/tripi/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache
+    cd /Users/runner/work/tripi/tripi/ios/TripMaker.xcodeproj
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -o /Users/runner/work/tripi/tripi/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache
+
+ProcessProductPackaging /Users/runner/work/tripi/tripi/ios/Config/Widget.entitlements /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex.xcent (in target 'TripMakerWidget' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+    Entitlements:
+    
+    {
+}
+    
+    builtin-productPackagingUtility /Users/runner/work/tripi/tripi/ios/Config/Widget.entitlements -entitlements -format xml -o /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex.xcent
+
+ProcessProductPackaging /Users/runner/work/tripi/tripi/ios/Config/Widget.entitlements /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex-Simulated.xcent (in target 'TripMakerWidget' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "FAKETEAMID.il.co.tripmaker.app.widget";
+    "keychain-access-groups" =     (
+        "FAKETEAMID.il.co.tripmaker.shared"
+    );
+}
+    
+    builtin-productPackagingUtility /Users/runner/work/tripi/tripi/ios/Config/Widget.entitlements -entitlements -format xml -o /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex-Simulated.xcent
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.hmap (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.hmap
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.DependencyStaticMetadataFileList (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/empty-TripMakerWalk.plist (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/empty-TripMakerWalk.plist
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.DependencyMetadataFileList (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.DependencyMetadataFileList
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-project-headers.hmap (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-project-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-own-target-headers.hmap (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-own-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-generated-files.hmap (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-generated-files.hmap
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-all-target-headers.hmap (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-all-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-all-non-framework-target-headers.hmap (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-all-non-framework-target-headers.hmap
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/ProductTypeInfoPlistAdditions.plist (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/ProductTypeInfoPlistAdditions.plist
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk_const_extract_protocols.json (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk_const_extract_protocols.json
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.SwiftFileList (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.SwiftFileList
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.SwiftConstValuesFileList (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.LinkFileList (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.LinkFileList
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk-OutputFileMap.json (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk-OutputFileMap.json
+
+WriteAuxiliaryFile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources/Entitlements-Simulated.plist (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    write-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources/Entitlements-Simulated.plist
+
+ProcessProductPackagingDER /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex.xcent /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex.xcent.der (in target 'TripMakerWidget' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /usr/bin/derq query -f xml -i /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex.xcent -o /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex.xcent.der --raw
+
+ProcessProductPackagingDER /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex-Simulated.xcent /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex-Simulated.xcent.der (in target 'TripMakerWidget' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /usr/bin/derq query -f xml -i /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex-Simulated.xcent -o /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex-Simulated.xcent.der --raw
+
+MkDir /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /bin/mkdir -p /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest
+
+Ld /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/TripMakerWidget.debug.dylib normal (in target 'TripMakerWidget' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -F/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -filelist /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/Objects-normal/arm64/TripMakerWidget.LinkFileList -install_name @rpath/TripMakerWidget.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -rpath -Xlinker @executable_path/../../Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/Objects-normal/arm64/TripMakerWidget_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/Objects-normal/arm64/TripMakerWidget_dependency_info.dat -fapplication-extension -fobjc-link-runtime -L/Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/Objects-normal/arm64/TripMakerWidget.swiftmodule @/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/Objects-normal/arm64/TripMakerWidget-linker-args.resp -Xlinker -alias -Xlinker _NSExtensionMain -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/TripMakerWidget.debug.dylib
+
+ProcessInfoPlistFile /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/Info.plist /Users/runner/work/tripi/tripi/ios/Config/Widget-Info.plist (in target 'TripMakerWidget' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-infoPlistUtility /Users/runner/work/tripi/tripi/ios/Config/Widget-Info.plist -producttype com.apple.product-type.app-extension -expandbuildsettings -format binary -platform iphonesimulator -o /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/Info.plist
+
+ProcessProductPackaging /Users/runner/work/tripi/tripi/ios/Config/TripMaker.entitlements /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app.xcent (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+    Entitlements:
+    
+    {
+}
+    
+    builtin-productPackagingUtility /Users/runner/work/tripi/tripi/ios/Config/TripMaker.entitlements -entitlements -format xml -o /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app.xcent
+
+ProcessProductPackaging /Users/runner/work/tripi/tripi/ios/Config/TripMaker.entitlements /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app-Simulated.xcent (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "FAKETEAMID.il.co.tripmaker.app";
+    "com.apple.developer.applesignin" =     (
+        Default
+    );
+    "keychain-access-groups" =     (
+        "FAKETEAMID.il.co.tripmaker.app",
+        "FAKETEAMID.il.co.tripmaker.shared"
+    );
+}
+    
+    builtin-productPackagingUtility /Users/runner/work/tripi/tripi/ios/Config/TripMaker.entitlements -entitlements -format xml -o /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app-Simulated.xcent
+
+ProcessProductPackagingDER /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app.xcent /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app.xcent.der (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /usr/bin/derq query -f xml -i /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app.xcent -o /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app.xcent.der --raw
+
+ProcessProductPackagingDER /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app-Simulated.xcent /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app-Simulated.xcent.der (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /usr/bin/derq query -f xml -i /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app-Simulated.xcent -o /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app-Simulated.xcent.der --raw
+
+ProcessProductPackaging "" /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.xctest-Simulated.xcent (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+    Entitlements:
+    
+    {
+    "application-identifier" = "FAKETEAMID.il.co.tripmaker.app.walk.xctrunner";
+    "keychain-access-groups" =     (
+        "FAKETEAMID.il.co.tripmaker.app.walk.xctrunner"
+    );
+}
+    
+    builtin-productPackagingUtility -entitlements -format xml -o /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.xctest-Simulated.xcent
+
+ProcessProductPackagingDER /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.xctest-Simulated.xcent /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.xctest-Simulated.xcent.der (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /usr/bin/derq query -f xml -i /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.xctest-Simulated.xcent -o /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.xctest-Simulated.xcent.der --raw
+
+SwiftDriver TripMakerWalk normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-SwiftDriver -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TripMakerWalk -Onone -enforce-exclusivity\=checked @/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/tripi/tripi/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/tripi/tripi/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/tripi/tripi/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache -output-file-map /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/tripi/tripi/dd/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/tripi/tripi/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/tripi/tripi/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-generated-files.hmap -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-own-target-headers.hmap -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-project-headers.hmap -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk-Swift.h -working-directory /Users/runner/work/tripi/tripi/ios -experimental-emit-module-separately -disable-cmo
+
+ConstructStubExecutorLinkFileList /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget-ExecutorLinkFileList-normal-arm64.txt (in target 'TripMakerWidget' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    construct-stub-executor-link-file-list /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/TripMakerWidget.debug.dylib /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'TripMakerWidget' from project 'TripMaker')
+
+Ld /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/TripMakerWidget normal (in target 'TripMakerWidget' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -F/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -Xlinker -rpath -Xlinker @executable_path/../../Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_entry -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget-DebugEntryPoint-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget-ExecutorLinkFileList-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex-Simulated.xcent.der /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/TripMakerWidget.debug.dylib -Xlinker -no_adhoc_codesign -o /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/TripMakerWidget
+
+ExtractAppIntentsMetadata (in target 'TripMakerWidget' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.3.7003.10.mNFeff/Metal.xctoolchain --module-name TripMakerWidget --sdk-root /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk --xcode-version 17C529 --platform-family iOS --deployment-target 17.0 --bundle-identifier il.co.tripmaker.app.widget --output /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/TripMakerWidget --dependency-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/Objects-normal/arm64/TripMakerWidget_dependency_info.dat --stringsdata-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/Objects-normal/arm64/TripMakerWidget.SwiftFileList --metadata-file-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/Objects-normal/arm64/TripMakerWidget.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-28 22:28:43.604 appintentsmetadataprocessor[14214:46670] Starting appintentsmetadataprocessor export
+2026-12-28 22:28:45.049 appintentsmetadataprocessor[14214:46670] Extracted no relevant App Intents symbols, skipping writing output
+
+CodeSign /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/TripMakerWidget.debug.dylib (in target 'TripMakerWidget' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/TripMakerWidget.debug.dylib
+
+CodeSign /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex (in target 'TripMakerWidget' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --entitlements /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWidget.build/TripMakerWidget.appex.xcent --timestamp\=none --generate-entitlement-der /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex
+
+Ld /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/TripMaker.debug.dylib normal (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -dynamiclib -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -F/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -filelist /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/Objects-normal/arm64/TripMaker.LinkFileList -install_name @rpath/TripMaker.debug.dylib -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @executable_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/Objects-normal/arm64/TripMaker_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/Objects-normal/arm64/TripMaker_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/Objects-normal/arm64/TripMaker.swiftmodule @/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/Objects-normal/arm64/TripMaker-linker-args.resp -Xlinker -alias -Xlinker _main -Xlinker ___debug_main_executable_dylib_entry_point -Xlinker -no_adhoc_codesign -o /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/TripMaker.debug.dylib
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-93QTBV086JSUO0YCVGOYHJE1E.pcm
+
+ConstructStubExecutorLinkFileList /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker-ExecutorLinkFileList-normal-arm64.txt (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    construct-stub-executor-link-file-list /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/TripMaker.debug.dylib /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor_no_swift_entry_point.a /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libPreviewsJITStubExecutor.a --output /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker-ExecutorLinkFileList-normal-arm64.txt
+note: Using stub executor library with Swift entry point. (in target 'TripMaker' from project 'TripMaker')
+
+Ld /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/TripMaker normal (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -F/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -Xlinker -rpath -Xlinker @executable_path -Xlinker -rpath -Xlinker @executable_path/Frameworks -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -e ___debug_blank_executor_main -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_dylib -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker-DebugDylibPath-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __debug_instlnm -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker-DebugDylibInstallName-normal-arm64.txt -Xlinker -filelist -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker-ExecutorLinkFileList-normal-arm64.txt -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app-Simulated.xcent.der /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/TripMaker.debug.dylib -Xlinker -no_adhoc_codesign -o /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/TripMaker
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/PlugIns/TripMakerWidget.appex /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -remove-static-executable /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/PlugIns
+warning: not stripping binary because it is signed: /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/TripMakerWidgetwarning: not stripping binary because it is signed: /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/__preview.dylibwarning: not stripping binary because it is signed: /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWidget.appex/TripMakerWidget.debug.dylib (in target 'TripMaker' from project 'TripMaker')
+
+ProcessInfoPlistFile /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/Info.plist /Users/runner/work/tripi/tripi/ios/Config/Info.plist (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-infoPlistUtility /Users/runner/work/tripi/tripi/ios/Config/Info.plist -producttype com.apple.product-type.application -genpkginfo /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/PkgInfo -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/assetcatalog_generated_info.plist -scanforprivacyfile /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/PlugIns/TripMakerWidget.appex -o /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/Info.plist
+
+ExtractAppIntentsMetadata (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.3.7003.10.mNFeff/Metal.xctoolchain --module-name TripMaker --sdk-root /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk --xcode-version 17C529 --platform-family iOS --deployment-target 17.0 --bundle-identifier il.co.tripmaker.app --output /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/TripMaker --dependency-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/Objects-normal/arm64/TripMaker_dependency_info.dat --stringsdata-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/Objects-normal/arm64/TripMaker.SwiftFileList --metadata-file-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/Objects-normal/arm64/TripMaker.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-28 22:28:47.484 appintentsmetadataprocessor[14499:47341] Starting appintentsmetadataprocessor export
+2026-12-28 22:28:48.453 appintentsmetadataprocessor[14499:47341] Extracted no relevant App Intents symbols, skipping writing output
+
+CopySwiftLibs /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/TripMaker.debug.dylib --scan-folder /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/Frameworks --scan-folder /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/PlugIns --scan-folder /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/SystemExtensions --scan-folder /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.3.7003.10.mNFeff/Metal.xctoolchain --toolchain /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/Frameworks --strip-bitcode --strip-bitcode-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+SwiftExplicitDependencyGeneratePcm arm64 /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-5M8BY970MR5USA6F5F9WDCVWO.pcm
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCUIAutomation-17XTNV3O4AP8Y.swiftmodule
+
+CodeSign /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/TripMaker.debug.dylib (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/TripMaker.debug.dylib
+
+CodeSign /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/__preview.dylib (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/__preview.dylib
+/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/__preview.dylib: replacing existing signature
+
+CodeSign /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --entitlements /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMaker.build/TripMaker.app.xcent --timestamp\=none --generate-entitlement-der /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app
+
+ValidateEmbeddedBinary /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/PlugIns/TripMakerWidget.appex (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/embeddedBinaryValidationUtility /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/PlugIns/TripMakerWidget.appex -signing-cert - -info-plist-path /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app/Info.plist
+
+Validate /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app (in target 'TripMaker' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-validationUtility /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMaker.app -shallow-bundle -infoplist-subpath Info.plist
+
+SwiftExplicitDependencyCompileModuleFromInterface arm64 /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules/XCTest-2UQ7RVKJ3YRDD.swiftmodule
+
+SwiftEmitModule normal arm64 Emitting\ module\ for\ TripMakerWalk (in target 'TripMakerWalk' from project 'TripMaker')
+
+EmitSwiftModule normal arm64 (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+
+SwiftCompile normal arm64 Compiling\ WidgetWalk.swift /Users/runner/work/tripi/tripi/ios/TripMakerWalk/WidgetWalk.swift (in target 'TripMakerWalk' from project 'TripMaker')
+
+SwiftCompile normal arm64 /Users/runner/work/tripi/tripi/ios/TripMakerWalk/WidgetWalk.swift (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+
+SwiftCompile normal arm64 Compiling\ ReviewWalk.swift /Users/runner/work/tripi/tripi/ios/TripMakerWalk/ReviewWalk.swift (in target 'TripMakerWalk' from project 'TripMaker')
+
+SwiftCompile normal arm64 /Users/runner/work/tripi/tripi/ios/TripMakerWalk/ReviewWalk.swift (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+
+SwiftDriverJobDiscovery normal arm64 Emitting module for TripMakerWalk (in target 'TripMakerWalk' from project 'TripMaker')
+
+SwiftDriver\ Compilation\ Requirements TripMakerWalk normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-Swift-Compilation-Requirements -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TripMakerWalk -Onone -enforce-exclusivity\=checked @/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/tripi/tripi/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/tripi/tripi/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/tripi/tripi/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache -output-file-map /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/tripi/tripi/dd/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/tripi/tripi/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/tripi/tripi/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-generated-files.hmap -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-own-target-headers.hmap -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-project-headers.hmap -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk-Swift.h -working-directory /Users/runner/work/tripi/tripi/ios -experimental-emit-module-separately -disable-cmo
+
+SwiftDriverJobDiscovery normal arm64 Compiling WidgetWalk.swift (in target 'TripMakerWalk' from project 'TripMaker')
+
+SwiftMergeGeneratedHeaders /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources/TripMakerWalk-Swift.h /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk-Swift.h (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-swiftHeaderTool -arch arm64 /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk-Swift.h -o /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources/TripMakerWalk-Swift.h
+
+SwiftDriverJobDiscovery normal arm64 Compiling ReviewWalk.swift (in target 'TripMakerWalk' from project 'TripMaker')
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk.swiftmodule/arm64-apple-ios-simulator.swiftdoc /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.swiftdoc (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.swiftdoc /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk.swiftmodule/arm64-apple-ios-simulator.swiftdoc
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk.swiftmodule/arm64-apple-ios-simulator.swiftmodule /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.swiftmodule (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.swiftmodule /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk.swiftmodule/arm64-apple-ios-simulator.swiftmodule
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk.swiftmodule/arm64-apple-ios-simulator.abi.json /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.abi.json (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.abi.json /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk.swiftmodule/arm64-apple-ios-simulator.abi.json
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.swiftsourceinfo (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks -rename /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.swiftsourceinfo /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk.swiftmodule/Project/arm64-apple-ios-simulator.swiftsourceinfo
+
+SwiftDriver\ Compilation TripMakerWalk normal arm64 com.apple.xcode.tools.swift.compiler (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-Swift-Compilation -- /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc -module-name TripMakerWalk -Onone -enforce-exclusivity\=checked @/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.SwiftFileList -DDEBUG -module-alias Testing\=_Testing_Unavailable -plugin-path /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing -enable-bare-slash-regex -enable-experimental-feature DebugDescriptionMacro -sdk /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -target arm64-apple-ios17.0-simulator -g -module-cache-path /Users/runner/work/tripi/tripi/dd/ModuleCache.noindex -Xfrontend -serialize-debugging-options -enable-testing -index-store-path /Users/runner/work/tripi/tripi/dd/Index.noindex/DataStore -Xcc -D_LIBCPP_HARDENING_MODE\=_LIBCPP_HARDENING_MODE_DEBUG -swift-version 5 -I /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -Isystem /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -F /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -F /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk/Developer/Library/Frameworks -c -j3 -enable-batch-mode -incremental -Xcc -ivfsstatcache -Xcc /Users/runner/work/tripi/tripi/dd/SDKStatCaches.noindex/iphonesimulator26.2-23C57-dc75598d0054f22ec865fa860f139d72e244bd9a5feaf902f95f61bf06266e52.sdkstatcache -output-file-map /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk-OutputFileMap.json -use-frontend-parseable-output -save-temps -no-color-diagnostics -explicit-module-build -module-cache-path /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules -clang-scanner-module-cache-path /Users/runner/work/tripi/tripi/dd/ModuleCache.noindex -sdk-module-cache-path /Users/runner/work/tripi/tripi/dd/ModuleCache.noindex -serialize-diagnostics -emit-dependencies -emit-module -emit-module-path /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.swiftmodule -validate-clang-modules-once -clang-build-session-file /Users/runner/work/tripi/tripi/dd/ModuleCache.noindex/Session.modulevalidation -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/swift-overrides.hmap -emit-const-values -Xfrontend -const-gather-protocols-file -Xfrontend /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk_const_extract_protocols.json -Xcc -iquote -Xcc /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-generated-files.hmap -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-own-target-headers.hmap -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-all-target-headers.hmap -Xcc -iquote -Xcc /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk-project-headers.hmap -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/include -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources-normal/arm64 -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources/arm64 -Xcc -I/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/DerivedSources -emit-objc-header -emit-objc-header-path /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk-Swift.h -working-directory /Users/runner/work/tripi/tripi/ios -experimental-emit-module-separately -disable-cmo
+
+ProcessInfoPlistFile /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/Info.plist /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/empty-TripMakerWalk.plist (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-infoPlistUtility /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/empty-TripMakerWalk.plist -producttype com.apple.product-type.bundle.ui-testing -expandbuildsettings -format binary -platform iphonesimulator -additionalcontentfile /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/ProductTypeInfoPlistAdditions.plist -o /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/Info.plist
+
+Ld /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/TripMakerWalk normal (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -Xlinker -reproducible -target arm64-apple-ios17.0-simulator -bundle -isysroot /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk -O0 -L/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -L/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -L/Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib -F/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/EagerLinkingTBDs/Debug-iphonesimulator -F/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator -iframework /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks -iframework /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk/Developer/Library/Frameworks -filelist /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.LinkFileList -Xlinker -rpath -Xlinker /usr/lib/swift -Xlinker -rpath -Xlinker @loader_path/Frameworks -dead_strip -Xlinker -object_path_lto -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk_lto.o -rdynamic -Xlinker -no_deduplicate -Xlinker -objc_abi_version -Xlinker 2 -Xlinker -dependency_info -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk_dependency_info.dat -fobjc-link-runtime -L/Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/iphonesimulator -L/usr/lib/swift -Xlinker -add_ast_path -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.swiftmodule @/Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk-linker-args.resp -Xlinker -needed_framework -Xlinker XCTest -framework XCTest -Xlinker -needed-lXCTestSwiftSupport -lXCTestSwiftSupport -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.xctest-Simulated.xcent -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __ents_der -Xlinker /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.xctest-Simulated.xcent.der -Xlinker -no_adhoc_codesign -o /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/TripMakerWalk
+
+ExtractAppIntentsMetadata (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsmetadataprocessor --toolchain-dir /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.3.7003.10.mNFeff/Metal.xctoolchain --module-name TripMakerWalk --sdk-root /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator26.2.sdk --xcode-version 17C529 --platform-family iOS --deployment-target 17.0 --bundle-identifier il.co.tripmaker.app.walk --output /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest --target-triple arm64-apple-ios17.0-simulator --binary-file /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/TripMakerWalk --dependency-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk_dependency_info.dat --stringsdata-file /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/ExtractedAppShortcutsMetadata.stringsdata --source-file-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.SwiftFileList --metadata-file-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.DependencyMetadataFileList --static-metadata-file-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.DependencyStaticMetadataFileList --swift-const-vals-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/Objects-normal/arm64/TripMakerWalk.SwiftConstValuesFileList --compile-time-extraction --deployment-aware-processing --validate-assistant-intents --no-app-shortcuts-localization
+2026-12-28 22:28:55.414 appintentsmetadataprocessor[14845:48280] Starting appintentsmetadataprocessor export
+2026-12-28 22:28:55.419 appintentsmetadataprocessor[14845:48280] warning: Metadata extraction skipped. No AppIntents.framework dependency found.
+
+CopySwiftLibs /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-swiftStdLibTool --copy --verbose --sign - --scan-executable /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/TripMakerWalk --scan-folder /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/Frameworks --scan-folder /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/PlugIns --scan-folder /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/SystemExtensions --scan-folder /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/Extensions --platform iphonesimulator --toolchain /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v17.3.7003.10.mNFeff/Metal.xctoolchain --toolchain /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain --destination /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/Frameworks --strip-bitcode --scan-executable /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib --strip-bitcode-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/bitcode_strip --emit-dependency-info /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/SwiftStdLibToolInputDependencies.dep --filter-for-swift-os
+
+AppIntentsSSUTraining (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/appintentsnltrainingprocessor --infoplist-path /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/Info.plist --temp-dir-path /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/ssu --bundle-id il.co.tripmaker.app.walk --product-path /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest --extracted-metadata-path /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/Metadata.appintents --metadata-file-list /Users/runner/work/tripi/tripi/dd/Build/Intermediates.noindex/TripMaker.build/Debug-iphonesimulator/TripMakerWalk.build/TripMakerWalk.DependencyMetadataFileList --archive-ssu-assets
+2026-12-28 22:28:55.478 appintentsnltrainingprocessor[14857:48306] Parsing options for appintentsnltrainingprocessor
+2026-12-28 22:28:55.479 appintentsnltrainingprocessor[14857:48306] No AppShortcuts found - Skipping.
+
+MkDir /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /bin/mkdir -p /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app
+
+CopyPlistFile /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Info.plist /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copyPlist --validate --convert xml1 --macro-expansion WRAPPEDPRODUCTNAME TripMakerWalk-Runner --macro-expansion WRAPPEDPRODUCTBUNDLEIDENTIFIER il.co.tripmaker.app.walk.xctrunner --macro-expansion TESTPRODUCTNAME TripMakerWalk --macro-expansion TESTPRODUCTBUNDLEIDENTIFIER il.co.tripmaker.app.walk --copy-value UIDeviceFamily /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest/Info.plist --outdir /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app -- /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/Info.plist
+
+CopyAndPreserveArchs /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/TripMakerWalk-Runner (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/lipo /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/XCTRunner -output /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/TripMakerWalk-Runner -extract arm64
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PkgInfo /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Xcode/Agents/XCTRunner.app/PkgInfo /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks/libXCTestSwiftSupport.dylib /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks
+warning: not stripping binary because it is signed: /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/usr/lib/libXCTestSwiftSupport.dylib (in target 'TripMakerWalk' from project 'TripMaker')
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks/XCUnit.framework /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks
+warning: not stripping binary because it is signed: /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCUnit.framework/XCUnit (in target 'TripMakerWalk' from project 'TripMaker')
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks/XCUIAutomation.framework /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks
+warning: not stripping binary because it is signed: /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCUIAutomation.framework/XCUIAutomation (in target 'TripMakerWalk' from project 'TripMaker')
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks/XCTestSupport.framework /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks
+warning: not stripping binary because it is signed: /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestSupport.framework/XCTestSupport (in target 'TripMakerWalk' from project 'TripMaker')
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks/XCTestCore.framework /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks
+warning: not stripping binary because it is signed: /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTestCore.framework/XCTestCore (in target 'TripMakerWalk' from project 'TripMaker')
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks/XCTest.framework /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks
+warning: not stripping binary because it is signed: /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/XCTest.framework/XCTest (in target 'TripMakerWalk' from project 'TripMaker')
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks/XCTAutomationSupport.framework /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks
+warning: not stripping binary because it is signed: /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/PrivateFrameworks/XCTAutomationSupport.framework/XCTAutomationSupport (in target 'TripMakerWalk' from project 'TripMaker')
+
+Copy /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks/Testing.framework /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -exclude Headers -exclude PrivateHeaders -exclude Modules -exclude \*.tbd -strip-unsigned-binaries -strip-deterministic -strip-tool /Applications/Xcode_26.3.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/strip -resolve-src-symlinks /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/Frameworks
+warning: not stripping binary because it is signed: /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/Library/Frameworks/Testing.framework/Testing (in target 'TripMakerWalk' from project 'TripMaker')
+
+CodeSign /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest
+
+RegisterExecutionPolicyException /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    builtin-RegisterExecutionPolicyException /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest
+
+CodeSign /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    
+    Signing Identity:     "Sign to Run Locally"
+    
+    /usr/bin/codesign --force --sign - --timestamp\=none --generate-entitlement-der /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app
+/Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app: replacing existing signature
+
+Touch /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest (in target 'TripMakerWalk' from project 'TripMaker')
+    cd /Users/runner/work/tripi/tripi/ios
+    /usr/bin/touch -c /Users/runner/work/tripi/tripi/dd/Build/Products/Debug-iphonesimulator/TripMakerWalk-Runner.app/PlugIns/TripMakerWalk.xctest
+
+2026-12-28 22:29:05.137588+0000 TripMakerWalk-Runner[15249:49356] [Default] Running tests...
+2026-12-28 22:29:05.303946+0000 TripMakerWalk-Runner[15249:49932] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-28 22:29:05.344488+0000 TripMakerWalk-Runner[15249:49932] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-28 22:29:14.346.
+Test Suite 'TripMakerWalk.xctest' started at 2026-12-28 22:29:14.348.
+Test Suite 'WidgetWalk' started at 2026-12-28 22:29:14.348.
+Test Case '-[TripMakerWalk.WidgetWalk testHome]' started.
+    t =     0.00s Start Test at 2026-12-28 22:29:14.349
+    t =     0.70s Set Up
+    t =     0.71s Open il.co.tripmaker.app
+    t =     0.71s     Launch il.co.tripmaker.app
+    t =     6.18s         Setting up automation session
+    t =     8.16s         Wait for il.co.tripmaker.app to idle
+    t =    17.36s Pressing Home button
+    t =    21.98s Checking existence of `SearchField (First Match)`
+    t =    22.29s Press Application 'com.apple.springboard'[0.50, 0.60] for 2.5 seconds
+    t =    22.29s     Wait for com.apple.springboard to idle
+    t =    22.29s     Find the Application 'com.apple.springboard'
+    t =    22.34s     Check for interrupting elements affecting " " Application
+    t =    22.44s     Synthesize event
+    t =    22.45s         Find the Application 'com.apple.springboard'
+    t =    22.48s         Find the Application 'com.apple.springboard'
+    t =    22.52s         Find the Application 'com.apple.springboard'
+    t =    25.29s     Wait for com.apple.springboard to idle
+    t =    25.31s Waiting 5.0s for Button (First Match) to exist
+    t =    26.33s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    26.33s         Checking existence of `Button (First Match)`
+    t =    26.53s Waiting 15.0s for Button (First Match) to exist
+    t =    27.57s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    27.57s         Checking existence of `Button (First Match)`
+    t =    27.75s Find the Button (First Match)
+    t =    27.98s Tap "עריכה" Button
+    t =    27.98s     Wait for com.apple.springboard to idle
+    t =    27.99s     Find the "עריכה" Button
+    t =    28.16s     Check for interrupting elements affecting "עריכה" Button
+    t =    28.28s     Synthesize event
+    t =    30.29s     Wait for com.apple.springboard to idle
+    t =    31.90s Waiting 15.0s for Button (First Match) to exist
+    t =    32.98s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    32.98s         Checking existence of `Button (First Match)`
+    t =    33.63s Find the Button (First Match)
+    t =    34.26s Tap "הוספת וידג׳ט" Button
+    t =    34.26s     Wait for com.apple.springboard to idle
+    t =    34.30s     Find the "הוספת וידג׳ט" Button
+    t =    34.97s     Check for interrupting elements affecting "הוספת וידג׳ט" Button
+    t =    35.17s     Synthesize event
+    t =    37.13s     Wait for com.apple.springboard to idle
+    t =    37.54s Waiting 25.0s for SearchField (First Match) to exist
+    t =    38.54s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    38.55s         Checking existence of `SearchField (First Match)`
+    t =    38.65s Checking existence of `SearchField (First Match)`
+    t =    38.79s Checking existence of `SearchField (First Match)`
+    t =    38.89s Waiting 15.0s for SearchField (First Match) to exist
+    t =    39.93s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =    39.93s         Checking existence of `SearchField (First Match)`
+    t =    40.08s Find the SearchField (First Match)
+    t =    40.21s Tap "חיפוש וידג׳טים" SearchField
+    t =    40.21s     Wait for com.apple.springboard to idle
+    t =    40.22s     Find the "חיפוש וידג׳טים" SearchField
+    t =    40.29s     Check for interrupting elements affecting "חיפוש וידג׳טים" SearchField
+    t =    40.36s     Synthesize event
+    t =    41.10s     Wait for com.apple.springboard to idle
+    t =    41.18s Type 'טריפ' into "חיפוש וידג׳טים" SearchField
+    t =    41.18s     Wait for com.apple.springboard to idle
+    t =    41.54s     Find the "חיפוש וידג׳טים" SearchField
+    t =    41.87s     Check for interrupting elements affecting "חיפוש וידג׳טים" SearchField
+    t =    42.09s     Synthesize event
+    t =    42.38s     Wait for com.apple.springboard to idle
+    t =    45.42s Waiting 15.0s for Cell (First Match) to exist
+    t =    46.43s     Checking `Expect predicate `existsNoRetry == 1` for object Cell (First Match)`
+    t =    46.43s         Checking existence of `Cell (First Match)`
+    t =    46.56s Find the Cell (First Match)
+    t =    46.69s Tap "טריפ מייקר" Cell
+    t =    46.69s     Wait for com.apple.springboard to idle
+    t =    46.69s     Find the "טריפ מייקר" Cell
+    t =    46.80s     Check for interrupting elements affecting "טריפ מייקר" Cell
+    t =    46.87s     Synthesize event
+    t =    47.43s     Wait for com.apple.springboard to idle
+    t =    52.50s Swipe right Application 'com.apple.springboard'
+    t =    52.50s     Wait for com.apple.springboard to idle
+    t =    52.52s     Find the Application 'com.apple.springboard'
+    t =    52.62s     Check for interrupting elements affecting " " Application
+    t =    52.72s     Synthesize event
+    t =    53.17s     Wait for com.apple.springboard to idle
+    t =    56.14s Waiting 15.0s for Button (First Match) to exist
+    t =    57.21s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    57.21s         Checking existence of `Button (First Match)`
+    t =    57.39s Find the Button (First Match)
+    t =    57.60s Tap " הוספת הווידג׳ט" Button
+    t =    57.60s     Wait for com.apple.springboard to idle
+    t =    57.61s     Find the " הוספת הווידג׳ט" Button
+    t =    57.79s     Check for interrupting elements affecting " הוספת הווידג׳ט" Button
+    t =    57.85s     Synthesize event
+    t =    59.26s     Wait for com.apple.springboard to idle
+    t =    63.69s Waiting 15.0s for Button (First Match) to exist
+    t =    64.73s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    64.74s         Checking existence of `Button (First Match)`
+    t =    64.89s Find the Button (First Match)
+    t =    65.13s Tap "סיום" Button
+    t =    65.13s     Wait for com.apple.springboard to idle
+    t =    65.15s     Find the "סיום" Button
+    t =    65.32s     Check for interrupting elements affecting "סיום" Button
+    t =    65.47s     Synthesize event
+    t =    66.60s     Wait for com.apple.springboard to idle
+    t =    70.17s Open il.co.tripmaker.app
+    t =    70.17s     Launch il.co.tripmaker.app
+    t =    70.17s         Terminate il.co.tripmaker.app:15643
+    t =    75.13s         Setting up automation session
+    t =    77.39s         Wait for il.co.tripmaker.app to idle
+    t =    85.68s Pressing Home button
+    t =    90.49s Open il.co.tripmaker.app
+    t =    90.50s     Launch il.co.tripmaker.app
+    t =    90.50s         Terminate il.co.tripmaker.app:17627
+    t =    97.91s         Setting up automation session
+    t =    99.55s         Wait for il.co.tripmaker.app to idle
+    t =   107.26s Pressing Home button
+    t =   112.11s Open il.co.tripmaker.app
+    t =   112.11s     Launch il.co.tripmaker.app
+    t =   112.11s         Terminate il.co.tripmaker.app:18628
+    t =   113.93s         Setting up automation session
+    t =   115.58s         Wait for il.co.tripmaker.app to idle
+    t =   122.92s Pressing Home button
+    t =   127.74s Open il.co.tripmaker.app
+    t =   127.74s     Launch il.co.tripmaker.app
+    t =   127.74s         Terminate il.co.tripmaker.app:19261
+    t =   129.95s         Setting up automation session
+    t =   133.17s         Wait for il.co.tripmaker.app to idle
+    t =   141.86s Pressing Home button
+    t =   146.82s Open il.co.tripmaker.app
+    t =   146.82s     Launch il.co.tripmaker.app
+    t =   146.82s         Terminate il.co.tripmaker.app:19822
+    t =   156.80s         Setting up automation session
+    t =   158.51s         Wait for il.co.tripmaker.app to idle
+    t =   166.16s Pressing Home button
+    t =   170.98s Waiting 15.0s for Any (First Match) to exist
+    t =   172.00s     Checking `Expect predicate `existsNoRetry == 1` for object Any (First Match)`
+    t =   172.00s         Checking existence of `Any (First Match)`
+    t =   172.32s Find the Any (First Match)
+    t =   172.62s Tap "הבא בתור: בזיליקת פטרוס הקדוש, בשעה 12:30" Link
+    t =   172.62s     Wait for com.apple.springboard to idle
+    t =   172.62s     Find the "הבא בתור: בזיליקת פטרוס הקדוש, בשעה 12:30" Link
+    t =   172.78s     Check for interrupting elements affecting "הבא בתור: בזיליקת פטרוס הקדוש, בשעה 12:30" Link
+    t =   172.93s     Synthesize event
+    t =   173.40s     Wait for com.apple.springboard to idle
+    t =   174.02s Wait for il.co.tripmaker.app to become Running Foreground
+    t =   178.58s Find the "בזיליקת פטרוס הקדוש" StaticText
+    t =   178.89s Open il.co.tripmaker.app
+    t =   178.89s     Launch il.co.tripmaker.app
+    t =   178.89s         Terminate il.co.tripmaker.app:20896
+    t =   181.26s         Setting up automation session
+    t =   184.42s         Wait for il.co.tripmaker.app to idle
+    t =   192.13s Pressing Home button
+    t =   196.61s Checking existence of `SearchField (First Match)`
+    t =   196.85s Press Application 'com.apple.springboard'[0.50, 0.60] for 2.5 seconds
+    t =   196.85s     Wait for com.apple.springboard to idle
+    t =   196.85s     Find the Application 'com.apple.springboard'
+    t =   196.91s     Check for interrupting elements affecting " " Application
+    t =   196.96s     Synthesize event
+    t =   196.96s         Find the Application 'com.apple.springboard'
+    t =   197.01s         Find the Application 'com.apple.springboard'
+    t =   197.06s         Find the Application 'com.apple.springboard'
+    t =   199.82s     Wait for com.apple.springboard to idle
+    t =   199.82s Waiting 5.0s for Button (First Match) to exist
+    t =   200.86s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   200.87s         Checking existence of `Button (First Match)`
+    t =   201.05s Waiting 15.0s for Button (First Match) to exist
+    t =   202.06s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   202.07s         Checking existence of `Button (First Match)`
+    t =   202.16s Find the Button (First Match)
+    t =   202.40s Tap "עריכה" Button
+    t =   202.40s     Wait for com.apple.springboard to idle
+    t =   202.52s     Find the "עריכה" Button
+    t =   202.68s     Check for interrupting elements affecting "עריכה" Button
+    t =   202.83s     Synthesize event
+    t =   203.58s     Wait for com.apple.springboard to idle
+    t =   205.55s Waiting 15.0s for Button (First Match) to exist
+    t =   206.56s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   206.56s         Checking existence of `Button (First Match)`
+    t =   206.99s Find the Button (First Match)
+    t =   207.43s Tap "הוספת וידג׳ט" Button
+    t =   207.43s     Wait for com.apple.springboard to idle
+    t =   207.44s     Find the "הוספת וידג׳ט" Button
+    t =   207.82s     Check for interrupting elements affecting "הוספת וידג׳ט" Button
+    t =   207.95s     Synthesize event
+    t =   208.49s     Wait for com.apple.springboard to idle
+    t =   209.64s Waiting 25.0s for SearchField (First Match) to exist
+    t =   210.70s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =   210.70s         Checking existence of `SearchField (First Match)`
+    t =   210.84s Checking existence of `SearchField (First Match)`
+    t =   210.96s Checking existence of `SearchField (First Match)`
+    t =   211.09s Waiting 15.0s for SearchField (First Match) to exist
+    t =   212.10s     Checking `Expect predicate `existsNoRetry == 1` for object SearchField (First Match)`
+    t =   212.10s         Checking existence of `SearchField (First Match)`
+    t =   212.25s Find the SearchField (First Match)
+    t =   212.43s Tap "חיפוש וידג׳טים" SearchField
+    t =   212.43s     Wait for com.apple.springboard to idle
+    t =   212.43s     Find the "חיפוש וידג׳טים" SearchField
+    t =   212.55s     Check for interrupting elements affecting "חיפוש וידג׳טים" SearchField
+    t =   212.62s     Synthesize event
+    t =   213.02s     Wait for com.apple.springboard to idle
+    t =   213.14s Type 'טריפ' into "חיפוש וידג׳טים" SearchField
+    t =   213.14s     Wait for com.apple.springboard to idle
+    t =   213.55s     Find the "חיפוש וידג׳טים" SearchField
+    t =   214.04s     Check for interrupting elements affecting "חיפוש וידג׳טים" SearchField
+    t =   214.21s     Synthesize event
+    t =   214.50s     Wait for com.apple.springboard to idle
+    t =   217.53s Waiting 15.0s for Cell (First Match) to exist
+    t =   218.59s     Checking `Expect predicate `existsNoRetry == 1` for object Cell (First Match)`
+    t =   218.59s         Checking existence of `Cell (First Match)`
+    t =   218.83s Find the Cell (First Match)
+    t =   219.07s Tap "טריפ מייקר" Cell
+    t =   219.07s     Wait for com.apple.springboard to idle
+    t =   219.07s     Find the "טריפ מייקר" Cell
+    t =   219.27s     Check for interrupting elements affecting "טריפ מייקר" Cell
+    t =   219.38s     Synthesize event
+    t =   220.04s     Wait for com.apple.springboard to idle
+    t =   225.23s Waiting 15.0s for Button (First Match) to exist
+    t =   226.31s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   226.32s         Checking existence of `Button (First Match)`
+    t =   226.73s Find the Button (First Match)
+    t =   227.08s Tap " הוספת הווידג׳ט" Button
+    t =   227.09s     Wait for com.apple.springboard to idle
+    t =   227.09s     Find the " הוספת הווידג׳ט" Button
+    t =   227.40s     Check for interrupting elements affecting " הוספת הווידג׳ט" Button
+    t =   227.53s     Synthesize event
+    t =   229.18s     Wait for com.apple.springboard to idle
+    t =   233.87s Waiting 15.0s for Button (First Match) to exist
+    t =   234.93s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   234.94s         Checking existence of `Button (First Match)`
+    t =   235.07s Find the Button (First Match)
+    t =   235.28s Tap "סיום" Button
+    t =   235.28s     Wait for com.apple.springboard to idle
+    t =   235.29s     Find the "סיום" Button
+    t =   235.40s     Check for interrupting elements affecting "סיום" Button
+    t =   235.55s     Synthesize event
+    t =   236.82s     Wait for com.apple.springboard to idle
+    t =   241.01s Open il.co.tripmaker.app
+    t =   241.01s     Launch il.co.tripmaker.app
+    t =   241.01s         Terminate il.co.tripmaker.app:22168
+    t =   244.80s         Setting up automation session
+    t =   248.14s         Wait for il.co.tripmaker.app to idle
+    t =   257.01s Pressing Home button
+    t =   261.80s Press Application 'com.apple.springboard'[0.50, 0.60] for 2.5 seconds
+    t =   261.80s     Wait for com.apple.springboard to idle
+    t =   261.81s     Find the Application 'com.apple.springboard'
+    t =   261.94s     Check for interrupting elements affecting " " Application
+    t =   262.08s     Synthesize event
+    t =   262.09s         Find the Application 'com.apple.springboard'
+    t =   262.14s         Find the Application 'com.apple.springboard'
+    t =   262.20s         Find the Application 'com.apple.springboard'
+    t =   264.99s     Wait for com.apple.springboard to idle
+    t =   265.00s Waiting 5.0s for Button (First Match) to exist
+    t =   266.03s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   266.03s         Checking existence of `Button (First Match)`
+    t =   266.16s Waiting 15.0s for Button (First Match) to exist
+    t =   267.20s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   267.20s         Checking existence of `Button (First Match)`
+    t =   267.30s Find the Button (First Match)
+    t =   267.43s Tap "עריכה" Button
+    t =   267.43s     Wait for com.apple.springboard to idle
+    t =   267.44s     Find the "עריכה" Button
+    t =   267.57s     Check for interrupting elements affecting "עריכה" Button
+    t =   267.66s     Synthesize event
+    t =   268.63s     Wait for com.apple.springboard to idle
+    t =   269.49s Waiting 15.0s for Button (First Match) to exist
+    t =   270.56s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   270.57s         Checking existence of `Button (First Match)`
+    t =   270.94s Find the Button (First Match)
+    t =   271.35s Tap "התאמה אישית" Button
+    t =   271.35s     Wait for com.apple.springboard to idle
+    t =   271.36s     Find the "התאמה אישית" Button
+    t =   271.79s     Check for interrupting elements affecting "התאמה אישית" Button
+    t =   271.95s     Synthesize event
+    t =   273.82s     Wait for com.apple.springboard to idle
+    t =   277.43s Waiting 15.0s for Button (First Match) to exist
+    t =   278.50s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   278.50s         Checking existence of `Button (First Match)`
+    t =   278.82s Find the Button (First Match)
+    t =   279.02s Tap "כהה" Button
+    t =   279.02s     Wait for com.apple.springboard to idle
+    t =   279.02s     Find the "כהה" Button
+    t =   279.29s     Check for interrupting elements affecting "כהה" Button
+    t =   279.40s     Synthesize event
+    t =   280.13s     Wait for com.apple.springboard to idle
+    t =   285.03s Waiting 15.0s for Button (First Match) to exist
+    t =   286.12s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   286.12s         Checking existence of `Button (First Match)`
+    t =   286.48s Find the Button (First Match)
+    t =   286.69s Tap "שקוף" Button
+    t =   286.69s     Wait for com.apple.springboard to idle
+    t =   286.70s     Find the "שקוף" Button
+    t =   287.05s     Check for interrupting elements affecting "שקוף" Button
+    t =   287.46s     Synthesize event
+    t =   288.67s     Wait for com.apple.springboard to idle
+    t =   293.29s Waiting 15.0s for Button (First Match) to exist
+    t =   294.36s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =   294.36s         Checking existence of `Button (First Match)`
+    t =   294.64s Find the Button (First Match)
+    t =   295.14s Tap "עם גוון" Button
+    t =   295.14s     Wait for com.apple.springboard to idle
+    t =   295.15s     Find the "עם גוון" Button
+    t =   295.39s     Check for interrupting elements affecting "עם גוון" Button
+    t =   295.57s     Synthesize event
+    t =   296.06s     Wait for com.apple.springboard to idle
+    t =   300.91s Pressing Home button
+    t =   301.40s Tear Down
+Test Case '-[TripMakerWalk.WidgetWalk testHome]' passed (303.277 seconds).
+Test Case '-[TripMakerWalk.WidgetWalk testLock]' started.
+    t =     0.01s Start Test at 2026-12-28 22:34:17.637
+    t =     0.16s Set Up
+    t =     0.16s Open il.co.tripmaker.app
+    t =     0.16s     Launch il.co.tripmaker.app
+    t =     0.16s         Terminate il.co.tripmaker.app:23845
+    t =     8.90s         Setting up automation session
+    t =    12.07s         Wait for il.co.tripmaker.app to idle
+    t =    21.36s Pressing Home button
+    t =    25.90s Pressing lock button
+    t =    30.59s Pressing lock button
+    t =    34.18s Checking existence of `"editing-done" Button`
+    t =    34.60s Press Application 'com.apple.springboard'[0.50, 0.45] for 3.0 seconds
+    t =    34.60s     Wait for com.apple.springboard to idle
+    t =    34.62s     Find the Application 'com.apple.springboard'
+    t =    35.01s     Check for interrupting elements affecting " " Application
+    t =    35.10s     Synthesize event
+    t =    35.10s         Find the Application 'com.apple.springboard'
+    t =    35.15s         Find the Application 'com.apple.springboard'
+    t =    35.24s         Find the Application 'com.apple.springboard'
+    t =    38.54s     Wait for com.apple.springboard to idle
+    t =    40.80s Checking existence of `Button (First Match)`
+    t =    41.51s Tap Button (First Match)
+    t =    41.51s     Wait for com.apple.springboard to idle
+    t =    41.53s     Find the Button (First Match)
+    t =    41.89s     Check for interrupting elements affecting "posterboard-customize-button" Button
+    t =    42.00s         Wait for com.apple.PosterBoard to idle
+    t =    42.33s     Synthesize event
+    t =    42.78s     Wait for com.apple.springboard to idle
+    t =    47.82s Checking existence of `"editing-done" Button`
+    t =    48.08s Press Application 'com.apple.springboard'[0.50, 0.62] for 3.0 seconds
+    t =    48.08s     Wait for com.apple.springboard to idle
+    t =    48.09s     Find the Application 'com.apple.springboard'
+    t =    51.20s     Check for interrupting elements affecting " " Application
+    t =    51.35s         Wait for com.apple.PosterBoard to idle
+    t =    51.62s     Synthesize event
+    t =    51.65s         Find the Application 'com.apple.springboard'
+    t =    51.86s         Find the Application 'com.apple.springboard'
+    t =    51.99s         Find the Application 'com.apple.springboard'
+    t =    55.39s     Wait for com.apple.springboard to idle
+    t =    57.41s Checking existence of `Button (First Match)`
+    t =    57.83s Checking existence of `"editing-done" Button`
+    t =    58.01s Checking existence of `"editing-done" Button`
+    t =    58.81s Checking existence of `Any (First Match)`
+    t =    59.18s Tap Any (First Match)
+    t =    59.18s     Wait for com.apple.springboard to idle
+    t =    59.19s     Find the Any (First Match)
+    t =    59.64s     Check for interrupting elements affecting "grouped-widgets-reticle-view" Button
+    t =    59.66s         Wait for com.apple.PosterBoard to idle
+    t =    60.14s     Synthesize event
+    t =    60.50s         Scroll element to visible
+    t =    60.51s                 Retrying failed scroll-to-visible with containing cell Cell, identifier: 'posterboard-posteruuid-A66F8ABF-0032-49CE-9E8A-A7F97DE0075D'
+    t =    60.52s         Find the "grouped-widgets-reticle-view" Button
+    t =    61.10s         Computed hit point {-1, -1} after scrolling to visible
+    t =    61.80s     Wait for com.apple.springboard to idle
+    t =    67.37s Requesting snapshot of accessibility hierarchy for app with pid 10546
+    t =    68.81s Requesting snapshot of accessibility hierarchy for app with pid 10546
+SEEN row
+Attributes: Application, 0x10303e7b0, pid: 10546, label: ' '
+Element subtree:
+ →Application, 0x10303e7b0, pid: 10546, label: ' '
+    Window, 0x10178ae20, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x10304b3f0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x101593140, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x101533170, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x101578c00, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x1015801b0, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x1015896e0, {{157.3, 14.0}, {125.3, 36.7}}
+            Other, 0x10157ca10, {{157.3, 14.0}, {125.3, 36.7}}
+    Window, 0x10157af20, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x10157f3b0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x101768420, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x1017852a0, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x101784820, {{157.3, 14.0}, {125.3, 36.7}}
+              Other, 0x1017856c0, {{158.3, 15.0}, {123.3, 34.7}}
+              Other, 0x1017857e0, {{157.3, 14.0}, {125.3, 36.7}}
+              Other, 0x101785900, {{157.3, 14.0}, {125.3, 36.7}}
+                Other, 0x101785a20, {{157.3, 14.0}, {125.3, 36.7}}
+          Other, 0x101785b40, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x101785c60, {{157.3, 14.0}, {125.3, 36.7}}
+              Other, 0x101785d80, {{157.3, 14.0}, {125.3, 36.7}}
+            Other, 0x101785ea0, {{157.3, 14.0}, {125.3, 36.7}}
+              Other, 0x101785fc0, {{158.0, 14.7}, {124.0, 35.3}}
+          Other, 0x10158a140, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x10157e5e0, {{157.3, 14.0}, {125.3, 36.7}}, identifier: 'jindo-container-view:1'
+              Other, 0x101589dd0, {{157.3, 14.0}, {125.3, 36.7}}
+                Other, 0x101575480, {{157.3, 14.0}, {125.3, 36.7}}
+                  Other, 0x10158a4a0, {{157.3, 14.0}, {125.3, 36.7}}
+              Other, 0x1017860e0, {{147.3, 10.0}, {145.3, 52.0}}
+          Other, 0x101786200, {{237.0, 28.0}, {9.0, 9.0}}
+    Window, 0x101786320, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x101786440, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x101786560, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x101786680, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x1017867a0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x1017868c0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x1017869e0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101786b00, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101786c20, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101786d40, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101786e60, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101786f80, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x1017870a0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x101575ec0, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x101574a30, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x101574db0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101576590, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101577a60, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x1015792f0, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x10157fe30, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x101592370, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101582e60, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101589010, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x101589390, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x10157abd0, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x101578180, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x101574380, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x1015857f0, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x101578880, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x1015746e0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x1015870b0, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x101588250, {{0.0, 0.0}, {146.7, 318.7}}
+      Other, 0x101590460, {{0.0, 0.0}, {146.7, 318.7}}
+        Other, 0x1015986a0, {{0.0, 0.0}, {146.7, 318.7}}
+    Window (Main), 0x101599ee0, {{0.0, 0.0}, {440.0, 956.0}}, identifier: 'SBCoverSheetWindow'
+      Other, 0x101599b40, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x1017871c0, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x1017872e0, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x101787400, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x101787520, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x1015997d0, {{0.0, 0.0}, {440.0, 1912.0}}
+            Other, 0x103074f50, {{0.0, 0.0}, {440.0, 1912.0}}
+              Other, 0x103074910, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x1030744f0, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x101596090, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x1015959d0, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x101787640, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x101787760, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101787880, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x1017879a0, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x101787ac0, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x101787be0, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x101787d00, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x101787e20, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x101787f40, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x101788060, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x101788180, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x1017882a0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x1017883c0, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x1017884e0, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x101788600, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x101788720, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x101788840, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x101788960, {{0.0, 0.0}, {440.0, 100.0}}
+                Other, 0x101788a80, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x101788ba0, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x101788cc0, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x101788de0, {{57.3, 47.3}, {53.3, 2.3}}
+                      Other, 0x101788f00, {{57.3, 75.8}, {53.3, 2.3}}
+                    Other, 0x101789020, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x101789140, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x101789260, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x101789380, {{170.7, 877.3}, {98.7, 34.7}}
+                Other, 0x1017894a0, {{0.0, 0.0}, {440.0, 956.0}}
+                  StatusBar, 0x10178a760, {{0.0, 0.0}, {440.0, 54.0}}
+                Other, 0x10178a880, {{66.0, 143.4}, {308.0, 669.2}}
+              Other, 0x10178a9a0, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x10178aac0, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x101774a60, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x101774b80, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x101774ca0, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x101774dc0, {{0.0, 0.0}, {440.0, 956.0}}
+                          Other, 0x101774ee0, {{0.0, 0.0}, {440.0, 956.0}}
+                            Other, 0x101775000, {{0.0, 0.0}, {440.0, 956.0}}
+                              Other, 0x101775120, {{0.0, 0.0}, {440.0, 956.0}}
+                                Other, 0x101775240, {{0.0, 0.0}, {440.0, 956.0}}
+                                  Other, 0x101775360, {{0.0, 0.0}, {440.0, 956.0}}
+                                    Other, 0x101775480, {{0.0, 0.0}, {440.0, 956.0}}
+                                      Other, 0x1017755a0, {{0.0, 0.0}, {440.0, 956.0}}
+                                        Other, 0x1017756c0, {{0.0, 0.0}, {440.0, 956.0}}
+                                          Other, 0x1017757e0, {{0.0, 0.0}, {440.0, 956.0}}
+                                            Other, 0x101766f60, {{-440.0, -956.0}, {1320.0, 2868.0}}
+                                            Other, 0x101767080, {{8.0, 418.0}, {424.0, 530.0}}
+                                              Button, 0x1017671a0, {{183.4, 413.2}, {73.2, 24.1}}, label: 'ידית גרירה של הגיליון', value: חצי מסך
+                                              Other, 0x1017672c0, {{8.0, 418.0}, {424.0, 530.0}}
+                                                Other, 0x1017673e0, {{8.0, 418.0}, {424.0, 530.0}}
+                                                  Other, 0x101767500, {{8.0, 418.0}, {424.0, 530.0}}
+                                                    NavigationBar, 0x10176c870, {{8.0, 437.3}, {424.0, 52.0}}, identifier: 'הוספת וידג׳טים'
+                                                      StaticText, 0x10176c990, {{166.4, 448.5}, {107.3, 19.9}}, label: 'הוספת וידג׳טים'
+                                                    Other, 0x10176cab0, {{8.0, 418.0}, {424.0, 530.0}}
+                                                      Other, 0x10176cbd0, {{8.0, 418.0}, {424.0, 530.0}}
+                                                        Other, 0x10176ccf0, {{8.0, 418.0}, {424.0, 530.0}}
+                                                          CollectionView, 0x10176ce10, {{8.0, 418.0}, {424.0, 530.0}}
+                                                            Other, 0x10176cf30, {{8.0, 418.0}, {424.0, 530.0}}
+                                                              Other, 0x10176d050, {{8.0, 418.0}, {424.0, 124.1}}
+                                                            Other, 0x10176d170, {{8.0, 418.0}, {424.0, 530.0}}
+                                                            Cell, 0x10176d290, {{8.0, 497.0}, {424.0, 69.4}}, label: 'בריאות'
+                                                              Other, 0x10176d3b0, {{8.0, 497.0}, {424.0, 69.4}}
+                                                                Other, 0x10176d4d0, {{8.0, 497.0}, {424.0, 69.4}}, label: 'בריאות'
+                                                                Other, 0x10176d5f0, {{8.0, 566.1}, {336.3, 0.3}}
+                                                            Cell, 0x10176d710, {{8.0, 566.4}, {424.0, 69.4}}, label: 'טריפ מייקר'
+                                                              Other, 0x10176af90, {{8.0, 566.4}, {424.0, 69.4}}
+                                                                Other, 0x10176b0b0, {{8.0, 566.4}, {424.0, 69.4}}, label: 'טריפ מייקר'
+                                                                Other, 0x10176b1d0, {{8.0, 635.5}, {336.3, 0.3}}
+                                                            Cell, 0x10176b2f0, {{8.0, 635.8}, {424.0, 69.4}}, label: 'לוח שנה'
+                                                              Other, 0x1017679c0, {{8.0, 635.8}, {424.0, 69.4}}
+                                                                Other, 0x101767ae0, {{8.0, 635.8}, {424.0, 69.4}}, label: 'לוח שנה'
+                                                                Other, 0x101767c00, {{8.0, 704.8}, {336.3, 0.3}}
+                                                            Cell, 0x101771560, {{8.0, 705.2}, {424.0, 69.4}}, label: 'מפות'
+                                                              Other, 0x101771680, {{8.0, 705.2}, {424.0, 69.4}}
+                                                                Other, 0x1017717a0, {{8.0, 705.2}, {424.0, 69.4}}, label: 'מפות'
+                                                                Other, 0x1017718c0, {{8.0, 774.2}, {336.3, 0.3}}
+                                                            Cell, 0x1017719e0, {{8.0, 774.5}, {424.0, 69.4}}, label: 'סוללות'
+                                                              Other, 0x101771b00, {{8.0, 774.5}, {424.0, 69.4}}
+                                                                Other, 0x101771c20, {{8.0, 774.5}, {424.0, 69.4}}, label: 'סוללות'
+                                                                Other, 0x101771d40, {{8.0, 843.6}, {336.3, 0.3}}
+                                                            Cell, 0x101771e60, {{8.0, 843.9}, {424.0, 69.4}}, label: 'קיצורים'
+                                                              Other, 0x101771f80, {{8.0, 843.9}, {424.0, 69.4}}
+                                                                Other, 0x1017720a0, {{8.0, 843.9}, {424.0, 69.4}}, label: 'קיצורים'
+                                                                Other, 0x101776fa0, {{8.0, 913.0}, {336.3, 0.3}}
+                                                            Cell, 0x1017770c0, {{8.0, 913.3}, {424.0, 69.4}}, label: 'שינה'
+                                                              Other, 0x1017771e0, {{8.0, 913.3}, {424.0, 69.4}}
+                                                                Other, 0x101777300, {{8.0, 913.3}, {424.0, 69.4}}, label: 'שינה'
+                                                                Other, 0x101777420, {{8.0, 982.4}, {336.3, 0.3}}
+                                                            Other, 0x101777540, {{62.6, 893.1}, {314.7, 28.9}}, label: 'סרגל גלילה אופקי, עמוד אחד', value: ‏100%
+                                                              Other, 0x101777660, {{10.9, 919.1}, {6.7, 2.9}}
+                                                            Other, 0x101777780, {{62.6, 893.1}, {314.7, 28.9}}, label: 'סרגל גלילה אופקי, עמוד אחד', value: ‏100%
+                                                              Other, 0x1017778a0, {{10.9, 919.1}, {6.7, 2.9}}
+                                                    Other, 0x1017779c0, {{8.0, 418.0}, {424.0, 530.0}}
+                                                      Other, 0x101777ae0, {{8.0, 418.0}, {424.0, 530.0}}
+                                              Other, 0x101777c00, {{8.0, 418.0}, {424.0, 530.0}}
+                                                Other, 0x101777d20, {{8.0, 418.0}, {424.0, 530.0}}
+                                                  Other, 0x101777e40, {{8.0, 418.0}, {424.0, 530.0}}
+                                                    Other, 0x101777f60, {{8.0, 418.0}, {424.0, 530.0}}
+                                                      Other, 0x101778080, {{8.0, 418.0}, {424.0, 530.0}}
+                                                        Other, 0x1017781a0, {{8.0, 418.0}, {424.0, 530.0}}
+                                                    Other, 0x1017782c0, {{8.0, 418.0}, {424.0, 530.0}}
+                                                      Other, 0x1017783e0, {{8.0, 418.0}, {424.0, 530.0}}
+                              Other, 0x101778500, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x101778620, {{0.0, 0.0}, {440.0, 956.0}}
+      StatusBar, 0x101778740, {{0.0, 0.0}, {440.0, 54.0}}
+    Window, 0x101778860, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x101778980, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x101778aa0, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x101778bc0, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x101778ce0, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x101778e00, {{0.0, 0.0}, {440.0, 956.0}}
+Path to element:
+ →Application, 0x10303e7b0, pid: 10546, label: ' '
+Query chain:
+ →Find: Application 'com.apple.springboard'
+  Output: {
+    Application, 0x10308ac50, pid: 10546, label: ' '
+  }
+
+    t =    72.38s Checking existence of `Any (First Match)`
+    t =    72.64s Find the Any (First Match)
+    t =    72.93s Checking existence of `"טריפ מייקר" Cell`
+    t =    73.24s Find the "טריפ מייקר" Cell
+    t =    73.56s Checking existence of `"טריפ מייקר" Cell`
+    t =    73.80s Find the "טריפ מייקר" Cell
+    t =    74.11s Checking existence of `"טריפ מייקר" Cell`
+    t =    74.34s Find the "טריפ מייקר" Cell
+    t =    74.61s Checking existence of `"טריפ מייקר" Cell`
+    t =    74.86s Find the "טריפ מייקר" Cell
+    t =    75.12s Checking existence of `"טריפ מייקר" Cell`
+    t =    75.36s Find the "טריפ מייקר" Cell
+    t =    76.15s Checking existence of `"טריפ מייקר" Cell`
+    t =    76.39s Tap "טריפ מייקר" Cell
+    t =    76.39s     Wait for com.apple.springboard to idle
+    t =    76.40s     Find the "טריפ מייקר" Cell
+    t =    76.63s     Check for interrupting elements affecting "טריפ מייקר" Cell
+    t =    76.66s         Wait for com.apple.PosterBoard to idle
+    t =    76.93s     Synthesize event
+    t =    77.30s     Wait for com.apple.springboard to idle
+    t =    82.00s Requesting snapshot of accessibility hierarchy for app with pid 10546
+    t =    84.21s Requesting snapshot of accessibility hierarchy for app with pid 10546
+SEEN ours
+Attributes: Application, 0x1030a1f70, pid: 10546, label: ' '
+Element subtree:
+ →Application, 0x1030a1f70, pid: 10546, label: ' '
+    Window, 0x10308d6e0, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x103076950, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x1030bbfc0, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x1017dd8d0, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x101767d20, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x1017be2a0, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x1017c9740, {{157.3, 14.0}, {125.3, 36.7}}
+            Other, 0x10177e780, {{157.3, 14.0}, {125.3, 36.7}}
+    Window, 0x10177da20, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x1030bc3e0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x10306ef40, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x103068180, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x1030b0530, {{157.3, 14.0}, {125.3, 36.7}}
+              Other, 0x1030b0950, {{158.3, 15.0}, {123.3, 34.7}}
+              Other, 0x1030b0d70, {{157.3, 14.0}, {125.3, 36.7}}
+              Other, 0x1030b1190, {{157.3, 14.0}, {125.3, 36.7}}
+                Other, 0x1030b15b0, {{157.3, 14.0}, {125.3, 36.7}}
+          Other, 0x1030b19d0, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x1030b1df0, {{157.3, 14.0}, {125.3, 36.7}}
+              Other, 0x1030b2210, {{157.3, 14.0}, {125.3, 36.7}}
+            Other, 0x1030b2630, {{157.3, 14.0}, {125.3, 36.7}}
+              Other, 0x1030b2a50, {{158.0, 14.7}, {124.0, 35.3}}
+          Other, 0x1030b3b00, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x1030b3f20, {{157.3, 14.0}, {125.3, 36.7}}, identifier: 'jindo-container-view:1'
+              Other, 0x1030b4340, {{157.3, 14.0}, {125.3, 36.7}}
+                Other, 0x1030b4760, {{157.3, 14.0}, {125.3, 36.7}}
+                  Other, 0x1030b4b80, {{157.3, 14.0}, {125.3, 36.7}}
+              Other, 0x1030a0cd0, {{147.3, 10.0}, {145.3, 52.0}}
+          Other, 0x10309e790, {{237.0, 28.0}, {9.0, 9.0}}
+    Window, 0x10309c210, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x10307d580, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x1030824c0, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x10307c4e0, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x1030af8d0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x103080a40, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x103082f20, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x103083a70, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x103084520, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x103085070, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x1030857c0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x103086310, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x10308a530, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x10308ad70, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x103093d20, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x1030679d0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x10308c530, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x103075070, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x10308c950, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x10308d0a0, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x10179ddf0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101799fe0, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x1017dace0, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x101794410, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x1017c47a0, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x10178d800, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x10178f7e0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x1030af3a0, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x1017a1730, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x1017a27b0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x1017c52f0, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x10177b420, {{0.0, 0.0}, {146.7, 318.7}}
+      Other, 0x101793c90, {{0.0, 0.0}, {146.7, 318.7}}
+        Other, 0x1017c6d00, {{0.0, 0.0}, {146.7, 318.7}}
+    Window (Main), 0x101797ec0, {{0.0, 0.0}, {440.0, 956.0}}, identifier: 'SBCoverSheetWindow'
+      Other, 0x1017c8a40, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x101797350, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x1017ec5d0, {{0.0, 0.0}, {440.0, 956.0}}
+            Other, 0x1017e83c0, {{0.0, 0.0}, {440.0, 956.0}}
+        Other, 0x1017e48d0, {{0.0, 0.0}, {440.0, 956.0}}
+          Other, 0x1017b6b00, {{0.0, 0.0}, {440.0, 1912.0}}
+            Other, 0x1017e1510, {{0.0, 0.0}, {440.0, 1912.0}}
+              Other, 0x1017dd150, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x10179cf50, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x1017ddb10, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x1017bcdb0, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x1017bd700, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x101796d10, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x101798a10, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x1017703b0, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x101795f90, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x10179c340, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x1017bcaa0, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x1017be670, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x1017bed90, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x1017bfb00, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x101792cf0, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x1017c2480, {{0.0, 0.0}, {440.0, 956.0}}
+              Other, 0x1017c9d50, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x1017bda60, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x1017bd3f0, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x1017bf6e0, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x101799890, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x101798f40, {{0.0, 0.0}, {440.0, 100.0}}
+                Other, 0x1017a1b50, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x1017ccab0, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x101793ff0, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x1017c2cf0, {{57.3, 47.3}, {53.3, 2.3}}
+                      Other, 0x1017ee7b0, {{57.3, 75.8}, {53.3, 2.3}}
+                    Other, 0x1017e7fa0, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x1017b7930, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x10176ff90, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x1017dde30, {{170.7, 877.3}, {98.7, 34.7}}
+                Other, 0x10179c8c0, {{0.0, 0.0}, {440.0, 956.0}}
+                  StatusBar, 0x1017c8400, {{0.0, 0.0}, {440.0, 54.0}}
+                Other, 0x1017bde80, {{66.0, 143.4}, {308.0, 669.2}}
+              Other, 0x1017b9a90, {{0.0, 0.0}, {440.0, 956.0}}
+                Other, 0x1017bf1b0, {{0.0, 0.0}, {440.0, 956.0}}
+                  Other, 0x1017b59d0, {{0.0, 0.0}, {440.0, 956.0}}
+                    Other, 0x10176e7d0, {{0.0, 0.0}, {440.0, 956.0}}
+                      Other, 0x1017d9e60, {{0.0, 0.0}, {440.0, 956.0}}
+                        Other, 0x1017d8200, {{0.0, 0.0}, {440.0, 956.0}}
+                          Other, 0x1017d7de0, {{0.0, 0.0}, {440.0, 956.0}}
+                            Other, 0x1017d7390, {{0.0, 0.0}, {440.0, 956.0}}
+                              Other, 0x1017d6310, {{0.0, 0.0}, {440.0, 956.0}}
+                                Other, 0x1017d3bb0, {{0.0, 0.0}, {440.0, 956.0}}
+                                  Other, 0x1017cde60, {{0.0, 0.0}, {440.0, 956.0}}
+                                    Other, 0x10177ade0, {{0.0, 0.0}, {440.0, 956.0}}
+                                      Other, 0x10178dd30, {{0.0, 0.0}, {440.0, 956.0}}
+                                        Other, 0x101795b70, {{0.0, 0.0}, {440.0, 956.0}}
+                                          Other, 0x1017962b0, {{0.0, 0.0}, {440.0, 956.0}}
+                                            Other, 0x1017cc680, {{-440.0, -956.0}, {1320.0, 2868.0}}
+                                            Other, 0x1017c0500, {{8.0, 423.8}, {424.0, 524.2}}
+                                              Other, 0x1017c0620, {{8.0, 423.8}, {424.0, 524.2}}
+                                                Other, 0x1017dc270, {{8.0, 423.8}, {424.0, 524.2}}
+                                                  Other, 0x1017dc390, {{8.0, 423.8}, {424.0, 524.2}}
+                                                    ScrollView, 0x1017cee30, {{8.0, 423.8}, {424.0, 491.5}}
+                                                      Other, 0x1017cef50, {{8.0, 423.8}, {424.0, 491.5}}
+                                                        Other, 0x1017708f0, {{8.0, 423.8}, {424.0, 491.5}}
+                                                          Other, 0x101770a10, {{8.0, 423.8}, {424.0, 79.0}}
+                                                            Other, 0x1017c3340, {{8.0, 423.8}, {424.0, 79.0}}, label: 'טריפ מייקר'
+                                                          ScrollView, 0x1017c3460, {{8.0, 502.8}, {424.0, 345.6}}, identifier: 'complicationGalleryScrollView'
+                                                            Other, 0x1017cf2d0, {{8.0, 502.8}, {424.0, 345.6}}
+                                                              Other, 0x1017cf3f0, {{8.0, 502.8}, {424.0, 345.6}}
+                                                                Other, 0x1017a22b0, {{8.0, 502.8}, {424.0, 345.6}}
+                                                                  Other, 0x1017a23d0, {{8.0, 502.8}, {424.0, 55.9}}, label: 'התחנה הבאה, מה עכשיו, מה אחר כך ומתי.'
+                                                                  Other, 0x1017eae30, {{89.9, 666.9}, {260.2, 73.2}}
+                                                                    Button, 0x1017eaf50, {{276.9, 666.9}, {73.2, 73.2}}, label: 'טריפ מייקר, התחנה הבאה', value: וידג׳ט, מעגלי
+                                                                    Button, 0x101772880, {{89.9, 666.9}, {167.7, 73.2}}, label: 'טריפ מייקר, התחנה הבאה', value: וידג׳ט, מלבני
+                                                            Other, 0x1017729a0, {{-15.1, 502.8}, {28.9, 345.6}}, label: 'סרגל גלילה אנכי, עמוד אחד', value: ‏0%
+                                                              Other, 0x1017c3a60, {{10.9, 505.7}, {2.9, 372.6}}
+                                                            Other, 0x1017c3b80, {{-15.1, 502.8}, {28.9, 345.6}}, label: 'סרגל גלילה אנכי, עמוד אחד', value: ‏0%
+                                                              Other, 0x1017e6190, {{10.9, 505.7}, {2.9, 372.6}}
+                                                          StaticText, 0x1017e62b0, {{8.0, 848.4}, {424.0, 18.6}}, label: 'יש להקיש או לגרור כדי להוסיף וידג׳ט.'
+                                                          Other, 0x1017e5c50, {{8.0, 867.1}, {424.0, 48.2}}
+                                                    Other, 0x1017e5d70, {{8.0, 423.8}, {424.0, 524.2}}
+                                                    Button, 0x1017d1320, {{28.2, 444.0}, {21.5, 20.2}}, label: 'סגירה'
+                                              Other, 0x1017d1440, {{8.0, 423.8}, {424.0, 524.2}}
+                                                Other, 0x10177cc80, {{8.0, 423.8}, {424.0, 524.2}}
+                                                  Other, 0x10177cda0, {{8.0, 423.8}, {424.0, 524.2}}
+                                                    Other, 0x1017b7390, {{8.0, 423.8}, {424.0, 524.2}}
+                                                      Other, 0x1017b74b0, {{8.0, 423.8}, {424.0, 524.2}}
+                                                        Other, 0x1017b75d0, {{8.0, 423.8}, {424.0, 524.2}}
+                                                    Other, 0x1017b9eb0, {{8.0, 423.8}, {424.0, 524.2}}
+                                                      Other, 0x1017b9fd0, {{8.0, 423.8}, {424.0, 524.2}}
+                              Other, 0x1017ba0f0, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x1017a3430, {{0.0, 0.0}, {440.0, 956.0}}
+      StatusBar, 0x1017a3550, {{0.0, 0.0}, {440.0, 54.0}}
+    Window, 0x1017a3670, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x1017e22d0, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x1017e23f0, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x1017e2510, {{0.0, 0.0}, {440.0, 956.0}}
+    Window, 0x101784e60, {{0.0, 0.0}, {440.0, 956.0}}
+      Other, 0x101578520, {{0.0, 0.0}, {440.0, 956.0}}
+Path to element:
+ →Application, 0x1030a1f70, pid: 10546, label: ' '
+Query chain:
+ →Find: Application 'com.apple.springboard'
+  Output: {
+    Application, 0x10178ae20, pid: 10546, label: ' '
+  }
+
+    t =    85.37s Get all elements bound by index for: Elements matching predicate 'label CONTAINS "בזיליקת"'
+    t =    88.14s Tap Application 'com.apple.springboard'[0.50, 0.45]
+    t =    88.14s     Wait for com.apple.springboard to idle
+    t =    88.15s     Find the Application 'com.apple.springboard'
+    t =    88.26s     Check for interrupting elements affecting " " Application
+    t =    88.28s         Wait for com.apple.PosterBoard to idle
+    t =    88.49s     Synthesize event
+    t =    88.50s         Find the Application 'com.apple.springboard'
+    t =    88.60s         Find the Application 'com.apple.springboard'
+    t =    88.69s         Find the Application 'com.apple.springboard'
+    t =    89.08s     Wait for com.apple.springboard to idle
+    t =    91.10s Checking existence of `"editing-done" Button`
+    t =    95.81s Tap Application 'com.apple.springboard'[0.50, 0.50]
+    t =    95.81s     Wait for com.apple.springboard to idle
+    t =    95.83s     Find the Application 'com.apple.springboard'
+    t =    95.93s     Check for interrupting elements affecting " " Application
+    t =    95.94s         Wait for com.apple.PosterBoard to idle
+    t =    96.09s     Synthesize event
+    t =    96.09s         Find the Application 'com.apple.springboard'
+    t =    96.16s         Find the Application 'com.apple.springboard'
+    t =    96.24s         Find the Application 'com.apple.springboard'
+    t =    96.63s     Wait for com.apple.springboard to idle
+    t =   100.21s Tear Down
+Test Case '-[TripMakerWalk.WidgetWalk testLock]' passed (103.231 seconds).
+Test Suite 'WidgetWalk' passed at 2026-12-28 22:36:00.863.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 406.508 (406.516) seconds
+Test Suite 'TripMakerWalk.xctest' passed at 2026-12-28 22:36:00.867.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 406.508 (406.519) seconds
+Test Suite 'Selected tests' passed at 2026-12-28 22:36:00.868.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 406.508 (406.521) seconds
+2026-12-28 22:36:05.713 xcodebuild[12882:43416] [MT] IDETestOperationsObserverDebug: 429.843 elapsed -- Testing started completed.
+2026-12-28 22:36:05.713 xcodebuild[12882:43416] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 22:36:05.714 xcodebuild[12882:43416] [MT] IDETestOperationsObserverDebug: 429.843 sec, +429.843 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/tripi/tripi/dd/Logs/Test/Test-Walk-2026.12.28_22-28-21-+0000.xcresult
+
+** TEST SUCCEEDED **
+
+Testing started
