@@ -7,7 +7,7 @@ for (const k of ['DATABASE_URL', 'RESEND_API_KEY', 'MAIL_FROM']) delete process.
 const { pool } = require('../lib/db');
 const express = require('express');
 const jwt = require('jsonwebtoken');
-const { JWT_SECRET, readToken } = require('../lib/auth');
+const { JWT_SECRET, readToken, forgetSessions } = require('../lib/auth');
 const mail = require('../lib/mail');
 const { letter } = require('../lib/password-reset');
 
@@ -15,11 +15,14 @@ const users = [{ id: 5, name: 'נועה', email: 'n@somebody.co', is_admin: fals
   { id: 6, name: 'בוחן', email: 'reviewer@test.com', is_admin: false, is_guest: false, since: null }];
 let live = null; // the one link
 let looked = 0;
+const codesGone = []; // whose waiting code from the app was dropped
 const answer = async (sql, args = []) => {
   if (/SELECT id, email FROM users/.test(sql)) { looked++; return { rows: users.filter((u) => u.email === args[0].toLowerCase()) }; }
   if (/INSERT INTO password_resets/.test(sql)) live = { user_id: args[0], hash: args[1], live: true };
   if (/DELETE FROM password_resets/.test(sql)) { const hit = live && live.hash === args[0] ? live : null; if (hit) live = null; return { rows: hit ? [hit] : [] }; }
-  if (/UPDATE users SET password_hash/.test(sql)) { const u = users.find((x) => x.id === args[2]); u.since = args[1]; return { rows: [u] }; }
+  if (/UPDATE users SET password_hash/.test(sql)) { const u = users.find((x) => x.id === args[2]); u.hash = args[0]; u.since = args[1] ?? u.since; return { rows: [u] }; }
+  if (/SELECT password_hash FROM users/.test(sql)) return { rows: users.filter((u) => u.id === args[0]).map((u) => ({ password_hash: u.hash || null })) };
+  if (/DELETE FROM sign_in_codes/.test(sql)) codesGone.push(args[0]);
   if (/extract\(epoch FROM sessions_from\)/.test(sql)) return { rows: users.filter((u) => u.since) };
   return { rows: [] };
 };
@@ -74,6 +77,24 @@ globalThis.fetch = async (url, init) => {
   assert.ok(await readToken(jwt.sign({ id: 6, iat: 1e9 }, JWT_SECRET)), 'and nobody else is signed out');
   assert.strictEqual((await post('/api/auth/reset', { token, password: 'longer2' })).status, 410, 'one use');
 
+  // the password changed in the settings: this browser stays in, every other sign-in is over
+  const ago = (id, s, more = {}) => jwt.sign({ ...more, id, iat: Math.floor(Date.now() / 1000) - s }, JWT_SECRET);
+  const change = (as, body) => post('/api/me/password', body, { authorization: `Bearer ${as}` });
+  users[0].since = null; forgetSessions(); codesGone.length = 0;
+  const here = ago(5, 60, { test: true }); const lost = ago(5, 50);
+  assert.strictEqual((await change(here, { currentPassword: 'wrong-1', newPassword: 'longer3' })).status, 401);
+  assert.ok(await readToken(lost), 'a wrong current password signs nobody out');
+  const changed = JSON.parse((await change(here, { currentPassword: 'longer1', newPassword: 'longer3' })).body);
+  assert.strictEqual(changed.others_out, true);
+  const fresh = await readToken(changed.token);
+  assert.deepStrictEqual([fresh.id, fresh.test], [5, true], 'the browser it was changed in is handed a new sign-in');
+  assert.deepStrictEqual([await readToken(here), await readToken(lost)], [null, null], 'and the ones from before are over');
+  assert.deepStrictEqual(codesGone, [5], 'a code already shown in the app too');
+  // a Google or Apple account's first password asks for no proof, so it puts nobody out
+  const google = ago(6, 60);
+  assert.deepStrictEqual(JSON.parse((await change(google, { newPassword: 'first-1' })).body), { ok: true });
+  assert.ok(await readToken(google), 'the first password ends nothing');
+
   // three an hour to one inbox, and the answer stays the same
   for (let i = 0; i < 4; i++) assert.strictEqual((await forgot('n@somebody.co')).status, 200);
   assert.strictEqual(sent.length, 3);
@@ -84,6 +105,6 @@ globalThis.fetch = async (url, init) => {
   for (const yes of ['a@gmail.com', 'a.b+c@walla.co.il', 'a@contest.com', 'a@mytest.com']) assert.ok(mail.deliverable(yes), yes);
   assert.match(letter('https://x/', 'en').html, /dir="ltr"/);
   srv.close();
-  console.log('password reset: one link, one use, one inbox, and every earlier sign-in over');
+  console.log('password reset: one link, one use, one inbox, and every earlier sign-in over, after a change in the settings too');
   process.exit(0);
 })().catch((err) => { console.error('✗', err.message); process.exit(1); });

@@ -309,8 +309,25 @@ router.post('/api/me/password', authRequired, async (req, res) => {
       }
     }
     const hash = await bcrypt.hash(newPassword, 10);
-    await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
-    res.json({ ok: true });
+    // A new password in place of an old one ends every other sign-in, as a reset does
+    // (lib/password-reset.js), and the browser it was changed in gets a fresh one. Until
+    // Dec 28 2026 a lost phone stayed in for as long as it kept being opened. The first
+    // password of a Google or Apple account asks for no proof, so it ends nothing: a phone
+    // left open on a table must not be enough to put its owner out everywhere else.
+    const others = !!password_hash;
+    const user = await inTransaction(pool, async (client) => {
+      if (others) await client.query('DELETE FROM sign_in_codes WHERE user_id = $1', [req.user.id]);
+      return (await client.query(
+        `UPDATE users SET password_hash = $1, sessions_from = COALESCE(to_timestamp($2), sessions_from) WHERE id = $3
+         RETURNING id, name, email, is_admin, is_guest`,
+        [hash, others ? Math.floor(Date.now() / 1000) : null, req.user.id])).rows[0];
+    });
+    if (!user) return res.status(401).json({ error: 'המשתמש לא נמצא' });
+    if (!others) return res.json({ ok: true });
+    forgetSessions();
+    const extra = req.user.test ? { test: true } : {};
+    wayBack.leave(res, user, extra);
+    res.set('Cache-Control', 'no-store').json({ ok: true, others_out: true, token: signUserToken(user, extra) });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'שגיאת שרת' });

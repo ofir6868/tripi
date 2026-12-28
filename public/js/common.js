@@ -266,7 +266,16 @@ const TRIPMAKER = {
     localStorage.setItem('tripmaker_token', me.token);
     delete me.token;
   },
-  // The sign-in ran out (a month without a visit). It used to stay on the phone as a dead
+  // The same person's newer sign-in, here or left by another tab of this browser: take it.
+  // Never somebody else's: what was asked as one person is not sent again as another. → taken?
+  newerToken(old) {
+    const whose = (t) => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).id || null; } catch { return null; } };
+    const now = this.token === old ? localStorage.getItem('tripmaker_token') : this.token;
+    if (!now || now === old || !whose(old) || whose(now) !== whose(old)) return false;
+    this.token = now;
+    return true;
+  },
+  // The sign-in ran out (a month without a visit), or the password was changed elsewhere. It used to stay on the phone as a dead
   // key: the header still said "signed in", the person's own trip opened as a stranger's,
   // and every button answered "ההתחברות פגה" with nowhere to log in. Now the dead key goes
   // and, on the pages that are about their own trips, the login opens and then goes on.
@@ -282,7 +291,7 @@ const TRIPMAKER = {
     const wrap = document.getElementById('auth-modal');
     if (!wrap) return;
     wrap.querySelector('#auth-title').textContent = 'מתחברים שוב';
-    wrap.querySelector('#auth-sub').textContent = 'עבר זמן מאז הפעם הקודמת. אחרי הכניסה הכול כאן, כמו שהשארתם.';
+    wrap.querySelector('#auth-sub').textContent = 'אחרי הכניסה הכול כאן, כמו שהשארתם.';
     if (was.email) wrap.querySelector('#auth-email').value = was.email;
   },
   logout() {
@@ -439,7 +448,12 @@ const TRIPMAKER = {
       throw Object.assign(new Error('אין חיבור לרשת. נסו שוב כשתהיה קליטה'), { offline: true, cause: e });
     });
     const data = await this.readJson(res).catch(() => ({}));
-    if (res.status === 401 && data.expired && sent && sent === this.token) this.signInAgain();
+    if (res.status === 401 && data.expired && sent) {
+      // the password was changed in another tab, or while this was on its way: the same
+      // person's newer sign-in is here already, and dropping it would sign this browser out
+      if (!opts._renewed && this.newerToken(sent)) return this.api(path, { ...opts, _renewed: true });
+      if (sent === this.token) this.signInAgain();
+    }
     // in the app the AI waits for a yes: ask, and send the very same request again. What the page does
     // by itself, without a tap (the days' short names, a category guess), never opens the
     // sheet: it goes without, as it does when the AI is down.
@@ -1257,9 +1271,10 @@ function renderSettingsModal() {
     if (newPassword !== newPassword2) { errEl.textContent = 'אימות הסיסמה החדשה אינו תואם'; return; }
     submitBtn.disabled = true;
     try {
-      await TRIPMAKER.api('/api/me/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) });
+      const done = await TRIPMAKER.api('/api/me/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) });
+      TRIPMAKER.takeToken(done); // every sign-in from before is over, this browser's old one too
       wrap.querySelector('#settings-pass-form').reset();
-      okEl.textContent = 'הסיסמה עודכנה בהצלחה';
+      okEl.textContent = done.others_out ? 'הסיסמה עודכנה. במכשירים אחרים צריך להתחבר מחדש' : 'הסיסמה עודכנה בהצלחה';
       // a first password for a Google-only account — from now on a current one is required
       wrap.querySelector('#settings-current-field').style.display = '';
       wrap.querySelector('#settings-pass-hint').textContent = 'כדי לשנות סיסמה, הזינו את הסיסמה הנוכחית ולאחריה את החדשה.';

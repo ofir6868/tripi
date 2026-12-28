@@ -384,6 +384,36 @@ module.exports = [
     },
   },
   {
+    // Until 2026-12-28 whoever was in on another phone stayed in (routes/auth.js)
+    name: 'change-password', said: 'שינוי סיסמה בהגדרות: הדפדפן הזה נשאר מחובר, בכל הלשוניות, ומכשיר אחר יוצא',
+    async run({ BASE, api, romeTrip, phone, open, must, sleep }) {
+      const email = `qa-${Date.now().toString(36)}@example.test`;
+      const me = await api(null, '/api/auth/register', { method: 'POST', body: { name: 'נועה לוי', email, password: 'before-1' } });
+      const trip = await romeTrip(me);
+      const other = await api(null, '/api/auth/login', { method: 'POST', body: { email, password: 'before-1' } });
+      const [mine, lost] = [await phone(me), await phone(other)];
+      await open(lost, trip);
+      const tab = await mine.context().newPage(); await open(tab, trip);
+      await mine.goto(`${BASE}/my`); await sleep(1200);
+      await mine.locator('#nav-menu-btn').click(); await mine.locator('#nav-settings').click(); await sleep(700);
+      await mine.locator('#settings-current').fill('before-1');
+      await mine.locator('#settings-new').fill('after-22'); await mine.locator('#settings-new2').fill('after-22');
+      await sleep(1100); // a sign-in and its end inside one second are the same second
+      await mine.locator('#settings-pass-submit').click();
+      await mine.locator('#settings-pass-success', { hasText: 'במכשירים אחרים' }).waitFor();
+      const whoIs = (p) => p.evaluate(() => TRIPMAKER.api('/api/me').then((u) => u.id, () => null));
+      const token = (p) => p.evaluate(() => localStorage.getItem('tripmaker_token'));
+      must(await whoIs(tab) === me.user.id && await token(tab), 'לשונית שנייה באותו דפדפן יצאה מהחשבון');
+      await mine.goto(`${BASE}/my`); await mine.locator('text=רומא בבדיקה').first().waitFor();
+      must(await whoIs(mine) === me.user.id, 'הדפדפן שבו שונתה הסיסמה יצא מהחשבון');
+      must(await whoIs(lost) === null && !(await token(lost)), 'המכשיר האחר עדיין מחובר');
+      await lost.locator('#auth-modal.open').waitFor();
+      // and its cookie does not bring it back in (lib/way-back.js)
+      const back = await fetch(`${BASE}/api/me`, { headers: { authorization: `Bearer ${other.token}` } });
+      must(back.status === 401, 'המפתח הישן עדיין פותח');
+    },
+  },
+  {
     name: 'gallery', said: 'טיול שפורסם בגלריה מופיע בדפים הציבוריים, ומי שהוריד, ערך או מחק אותו רואה את זה שם',
     async run({ BASE, api, person, romeTrip, must, sleep, db }) {
       // these pages are printed from a copy of the published trips (lib/public-trips.js)

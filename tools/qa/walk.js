@@ -310,6 +310,54 @@ async function pressedTwice(page, shot) {
     for (const t of made) { const r = await fetch(`${BASE}/api/trips/code/${t.share_code}`, { headers: { 'x-tripmaker-test': '1' } }); console.log(`the test trip after deleting: ${r.status}`); if (r.status !== 404) throw new Error(`the test trip is still there (${r.status})`); }
   }
 }
+// The password is changed in the settings of one phone while the same person is signed in on
+// another: this one stays in, the other is out, its cookie included. The account is made for
+// this scene, marked as a test, and deleted with the same request a person makes. Every
+// server instance knows within half a minute (lib/auth.js), so the other one is asked until then.
+// Only when named: every night the same thing is checked off the site (promises, change-password).
+async function passwordChanged(page, shot) {
+  const email = `qa-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}@example.test`;
+  const [before, after] = [0, 1].map(() => `qa-${require('crypto').randomBytes(9).toString('base64url')}`);
+  const signIn = (password) => api('/api/auth/login', { method: 'POST', body: { email, password } });
+  await api('/api/auth/register', { method: 'POST', body: { name: 'בדיקת סיסמה', email, password: before } });
+  const other = await page.context().browser().newContext(PHONE);
+  try {
+    await other.addInitScript(() => localStorage.setItem('tm_analytics_optout', '1'));
+    const p2 = await other.newPage(); await p2.goto(BASE + '/');
+    // each phone signs in for itself, so each has a key and a cookie of its own
+    for (const p of [page, p2]) {
+      await p.evaluate(async (b) => {
+        const d = await (await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tripmaker-test': '1' }, body: JSON.stringify(b) })).json();
+        localStorage.setItem('tripmaker_token', d.token); localStorage.setItem('tripmaker_user', JSON.stringify(d.user));
+      }, { email, password: before });
+    }
+    const status = (p) => p.evaluate(() => fetch('/api/me', { headers: { authorization: `Bearer ${localStorage.getItem('tripmaker_token')}`, 'x-tripmaker-test': '1' } }).then((r) => r.status));
+    const was = [await status(page), await status(p2)];
+    if (was.some((s) => s !== 200)) throw new Error(`before the change the two phones answered ${was.join(' and ')}`);
+    await page.goto(BASE + '/my'); await sleep(2500);
+    await page.locator('#nav-menu-btn').click(); await page.locator('#nav-settings').click(); await sleep(900);
+    await page.locator('#settings-current').fill(before); await page.locator('#settings-new').fill(after); await page.locator('#settings-new2').fill(after);
+    await page.locator('#settings-pass-submit').click();
+    await page.locator('#settings-pass-success', { hasText: 'במכשירים אחרים' }).waitFor({ timeout: 15000 });
+    await page.locator('#settings-pass-success').scrollIntoViewIfNeeded(); await shot('changed', { check: true });
+    const t0 = Date.now(); let out = 0;
+    while ((out = await status(p2)) !== 401 && Date.now() - t0 < 45000) await sleep(2000);
+    const secs = Math.round((Date.now() - t0) / 1000);
+    const back = await p2.evaluate(() => fetch('/api/auth/back', { method: 'POST' }).then((r) => r.status));
+    await page.goto(BASE + '/my'); await sleep(2500); await shot('still-in');
+    const mine = await status(page);
+    console.log(`password changed: this phone ${mine}; the other ${out} after ${secs}s, its cookie ${back}`);
+    if (mine !== 200) throw new Error(`the phone it was changed on answered ${mine}`);
+    if (out !== 401 || back !== 401) throw new Error(`the other phone still gets in: ${out}, by its cookie ${back}`);
+  } finally {
+    await other.close();
+    const [who, password] = await signIn(after).then((d) => [d, after], async () => [await signIn(before), before]);
+    await api('/api/me/delete', { method: 'POST', token: who.token, body: { confirm: true, password } });
+    const gone = await signIn(password).then(() => false, () => true);
+    console.log(`the test account: ${gone ? 'deleted' : 'STILL THERE'}`);
+    if (!gone) throw new Error('the test account is still there');
+  }
+}
 // the report button on a published trip, up to the question itself (nothing is sent)
 async function reportQuestion(page, shot) {
   const b = page.locator('.te-report'); await b.waitFor({ timeout: 10000 });
@@ -327,6 +375,7 @@ function scenes(own) {
     S('asks-ai', '/plan', { fresh: true, app: true, steps: [aiQuestion] }),
     S('asks-leave', '/', { fresh: true, steps: [leaveForGood] }),
     S('long-away', '/', { fresh: true, steps: [longAway] }),
+    S('password-change', '/', { fresh: true, named: true, steps: [passwordChanged] }),
     S('chat-open-twice', '/', { steps: [chatOpenedTwice] }),
     S('asks-report', `/trip/${SOURCE_TRIP}`, { fresh: true, steps: [reportQuestion] }),
     // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)
@@ -1908,9 +1957,9 @@ async function runScene(browser, sc, own) {
     console.log(`owner trip ${own.trip.share_code} (id ${own.trip.id})`);
     const browser = await pw[ENGINE].launch(LAUNCH);
     const only = ONLY.split(',').map((x) => x.trim()).filter(Boolean);
-    // the scenes that ask the real model cost money: Sundays, or when named
+    // the scenes that ask the real model cost money: Sundays, or when named. `named`: never by itself
     const aiDay = new Date().getUTCDay() === 0;
-    for (const sc of scenes(own).filter((s) => (only.length ? only.some((o) => s.name === o || s.name.startsWith(o + '-')) : !s.ai || aiDay))) {
+    for (const sc of scenes(own).filter((s) => (only.length ? only.some((o) => s.name === o || s.name.startsWith(o + '-')) : !s.named && (!s.ai || aiDay)))) {
       const r = await runScene(browser, sc, own);
       results.push(r);
       console.log(`${r.error ? '✗' : '✓'} ${sc.name} — ${r.shots.length} shots, ${r.findings.length} findings${r.broken.length ? `, FAILED: ${r.broken.join(' | ')}` : ''}${r.console.length ? `, ${r.console.length} console errors` : ''}`);
