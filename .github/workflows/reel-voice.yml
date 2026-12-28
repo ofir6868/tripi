@@ -4,7 +4,7 @@
 #
 # To speak: push a folder with lines.json (format: tools/social/voice/speak.py) on a claude/ branch, then start this
 # with ref main and job = <branch>:<folder>. The audio comes back on the branch `voice-out` (one commit, replaced
-# every run). With no job it only checks that Google answers.
+# every run); with out = voice-out-<name> it goes to that branch and doesn't wait for others. With no job it only checks that Google answers.
 name: reel-voice
 on:
   workflow_dispatch:
@@ -12,11 +12,14 @@ on:
       job:
         description: '<branch>:<folder> with lines.json (empty = only check)'
         default: ''
+      out:
+        description: 'branch for the result; a name of your own runs beside other jobs and does not replace their result'
+        default: 'voice-out'
 permissions:
   contents: write
   id-token: write
 concurrency:
-  group: reel-voice
+  group: reel-voice-${{ inputs.out }}
   cancel-in-progress: false
   queue: max   # wait in line; the default drops a waiting job when another one is sent
 jobs:
@@ -36,8 +39,10 @@ jobs:
           CLOUDSDK_CORE_DISABLE_PROMPTS: '1'
           GH_TOKEN: ${{ github.token }}
           JOB: ${{ inputs.job }}
+          BRANCH: ${{ inputs.out }}
         run: |
           set -euo pipefail
+          [[ "$BRANCH" =~ ^voice-out(-[a-z0-9-]+)?$ ]] || { echo "out must be voice-out or voice-out-<name>"; exit 1; }
           KEY=""
           for X in $(gcloud projects list --format='value(projectId)'); do
             echo "::add-mask::$X"; if K=$(gcloud secrets versions access latest --secret reel-voice-key --project "$X" 2>/dev/null); then KEY=$K; break; fi
@@ -55,6 +60,6 @@ jobs:
           python3 tools/social/voice/speak.py "$RUNNER_TEMP/job/${JOB#*:}/lines.json" "$OUT" || CODE=$?
           cd "$OUT"; ls -la
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
-          git init -q -b voice-out; git config user.name tripmaker-voice; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A; git commit -qm "voice [skip ci]"; git push -q --force "$URL" voice-out
+          git init -q -b "$BRANCH"; git config user.name tripmaker-voice; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -qm "voice [skip ci]"; git push -q --force "$URL" "$BRANCH"
           exit $CODE
