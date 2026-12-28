@@ -79,16 +79,35 @@ final class WidgetWalk: XCTestCase {
         }
         XCUIDevice.shared.press(.home)
     }
-    /// the simulator has let nobody change its Lock Screen so far; what it shows is in the pictures
+    /// the Lock Screen's own editor: ours under the clock
     func testLock() {
         set("now")
         let device = XCUIDevice.shared, lock = NSSelectorFromString("pressLockButton")
         guard device.responds(to: lock) else { return }
         device.perform(lock); rest(3); device.perform(lock); rest(3)
-        for (i, y) in [0.17, 0.45, 0.62].enumerated() {
-            phone.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: y)).press(forDuration: 1.5 + Double(i)); rest(2)
-            shot("lock-\(i)")
-            if button("התאמה", "Customize").exists { button("התאמה", "Customize").tap(); rest(3); shot("lock-customize"); print("SEEN lock\n\(phone.debugDescription)"); return }
+        func at(_ x: Double, _ y: Double) -> XCUICoordinate { phone.coordinate(withNormalizedOffset: .init(dx: x, dy: y)) }
+        for y in [0.45, 0.62, 0.55] where !phone.buttons["editing-done"].exists {
+            at(0.5, y).press(forDuration: 3); rest(2)
+            let change = button("התאמה", "Customize")
+            if change.exists { change.tap(); rest(5) }
         }
+        guard phone.buttons["editing-done"].exists else { return shot("lock-shut") }
+        shot("lock-1")
+        // the empty row for widgets, under the clock
+        let row = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'הוספת וידג' OR label CONTAINS[c] 'הוסף וידג' OR label CONTAINS[c] 'Add Widget' OR identifier CONTAINS[c] 'complication'")).firstMatch
+        if row.exists { row.tap() } else { at(0.5, 0.285).tap() }
+        rest(5); shot("lock-2"); print("SEEN row\n\(phone.debugDescription)")
+        let ours = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'טריפ'")).firstMatch
+        for _ in 0..<6 where !(ours.exists && ours.isHittable) { at(0.5, 0.9).press(forDuration: 0.05, thenDragTo: at(0.5, 0.65)); rest(1.5) }
+        shot("lock-3")
+        guard ours.exists else { return }
+        ours.tap(); rest(4); shot("lock-4"); print("SEEN ours\n\(phone.debugDescription)")
+        let wide = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'בזיליקת'")).allElementsBoundByIndex
+        for w in wide where w.isHittable { w.tap(); rest(2) }
+        rest(2); shot("lock-5")
+        at(0.5, 0.45).tap(); rest(2)
+        if phone.buttons["editing-done"].exists { phone.buttons["editing-done"].tap() }
+        rest(4); shot("lock-6")
+        at(0.5, 0.5).tap(); rest(3); shot("lock-7")
     }
 }
