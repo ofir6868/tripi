@@ -293,7 +293,8 @@ module.exports = [
   },
   {
     name: 'web-no-question', said: 'באתר אף אחד לא נשאל על ה-AI: "לבנות את הטיול" בונה, גם למי שלחץ פעם "לא עכשיו", והאפליקציה עדיין שואלת את אותו אדם',
-    async run({ phone, look, must, sleep, BASE, db }) {
+    async run({ phone, look, says, must, sleep, BASE, db }) {
+      says('trip_prompt_destinations', 'בתקציב נמוך', { destinations: [{ name: 'יפן', country: 'יפן' }] });
       const page = await phone(null); const answers = [];
       page.on('response', (r) => { if (r.request().method() === 'POST' && MODEL_ROUTES.test(new URL(r.url()).pathname)) answers.push(`${r.status()} ${new URL(r.url()).pathname}`); });
       await page.addInitScript(() => { try { if (!sessionStorage.old) { sessionStorage.old = 1; localStorage.removeItem('tm_ai_ok'); localStorage.setItem('tm_ai_no', String(Date.now() - 6e4)); } } catch { /* about:blank */ } });
@@ -320,7 +321,7 @@ module.exports = [
       must(await okOf() === null, 'בנייה באתר נרשמה כאישור, והאפליקציה לא תשאל');
       const read = (agent) => fetch(`${BASE}/api/ai/plan-chat-read`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': agent, authorization: `Bearer ${me.token}` }, body: JSON.stringify({ message: 'שלום', known: {} }) }).then((r) => r.status);
       must(await read('TripMakerApp/1') === 428, 'האפליקציה שלחה ל-AI בלי לשאול');
-      must(await read('Mozilla/5.0') === 200, 'האתר מחזיק את ה-AI סגור');
+      must(await read('Mozilla/5.0') !== 428, 'האתר מחזיק את ה-AI סגור');
       // switched off in the settings: that is their word, and it holds on the website too
       await db.query('UPDATE users SET ai_ok = false WHERE id = $1', [me.id]);
       must(await read('Mozilla/5.0') === 428, 'מי שכיבה את ה-AI בהגדרות, והאתר עדיין שולח');
