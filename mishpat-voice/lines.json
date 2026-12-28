@@ -1,44 +1,22 @@
 [
  {
-  "name": "j7q0",
+  "name": "j7r0",
   "model": "gemini-3.6-flash",
   "listen": [
-   "clip1.mp3",
-   "clip2.mp3",
    "clip3.mp3",
-   "clip4.mp3"
+   "clip4.mp3",
+   "clip2.mp3"
   ],
-  "ask": "You are a native Israeli voice director from Tel Aviv, very hard to please. Four audio clips, clip1 to clip4, each one speaker in Hebrew. For EACH clip: 1) accent: fully native Israeli, or foreign, and which foreign accent, with the exact words that give it away; score 0 (clearly foreign) to 10 (native, could not be anything else). 2) naturalness: does it sound like a real person talking or like synthetic speech or a commercial; score 0 to 10. 3) comic acting as a pompous man who slowly loses confidence; score 0 to 10. 4) any mispronounced, swallowed, repeated or wrongly stressed word, with its time. 5) any artefact such as metallic sound, noise, sudden change of voice. Finish with a ranking for the comic part. Be blunt, do not be polite, and do not assume that any clip is good."
+  "ask": "Three audio clips in Hebrew, one male speaker each. For each clip in order: score 0 to 10 how much the speaker sounds like someone born and raised speaking Hebrew. Listen to the resh, the lamed, the vowels, word stress and melody, and to any brand name said in the middle. List the exact words with a foreign colour and say which accent it is. Do not assume that all clips are alike. Then list any mispronounced or wrongly stressed word with its time. Short answer."
  },
  {
-  "name": "c7q0",
-  "model": "gemini-3.6-flash",
+  "name": "j7r1",
+  "model": "gemini-3.5-flash",
   "listen": [
-   "pair1.mp3",
-   "pair2.mp3",
-   "pair3.mp3"
-  ],
-  "ask": "You are a native Israeli voice director from Tel Aviv, very hard to please. Three audio clips, pair1 to pair3. In each a young man and a young woman say short Hebrew words: כלא several times, אנחנו בפנים, and perhaps חברים, מי בא. For EACH clip list every utterance with its start time, who says it (man or woman), the word you hear, native accent score 0 to 10, how natural it sounds 0 to 10, and the emotion you hear. Then name for each clip the best man take and the best woman take of a calm final כלא, of אנחנו בפנים, and of חברים מי בא. Be blunt."
- },
- {
-  "name": "j7q1",
-  "model": "gemini-3-flash-preview",
-  "listen": [
-   "clip1.mp3",
-   "clip2.mp3",
    "clip3.mp3",
-   "clip4.mp3"
+   "clip4.mp3",
+   "clip2.mp3"
   ],
-  "ask": "You are a native Israeli voice director from Tel Aviv, very hard to please. Four audio clips, clip1 to clip4, each one speaker in Hebrew. For EACH clip: 1) accent: fully native Israeli, or foreign, and which foreign accent, with the exact words that give it away; score 0 (clearly foreign) to 10 (native, could not be anything else). 2) naturalness: does it sound like a real person talking or like synthetic speech or a commercial; score 0 to 10. 3) comic acting as a pompous man who slowly loses confidence; score 0 to 10. 4) any mispronounced, swallowed, repeated or wrongly stressed word, with its time. 5) any artefact such as metallic sound, noise, sudden change of voice. Finish with a ranking for the comic part. Be blunt, do not be polite, and do not assume that any clip is good."
- },
- {
-  "name": "c7q1",
-  "model": "gemini-3-flash-preview",
-  "listen": [
-   "pair1.mp3",
-   "pair2.mp3",
-   "pair3.mp3"
-  ],
-  "ask": "You are a native Israeli voice director from Tel Aviv, very hard to please. Three audio clips, pair1 to pair3. In each a young man and a young woman say short Hebrew words: כלא several times, אנחנו בפנים, and perhaps חברים, מי בא. For EACH clip list every utterance with its start time, who says it (man or woman), the word you hear, native accent score 0 to 10, how natural it sounds 0 to 10, and the emotion you hear. Then name for each clip the best man take and the best woman take of a calm final כלא, of אנחנו בפנים, and of חברים מי בא. Be blunt."
+  "ask": "Three audio clips in Hebrew, one male speaker each. For each clip in order: score 0 to 10 how much the speaker sounds like someone born and raised speaking Hebrew. Listen to the resh, the lamed, the vowels, word stress and melody, and to any brand name said in the middle. List the exact words with a foreign colour and say which accent it is. Do not assume that all clips are alike. Then list any mispronounced or wrongly stressed word with its time. Short answer."
  }
 ]
