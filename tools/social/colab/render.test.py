@@ -1,7 +1,7 @@
 """python render.test.py : render.py against a make-believe Colab on this machine (no key, no network)."""
 import contextlib, io, json, os, subprocess, sys, tempfile, threading, types
 from http.server import BaseHTTPRequestHandler, HTTPServer
-H = os.path.dirname(os.path.abspath(__file__)); W = tempfile.mkdtemp(); C = W + '/content'; os.makedirs(C); LOG = []; ns = {}; quota = [2]; full = [0]; put = [0]; up = []; older = [0]
+H = os.path.dirname(os.path.abspath(__file__)); W = tempfile.mkdtemp(); C = W + '/content'; os.makedirs(C); LOG = []; ns = {}; quota = [2]; full = [0]; put = [0]; nosess = [0]; up = []; older = [0]
 class S(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_GET(self):
@@ -20,6 +20,7 @@ class S(BaseHTTPRequestHandler):
             else: up.append('runtimes/' + a['runtimeId']); r = dict(structuredContent=dict(name=up[-1]))
         elif n == 'list_runtimes': r = dict(structuredContent=dict(runtimes=[dict(name=x, runtimeSpec=dict(variant='VARIANT_GPU')) for x in up]))
         elif n == 'delete_runtime': up.remove(a['name']); r = dict(structuredContent={}, content=[])
+        elif n == 'create_session' and nosess[0]: nosess[0] -= 1; r = err('The service is currently unavailable.')
         elif n == 'create_session': r = dict(structuredContent=dict(name='runtimes/x/sessions/y'))
         elif n == 'get_runtime': r = dict(structuredContent=dict(connectionInfo=dict(url='http://127.0.0.1:%d/nope' % self.server.server_port, token='t')))
         elif n == 'execute_code':
@@ -57,8 +58,8 @@ assert 'failed on the machine' in why and 'boom' in out and LOG[-1][0] == 'delet
 R.MAX_MIN = 0.02; out, why = run(job('echo a > out/a; sleep 20'), W + '/o4'); R.MAX_MIN = 120
 assert 'out of time' in why and os.path.exists(W + '/o4/a'), (out, why)
 # in line: an older run first, then Google has nothing twice, then it renders; the direct upload is used where it works
-full[0] = 2; put[0] = 1; older[0] = 1; out, why = run(job('echo hi > out/p'), W + '/o3')
-assert not why and '1 runs are ahead' in out and open(W + '/o3/p').read() == 'hi\n' and 'direct PUT 201' in out, (out, why)
+nosess[0] = 2; full[0] = 2; put[0] = 1; older[0] = 1; out, why = run(job('echo hi > out/p'), W + '/o3')
+assert not why and '1 runs are ahead' in out and open(W + '/o3/p').read() == 'hi\n' and 'direct PUT 201' in out and out.count('no session yet') == 2, (out, why)
 assert sum(x[0] == 'create_runtime' for x in LOG) == 4 and not up, LOG
 up[:] = ['runtimes/gh-5-t4-1']; R.FIRST = True; assert 'taken' in R.ahead(); up.clear(); older[0] = 1; R.FIRST = True; assert R.ahead() == ''; R.FIRST = False; older[0] = 1; assert R.ahead()
 # close removes this run's machines only

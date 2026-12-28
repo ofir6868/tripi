@@ -11,11 +11,11 @@ import base64, io, json, os, random, re, sys, tarfile, time, urllib.parse, uuid
 import requests
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
 API = os.environ.get('COLAB_API', 'https://colaboratory.googleapis.com/mcp'); SITE = os.environ.get('COLAB_SITE', 'https://colab.research.google.com'); GITHUB = os.environ.get('GITHUB_API_URL', 'https://api.github.com')
-RATE = {'T4': 1.32, 'L4': 2.73}  # units an hour, read 2026-12-26
+RATE = {'T4': 1.32, 'L4': 2.73}  # units an hour, read 2026-12-26; an A100 took 5.33 for 33 minutes on 2026-12-28, and was 4 times faster than an L4 on lip sync
 MAX_MIN = int(os.environ.get('MAX_MINUTES', '120')); WAIT_MIN = int(os.environ.get('WAIT_MINUTES', '200'))
 RUN = 'gh-' + (os.environ.get('RUN_ID') or uuid.uuid4().hex[:10]); GPUS = 1  # that Google gives at once, whatever the kind; tried 2026-12-26 and 2026-12-28 (a TPU does come beside it)
 FIRST = os.environ.get('FIRST') == 'true'  # next in line, whoever came before
-BUSY = ('recondition', 'xhausted', 'EXHAUSTED', 'too many', 'uota')
+BUSY = ('recondition', 'xhausted', 'EXHAUSTED', 'too many', 'uota', 'unavailable')
 _tok = {'t': '', 'end': 0}
 def log(*a): print('%5.0f' % (time.time() - T0), *a, flush=True)
 
@@ -177,7 +177,10 @@ def limits(accs):
     log('after:', json.dumps(units()))
 
 def work(name, job, out, t0):
-    s = call('create_session', parent=name, session={}, sessionId='r' + uuid.uuid4().hex[:8])
+    for n in range(8):  # a new machine can answer "currently unavailable" for a moment: twice on 2026-12-28 that cost a whole run
+        s = call('create_session', parent=name, session={}, sessionId='r' + uuid.uuid4().hex[:8])
+        if 'fail' not in s: break
+        log('no session yet:', s['fail']); time.sleep(15)
     if 'fail' in s: raise SystemExit('no session: ' + s['fail'])
     def ex(code):
         r = call('execute_code', session=s['name'], executionId=str(uuid.uuid4()), code=code)
