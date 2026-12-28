@@ -22,6 +22,8 @@ struct NextUpView: View {
             case .inline: inline
             }
         }
+        .multilineTextAlignment(.leading)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge) // the frame does not grow with the words
         .environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "he_IL"))
         .accessibilityElement(children: size == .medium && rows != nil ? .contain : .ignore)
         .accessibilityLabel(size == .medium && rows != nil ? "" : spoken)
@@ -74,9 +76,16 @@ struct NextUpView: View {
         switch up.state {
         case .underWay(_, let now, let ahead):
             let all = (now.map { [Shown(stop: $0, when: nil, isNow: true)] } ?? []) + ahead.map { Shown(stop: $0.stop, when: $0.when, isNow: false) }
-            return all.count > 1 ? Array(all.prefix(2)) : nil
+            return all.count > 1 ? [all[0], then(all[1], after: all[0])] : nil
         default: return nil
         }
+    }
+
+    /// the second of two on the same day is not "next" once more
+    private func then(_ s: Shown, after first: Shown) -> Shown {
+        var s = s
+        if !first.isNow, s.when == first.when { s.when = "אחר כך" }
+        return s
     }
 
     private var spoken: String {
@@ -85,6 +94,7 @@ struct NextUpView: View {
     }
     private static func say(_ s: Shown) -> String {
         if s.isNow { return "עכשיו: \(s.stop.title)" + (s.stop.transit?.arr.map { ", הגעה ב-\($0)" } ?? "") }
+        if s.when == "אחר כך" { return "אחר כך: \(s.stop.title)" + (s.stop.hour.map { ", בשעה \($0)" } ?? "") }
         return "הבא בתור: \(s.stop.title)" + ([s.when, s.stop.hour.map { "בשעה \($0)" }].compactMap { $0 }.map { ", \($0)" }.joined())
     }
 
@@ -98,12 +108,12 @@ struct NextUpView: View {
                     Text(h.isNow ? "עכשיו" : h.when ?? "הבא בתור").font(.footnote.weight(.semibold)).lineLimit(1)
                 }.foregroundStyle(accent).widgetAccentable()
                 if let big = h.isNow ? h.stop.transit?.arr.map({ "עד \($0)" }) : h.stop.hour {
-                    Text(big).font(.system(size: 34, weight: .heavy, design: .rounded).monospacedDigit()).foregroundStyle(text).lineLimit(1).minimumScaleFactor(0.7).padding(.top, 2)
+                    Text(big).font(.system(size: 34, weight: .heavy, design: .rounded).monospacedDigit()).foregroundStyle(text).lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1).padding(.top, 2)
                 }
-                Text(h.stop.title).font(.headline).foregroundStyle(text).lineLimit(now == nil ? 3 : 2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+                Text(h.stop.title).font(h.stop.hour == nil ? .title2.bold() : .headline).foregroundStyle(text).lineLimit(now == nil ? 3 : 2).minimumScaleFactor(0.8).padding(.top, h.stop.hour == nil ? 4 : 0)
                 Spacer(minLength: 4)
                 if let now {
-                    Text("עכשיו: \(now.title)").font(.caption).foregroundStyle(quiet).lineLimit(1).minimumScaleFactor(0.85)
+                    Text("עכשיו: \(now.title)").font(.caption).foregroundStyle(quiet).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         } else { poster(34) }
@@ -146,7 +156,7 @@ struct NextUpView: View {
             }
             Spacer(minLength: 0)
             if let at = r.isNow ? r.stop.transit?.arr.map({ "עד \($0)" }) : r.stop.hour {
-                Text(at).font(r.isNow ? .subheadline.monospacedDigit().weight(.semibold) : .system(.title2, design: .rounded).monospacedDigit().weight(.heavy))
+                Text(at).font(r.isNow ? .subheadline.monospacedDigit().weight(.semibold) : .system(size: 24, weight: .heavy, design: .rounded).monospacedDigit())
                     .foregroundStyle(r.isNow ? quiet : text).fixedSize().padding(.top, r.isNow ? 8 : 3)
             }
         }.contentShape(.rect)
@@ -158,7 +168,7 @@ struct NextUpView: View {
         VStack(alignment: .leading, spacing: 2) {
             if up.trip == nil { Image(systemName: "map.fill").font(.system(size: 26)).foregroundStyle(accent).widgetAccentable() }
             Spacer(minLength: 0)
-            Text(headline.big).font(.system(size: points, weight: .heavy)).foregroundStyle(accent).lineLimit(2).minimumScaleFactor(0.55).multilineTextAlignment(.leading).widgetAccentable()
+            Text(headline.big).font(.system(size: points, weight: .heavy)).foregroundStyle(onPhoto ? .white : accent).lineLimit(2).minimumScaleFactor(0.55).widgetAccentable()
             if !headline.under.isEmpty { Text(headline.under).font(.subheadline.weight(.semibold)).foregroundStyle(text).lineLimit(2).minimumScaleFactor(0.85) }
         }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
@@ -224,8 +234,8 @@ struct NextUpView: View {
     private var inline: some View {
         // one line, beside the date: the mark keeps the hour on the right of the name
         if let h = hero { return Label("\u{200F}\(line(h)) \(h.stop.title)", systemImage: h.stop.icon) }
-        if case .waiting = up.state { return Label("\u{200F}\(headline.under) \(headline.big)", systemImage: "suitcase.fill") }
-        return Label("\u{200F}\(headline.big)", systemImage: "map.fill")
+        let place = up.trip.map { ($0.destination ?? "").isEmpty ? $0.name : $0.destination! }
+        return Label("\u{200F}" + [headline.big, place].compactMap { $0 }.joined(separator: " · "), systemImage: up.trip == nil ? "map.fill" : "suitcase.fill")
     }
 }
 
@@ -236,7 +246,7 @@ struct NextUpBack: View {
     var body: some View {
         if view.photographed, let c = view.cover {
             Color.black.overlay { Image(uiImage: c).resizable().scaledToFill() }.clipped()
-                .overlay(LinearGradient(colors: [.black.opacity(0.1), .black.opacity(0.82)], startPoint: .top, endPoint: .bottom))
+                .overlay(LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.45), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom))
         } else if scheme == .dark {
             LinearGradient(colors: [Color(red: 0.13, green: 0.145, blue: 0.25), .ink], startPoint: .top, endPoint: .bottom)
         } else {

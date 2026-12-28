@@ -37,7 +37,7 @@ final class WidgetWalk: XCTestCase {
         edit()
         shot("edit")
         guard tap(button("עריכה", "Edit"), "edit") else { return }
-        guard tap(button("הוספת וידג", "Add Widget"), "add widget") else { return }
+        guard tap(button("הוספת וידג", "הוספת הווידג", "Add Widget"), "add widget") else { return }
         let field = phone.searchFields.firstMatch
         guard tap(field, "search") else { return }
         field.typeText("טריפ"); rest(3)
@@ -46,7 +46,7 @@ final class WidgetWalk: XCTestCase {
         rest(4)
         for _ in 0..<pages { phone.swipeRight(); rest(1.5) } // the next size is on the left
         shot("gallery-\(pages)")
-        tap(button("הוספת וידג", "Add Widget"), "add this size"); rest(2)
+        tap(button("הוספת הווידג", "הוספת וידג", "Add Widget"), "add this size"); rest(2)
         XCUIDevice.shared.press(.home); rest(2)
     }
 
@@ -66,14 +66,28 @@ final class WidgetWalk: XCTestCase {
             XCTAssertTrue(app.staticTexts["בזיליקת פטרוס הקדוש"].firstMatch.isHittable)
         }
     }
+    /// the Lock Screen is looked for by several ways: what each one shows stays in the pictures
     func testLock() {
         set("now")
-        let device = XCUIDevice.shared, lock = NSSelectorFromString("pressLockButton")
-        guard device.responds(to: lock) else { return XCTFail("no lock button") }
-        device.perform(lock); rest(2); device.perform(lock); rest(2)
-        shot("lock")
-        phone.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).press(forDuration: 2.5); rest(3)
-        shot("lock-edit")
+        let top = phone.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.002)), low = phone.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.7))
+        top.press(forDuration: 0.05, thenDragTo: low); rest(2)
+        shot("lock-1-cover")
+        phone.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.62)).press(forDuration: 3); rest(3)
+        shot("lock-2-held")
+        let change = button("התאמה אישית", "Customize")
+        if change.waitForExistence(timeout: 3) {
+            change.tap(); rest(3); shot("lock-3-customize")
+        }
         print("SEEN lock\n\(phone.debugDescription)")
+        // and the way through Settings
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.launch(); rest(3)
+        for _ in 0..<3 {
+            let w = settings.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'רקע' OR label CONTAINS 'טפט' OR label CONTAINS 'Wallpaper'")).firstMatch
+            if w.exists, w.isHittable { w.tap(); rest(4); break }
+            settings.swipeUp()
+        }
+        shot("lock-4-settings")
+        print("SEEN settings\n\(settings.debugDescription)")
     }
 }

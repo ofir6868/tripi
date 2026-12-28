@@ -110,10 +110,10 @@ final class AppStore {
             #endif
             var new = left.save()
             for d in left.trips {
-                guard let to = Handoff.cover(d.trip.coverImage), !FileManager.default.fileExists(atPath: to.path),
+                guard let name = Handoff.coverName(d.trip.coverImage), !Shared.names.contains(name),
                       let small = await pictures.image(d.trip.coverImage)?.fitted(800) else { continue }
                 guard Handoff.read() == left else { return } // signed out, or changed, meanwhile
-                if (try? small.jpegData(compressionQuality: 0.8)?.write(to: to, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil { new = true }
+                if let data = small.jpegData(compressionQuality: 0.6), Shared.write(data, name) { new = true }
             }
             left.sweep()
             // the phone landed somewhere else: the same trips, by another clock

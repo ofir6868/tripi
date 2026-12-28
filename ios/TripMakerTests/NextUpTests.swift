@@ -111,13 +111,16 @@ final class NextUpTests: XCTestCase {
         XCTAssertFalse(text.contains("XK7P2Q") || text.contains("14A") || text.contains("סוד"))
         // and the widgets reach the same answer from what they were given
         for h in 0..<24 { XCTAssertEqual(ids(at(monday, h, 0, out)).ahead, ids(at(monday, h, 0, [rome])).ahead) }
-        // the shared folder is really there, and takes a change once
-        XCTAssertNotNil(Handoff.home)
+        // the place they share is really there, apart from the app's own, and takes a change once
+        XCTAssertTrue(Shared.isApart)
         let was = Handoff.read()
         defer { _ = was?.save() }
         _ = Handoff().save()
         XCTAssertTrue(Handoff(trips: out).save()); XCTAssertFalse(Handoff(trips: out).save())
         XCTAssertEqual(Handoff.read()?.trips, out)
+        // a cover goes when its trip does
+        Shared.write(Data("a".utf8), "cover-old"); Handoff(trips: out).sweep()
+        XCTAssertFalse(Shared.names.contains("cover-old")); XCTAssertTrue(Shared.names.contains("trips"))
     }
 
     @MainActor func testATapOpensItsStop() {

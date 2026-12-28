@@ -81,6 +81,6 @@ struct Face: View {
     }
     private var cover: UIImage? {
         guard family == .systemSmall || family == .systemMedium else { return nil }
-        return Handoff.cover(entry.up.trip?.coverImage).flatMap { UIImage(contentsOfFile: $0.path) }
+        return Handoff.cover(entry.up.trip?.coverImage).flatMap { UIImage(data: $0) }
     }
 }

@@ -39,6 +39,7 @@ enum Gallery {
         }
         write("bare", home(.dark, bare: true, ["now", "last", "before", "none"]))
         write("large-text", home(.dark, ["now", "gap", "before", "long"]).environment(\.dynamicTypeSize, .accessibility1))
+        write("medium-text", home(.light, ["now", "gap", "last", "long"]).environment(\.dynamicTypeSize, .medium))
         write("lock", VStack(alignment: .leading, spacing: 14) {
             ForEach(Demo.moments, id: \.self) { m in
                 HStack(spacing: 18) {
