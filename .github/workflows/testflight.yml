@@ -118,14 +118,26 @@ jobs:
             <key>uploadSymbols</key><true/>
           </dict></plist>
           P
-          xcodebuild -exportArchive -archivePath out/app.xcarchive -exportOptionsPlist export.plist -exportPath out/ipa \
-            -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" > export.log 2>&1 \
-            || {
-              grep -E 'error:|Error' export.log | head -24
-              # what Apple itself answered, and nothing else of that log: it is long, and names people
-              d=$(sed -nE 's/.*(\/[^ "]*\.xcdistributionlogs).*/\1/p' export.log | head -1)
-              [ -z "$d" ] || cat "$d"/*.log 2>/dev/null | grep -oE '"?(resultCode|resultString|userString|httpCode|statusCode|status|code|title|detail)"? ?[=:] ?"?[^";,{}]{1,240}' | grep -vE '@' | sort | uniq -c | sort -rn | head -40
-              echo '::error::Apple did not sign the app'; exit 1; }
+          app=out/app.xcarchive/Products/Applications/TripMaker.app; w="$app/PlugIns/TripMakerWidget.appex"
+          pl() { printf '<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict>%s</dict></plist>' "$1"; }
+          si='<key>com.apple.developer.applesignin</key><array><string>Default</string></array>'
+          gr='<key>com.apple.security.application-groups</key><array><string>group.il.co.tripmaker.app</string></array>'
+          kc="<key>keychain-access-groups</key><array><string>$TEAM.il.co.tripmaker.shared</string></array>"
+          one() { # name, app's, widget's
+            pl "$2" > a.plist; pl "$3" > w.plist
+            codesign --force --sign - --entitlements w.plist --generate-entitlement-der "$w"; codesign --force --sign - --entitlements a.plist --generate-entitlement-der "$app"
+            rm -rf out/ipa; touch mark
+            xcodebuild -exportArchive -archivePath out/app.xcarchive -exportOptionsPlist export.plist -exportPath out/ipa -allowProvisioningUpdates -authenticationKeyPath "$key" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" > export.log 2>&1 && echo "=== $1: SIGNED" || echo "=== $1: NO"
+            grep -E 'error:' export.log | head -8
+            find "${TMPDIR:-/tmp}" /private/var/folders -name '*.xcdistributionlogs' -newer mark 2>/dev/null | sort -u | while read -r d; do
+              cat "$d"/*.log | grep -iE 'resultString|userString|httpCode|statusCode|"title"|"detail"|"code"|/v1/|application.?group|not (allowed|supported)|forbidden|unauthorized' | grep -v '@' | cut -c1-260 | sort | uniq -c | sort -rn | head -30; done
+            [ -d out/ipa ] && { rm -rf l; unzip -q out/ipa/*.ipa -d l; for b in l/Payload/TripMaker.app l/Payload/TripMaker.app/PlugIns/TripMakerWidget.appex; do codesign -d --entitlements - --xml "$b" 2>/dev/null | plutil -p - ; done; } || true
+          }
+          set +e
+          one plain "$si" ''
+          one keychain "$si$kc" "$kc"
+          one group "$si$gr" "$gr"
+          exit 1
       - name: look inside what was signed
         if: inputs.what != 'build only'
         run: |
