@@ -102,10 +102,10 @@ final class WidgetWalk: XCTestCase {
         shot("lock-3")
         guard ours.exists else { return }
         ours.tap(); rest(4); shot("lock-4"); print("SEEN ours\n\(phone.debugDescription)")
-        let wide = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'בזיליקת'")).allElementsBoundByIndex
-        for w in wide where w.isHittable { w.tap(); rest(2) }
-        rest(2); shot("lock-5")
-        at(0.5, 0.45).tap(); rest(2)
+        // the two previews are pictures with no names: the wide one, then the round one
+        at(0.39, 0.735).tap(); rest(3); at(0.70, 0.735).tap(); rest(3); shot("lock-5")
+        at(0.09, 0.475).tap(); rest(2)
+        if !phone.buttons["editing-done"].exists { at(0.5, 0.42).tap(); rest(3) }
         if phone.buttons["editing-done"].exists { phone.buttons["editing-done"].tap() }
         rest(4); shot("lock-6")
         at(0.5, 0.5).tap(); rest(3); shot("lock-7")

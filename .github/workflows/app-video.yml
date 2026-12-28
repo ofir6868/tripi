@@ -13,18 +13,18 @@ jobs:
   film:
     strategy:
       fail-fast: false
-      matrix: { mac: [macos-26, macos-15] }
+      matrix: { mac: [xcode-27, macos-26] }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: build
         run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"; xcodebuild -version
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_2[67]*.app | sort -V | tail -1)"; xcodebuild -version
           # a trip that starts today, around its noon: the clock in the picture is the real one
           sudo systemsetup -settimezone America/New_York >/dev/null 2>&1; date
           for i in 1 2 3 4 5 6; do
-            id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS-26")) | .value[] | select(.name | contains("Pro Max"))] | last | .udid // empty')
+            id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | test("iOS-2[67]")) | .value[] | select(.name | contains("Pro Max"))] | last | .udid // empty')
             [ -n "$id" ] && break; sleep 10
           done
           echo "SIM=$id" >> "$GITHUB_ENV"

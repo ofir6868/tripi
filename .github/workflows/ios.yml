@@ -19,10 +19,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    # whichever kind of Mac GitHub has free first; the other is as good
+    # xcode-27 is what ships (from April 2027 Apple takes no older SDK); the other two are for when
+    # GitHub has none of it free. All three cost nothing on a public repository, the -xlarge ones do.
     strategy:
       fail-fast: false
-      matrix: { mac: [macos-26, macos-15, macos-15-intel] }
+      matrix: { mac: [xcode-27, macos-26, macos-15-intel] }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 70
     steps:
@@ -30,11 +31,11 @@ jobs:
       - name: pick a simulator
         env: { MSG: "${{ github.event.head_commit.message }}" }
         run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_2[67]*.app | sort -V | tail -1)"
           xcodebuild -version
           # "[ipad]": how the iPhone app looks on an iPad, where Apple tries it too
           kind='Pro Max'; case "$MSG" in *'[ipad]'*) kind='iPad Pro';; esac
-          id=$(xcrun simctl list devices available -j | jq -r --arg kind "$kind" '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS-26")) | .value[] | select(.name | contains($kind))] | last | .udid')
+          id=$(xcrun simctl list devices available -j | jq -r --arg kind "$kind" '[.devices | to_entries | sort_by(.key)[] | select(.key | test("iOS-2[67]")) | .value[] | select(.name | contains($kind))] | last | .udid')
           echo "SIM=$id" >> "$GITHUB_ENV"
           xcrun simctl list devices | grep "$id"
           xcrun simctl boot "$id"
@@ -52,7 +53,7 @@ jobs:
           set +e
           curl -s -o /dev/null -w 'the site from this Mac: %{http_code} in %{time_total}s\n' https://tripmaker.co.il/api/auth/providers
           xcodebuild build -project ios/TripMaker.xcodeproj -scheme TripMaker -configuration Release -destination 'generic/platform=iOS' -derivedDataPath ddr CODE_SIGNING_ALLOWED=NO > release.log 2>&1 & release=$!
-          TEST_RUNNER_TM_LIVE=1 TEST_RUNNER_TM_BUILD=${{ contains(github.event.head_commit.message, '[live-build]') && matrix.mac == 'macos-15-intel' && '1' || '0' }} xcodebuild test -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > build.log 2>&1; tested=$?
+          TEST_RUNNER_TM_LIVE=1 TEST_RUNNER_TM_BUILD=${{ contains(github.event.head_commit.message, '[live-build]') && matrix.mac == 'xcode-27' && '1' || '0' }} xcodebuild test -project ios/TripMaker.xcodeproj -scheme TripMaker -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > build.log 2>&1; tested=$?
           wait $release; shipped=$?
           grep -hE "error:|swift:[0-9]+:[0-9]+: warning|LiveTests|Test Case|\*\*" build.log release.log | sort -u
           ls -la ddr/Build/Products/Release-iphoneos/TripMaker.app ddr/Build/Products/Release-iphoneos/TripMaker.app/PlugIns
