@@ -215,6 +215,19 @@ const TRIPMAKER = {
     if (this.user) return fn();
     this.ensureIdentity().then(() => fn(), () => openAuthModal(fn, 'register', reason));
   },
+  // A route that is already written, opened as a trip of theirs: a guide's ('guides', slug) or
+  // a published trip's ('itineraries', id). One request, no AI (routes/guide-trips.js); it
+  // lands on the days. Rejects when no trip came, and the caller has somewhere else to go.
+  async openReadyTrip(kind, id, from) {
+    await this.ensureIdentity();
+    const t = await this.api(`/api/${kind}/${id}/trip`, { method: 'POST' });
+    const guide = kind === 'guides';
+    const seen = { [guide ? 'guide' : 'itinerary']: id, from, days: t.days, ai_declined: this.aiDeclined() };
+    this.trackNow(guide ? 'guide_trip_opened' : 'itinerary_trip_opened', { ...seen, code: t.share_code, stops: t.stops || null, existing: t.existing, path: location.pathname });
+    if (!t.existing) this.trackNow('trip_created', { ...seen, path: guide ? 'guide' : 'itinerary', share_code: t.share_code });
+    try { sessionStorage.setItem('tm_land_route', t.share_code); } catch { /* lands at the top */ }
+    location.href = `/trip/${t.share_code}`;
+  },
   // a friend's ?ref= link, kept from whichever page it landed on and handed to the
   // server on the first sign-in after it. The server accepts it only for a brand-new
   // account, so calling this after a plain login is harmless — and the code is dropped
@@ -288,15 +301,24 @@ const TRIPMAKER = {
   noteAi(ok) {
     if (ok !== true && ok !== false) return;
     this._aiOk = ok;
-    try { if (ok) localStorage.setItem('tm_ai_ok', '1'); else localStorage.removeItem('tm_ai_ok'); } catch { /* this visit only */ }
+    try { if (ok) { localStorage.setItem('tm_ai_ok', '1'); localStorage.removeItem('tm_ai_no'); } else localStorage.removeItem('tm_ai_ok'); } catch { /* this visit only */ }
+  },
+  // They said "לא עכשיו" and have not said yes since (`within`: in the last so many ms). What
+  // a page would ask the AI for by itself then does not ask at all, and it offers the way
+  // that needs no AI first. A button that names the AI still opens the sheet: their own tap.
+  aiDeclined(within = Infinity) {
+    if (this.aiOk()) return false;
+    let at = this._aiNo;
+    try { at = Math.max(at, +localStorage.getItem('tm_ai_no') || 0); } catch { /* this visit only */ }
+    return at > 0 && Date.now() - at < within;
   },
   // → true once they said yes (at once when they already have). `tap`: they pressed an AI
   // button. Reading along in a chat is not a tap: after a "not now" it stays quiet.
-  _aiAsk: null, _aiNo: false,
+  _aiAsk: null, _aiNo: 0,
   askAi({ tap = true } = {}) {
     if (this.aiOk()) return Promise.resolve(true);
     if (this._aiAsk) return this._aiAsk;
-    if (this._aiNo && !tap) return Promise.resolve(false);
+    if (!tap && this.aiDeclined()) return Promise.resolve(false);
     (this.trackNow || this.track)?.call(this, 'ai_permission_shown', { page: location.pathname.split('/')[1] || 'home' });
     this._aiAsk = tmSheet({
       id: 'ai-ask',
@@ -306,7 +328,8 @@ const TRIPMAKER = {
     }).then(async (ok) => {
       // the page may move on in the same breath, so neither waits for a batch
       (this.trackNow || this.track)?.call(this, ok ? 'ai_permission_accepted' : 'ai_permission_declined', { page: location.pathname.split('/')[1] || 'home' });
-      this._aiNo = !ok;
+      this._aiNo = ok ? 0 : Date.now();
+      if (!ok) try { localStorage.setItem('tm_ai_no', String(this._aiNo)); } catch { /* this visit only */ }
       if (ok) {
         this.noteAi(true);
         if (this.token) await this.api('/api/me/ai', { method: 'POST', body: JSON.stringify({ ok: true }) }).catch(() => { /* the header says it too */ });

@@ -1,3 +1,5 @@
+// Trips that open ready: a guide's route, a published trip's, and which guides answer a place.
+//
 // "לפתוח את המסלול כטיול שלי" under a guide: the guide's own route, already written with its
 // hours and pins (lib/guide-trips), becomes the reader's trip in one request. No model, no
 // geocoder and no map call, so there is nothing to wait for and nothing to ask permission for.
@@ -13,6 +15,8 @@ const { rateLimiter } = require('../lib/rate-limit');
 const { uniqueShareCode, newInviteToken, cleanPlanState } = require('../lib/trips');
 const { inTransaction } = require('../lib/guest');
 const { tripOf } = require('../lib/guide-trips/trip');
+const { readyRoutes } = require('../lib/guide-trips/match');
+const { copyStops, copyHotels, copyDayNames } = require('../lib/copy-trip');
 
 const router = express.Router();
 const openLimit = rateLimiter({ windowMs: 15 * 60 * 1000, max: 30, error: 'יותר מדי טיולים בבת אחת. נסו שוב בעוד כמה דקות' });
@@ -61,6 +65,54 @@ router.post('/api/guides/:slug/trip', openLimit.middleware, authRequired, async 
     console.error('guide trip', err);
     res.status(500).json({ error: 'לא הצלחנו לפתוח את המסלול. נסו שוב בעוד רגע' });
   }
+});
+
+// "לפתוח את המסלול כטיול שלי" on a public itinerary page (/itineraries/:id): another
+// traveller's published route, the same way. Its button used to open the planner, which asked
+// to build again, with AI, the route the reader had just read (Dec 26 2026: pressed twice,
+// left with no trip). Without the dates, prices and booking details of whoever travelled it.
+router.post('/api/itineraries/:id/trip', openLimit.middleware, authRequired, async (req, res) => {
+  const id = /^\d{1,9}$/.test(req.params.id) ? Number(req.params.id) : 0;
+  try {
+    const out = await inTransaction(pool, async (client) => {
+      await client.query('SELECT id FROM users WHERE id = $1 FOR UPDATE', [req.user.id]);
+      const { rows: [src] } = await client.query('SELECT * FROM trips WHERE id = $1 AND is_public = true AND NOT is_draft', [id]);
+      if (!src) return null;
+      if (src.owner_id === req.user.id) return { share_code: src.share_code, days: src.days, existing: true };
+      const { rows: mine } = await client.query(
+        `SELECT t.share_code, t.days FROM trips t WHERE t.owner_id = $1 AND t.plan_state->>'copy_of' = $2
+           AND EXISTS (SELECT 1 FROM trip_items i WHERE i.trip_id = t.id) ORDER BY t.id DESC LIMIT 1`, [req.user.id, String(id)]);
+      if (mine[0]) return { share_code: mine[0].share_code, days: mine[0].days, existing: true };
+      const code = await uniqueShareCode(client);
+      const state = cleanPlanState({ stage: 'done', build: 'once', basics: true, copy_of: id });
+      const { rows: [trip] } = await client.query(
+        `INSERT INTO trips (owner_id, title, destination, country, description, cover_image, days, share_code, emoji, destinations, invite_token, day_titles, is_draft, plan_state)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,true,$13) RETURNING id`,
+        [req.user.id, src.title, src.destination, src.country, src.description, src.cover_image, src.days, code, src.emoji,
+          JSON.stringify(src.destinations || []), newInviteToken(), src.day_titles && JSON.stringify(src.day_titles), JSON.stringify(state)]);
+      await copyStops(client, trip.id, id);
+      await copyHotels(client, trip.id, id);
+      await copyDayNames(client, trip.id, id);
+      const { rows: [{ n }] } = await client.query('SELECT count(*)::int AS n FROM trip_items WHERE trip_id = $1', [trip.id]);
+      return { share_code: code, days: src.days, stops: n, existing: false };
+    });
+    if (!out) return res.status(404).json({ error: 'המסלול הזה כבר לא מפורסם' });
+    res.json(out);
+  } catch (err) {
+    if (err.code === '23503') return res.status(401).json({ error: 'ההתחברות התחלפה. רעננו את הדף ונסו שוב' });
+    console.error('itinerary trip', err);
+    res.status(500).json({ error: 'לא הצלחנו לפתוח את המסלול. נסו שוב בעוד רגע' });
+  }
+});
+
+// GET /api/guides/ready?d=קיוטו|יפן&d=… → the ready routes for the places chosen on /plan,
+// for whoever would rather not use the AI. From the repo alone: no database, no model.
+router.get('/api/guides/ready', (req, res) => {
+  const places = [].concat(req.query.d || []).slice(0, 8).map((x) => {
+    const [name, country] = String(x).slice(0, 160).split('|');
+    return { name, country: country || '' };
+  });
+  res.set('Cache-Control', 'public, max-age=3600').json({ routes: readyRoutes(places) });
 });
 
 module.exports = router;

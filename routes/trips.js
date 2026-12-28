@@ -14,6 +14,7 @@ const {
   viewerSafeItems, viewerSafeHotels, numOrNull, moneyOrNull, cleanDestinations, cleanPlanState,
   isJunkStopTitle, JUNK_STOP_ERROR, areasCoverTrip,
 } = require('../lib/trips');
+const { copyStops, copyHotels } = require('../lib/copy-trip');
 const { rateLimiter, codeMissLimit, codeMiss, CODE_MISS_ERROR } = require('../lib/rate-limit');
 const { notifyTripAsync } = require('../lib/push');
 const { verifyPlaces } = require('../lib/places');
@@ -1301,17 +1302,7 @@ router.post('/api/trips/code/:code/clone', authRequired, async (req, res) => {
       [req.user.id, src.title, src.destination, src.country, src.description, src.cover_image,
        startDate, endDate, src.days, code, src.emoji, JSON.stringify(src.destinations || []), newInviteToken(), src.day_titles]
     );
-    await client.query(
-      `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, transit, sort_order)
-       SELECT $1, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id,
-              CASE WHEN $3 THEN cost ELSE NULL END,
-              -- a leg keeps its route, hours and number (lib/transit.js); what only the
-              -- trip's own people may see goes with them alone, and the ticket files stay
-              -- on the trip they were attached to
-              CASE WHEN $3 THEN transit - 'tickets' ELSE transit - 'tickets' - 'booking' - 'seat' - 'baggage' - 'notes' END, sort_order
-       FROM trip_items WHERE trip_id = $2`,
-      [t.rows[0].id, src.id, copyMoney]
-    );
+    await copyStops(client, t.rows[0].id, src.id, { money: copyMoney });
     if (copyMoney) {
       await client.query(
         `INSERT INTO trip_budgets (trip_id, total, currency, travelers)
@@ -1319,14 +1310,7 @@ router.post('/api/trips/code/:code/clone', authRequired, async (req, res) => {
         [t.rows[0].id, src.id]
       );
     }
-    await client.query(
-      `INSERT INTO trip_hotels (trip_id, name, night_start, night_end, status, stars, lat, lon, price_total, link, note, photo, ref)
-       SELECT $1, name, night_start, night_end, status, stars, lat, lon,
-              CASE WHEN $3 THEN price_total ELSE NULL END, link,
-              CASE WHEN $3 THEN note ELSE NULL END, photo, ref
-       FROM trip_hotels WHERE trip_id = $2`,
-      [t.rows[0].id, src.id, copyMoney]
-    );
+    await copyHotels(client, t.rows[0].id, src.id, { money: copyMoney });
     await client.query('COMMIT');
     res.json(t.rows[0]);
   } catch (err) {

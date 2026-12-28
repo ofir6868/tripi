@@ -60,7 +60,7 @@ const holidays = require('../lib/seo-holidays');
     '/destinations', '/en/destinations', ...seo.DESTINATIONS.map((d) => `/destinations/${d.slug}`), '/en/destinations/rome',
     ...Object.keys(seo.ROUTES).map((s) => `/routes/${s}`), ...Object.values(seo.AUDIENCES).map((a) => `/${a.slug}`), `/${seo.AI_PAGE.slug}`, `/${seo.APP_PAGE.slug}`,
     ...months.ORDER.map((m) => `/where-to-fly/${m}`), ...Object.keys(holidays.HOLIDAYS).map((h) => `/holidays/${h}`),
-    '/itineraries', '/itineraries/7', '/api/health', '/api/auth/providers', '/api/analytics/config', '/api/push/key',
+    '/itineraries', '/itineraries/7', '/api/health', '/api/auth/providers', '/api/analytics/config', '/api/push/key', '/api/guides/ready',
   ];
   for (const p of quiet) {
     coldInstance();

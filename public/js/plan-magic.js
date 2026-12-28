@@ -3,18 +3,15 @@
 //
 // It is a SKIN, not a second wizard. plan.js still owns every answer, the draft, the
 // guest identity and the POST that creates the trip; this file only listens to the
-// state it announces ('plan:state', see snapshot() there) and draws three things
+// state it announces ('plan:state', see snapshot() there) and draws two things
 // around the same three panels:
 //
 //   · a globe behind everything — MapLibre's globe projection, the library the flyover
 //     already vendors (loaded only here, only when this is on). Each destination the
 //     traveller picks is flown to, pinned, and joined to the trip's route by an arc
-//     from home; step 3 circles the last stop over real relief, and the take-off dives
-//     into the first one.
+//     from home; step 3 circles the last stop over real relief.
 //   · a live preview of the trip being made — cover photo, route, a day-by-day strip
 //     and the trip's vibe, each section filling in as its question is answered.
-//   · the take-off — a boarding pass printed while the trip is created, so the wait
-//     for the server reads as the start of the trip instead of as a spinner.
 //
 // Same rules as the flyover (PLAYBOOK §2): keyless sources only — the globe's base is
 // the Terrarium elevation tiles AWS hosts as open data, coloured by height and depth,
@@ -89,7 +86,7 @@ const PlanMagic = (() => {
     let el = null;
     let ready = false;
     let failed = false;
-    let mode = 'spin';       // spin | frame | orbit | dive
+    let mode = 'spin';       // spin | frame | orbit
     let raf = 0;
     let routeT = 1;          // how much of the route is drawn, 0..1
     let route = [];          // [[lon, lat], …] home → stops
@@ -600,7 +597,6 @@ const PlanMagic = (() => {
       }
       syncPins(stops);
       drawRoute();
-      if (mode === 'dive') return;
       const camKey = `${st.step}|${key}|${force ? Date.now() : ''}`;
       if (camKey === lastCamKey) return;
       lastCamKey = camKey;
@@ -725,24 +721,12 @@ const PlanMagic = (() => {
       if (mode === 'spin') {
         const c = map.getCenter();
         map.jumpTo({ center: [c.lng + dt * 0.004, c.lat] });
-      } else if (mode === 'orbit' || mode === 'dive') {
-        map.jumpTo({ bearing: map.getBearing() - dt * (mode === 'dive' ? 0.012 : 0.004) });
+      } else if (mode === 'orbit') {
+        map.jumpTo({ bearing: map.getBearing() - dt * 0.004 });
       }
     }
 
-    // the take-off: down into the first stop, steep, over the relief
-    function dive() {
-      if (!ready || failed || !st) return;
-      const stops = located(st);
-      const d = stops[0];
-      if (!d) return;
-      mode = 'dive';
-      setTerrain(true);
-      map.flyTo({ center: [d.lon, d.lat], zoom: 9.5, pitch: 68, bearing: map.getBearing() - 40, duration: REDUCED ? 0 : 4200, essential: true, curve: 1.6 });
-    }
-    function undive() { mode = 'frame'; lastCamKey = ''; apply(); }
-
-    return { init, apply, dive, undive, get ok() { return ready && !failed; } };
+    return { init, apply, get ok() { return ready && !failed; } };
   })();
 
   // ================================================================ the page around the wizard
@@ -1131,82 +1115,6 @@ const PlanMagic = (() => {
     Globe.apply();
   }
 
-  // ================================================================ take-off
-
-  function launch(snap, path) {
-    st = snap;
-    const t0 = performance.now();
-    const MIN = REDUCED ? 500 : 3600;
-    const first = snap.destinations[0] || { name: 'לאן שתבחרו' };
-    const more = snap.destinations.length > 1 ? ` +${snap.destinations.length - 1}` : '';
-    const who = (TRIPMAKER.user && TRIPMAKER.user.name) || 'מטיילים';
-    const when = snap.start ? fmtRange(snap) : 'תאריך פתוח';
-    const lines = path === 'manual'
-      ? ['אורזים את מה שסיפרתם', 'מסמנים את היעדים על המפה', 'מכינים לכם דף טיול נקי']
-      : ['אורזים את מה שסיפרתם', 'מסמנים את היעדים על המפה', 'צפי מתחיל לתכנן', 'פותחים את חדר התכנון'];
-    const ov = document.createElement('div');
-    ov.className = 'mg-launch';
-    ov.setAttribute('role', 'status');
-    ov.setAttribute('aria-live', 'polite');
-    ov.innerHTML = `
-      <div class="mg-launch-sky"></div>
-      <div class="mg-pass-lift"><div class="mg-pass">
-        <div class="mg-pass-top">
-          <span class="mg-pass-brand" dir="ltr">TRIP<b>MAKER</b></span>
-          <span class="mg-pass-kind">כרטיס עלייה למטוס</span>
-        </div>
-        <div class="mg-pass-route">
-          <div class="mg-pass-pt"><small>מ</small><b dir="ltr">TLV</b><span>${esc(HOME.name)}</span></div>
-          <div class="mg-pass-fly"><i></i>${PLANE_SVG}<i></i></div>
-          <div class="mg-pass-pt"><small>אל</small><b>${first.cc ? COUNTRIES.flagHtml(first.cc) : '🌍'}</b><span>${esc(first.name)}${esc(more)}</span></div>
-        </div>
-        <div class="mg-pass-grid">
-          <div><small>נוסעים</small><b>${esc(who)}</b></div>
-          <div><small>מתי</small><b>${esc(when)}</b></div>
-          <div><small>משך</small><b>${snap.days} ימים</b></div>
-          <div><small>מתכנן</small><b>צפי</b></div>
-        </div>
-        <div class="mg-pass-tear"></div>
-        <div class="mg-pass-foot">
-          <span class="mg-pass-code" aria-hidden="true"></span>
-          <span class="mg-pass-title">${esc(snap.title || DESTINATIONS.tripPhrase?.(first.name) || first.name)}</span>
-        </div>
-        <span class="mg-stamp" aria-hidden="true">מוכן<br>להמראה</span>
-      </div></div>
-      <ol class="mg-launch-lines">${lines.map((l, i) => `<li style="--i:${i}"><span class="mg-ll-dot"></span>${esc(l)}</li>`).join('')}</ol>
-      <div class="mg-launch-flash"></div>`;
-    document.body.appendChild(ov);
-    document.documentElement.classList.add('mg-launching');
-    requestAnimationFrame(() => ov.classList.add('is-on'));
-    Globe.dive();
-    const lis = [...ov.querySelectorAll('.mg-launch-lines li')];
-    let k = 0;
-    const tick = setInterval(() => {
-      if (k < lis.length - 1) { lis[k].classList.add('is-done'); k++; lis[k].classList.add('is-now'); }
-    }, REDUCED ? 150 : 850);
-    lis[0].classList.add('is-now');
-    return {
-      async land() {
-        const wait = MIN - (performance.now() - t0);
-        if (wait > 0) await sleep(wait);
-        clearInterval(tick);
-        lis.forEach((li) => { li.classList.remove('is-now'); li.classList.add('is-done'); });
-        ov.classList.add('is-landed');
-        burstFrom(ov.querySelector('.mg-stamp'), { n: 22, spread: 160 });
-        await sleep(REDUCED ? 200 : 1100);
-        ov.classList.add('is-gone');
-        await sleep(REDUCED ? 0 : 380);
-      },
-      abort() {
-        clearInterval(tick);
-        ov.classList.remove('is-on');
-        document.documentElement.classList.remove('mg-launching');
-        setTimeout(() => ov.remove(), 400);
-        Globe.undive();
-      },
-    };
-  }
-
   // ================================================================ switching it on
 
   function activate() {
@@ -1243,5 +1151,5 @@ const PlanMagic = (() => {
   try { localStorage.removeItem('tripmaker_magic_create'); } catch { /* no storage */ }
   activate();
 
-  return { get active() { return active; }, launch };
+  return { get active() { return active; } };
 })();

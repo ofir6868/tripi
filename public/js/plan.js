@@ -493,6 +493,7 @@
     aiBtn.disabled = goManualBtn.disabled = false;
     aiBtn.textContent = aiLabel;
     goManualBtn.textContent = goManualLabel;
+    document.dispatchEvent(new CustomEvent('plan:free')); // the buttons can be pressed again
   }
   // back from the trip page into this one as it was left (the back-forward cache):
   // the build screen it held up through the move is not this page's any more
@@ -505,7 +506,13 @@
     if (making || savingTrip) return;
     making = true;
     // asked here, on the tap, and not over the build screen a page later
-    if (!(await TRIPMAKER.askAi().catch(() => false))) { making = false; return; }
+    if (!(await TRIPMAKER.askAi().catch(() => false))) {
+      making = false;
+      // not now: the chat offers the trip that needs no AI (js/plan-chat.js Q.ready). In the
+      // plain wizard the empty trip already stands under this button.
+      document.dispatchEvent(new CustomEvent('plan:ai-no'));
+      return;
+    }
     const show = () => {
       take();
       aiBtn.textContent = 'פותחים את התכנון…';
@@ -601,12 +608,7 @@
   async function saveDraftTrip(payload, { plan_state = null, path = '' } = {}) {
     if (savingTrip) return;
     savingTrip = true;
-    let show = null;
     try {
-      // the admin preview's take-off plays while the trip is being created, and the
-      // page leaves when both are done — never before the trip exists
-      // (the AI path has the build screen instead — one screen from the tap to the route)
-      show = path !== 'ai' && typeof PlanMagic !== 'undefined' && PlanMagic.active ? PlanMagic.launch(snapshot(), path) : null;
       const trip = await TRIPMAKER.api('/api/trips', {
         method: 'POST', body: JSON.stringify({ ...payload, draft: true, plan_state }),
       });
@@ -617,10 +619,10 @@
       TRIPMAKER.trackNow?.('trip_created', {
         path, destinations: destinations.length,
         days: payload.days || null, dates_picked: !!tripStart, from_shared: fromShared,
+        ai_declined: path !== 'ai' && TRIPMAKER.aiDeclined(),
       });
       if (fromShared) TRIPMAKER.trackNow?.('viewer_started_plan', { from: fromShared, path, days: payload.days || null });
       clearDraft();
-      if (show) await show.land(trip).catch(() => {});
       // the AI path lands in the conversation; the manual path asked for the opposite —
       // an empty trip to fill by hand — and gets the trip page itself
       // the trip page keeps its loader up until the build screen is on (trip.js
@@ -630,7 +632,6 @@
       return true;
     } catch (e) {
       savingTrip = false;
-      if (show) show.abort();
       document.documentElement.classList.remove('tm-boot');
       aiStatus.className = 'ai-status error';
       aiStatus.innerHTML = `⚠️ הטיול עוד לא נוצר (${TRIPMAKER.esc(e.message)}) ` +
@@ -876,6 +877,7 @@
     hasDraft: () => !draftBanner.hidden,
     continueDraft: () => document.getElementById('draft-continue').click(),
     dropDraft: () => document.getElementById('draft-reset').click(),
+    forgetDraft: clearDraft, // the trip was made another way (a ready route, js/plan-chat.js)
     draftLabel: () => document.getElementById('draft-banner-text').textContent,
   };
 

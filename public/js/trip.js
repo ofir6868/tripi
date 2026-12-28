@@ -2333,6 +2333,8 @@
       return chips;
     }
     async function openDayAdd(day, { rain = false, change = false } = {}) {
+      // no AI, their word: the row adds a stop, so it opens the form that adds one
+      if (!rain && !change && TRIPMAKER.aiDeclined()) { TripCalendar.openNewStop(calCtx, day); return; }
       await TripLate.start(); // the sheet is a chat with צפי: chat-ui.js and trip-plan.js come after the itinerary
       // from the days view's ✦: anything about that day, not only a stop to add
       const prefix = change ? `ביום ${day} ` : `תוסיף ליום ${day} `;
@@ -2923,7 +2925,7 @@
     function tuneCard() {
       document.getElementById('tune-card')?.remove();
       const ps = trip.plan_state || {};
-      if (!ps.quick || !canEdit || !tripItems.length) return;
+      if (!ps.quick || !canEdit || !tripItems.length || TRIPMAKER.aiDeclined()) return; // it is צפי who tunes
       const KEY = 'tm_tune_' + trip.share_code;
       let seen = {};
       try { seen = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* asked again */ }
@@ -3064,8 +3066,9 @@
       }, delay);
     }
     // (two seconds: landing from the deck is the end they chose, and this is its moment. A
-    // guide's route was read before it was opened: it lands on its days with nothing over them)
-    if (landRoute && canEdit && tripItems.length && !trip.plan_state?.guide) landingShare(2000);
+    // guide's route, or a published trip's, was read before it was opened: it lands on its
+    // days with nothing over them)
+    if (landRoute && canEdit && tripItems.length && !trip.plan_state?.guide && !trip.plan_state?.copy_of) landingShare(2000);
 
     // ---- the build that was left on its way (see routeBuild above) ----
     // The bar where the days will be, in the long trip's look; the trip read again every few

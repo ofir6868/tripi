@@ -252,7 +252,8 @@ const PlanChat = (() => {
   // everything Tzafi says goes through one queue, so messages never interleave
   let queue = Promise.resolve();
   const later = (fn) => { queue = queue.then(fn).catch((e) => console.error(e)); return queue; };
-  const say = (...texts) => later(async () => { for (const t of texts) await typeOut(t); });
+  // (a line that depends on what is being fetched is a function, asked when its turn comes)
+  const say = (...texts) => later(async () => { for (const t of texts) await typeOut(typeof t === 'function' ? t() : t); });
 
   function userSays(htmlStr) {
     const row = document.createElement('div');
@@ -342,9 +343,9 @@ const PlanChat = (() => {
     addEventListener(ev, () => { if (current === 'launch' && nudge && !nudge.shown) armNudge(); }, { capture: true, passive: true }));
   addEventListener('scroll', () => { if (current === 'launch' && nudge && !nudge.shown) armNudge(); }, { passive: true });
   C.ai?.addEventListener('click', () => {
-    if (current !== 'launch') return;
+    if (current !== 'launch' && current !== 'ready') return;
     const nudged = !!(nudge && nudge.shown);
-    TRIPMAKER.track?.('build_started', { source: nudged ? 'nudge-tap' : 'tap', days: PlanWizard.snapshot().days });
+    TRIPMAKER.track?.('build_started', { source: current === 'ready' ? 'after-no' : nudged ? 'nudge-tap' : 'tap', days: PlanWizard.snapshot().days });
     clearNudge();
   });
 
@@ -383,6 +384,11 @@ const PlanChat = (() => {
   // a chip says a length the way people say it: שבוע, שבועיים, חודש
   const chipDays = (n) => ({ 7: 'שבוע', 14: 'שבועיים', 21: '3 שבועות', 30: 'חודש', 45: 'חודש וחצי', 60: 'חודשיים', 90: '3 חודשים', 120: '4 חודשים', 180: 'חצי שנה', 365: 'שנה' }[n] || daysLabel(n));
 
+  function moreDest() {
+    done.dest = false;
+    userSays('רגע, עוד יעד');
+    ask('dest', { lead: ['בטח, לאן עוד?'], again: true });
+  }
   const Q = {
     dest: {
       text: () => 'לאן טסים?',
@@ -450,15 +456,89 @@ const PlanChat = (() => {
         row.insertAdjacentHTML('beforeend', '<button type="button" class="pc-skip pc-more">＋ רגע, עוד יעד</button>');
         // "או טיול ריק שבונים לבד" is gone from here (Ofir, Dec 14): Tzafi builds the trip
         w.append(row);
-        row.querySelector('.pc-more').onclick = () => {
-          done.dest = false;
-          userSays('רגע, עוד יעד');
-          ask('dest', { lead: ['בטח, לאן עוד?'], again: true });
-        };
+        row.querySelector('.pc-more').onclick = moreDest;
+      },
+    },
+    // After "לא עכשיו" on the AI sheet. The build button alone asked the same thing again:
+    // one visitor said no to it seven times in two hours and left with nothing (Dec 28 2026).
+    // So the trip that needs no AI comes first: the guides' own routes for the places they
+    // chose, which open at once, and an empty trip where no guide goes there. The AI stays
+    // one quiet line, for whoever meant "not yet": it is never asked again by itself.
+    ready: {
+      load: () => readyRoutes().then((r) => { routes = r; }),
+      text: () => (!routes.length ? 'אין בעיה, בלי AI. פותחים טיול ריק, ומוסיפים אליו מה שרוצים.'
+        : routes.length > 1 ? 'אין בעיה, בלי AI. יש לי מסלולים מוכנים:'
+          : `אין בעיה, בלי AI. יש לי מסלול מוכן ${toPlace(routes[0].name)}:`),
+      build(w) {
+        const one = routes.length === 1;
+        w.innerHTML = `
+          ${routes.length ? `<div class="pc-routes">${routes.map((r) => `
+            <button type="button" class="pc-route" data-slug="${esc(r.slug)}">
+              <span class="pc-route-img"${r.photo ? ` style="background-image:url('${esc(r.photo)}')"` : ''} aria-hidden="true"></span>
+              <span class="pc-route-txt"><b>${esc(r.name)} · ${daysLabel(r.days)}</b><small>${r.places.map(esc).join(' · ')}</small></span>
+              ${one ? '' : GO_SVG}
+            </button>`).join('')}</div>` : ''}
+          ${routes.length > 1 ? '' : `<button type="button" class="btn btn-amber pc-ready-go" data-do="${one ? 'route' : 'empty'}">${one ? 'לפתוח את המסלול' : 'לפתוח טיול ריק'}</button>`}
+          <div class="pc-launch-more">
+            ${routes.length ? '<button type="button" class="pc-skip" data-do="empty">טיול ריק</button>' : '<button type="button" class="pc-skip" data-do="dest">＋ עוד יעד</button>'}
+            <button type="button" class="pc-skip" data-do="ai">לבנות עם AI</button>
+          </div>`;
+        w.append(C.status);
+        const free = () => { w.classList.remove('is-off'); w.querySelectorAll('.is-busy').forEach((b) => b.classList.remove('is-busy')); };
+        const hold = (b) => { C.status.textContent = ''; C.status.className = 'ai-status'; w.classList.add('is-off'); b.classList.add('is-busy'); };
+        const chose = (choice, more = {}) => TRIPMAKER.trackNow?.('ai_declined_choice', { choice, routes: routes.length, ...more });
+        w.addEventListener('click', (e) => {
+          const b = e.target.closest('button');
+          if (!b || w.classList.contains('is-off') || !(b.dataset.do || b.dataset.slug)) return;
+          const act = b.dataset.do || 'route';
+          if (act === 'route') {
+            const slug = b.dataset.slug || routes[0].slug;
+            hold(b);
+            chose('guide', { guide: slug });
+            TRIPMAKER.openReadyTrip('guides', slug, 'plan').then(PlanWizard.forgetDraft, (err) => {
+              free();
+              C.status.className = 'ai-status error';
+              C.status.textContent = err.message;
+            });
+          } else if (act === 'empty') {
+            hold(b);
+            chose('empty');
+            C.manual.click(); // js/plan.js makes it, and says so here if it could not
+          } else if (act === 'dest') moreDest();
+          else {
+            chose('ai');
+            // the days were never asked when the "no" came to a typed message: they are asked now
+            if (launchSaid) C.ai.click(); else ask('launch');
+          }
+        });
+        freeReady = free;
+        TRIPMAKER.track?.('ai_declined_offer', { routes: routes.length, guides: routes.map((r) => r.slug).join(','), destinations: PlanWizard.snapshot().destinations.length });
       },
     },
   };
-  const STEP_OF = { dest: 1, launch: 3 };
+  const STEP_OF = { dest: 1, launch: 3, ready: 3 };
+  const GO_SVG = '<svg class="ic pc-route-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+  let freeReady = () => {};
+  document.addEventListener('plan:free', () => freeReady());
+  addEventListener('pageshow', (e) => { if (e.persisted) freeReady(); }); // back from the trip
+  document.addEventListener('plan:ai-no', () => { if (current !== 'ready' && done.dest) ask('ready'); });
+
+  // the ready routes for the places chosen (routes/guide-trips.js), asked for as the AI
+  // sheet opens so they are here when it closes. None on the English site: they are written
+  // in Hebrew. A slow or failed answer is the empty trip.
+  let routes = [];
+  let routesFor = { key: null, got: null };
+  function readyRoutes() {
+    if (EN()) return Promise.resolve([]);
+    const key = new URLSearchParams(PlanWizard.snapshot().destinations.map((d) => ['d', `${d.name}|${d.country || ''}`])).toString();
+    if (routesFor.key !== key) {
+      const got = fetch(`/api/guides/ready?${key}`).then((r) => r.json()).then((r) => (Array.isArray(r.routes) ? r.routes : []));
+      routesFor = { key, got: Promise.race([got, sleep(4000).then(() => [])]).catch(() => { routesFor.key = null; return []; }) };
+    }
+    return routesFor.got;
+  }
+  C.ai?.addEventListener('click', () => { if (!TRIPMAKER.aiOk()) readyRoutes(); });
+  const toPlace = (name) => (typeof DESTINATIONS !== 'undefined' && DESTINATIONS.tripPhrase ? DESTINATIONS.tripPhrase(name).replace(/^טיול /, '') : `ל${name}`);
 
   let launchSaid = false; // "מוכן לבנות…" was said once: after "רגע, עוד יעד" only the reaction and the card come back
   let paintedQ = false; // "לאן נוסעים?" is already on screen (plan.html) and not yet followed up
@@ -483,11 +563,13 @@ const PlanChat = (() => {
     paintedQ = false;
     const told = phase === 'launch' && launchSaid;
     if (phase === 'launch') launchSaid = true;
-    say(...lead, ...(again || shown || told ? [] : [Q[phase].text()]));
+    if (Q[phase].load) later(() => Q[phase].load());
+    say(...lead, ...(again || shown || told ? [] : [Q[phase].text]));
     later(() => { if (id === askId) mountWidget(Q[phase].build); });
   }
   function next(lead = [], { reask = false } = {}) {
-    const phase = done.dest ? 'launch' : 'dest';
+    // someone who has just said no to the AI is not put before its button again
+    const phase = !done.dest ? 'dest' : TRIPMAKER.aiDeclined(864e5) ? 'ready' : 'launch';
     // the same question again after a reply that answered it (or part of it): only the
     // reply and the widget, never the same bubble twice
     ask(phase, { lead, again: !reask && phase === current && lead.length > 0 });
@@ -764,6 +846,7 @@ const PlanChat = (() => {
     return list.filter((d) => !isCountry(d) || !list.some((o) => o !== d && !isCountry(o) && sameLand(o, d)));
   }
   async function resolveRemote(text) {
+    if (TRIPMAKER.aiDeclined()) return []; // they said no a moment ago: not asked twice over one message
     try {
       const r = await TRIPMAKER.api('/api/ai/resolve-trip-prompt', { method: 'POST', body: JSON.stringify({ prompt: text }) });
       return (Array.isArray(r?.destinations) ? r.destinations : []).filter((d) => d && d.name).slice(0, 6)
@@ -776,6 +859,7 @@ const PlanChat = (() => {
   // catches, and an answer when the traveller asked something. The patterns above stay
   // as the floor — no network, a slow answer, a refusal — so the chat never stalls.
   async function readRemote(text) {
+    if (TRIPMAKER.aiDeclined()) return null; // no AI: the patterns read what they can
     const snap = PlanWizard.snapshot();
     const body = { message: text, known: {
       destinations: snap.destinations.map((d) => d.name),
@@ -902,6 +986,7 @@ const PlanChat = (() => {
     if (ai && ai.reply) lead.push(esc(ai.reply));
     if (got.length) lead.push(`קלטתי: ${got.map(esc).join(' · ')}`);
     else if (!snap.destinations.length) lead.push('לא הבנתי לאן טסים. כתבו לי שם של עיר או מדינה, או בחרו מהרשימה.');
+    else if (TRIPMAKER.aiDeclined()) lead.push('בלי AI אני מבין רק יעד ומספר ימים.');
     else if (!(ai && ai.reply)) lead.push('רשמתי, אתחשב בזה כשאבנה את הטיול.');
     TRIPMAKER.track?.('plan_chat_text', { caught: got.length, has_dest: snap.destinations.length > 0, ai: !!ai, replied: !!(ai && ai.reply) });
     // after an answer to a side question the open question comes back in words, so the
@@ -997,7 +1082,7 @@ const PlanChat = (() => {
     next();
   }
 
-  // plan-magic's take-off speaks for Tzafi too; the page title says who plans with you
+  // the page title says who plans with you
   function dressCopy() {
     const h1 = document.querySelector('.wizard-shell > h1');
     if (h1) h1.innerHTML = EN() ? 'Plan your trip <span class="mg-shine">with Tzafi</span>' : 'מתכננים <span class="mg-shine">עם צפי</span>';

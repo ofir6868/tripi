@@ -13,14 +13,16 @@ on:
     inputs:
       only: { description: 'only scenes whose name contains this (empty = all)', required: false, default: '' }
       engine: { description: 'chromium, or webkit for Safari''s engine', required: false, default: 'chromium' }
+      shots: { description: 'keep the pictures the scenes take, on the branch qa-one', type: boolean, required: false, default: false }
 
 # one at a time: the run under way finishes, and of the pushes behind it the last is checked
 concurrency:
   group: promises-${{ github.ref }}
   cancel-in-progress: false
 
+# write: only for the pictures, and only when they are asked for
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   promises:
@@ -43,14 +45,21 @@ jobs:
           cd tools/visual && npm ci --no-audit --no-fund
           npx playwright install --with-deps "$ENGINE"
       - name: keep every promise
-        env: { NODE_PATH: tools/visual/node_modules, ONLY: '${{ inputs.only }}', ENGINE: "${{ inputs.engine == 'webkit' && 'webkit' || 'chromium' }}" }
-        run: node tools/qa/promises/run.js --db postgres://postgres:promises@localhost:5432/promises --out promises-out --only "$ONLY" --engine "$ENGINE"
+        env: { NODE_PATH: tools/visual/node_modules, ONLY: '${{ inputs.only }}', SHOTS: "${{ inputs.shots && '--shots' || '' }}", ENGINE: "${{ inputs.engine == 'webkit' && 'webkit' || 'chromium' }}" }
+        run: node tools/qa/promises/run.js --db postgres://postgres:promises@localhost:5432/promises --out promises-out --only "$ONLY" --engine "$ENGINE" $SHOTS
       - name: the result, in the owner's words
         if: always()
         run: cat promises-out/promises.md >> "$GITHUB_STEP_SUMMARY" || true
       # the reports are public: a key a page happened to show is cut out first
       - if: always()
         run: node tools/secrets.js --scrub promises-out
+      - name: pictures to qa-one
+        if: always() && inputs.shots
+        run: |
+          mkdir pub && cp -r promises-out/shots promises-out/promises.md pub/
+          cd pub && git init -q -b qa-one && git config user.name qa-walk && git config user.email qa-walk@users.noreply.github.com
+          git add -A && git commit -qm "promises ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-one
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: promises, path: promises-out, retention-days: 7 }

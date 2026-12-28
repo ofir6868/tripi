@@ -349,7 +349,7 @@
 }
 .itin-stats span { font-size: .78rem; color: var(--paper-dim); }
 .itin-lead { font-size: 1.02rem !important; line-height: 1.65; margin: 0 0 16px; }
-.itin-actions { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.itin-actions { display: grid; }
 .itin-actions .btn { width: 100%; justify-content: center; text-align: center; }
 .itin-note { font-size: .8rem; color: var(--paper-dim); margin: 10px 0 0; text-align: center; }
 
@@ -407,7 +407,7 @@
 
 @media (min-width: 760px) {
   .itin-head { padding: 28px 30px 22px; }
-  .itin-actions { grid-template-columns: auto auto; justify-content: start; }
+  .itin-actions { justify-content: start; }
   .itin-actions .btn { width: auto; padding-inline: 26px; }
   .itin-note { text-align: start; }
   .itin-daynav { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; }
@@ -425,13 +425,13 @@
 .guide-quick span { font-size: .85rem; color: var(--paper-dim); }
 @media (max-width: 720px) { .guide-quick .btn { width: 100%; justify-content: center; } }
 /* the guide's route is on its way to being a trip: the button says so in place */
-a[data-guide-trip].is-busy { cursor: progress; opacity: .92; }
-a[data-guide-trip].is-busy::before {
+a:is([data-guide-trip], [data-itin-trip]).is-busy { cursor: progress; opacity: .92; }
+a:is([data-guide-trip], [data-itin-trip]).is-busy::before {
   content: ''; flex: none; width: 16px; height: 16px; border-radius: 50%;
   border: 2px solid currentColor; border-inline-end-color: transparent; animation: guideOpen .8s linear infinite;
 }
 @keyframes guideOpen { to { transform: rotate(1turn); } }
-@media (prefers-reduced-motion: reduce) { a[data-guide-trip].is-busy::before { animation-duration: 2.4s; } }
+@media (prefers-reduced-motion: reduce) { a:is([data-guide-trip], [data-itin-trip]).is-busy::before { animation-duration: 2.4s; } }
 
 /* the "build this trip" bar on a wide screen: a small card in the bottom corner, shown and
    hidden by the same script. Readers on a computer went through whole guides with no

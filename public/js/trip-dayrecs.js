@@ -160,7 +160,7 @@ const TripDayRecs = (() => {
   // with nothing, days whose surroundings changed — and answers the moment the pass is
   // under way, not when it ends; watch() reads the result as it lands.
   async function ask({ force = false } = {}) {
-    if (!ctx || !ctx.canEdit || !loaded || asking) return;
+    if (!ctx || !ctx.canEdit || !loaded || asking || noAi()) return;
     const missing = freeDays().filter((d) => !byDay[d]);
     if (!force && !missing.length) { watch(true); return; }
     asking = true;
@@ -220,7 +220,7 @@ const TripDayRecs = (() => {
   // looking at (the next look starts it again).
   function watch(restart = false) {
     clearTimeout(pollTimer);
-    if (!ctx || !ctx.canEdit) return;
+    if (!ctx || !ctx.canEdit || noAi()) return;
     if (restart) { polls = 0; watchUntil = Date.now() + WATCH_MS; }
     const pending = freeDays().some((d) => !byDay[d] || byDay[d].status === 'pending');
     if (!running && !pending) { polls = 0; return; }
@@ -249,6 +249,11 @@ const TripDayRecs = (() => {
     running = false;
     repaint(stuck);
   }
+
+  // They said "לא עכשיו" to the AI: nothing is asked for them, and an empty day is an empty
+  // day with its "הוספת תחנה", not a line per day that asks again (an empty trip made after a
+  // "no" on /plan is nothing but such days). A yes anywhere brings the picks back.
+  const noAi = () => TRIPMAKER.aiDeclined();
 
   // aiOff: they have not let the AI in. The retry button asks (common.js askAi)
   const failText = (err) => (err && err.aiOff ? 'ההמלצות נבחרות בעזרת AI' : (err && err.message) || 'לא הצלחתי להביא המלצות — נסו שוב');
@@ -287,6 +292,7 @@ const TripDayRecs = (() => {
       return `<div class="dr-block dr-more-wrap" data-day="${day}"><button type="button" class="dr-more" data-day="${day}"><span>עוד רעיונות ליום ${day}</span></button></div>`;
     }
     const r = byDay[day];
+    if (noAi() && !loadingDays.has(day) && !(r && r.status === 'ready' && r.cards.length)) return '';
     const area = ctx.defaultArea(day);
     const waiting = !loaded ? 'טוענים המלצות…'
       : loadingDays.has(day) ? (r && r.status === 'ready' && r.cards.length ? 'מחליפים להמלצות אחרות…' : `צפי מכין המלצות ליום ${day}…`)

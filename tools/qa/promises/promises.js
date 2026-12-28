@@ -4,6 +4,7 @@
 //
 // A new button that says it did something gets a line here with it. Not a test per button:
 // a promise per thing the traveller would be upset to find out later did not happen.
+const { MODEL_ROUTES } = require('../../../lib/ai-ip-cap');
 const LEG = (x = {}) => ({ id: null, day_number: 4, title: 'טיסה הביתה', mode: 'flight', from_code: 'FCO', from_name: 'רומא', to_code: 'TLV', to_name: 'תל אביב', dep: '18:50', arr: '23:10', carrier: 'אל על', number: 'LY 386', booking: null, seat: null, ticket: null, ...x });
 const ACT = { kind: null, id: null, name: null, night_start: null, night_end: null, status: null, stars: null, price_total: null, link: null, note: null, total: null, currency: null, travelers: null, start_date: null, end_date: null, days: null, keep_calendar: null, title: null, description: null, destinations: null, leg: null, moment: null };
 const HHMM = (d) => d.toLocaleTimeString('he-IL', { timeZone: 'Asia/Jerusalem', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -20,6 +21,25 @@ const accept = async (page) => {
   await page.locator('.pc-accept').last().click();
   await page.locator('.plan-card.pc-applied, .plan-card.pc-rejected').last().waitFor();
 };
+
+// a visitor on /plan who was never asked about the AI, with these places chosen
+async function noAi(phone, BASE, places = []) {
+  const page = await phone(null); const asked = [];
+  await page.addInitScript(() => { try { localStorage.removeItem('tm_ai_ok'); } catch { /* about:blank */ } });
+  page.on('response', (r) => { if (r.request().method() === 'POST' && MODEL_ROUTES.test(new URL(r.url()).pathname) && r.status() !== 428) asked.push(`${r.status()} ${r.url()}`); });
+  await page.goto(`${BASE}/plan`); await page.waitForFunction(() => window.PlanWizard && document.querySelector('.pc-w')); await page.waitForTimeout(600);
+  await page.evaluate((list) => list.forEach((d) => PlanWizard.add(d)), places);
+  if (places.length) await page.locator('#ai-full').waitFor();
+  return { page, asked };
+}
+// nothing of theirs went to the model: no door to it opened, and no yes was written for them
+async function untouched(page, asked, db, must) {
+  must(!asked.length, `נשלחה בקשה ל-AI אחרי "לא עכשיו": ${asked.join(', ')}`);
+  const id = await page.evaluate(() => (JSON.parse(localStorage.getItem('tripmaker_user') || 'null') || {}).id);
+  if (!id) return;
+  const { rows: [u] } = await db.query('SELECT ai_ok FROM users WHERE id = $1', [id]);
+  must(u && u.ai_ok !== true, 'נרשם אישור ל-AI למי שאמר "לא עכשיו"');
+}
 
 module.exports = [
   {
@@ -189,6 +209,117 @@ module.exports = [
       must(/08:10/.test(await first.innerText()), `שינינו שעה ל-08:10, ואחרי טעינה כתוב "${(await first.innerText()).replace(/\s+/g, ' ')}"`);
       const again = await press();
       must(again === code, 'לחיצה שנייה במדריך פתחה עוד עותק במקום הטיול שכבר ערכנו');
+    },
+  },
+  {
+    name: 'no-ai-guide', said: 'מי שאומר "לא עכשיו" ל-AI בעמוד התכנון מקבל מסלול מוכן ליעד שבחר, שנפתח מיד, ושום דבר לא נשלח ל-AI',
+    async run({ phone, route, look, must, sleep, BASE, db }) {
+      const { page, asked } = await noAi(phone, BASE, [{ name: 'צרפת', country: 'צרפת', cc: 'fr', lat: 46.6, lon: 2.4 }]);
+      await page.locator('#ai-full').click();
+      await page.locator('#ai-ask .ask-no').click();
+      const card = page.locator('.pc-route');
+      await card.first().waitFor();
+      await sleep(500); await look(page, 'offer');
+      must(/פריז/.test(await card.first().innerText()), `המסלול שהוצע לצרפת: ${await card.first().innerText()}`);
+      must(!(await page.locator('#ai-full').isVisible()), 'כפתור הבנייה עם AI נשאר על המסך אחרי "לא עכשיו"');
+      await page.locator('.pc-ready-go').click();
+      await page.waitForURL(/\/trip\/\d{6}/, { timeout: 15_000 });
+      await page.locator('.cal-day-list .cal-devt[data-item]').first().waitFor();
+      await sleep(2600); await look(page, 'trip');
+      must(!(await page.locator('.modal-backdrop:visible, .ask-backdrop:visible').count()), 'על הטיול שנפתח יש חלון');
+      const days = await route(page, { share_code: page.url().match(/\/trip\/(\d{6})/)[1] });
+      must(Object.keys(days).length === 4 && Object.values(days).every((d) => d.length), `לא כל הימים מלאים: ${JSON.stringify(days)}`);
+      await untouched(page, asked, db, must);
+      // the planner does not offer to go on with a draft of a trip that was made
+      await page.goto(`${BASE}/plan`); await sleep(900);
+      must(!/טיוטה/.test(await page.locator('.pc-log').innerText()), 'הטיול נפתח, והתכנון עדיין מציע להמשיך מהטיוטה שלו');
+    },
+  },
+  {
+    name: 'no-ai-empty', said: 'ליעד בלי מסלול מוכן "לא עכשיו" פותח טיול ריק שאפשר למלא ביד, בלי שום בקשה ל-AI, ומי שמתחרט עדיין יכול לבנות איתו',
+    async run({ phone, open, onDay, look, must, sleep, BASE, db }) {
+      const { page, asked } = await noAi(phone, BASE, [{ name: 'נאפולי', country: 'איטליה', cc: 'it', lat: 40.85, lon: 14.27 }]);
+      await page.locator('#ai-full').click();
+      await page.locator('#ai-ask .ask-no').click();
+      const go = page.locator('.pc-ready-go');
+      await go.waitFor();
+      await sleep(500); await look(page, 'offer');
+      must(await go.innerText() === 'לפתוח טיול ריק' && !(await page.locator('.pc-route').count()), 'לנאפולי אין מסלול מוכן, והוצע אחד');
+      // the way back is their own tap, and it asks once
+      await page.locator('.pc-w [data-do="ai"]').click();
+      await page.locator('#ai-ask .ask-no').click();
+      must(await go.isVisible() && (await page.locator('.pc-ready-go').count()) === 1, 'אחרי "לא עכשיו" שני אין דרך להמשיך');
+      await go.click();
+      await page.waitForURL(/\/trip\/\d{6}/, { timeout: 15_000 });
+      const trip = { share_code: page.url().match(/\/trip\/(\d{6})/)[1] };
+      await page.locator('.day-add-row').first().waitFor();
+      await sleep(3000); await look(page, 'trip');
+      must(!(await page.locator('.ask-backdrop:visible').count()), 'הטיול הריק פתח שוב את השאלה על ה-AI');
+      must(!(await page.locator('.dr-block:visible').count()), `ביום ריק מופיעות המלצות AI: ${await page.locator('.dr-block').first().innerText().catch(() => '')}`);
+      await onDay(page, 2);
+      await page.locator('.day-add-row[data-day="2"]').first().click();
+      await page.locator('#se-title').waitFor();
+      await sleep(400); await look(page, 'add');
+      await page.locator('#se-title').fill('פיצה ב-Da Michele');
+      await page.locator('.se-save').click(); await sleep(1200);
+      await open(page, trip); await onDay(page, 2);
+      must(/Da Michele/.test(await page.locator('.cal-day-list').innerText()), 'התחנה שהוספנו ביד לא במסלול אחרי טעינה');
+      await untouched(page, asked, db, must);
+    },
+  },
+  {
+    name: 'no-ai-typed', said: 'מי שמסרב ל-AI אחרי שכתב משפט לא נשאל שוב על אותו משפט, והיעד והימים שכתב נקלטים',
+    async run({ phone, look, must, sleep, BASE, db }) {
+      const { page, asked } = await noAi(phone, BASE);
+      await page.locator('#f-dest-search').fill('שבועיים בתאילנד עם חברים');
+      await page.keyboard.press('Enter');
+      await page.locator('#ai-ask .ask-no').click();
+      await page.locator('.pc-route').first().waitFor();
+      await sleep(500); await look(page, 'offer');
+      must(!(await page.locator('#ai-ask').count()), 'נשאלה שאלה שנייה על אותו משפט');
+      const said = await page.locator('.pc-log').innerText();
+      must(/תאילנד/.test(said) && /14 יום/.test(said), `לא נקלט מה שנכתב: ${said.slice(-200)}`);
+      await untouched(page, asked, db, must);
+      // a sentence it cannot read without the AI: says so, and still does not ask
+      await page.goto(`${BASE}/plan`); await page.waitForFunction(() => window.PlanWizard); await sleep(600);
+      await page.locator('.pc-chip', { hasText: 'מתחילים מחדש' }).click({ timeout: 3000 }).catch(() => {});
+      await page.locator('#f-dest-search').fill('לאן הכי חם לטוס בפברואר?');
+      await page.keyboard.press('Enter');
+      await page.locator('.pc-b', { hasText: 'לא הבנתי לאן' }).waitFor();
+      must(!(await page.locator('#ai-ask').count()), 'משפט חדש פתח שוב את השאלה על ה-AI');
+      await untouched(page, asked, db, must);
+    },
+  },
+  {
+    name: 'itinerary-trip', said: 'הכפתור בדף של מסלול שפורסם פותח אותו כטיול של הקורא, בלי הפרטים הפרטיים של מי שנסע, ולחיצה שנייה מחזירה לאותו טיול',
+    async run({ api, person, romeTrip, phone, route, look, must, sleep, BASE, db }) {
+      const her = await person('נועה לוי'); const src = await romeTrip(her);
+      const { rows: [s] } = await db.query("UPDATE trips SET is_public = true, day_names = jsonb_build_object('1', jsonb_build_object('t', 'קולוסיאום', 'a', (SELECT id FROM trip_items WHERE trip_id = trips.id AND title = 'קולוסיאום'))) WHERE share_code = $1 RETURNING id", [src.share_code]);
+      await db.query("UPDATE trip_items SET cost = 90, transit = '{\"mode\":\"flight\",\"dep\":\"06:10\",\"booking\":\"SECRET\",\"seat\":\"14C\"}' WHERE trip_id = $1 AND title LIKE 'טיסה%'", [s.id]);
+      // a word from its owner, and the public list is read again (lib/public-trips.js watch)
+      await api(her, `/api/trips/${s.id}`, { method: 'PATCH', body: { is_public: true } }); await sleep(800);
+      const page = await phone(null);
+      await page.addInitScript(() => { try { localStorage.removeItem('tm_ai_ok'); } catch { /* about:blank */ } });
+      const press = async (first) => {
+        await page.goto(`${BASE}/itineraries/${s.id}`);
+        if (first) { await sleep(600); await look(page, 'page'); }
+        must(await page.locator('main a.btn-amber').count() === 1, 'בדף המסלול יש יותר מכפתור אחד');
+        await page.locator('a[data-itin-trip]').first().click();
+        await page.waitForURL(/\/trip\/\d{6}/, { timeout: 15_000 });
+        await page.locator('.cal-day-list .cal-devt[data-item]').first().waitFor();
+        return page.url().match(/\/trip\/(\d{6})/)[1];
+      };
+      const code = await press(true);
+      await sleep(2600); await look(page, 'trip');
+      must(code !== src.share_code, 'נפתח הטיול של מי שפרסם, ולא עותק');
+      must(!(await page.locator('.modal-backdrop:visible, .ask-backdrop:visible').count()), 'על הטיול שנפתח יש חלון');
+      const days = await route(page, { share_code: code });
+      must(days[1].length === 3 && Object.keys(days).length === 4, `המסלול שנפתח: ${JSON.stringify(days)}`);
+      const { rows: [t] } = await db.query("SELECT t.start_date, t.is_public, t.day_names, (SELECT json_agg(i) FROM trip_items i WHERE i.trip_id = t.id) AS items FROM trips t WHERE share_code = $1", [code]);
+      must(!t.start_date && !t.is_public, 'העותק קיבל את התאריכים של מי שנסע, או פורסם');
+      must(t.items.every((i) => i.cost == null) && !/SECRET|14C/.test(JSON.stringify(t.items)), 'מחיר, הזמנה או מושב של מי שנסע עברו לעותק');
+      must(t.day_names['1'] && t.items.find((i) => i.id === t.day_names['1'].a)?.title === 'קולוסיאום', `שם היום לא עבר לתחנה שלו: ${JSON.stringify(t.day_names)}`);
+      must(await press() === code, 'לחיצה שנייה פתחה עותק נוסף');
     },
   },
   {

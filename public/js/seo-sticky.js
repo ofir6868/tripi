@@ -10,9 +10,10 @@
     if (!a) return;
     (typeof TRIPMAKER !== 'undefined' ? TRIPMAKER : null)?.trackNow?.(a.dataset.ev, { path: location.pathname, dest: a.dataset.dest || null });
   });
-  // "לפתוח את המסלול כטיול שלי": the guide's ready route becomes a trip of theirs, and the
-  // page they land on is the trip itself (routes/guide-trips.js). A second press brings the
-  // same trip back. Without the script, or when no trip came, the link goes on to the planner.
+  // "לפתוח את המסלול כטיול שלי": the ready route of a guide, or of a published itinerary,
+  // becomes a trip of theirs, and the page they land on is the trip itself
+  // (common.js openReadyTrip). A second press brings the same trip back. Without the script,
+  // or when no trip came, the link goes on to its own address.
   let opening = false;
   const mark = (a, on) => {
     opening = on;
@@ -20,20 +21,13 @@
     if (on) a.setAttribute('aria-busy', 'true'); else a.removeAttribute('aria-busy');
   };
   document.addEventListener('click', (e) => {
-    const a = e.target.closest?.('a[data-guide-trip]');
+    const a = e.target.closest?.('a[data-guide-trip], a[data-itin-trip]');
     if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || typeof TRIPMAKER === 'undefined') return;
     e.preventDefault();
     if (opening) return;
     mark(a, true);
-    const guide = a.dataset.guideTrip;
-    TRIPMAKER.ensureIdentity()
-      .then(() => TRIPMAKER.api(`/api/guides/${guide}/trip`, { method: 'POST' }))
-      .then((t) => {
-        TRIPMAKER.trackNow('guide_trip_opened', { guide, code: t.share_code, days: t.days, stops: t.stops || null, existing: t.existing, path: location.pathname });
-        if (!t.existing) TRIPMAKER.trackNow('trip_created', { path: 'guide', guide, days: t.days, share_code: t.share_code });
-        try { sessionStorage.setItem('tm_land_route', t.share_code); } catch { /* lands at the top */ }
-        location.href = `/trip/${t.share_code}`;
-      })
+    const { guideTrip, itinTrip } = a.dataset;
+    TRIPMAKER.openReadyTrip(guideTrip ? 'guides' : 'itineraries', guideTrip || itinTrip, 'page')
       .catch(() => { location.href = a.href; });
     // back from the trip: the page may be the one that was left, button and all
     window.addEventListener('pageshow', (ev) => { if (ev.persisted) mark(a, false); }, { once: true });
@@ -54,7 +48,7 @@
     entries.forEach((e) => { if (e.isIntersecting) inView.add(e.target); else inView.delete(e.target); });
     paint();
   });
-  document.querySelectorAll('.seo-cta, .guide-quick, .site-footer').forEach((el) => io.observe(el));
+  document.querySelectorAll('.seo-cta, .guide-quick, .itin-actions, .site-footer').forEach((el) => io.observe(el));
   const onScroll = () => {
     const now = window.scrollY > 320;
     if (now !== scrolled) { scrolled = now; paint(); }

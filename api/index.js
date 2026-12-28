@@ -24,9 +24,10 @@ const { noteWake } = require('../lib/db-wake');
 // from a copy (lib/public-trips.js); when that copy is missing their own query wakes it.
 //
 // In /api/ everything waits except the answers that come from the environment alone
-// (routes/push.js, routes/auth.js, routes/analytics.js) and the health check, which asks the
+// (routes/push.js, routes/auth.js, routes/analytics.js) or from the repo alone
+// (routes/guide-trips.js), and the health check, which asks the
 // database only with ?db=1 (routes/health.js).
-const API_NO_DB = new Set(['/api/analytics/config', '/api/push/key', '/api/auth/providers']);
+const API_NO_DB = new Set(['/api/analytics/config', '/api/push/key', '/api/auth/providers', '/api/guides/ready']);
 const needsDb = (req) => {
   const [p, q = ''] = (req.url || '/').split('?');
   const read = req.method === 'GET' || req.method === 'HEAD';

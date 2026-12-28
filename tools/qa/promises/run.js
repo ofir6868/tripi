@@ -15,7 +15,7 @@
 // and tools/ai-eval.
 //
 //   cd tools/visual && npm ci && npx playwright install chromium
-//   NODE_PATH=tools/visual/node_modules node tools/qa/promises/run.js --db postgres://u:p@localhost/x [--only chat]
+//   NODE_PATH=tools/visual/node_modules node tools/qa/promises/run.js --db postgres://u:p@localhost/x [--only chat] [--shots]
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -29,6 +29,7 @@ const DB = opt('db', process.env.DATABASE_URL);
 const PORT = +opt('port', 3950);
 const ONLY = opt('only', '').split(',').map((s) => s.trim()).filter(Boolean);
 const LANES = +opt('lanes', 3);
+const SHOTS = args.includes('--shots'); // keep the pictures a scene takes on its way (`look`), not only a broken one's
 const WEBKIT = opt('engine', 'chromium') === 'webkit'; // Safari's engine, for a promise about Safari
 const BASE = `http://localhost:${PORT}`;
 if (!DB) { console.error('need --db or DATABASE_URL'); process.exit(2); }
@@ -179,7 +180,8 @@ async function keep(p) {
   const t0 = Date.now();
   const res = { name: p.name, said: p.said, ok: true };
   try {
-    await p.run({ S, api, person, romeTrip, phone: (who, o) => phone(who, S, o), open, route, has, onDay, expired, hold, ask, says, must, sleep, plus, RECS, TURN, OP, BASE, db, pushes: () => fs.readFileSync(PUSHES, 'utf8').trim().split('\n').filter(Boolean), mails: (to) => fs.readFileSync(MAILS, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.to[0] === to) });
+    const look = (page, tag) => (SHOTS ? page.screenshot({ path: path.join(OUT, 'shots', `${p.name}-${tag}.png`) }) : null);
+    await p.run({ S, look, api, person, romeTrip, phone: (who, o) => phone(who, S, o), open, route, has, onDay, expired, hold, ask, says, must, sleep, plus, RECS, TURN, OP, BASE, db, pushes: () => fs.readFileSync(PUSHES, 'utf8').trim().split('\n').filter(Boolean), mails: (to) => fs.readFileSync(MAILS, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((m) => m.to[0] === to) });
   } catch (e) {
     res.ok = false;
     // a step that could not be taken is a broken promise too: a person would be stuck there
