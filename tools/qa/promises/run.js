@@ -79,7 +79,7 @@ async function person(name) {
 // the same person a month and a day later: the sign-in on this phone ran out
 const expired = (who) => ({ user: who.user, token: jwt.sign({ id: who.user.id, name: who.user.name, is_admin: false, ...(who.user.is_guest ? { guest: true } : {}) }, 'tripmaker-dev-secret-change-me', { expiresIn: -10 }) });
 async function api(who, pathname, { method = 'GET', body } = {}) {
-  const r = await fetch(BASE + pathname, { method, headers: { 'content-type': 'application/json', 'x-ai-ok': '1', ...(who ? { authorization: `Bearer ${who.token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  const r = await fetch(BASE + pathname, { method, headers: { 'content-type': 'application/json', 'x-ai-ok': '1', ...(who ? { authorization: `Bearer ${who.token}` } : { 'x-forwarded-for': address() }) }, body: body ? JSON.stringify(body) : undefined });
   const text = await r.text();
   if (!r.ok) throw new Error(`${method} ${pathname} → ${r.status} ${text.slice(0, 160)}`);
   return JSON.parse(text);
@@ -109,10 +109,16 @@ async function romeTrip(who, { draft = false, startIn = 30, plan_state } = {}) {
   });
 }
 
+// Every scene comes from an address of its own, as real people do: the limits that count per
+// address (ten new guests in a quarter of an hour) are not shared by the whole run.
+let addresses = 0;
+const address = () => { addresses += 1; return `10.20.${addresses >> 8}.${addresses & 255}`; };
 let browser;
 // a phone in someone's hand (who: null = nobody signed in)
 async function phone(who, S, { zone = 'Asia/Jerusalem' } = {}) {
+  S.address = S.address || address();
   const ctx = await browser.newContext({
+    extraHTTPHeaders: { 'x-forwarded-for': S.address },
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     locale: 'he-IL', timezoneId: zone, colorScheme: 'dark', serviceWorkers: 'block', ...(WEBKIT ? {} : { permissions: ['clipboard-read', 'clipboard-write'] }),
     userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',

@@ -124,7 +124,7 @@ async function makeOwnerTrip() {
 // They say no to the AI and still leave with a trip (public/js/plan-chat.js Q.ready). The
 // guest is a test's and deletes itself with the trip.
 const notNow = (name, country, cc, want) => async (page, shot) => {
-  const { MODEL_ROUTES } = require('../../lib/ai-ip-cap');
+  const { MODEL_ROUTES } = require('../../lib/model-routes');
   const model = [];
   page.on('request', (r) => { const p = new URL(r.url()).pathname; if (r.method() === 'POST' && MODEL_ROUTES.test(p)) model.push(p); });
   await page.route('**/api/auth/guest', (r) => r.continue({ headers: { ...r.request().headers(), 'x-tripmaker-test': '1' } }));
