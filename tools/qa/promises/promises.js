@@ -295,7 +295,8 @@ module.exports = [
     name: 'web-no-question', said: 'באתר אף אחד לא נשאל על ה-AI: "לבנות את הטיול" בונה, גם למי שלחץ פעם "לא עכשיו", והאפליקציה עדיין שואלת את אותו אדם',
     async run({ phone, look, says, must, sleep, BASE, db }) {
       says('trip_prompt_destinations', 'בתקציב נמוך', { destinations: [{ name: 'יפן', country: 'יפן' }] });
-      const page = await phone(null); const answers = [];
+      const page = await phone(null); const answers = []; let building = false;
+      page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/plan/build')) building = true; });
       page.on('response', (r) => { if (r.request().method() === 'POST' && MODEL_ROUTES.test(new URL(r.url()).pathname)) answers.push(`${r.status()} ${new URL(r.url()).pathname}`); });
       await page.addInitScript(() => { try { if (!sessionStorage.old) { sessionStorage.old = 1; localStorage.removeItem('tm_ai_ok'); localStorage.setItem('tm_ai_no', String(Date.now() - 6e4)); } } catch { /* about:blank */ } });
       const asked = () => page.locator('#ai-ask').count();
@@ -311,10 +312,10 @@ module.exports = [
       must(!(await page.locator('.pc-ready-go').count()), '"לא עכשיו" ישן עדיין מציע טיול בלי AI במקום לבנות');
       await page.locator('#ai-full').click();
       await page.waitForURL(/\/trip\/\d{6}/, { timeout: 15_000 });
-      for (let i = 0; i < 40 && !answers.some((a) => a.endsWith('/plan/build')); i++) await sleep(250);
-      await look(page, 'building');
+      for (let i = 0; i < 40 && !building; i++) await sleep(250);
+      await sleep(1500); await look(page, 'building'); // long enough for a refusal at the door to be back
       must(!(await asked()), 'הבנייה פתחה שאלה על ה-AI');
-      must(answers.some((a) => a.endsWith('/plan/build')) && !answers.some((a) => a.startsWith('428')), `ה-AI לא נתן לבנות: ${answers.join(', ')}`);
+      must(building && !answers.some((a) => a.startsWith('428')), `ה-AI לא נתן לבנות: ${answers.join(', ')}`);
       // nothing is written as a yes, so the app asks them in its own words
       const me = await page.evaluate(() => ({ token: localStorage.getItem('tripmaker_token'), id: JSON.parse(localStorage.getItem('tripmaker_user')).id }));
       const okOf = async () => (await db.query('SELECT ai_ok FROM users WHERE id = $1', [me.id])).rows[0].ai_ok;
