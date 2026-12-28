@@ -22,9 +22,10 @@ const accept = async (page) => {
   await page.locator('.plan-card.pc-applied, .plan-card.pc-rejected').last().waitFor();
 };
 
-// a visitor on /plan who was never asked about the AI, with these places chosen
+// somebody in the iPhone app's planner who was never asked about the AI, with these places
+// chosen. Only the app asks: the website does not (lib/ai-consent.js)
 async function noAi(phone, BASE, places = []) {
-  const page = await phone(null); const asked = [];
+  const page = await phone(null, { app: true }); const asked = [];
   await page.addInitScript(() => { try { localStorage.removeItem('tm_ai_ok'); } catch { /* about:blank */ } });
   page.on('response', (r) => { if (r.request().method() === 'POST' && MODEL_ROUTES.test(new URL(r.url()).pathname) && r.status() !== 428) asked.push(`${r.status()} ${r.url()}`); });
   await page.goto(`${BASE}/plan`); await page.waitForFunction(() => window.PlanWizard && document.querySelector('.pc-w')); await page.waitForTimeout(600);
@@ -212,7 +213,7 @@ module.exports = [
     },
   },
   {
-    name: 'no-ai-guide', said: 'מי שאומר "לא עכשיו" ל-AI בעמוד התכנון מקבל מסלול מוכן ליעד שבחר, שנפתח מיד, ושום דבר לא נשלח ל-AI',
+    name: 'no-ai-guide', said: 'באפליקציה, מי שאומר "לא עכשיו" ל-AI בתכנון מקבל מסלול מוכן ליעד שבחר, שנפתח מיד, ושום דבר לא נשלח ל-AI',
     async run({ phone, route, look, must, sleep, BASE, db }) {
       const { page, asked } = await noAi(phone, BASE, [{ name: 'צרפת', country: 'צרפת', cc: 'fr', lat: 46.6, lon: 2.4 }]);
       await page.locator('#ai-full').click();
@@ -236,7 +237,7 @@ module.exports = [
     },
   },
   {
-    name: 'no-ai-empty', said: 'ליעד בלי מסלול מוכן "לא עכשיו" פותח טיול ריק שאפשר למלא ביד, בלי שום בקשה ל-AI, ומי שמתחרט עדיין יכול לבנות איתו',
+    name: 'no-ai-empty', said: 'באפליקציה, ליעד בלי מסלול מוכן "לא עכשיו" פותח טיול ריק שאפשר למלא ביד, בלי שום בקשה ל-AI, ומי שמתחרט עדיין יכול לבנות איתו',
     async run({ phone, open, onDay, look, must, sleep, BASE, db }) {
       const { page, asked } = await noAi(phone, BASE, [{ name: 'נאפולי', country: 'איטליה', cc: 'it', lat: 40.85, lon: 14.27 }]);
       await page.locator('#ai-full').click();
@@ -268,7 +269,7 @@ module.exports = [
     },
   },
   {
-    name: 'no-ai-typed', said: 'מי שמסרב ל-AI אחרי שכתב משפט לא נשאל שוב על אותו משפט, והיעד והימים שכתב נקלטים',
+    name: 'no-ai-typed', said: 'באפליקציה, מי שמסרב ל-AI אחרי שכתב משפט לא נשאל שוב על אותו משפט, והיעד והימים שכתב נקלטים',
     async run({ phone, look, must, sleep, BASE, db }) {
       const { page, asked } = await noAi(phone, BASE);
       await page.locator('#f-dest-search').fill('שבועיים בתאילנד עם חברים');
@@ -288,6 +289,41 @@ module.exports = [
       await page.locator('.pc-b', { hasText: 'לא הבנתי לאן' }).waitFor();
       must(!(await page.locator('#ai-ask').count()), 'משפט חדש פתח שוב את השאלה על ה-AI');
       await untouched(page, asked, db, must);
+    },
+  },
+  {
+    name: 'web-no-question', said: 'באתר אף אחד לא נשאל על ה-AI: "לבנות את הטיול" בונה, גם למי שלחץ פעם "לא עכשיו", והאפליקציה עדיין שואלת את אותו אדם',
+    async run({ phone, look, must, sleep, BASE, db }) {
+      const page = await phone(null); const answers = [];
+      page.on('response', (r) => { if (r.request().method() === 'POST' && MODEL_ROUTES.test(new URL(r.url()).pathname)) answers.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+      await page.addInitScript(() => { try { if (!sessionStorage.old) { sessionStorage.old = 1; localStorage.removeItem('tm_ai_ok'); localStorage.setItem('tm_ai_no', String(Date.now() - 6e4)); } } catch { /* about:blank */ } });
+      const asked = () => page.locator('#ai-ask').count();
+      // a sentence on the home page, then one in the planner's chat, then the button
+      await page.goto(BASE); await sleep(600);
+      await page.locator('#search-input, .search-box input, input[type=search]').first().fill('שבוע ביפן עם ילדים בתקציב נמוך');
+      await page.locator('button:visible').filter({ hasText: /בנו לי טיול/ }).first().click();
+      await page.waitForURL(/\/plan/, { timeout: 15_000 });
+      must(!(await asked()), 'המשפט בדף הבית פתח שאלה על ה-AI');
+      await page.evaluate(() => { sessionStorage.removeItem('tripmaker_plan_intake'); localStorage.removeItem('tripmaker_plan_draft'); });
+      await page.goto(`${BASE}/plan?${new URLSearchParams({ dest: 'נאפולי', cc: 'it', country: 'איטליה' })}`);
+      await page.locator('.pc-w #ai-full').waitFor(); await sleep(400); await look(page, 'page');
+      must(!(await page.locator('.pc-ready-go').count()), '"לא עכשיו" ישן עדיין מציע טיול בלי AI במקום לבנות');
+      await page.locator('#ai-full').click();
+      await page.waitForURL(/\/trip\/\d{6}/, { timeout: 15_000 });
+      for (let i = 0; i < 40 && !answers.some((a) => a.endsWith('/plan/build')); i++) await sleep(250);
+      await look(page, 'building');
+      must(!(await asked()), 'הבנייה פתחה שאלה על ה-AI');
+      must(answers.some((a) => a.endsWith('/plan/build')) && !answers.some((a) => a.startsWith('428')), `ה-AI לא נתן לבנות: ${answers.join(', ')}`);
+      // nothing is written as a yes, so the app asks them in its own words
+      const me = await page.evaluate(() => ({ token: localStorage.getItem('tripmaker_token'), id: JSON.parse(localStorage.getItem('tripmaker_user')).id }));
+      const okOf = async () => (await db.query('SELECT ai_ok FROM users WHERE id = $1', [me.id])).rows[0].ai_ok;
+      must(await okOf() === null, 'בנייה באתר נרשמה כאישור, והאפליקציה לא תשאל');
+      const read = (agent) => fetch(`${BASE}/api/ai/plan-chat-read`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': agent, authorization: `Bearer ${me.token}` }, body: JSON.stringify({ message: 'שלום', known: {} }) }).then((r) => r.status);
+      must(await read('TripMakerApp/1') === 428, 'האפליקציה שלחה ל-AI בלי לשאול');
+      must(await read('Mozilla/5.0') === 200, 'האתר מחזיק את ה-AI סגור');
+      // switched off in the settings: that is their word, and it holds on the website too
+      await db.query('UPDATE users SET ai_ok = false WHERE id = $1', [me.id]);
+      must(await read('Mozilla/5.0') === 428, 'מי שכיבה את ה-AI בהגדרות, והאתר עדיין שולח');
     },
   },
   {

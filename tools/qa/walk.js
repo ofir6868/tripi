@@ -42,6 +42,8 @@ const SOURCE_TRIP = opt('source', '731502'); // רומא בארבעה ימים, 
 const VISITOR_TRIP = opt('visitor', '590346'); // טוקיו, someone else's trip
 
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
+// the site's page inside the iPhone app's own window (ios/TripMaker/WebScreen.swift)
+const APP_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) TripMakerApp/1';
 const PHONE = {
   viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: ENGINE === 'chromium', hasTouch: true,
   userAgent: IPHONE_UA, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', colorScheme: 'dark',
@@ -160,18 +162,21 @@ const notNow = (name, country, cc, want) => async (page, shot) => {
 // those milliseconds after the page starts loading — the moments a flash or a jump shows.
 const S = (name, p, extra = {}) => ({ name, path: p, ...extra });
 // ---- the promises the App Store checks, on the live site (2026-12-23) ----
-// Nothing goes to the AI before a yes: a stranger's first AI tap opens the question, and a
-// "not now" leaves their words where they were. (The real server decides, so a visitor's
-// request without the yes is asked for here too, with no test mark on it.)
+// In the iPhone app nothing goes to the AI before a yes. Asked of the real server, with no
+// test mark: its own screens and the site's page in its window are refused, and the first AI
+// tap there opens the question. (On the website nobody is asked, Dec 28 2026: `webBuilds`.)
 async function aiQuestion(page, shot) {
-  const bare = await page.evaluate(() => fetch('/api/ai/plan-chat-read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: 'שלום' }) }).then((r) => r.status));
-  if (bare !== 428) throw new Error(`an AI request without a yes answered ${bare}, not 428`);
-  const box = page.locator('#search-input, .search-box input, input[type=search]').first();
-  await box.fill('שבוע ביפן עם ילדים בתקציב נמוך'); await sleep(700);
-  await page.locator('button:visible').filter({ hasText: /בנו לי טיול/ }).first().click();
+  const bare = () => page.evaluate(() => fetch('/api/ai/plan-chat-read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: 'שלום' }) }).then((r) => r.status));
+  const own = (await fetch(`${BASE}/api/ai/plan-chat-read`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'TripMakerApp/1' }, body: JSON.stringify({ message: 'שלום' }) })).status;
+  const said = [await bare(), own];
+  if (said.some((s) => s !== 428)) throw new Error(`the app's AI requests without a yes answered ${said.join(' and ')}, not 428`);
+  await page.waitForFunction(() => window.PlanWizard);
+  await page.evaluate(() => PlanWizard.add({ name: 'נאפולי', country: 'איטליה', cc: 'it' }));
+  await page.locator('.pc-w #ai-full').waitFor({ timeout: 15000 }); await sleep(1500);
+  await page.locator('#ai-full').click();
   await page.locator('#ai-ask').waitFor({ timeout: 6000 }); await sleep(500); await shot('question', { check: true });
-  await page.locator('#ai-ask .ask-no').click(); await sleep(400);
-  if (!(await box.inputValue()).includes('יפן')) throw new Error('"not now" lost what they typed');
+  await page.locator('#ai-ask .ask-no').click();
+  await page.locator('.pc-ready-go').waitFor({ timeout: 8000 });
 }
 // A guest made for this scene alone deletes themselves from the settings: the trip is gone,
 // the key opens nothing, and this browser remembers nobody.
@@ -249,7 +254,7 @@ async function longAway(page, shot) {
   await empty(); await page.goto(BASE + '/my'); await sleep(2500);
   if (await page.evaluate(() => localStorage.getItem('tripmaker_token')) || (await page.context().cookies(BASE + '/api/me')).some((c) => c.name === 'tm_key')) throw new Error('the browser still knows a guest who was deleted');
 }
-// A stranger says yes to the AI, presses "לבנות את הטיול" and presses it again a second later,
+// A stranger presses "לבנות את הטיול" and presses it again a second later,
 // as a visitor from Instagram did on 2026-12-27: one guest, one trip, theirs, and the build
 // starts. The guest is minted as a test and deleted with its trip. Asked for by name the build
 // is a real one; in the nightly walk it is stopped at the door, where nothing is spent.
@@ -262,18 +267,20 @@ async function pressedTwice(page, shot) {
   if (!ONLY) await page.route('**/plan/build', (r) => r.abort());
   await page.waitForFunction(() => window.PlanWizard);
   await page.evaluate(() => { PlanWizard.add({ name: 'נאפליו', country: 'יוון', cc: 'gr', lat: 37.5673, lon: 22.8016 }); PlanWizard.setDays(2); });
-  const press = () => page.evaluate(() => document.getElementById('ai-full').click());
+  // one who said "לא עכשיו" here while the website still asked: it holds them back no more
+  const held = await page.evaluate(() => localStorage.getItem('tm_ai_no'));
+  if (held) throw new Error('an old "not now" is still kept on this browser');
+  await page.locator('.pc-w #ai-full').waitFor({ timeout: 15000 }); await sleep(1500);
+  await shot('before', { check: true });
   let token = null;
   try {
-    await press();
-    await page.locator('#ai-ask').waitFor({ timeout: 6000 });
-    // three quick presses: with the yes itself, a tenth of a second later, a second later
+    // three quick presses: at once, a tenth of a second later, a second later
     await page.evaluate(async () => {
-      document.querySelector('#ai-ask .auth-submit').click();
       const b = document.getElementById('ai-full');
       b.click(); await new Promise((r) => setTimeout(r, 110)); b.click();
       window.__boot = getComputedStyle(document.getElementById('build-boot')).display;
     }).then(() => page.evaluate(() => window.__boot)).then((d) => { if (d === 'none') throw new Error('a tenth of a second after the press nothing shows'); });
+    if (await page.locator('#ai-ask').count()) throw new Error('the website asked about the AI');
     await shot('pressed');
     await page.evaluate(() => new Promise((r) => setTimeout(r, 700)).then(() => document.getElementById('ai-full')?.click())).catch(() => { /* already on the trip page */ });
     await page.waitForURL(/\/trip\//, { timeout: 20000 });
@@ -314,18 +321,18 @@ function scenes(own) {
     // one picture per screen, the ones the taste test is answered from (docs/ux-rules.md)
     S('screens', '/my', { owner: true, steps: [everyScreen] }),
     S('home', '/', { frames: [300, 900, 2000], full: true }),
-    S('asks-ai', '/', { fresh: true, steps: [aiQuestion] }),
+    S('asks-ai', '/plan', { fresh: true, app: true, steps: [aiQuestion] }),
     S('asks-leave', '/', { fresh: true, steps: [leaveForGood] }),
     S('long-away', '/', { fresh: true, steps: [longAway] }),
     S('chat-open-twice', '/', { steps: [chatOpenedTwice] }),
     S('asks-report', `/trip/${SOURCE_TRIP}`, { fresh: true, steps: [reportQuestion] }),
     // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)
     S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),
-    S('plan-pressed-twice', '/plan', { fresh: true, steps: [pressedTwice] }),
-    // "לא עכשיו" to the AI, on two new phones: a place with a guide opens its route, a place
+    S('plan-pressed-twice', '/plan', { fresh: true, saidNo: true, steps: [pressedTwice] }),
+    // "לא עכשיו" to the AI in the iPhone app's planner, on two new phones: a place with a guide opens its route, a place
     // without one an empty trip, and nothing of either is sent to the model
-    S('plan-no-ai', '/plan', { fresh: true, steps: [notNow('פריז', 'צרפת', 'fr', 'route')] }),
-    S('plan-no-ai-empty', '/plan', { fresh: true, steps: [notNow('נאפולי', 'איטליה', 'it', 'empty')] }),
+    S('plan-no-ai', '/plan', { fresh: true, app: true, steps: [notNow('פריז', 'צרפת', 'fr', 'route')] }),
+    S('plan-no-ai-empty', '/plan', { fresh: true, app: true, steps: [notNow('נאפולי', 'איטליה', 'it', 'empty')] }),
     S('plan-type-dest', '/plan', { steps: [typeInPlan('רומא')], full: false }),
     S('trip-owner', T, { owner: true, globe: true, frames: [300, 900, 2000, 4000, 7000], full: true, scrollShots: true }),
     S('trip-owner-tabs', T, { owner: true, steps: [eachTab] }),
@@ -1781,16 +1788,18 @@ async function everyScreen(page, shot) {
 const WITH_WORKER = new Set(['screens', 'home', 'long-away', 'trip-owner', 'en-trip-owner']);
 
 async function runScene(browser, sc, own) {
-  const ctx = await browser.newContext({ ...PHONE, ...(WITH_WORKER.has(sc.name) ? {} : { serviceWorkers: 'block' }), ...localAssets.contextOptions(), recordVideo: { dir: path.join(OUT, 'video', sc.name), size: { width: 390, height: 844 } } });
+  const ctx = await browser.newContext({ ...PHONE, ...(sc.app ? { userAgent: APP_UA } : {}), ...(WITH_WORKER.has(sc.name) ? {} : { serviceWorkers: 'block' }), ...localAssets.contextOptions(), recordVideo: { dir: path.join(OUT, 'video', sc.name), size: { width: 390, height: 844 } } });
   if (sc.lang) await ctx.addCookies([{ name: 'tm_lang', value: sc.lang, url: BASE }]);
   await localAssets.install(ctx, BASE); // LOCAL_ASSETS=1: this checkout's page and scripts (local-assets.js)
-  await ctx.addInitScript(([auth, fresh]) => {
+  if (sc.app) await ctx.addInitScript(() => { window.webkit = { messageHandlers: { tripmaker: { postMessage() {} } } }; });
+  await ctx.addInitScript(([auth, fresh, saidNo]) => {
     try {
+      if (saidNo && !sessionStorage.tmSaidNo) { sessionStorage.tmSaidNo = '1'; localStorage.setItem('tm_ai_no', String(Date.now() - 6e4)); }
       localStorage.setItem('tm_analytics_optout', '1');
       if (!fresh) localStorage.setItem('tm_ai_ok', '1');
       if (auth) { localStorage.setItem('tripmaker_token', auth.token); localStorage.setItem('tripmaker_user', JSON.stringify(auth.user)); }
     } catch { /* */ }
-  }, [sc.owner ? { token: own.token, user: own.user } : null, !!sc.fresh]);
+  }, [sc.owner ? { token: own.token, user: own.user } : null, !!sc.fresh, !!sc.saidNo]);
   const page = await ctx.newPage();
   const notchErr = sc.notch ? await notch(ctx, page, sc.notch) : null;
   if (sc.land) await ctx.addInitScript((code) => { try { sessionStorage.setItem('tm_land_route', code); } catch { /* */ } }, own.trip.share_code);

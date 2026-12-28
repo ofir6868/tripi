@@ -250,7 +250,7 @@ const TripDayRecs = (() => {
     repaint(stuck);
   }
 
-  // They said "לא עכשיו" to the AI: nothing is asked for them, and an empty day is an empty
+  // No AI for them ("לא עכשיו" in the app, or switched off in the settings): nothing is asked for them, and an empty day is an empty
   // day with its "הוספת תחנה", not a line per day that asks again (an empty trip made after a
   // "no" on /plan is nothing but such days). A yes anywhere brings the picks back.
   const noAi = () => TRIPMAKER.aiDeclined();

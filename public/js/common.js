@@ -110,6 +110,9 @@ function warmGlobe(v) {
 const TM_APP = (() => { try { return window.webkit?.messageHandlers?.tripmaker || null; } catch { return null; } })();
 if (TM_APP) document.documentElement.classList.add('tm-app');
 
+// the website stopped asking about the AI on Dec 28 2026: an old "לא עכשיו" holds nobody back
+if (!TM_APP && !/TripMakerApp/.test(navigator.userAgent)) try { localStorage.removeItem('tm_ai_no'); } catch { /* no storage */ }
+
 const TRIPMAKER = {
   token: localStorage.getItem('tripmaker_token'),
   user: JSON.parse(localStorage.getItem('tripmaker_user') || 'null'),
@@ -293,21 +296,31 @@ const TRIPMAKER = {
     window.TMShell?.drop();
     Promise.all([quiet, window.TMMotion?.forgetTrips?.()]).catch(() => {}).then(() => { location.href = '/'; });
   },
-  // ---- the AI, asked once (lib/ai-consent.js) ----
-  // The first tap that needs the model opens a short sheet: who gets the text, and what is
-  // sent. The yes is kept on this device and, once there is somebody, on them. `false`
-  // from the server is a yes taken back in the settings, on whichever device.
-  aiOk() { try { return localStorage.getItem('tm_ai_ok') === '1'; } catch { return !!this._aiOk; } },
+  // ---- the AI (lib/ai-consent.js) ----
+  // On the website nobody is asked: the AI is on, unless they switched it off in the settings
+  // (ai_ok false on the person). Inside the iPhone app the first tap that needs the model
+  // opens a short sheet: who gets the text, and what is sent. The yes is kept on the device
+  // and, once there is somebody, on them.
+  asksAi: !!TM_APP || /TripMakerApp/.test(navigator.userAgent),
+  aiOk() {
+    if (!this.asksAi) return !(this.user && this.user.ai_ok === false);
+    try { return localStorage.getItem('tm_ai_ok') === '1'; } catch { return !!this._aiOk; }
+  },
   noteAi(ok) {
     if (ok !== true && ok !== false) return;
+    if (!this.asksAi) {
+      if (this.user) { this.user.ai_ok = ok; try { localStorage.setItem('tripmaker_user', JSON.stringify(this.user)); } catch { /* this visit only */ } }
+      return;
+    }
     this._aiOk = ok;
     try { if (ok) { localStorage.setItem('tm_ai_ok', '1'); localStorage.removeItem('tm_ai_no'); } else localStorage.removeItem('tm_ai_ok'); } catch { /* this visit only */ }
   },
-  // They said "לא עכשיו" and have not said yes since (`within`: in the last so many ms). What
-  // a page would ask the AI for by itself then does not ask at all, and it offers the way
+  // No AI for them: switched off in the settings or, in the app, a "לא עכשיו" with no yes
+  // since (`within`: in the last so many ms). What a page would ask the AI for by itself then does not ask at all, and it offers the way
   // that needs no AI first. A button that names the AI still opens the sheet: their own tap.
   aiDeclined(within = Infinity) {
     if (this.aiOk()) return false;
+    if (!this.asksAi) return true;
     let at = this._aiNo;
     try { at = Math.max(at, +localStorage.getItem('tm_ai_no') || 0); } catch { /* this visit only */ }
     return at > 0 && Date.now() - at < within;
@@ -317,6 +330,10 @@ const TRIPMAKER = {
   _aiAsk: null, _aiNo: 0,
   askAi({ tap = true } = {}) {
     if (this.aiOk()) return Promise.resolve(true);
+    if (!this.asksAi) {
+      if (tap) window.TripPages?.toast?.('ה-AI כבוי אצלכם. אפשר להדליק אותו בהגדרות', 'err');
+      return Promise.resolve(false);
+    }
     if (this._aiAsk) return this._aiAsk;
     if (!tap && this.aiDeclined()) return Promise.resolve(false);
     (this.trackNow || this.track)?.call(this, 'ai_permission_shown', { page: location.pathname.split('/')[1] || 'home' });
@@ -415,7 +432,7 @@ const TRIPMAKER = {
     const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
     const sent = this.token;
     if (sent) headers.Authorization = 'Bearer ' + sent;
-    if (this.aiOk()) headers['X-AI-OK'] = '1';
+    if (this.asksAi && this.aiOk()) headers['X-AI-OK'] = '1';
     const res = await fetch(path, { ...opts, headers }).catch((e) => {
       if (e && e.name === 'AbortError') throw e;
       // the browser's own words ("Failed to fetch", "Load failed") used to reach the screen
@@ -423,9 +440,10 @@ const TRIPMAKER = {
     });
     const data = await this.readJson(res).catch(() => ({}));
     if (res.status === 401 && data.expired && sent && sent === this.token) this.signInAgain();
-    // the AI waits for a yes: ask, and send the very same request again. What the page does
+    // in the app the AI waits for a yes: ask, and send the very same request again. What the page does
     // by itself, without a tap (the days' short names, a category guess), never opens the
     // sheet: it goes without, as it does when the AI is down.
+    if (res.status === 428 && data.ai_ok === false && !this.asksAi) throw Object.assign(new Error(data.error), { status: 428, aiOff: true });
     if (res.status === 428 && data.ai_ok === false && !opts._asked) {
       this.noteAi(false);
       const quiet = opts.quiet || /\/(day-names|day-titles\/judge|classify-stop)$/.test(path);

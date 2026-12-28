@@ -227,7 +227,7 @@
       sessionStorage.setItem('tripmaker_plan_intake', JSON.stringify(intake));
       location.href = '/plan?intake=1';
     } catch (err) {
-      // "לא עכשיו" to the AI: the planner reads the sentence by itself, and has a trip that
+      // no AI for them ("לא עכשיו" in the app, or switched off): the planner reads the sentence by itself, and has a trip that
       // needs no AI (js/plan-chat.js). Before, the box just came back.
       if (err.aiOff) { location.href = `/plan?dest=${encodeURIComponent(prompt.slice(0, 480))}`; return; }
       hint.innerHTML = `<span class="err">${TRIPMAKER.esc(err.message)}</span>`;

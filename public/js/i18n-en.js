@@ -3034,6 +3034,7 @@ const I18N_EN = {
   "מאשרים וממשיכים": "Agree and continue",
   "בלי אישור ל-AI אפשר להמשיך לתכנן ידנית": "Without the AI you can keep planning by hand",
   "כדי להפעיל את ה-AI צריך אישור אחד. רעננו את העמוד ונמשיך": "The AI needs your OK once. Refresh the page and we'll go on",
+  "ה-AI כבוי אצלכם. אפשר להדליק אותו בהגדרות": "The AI is switched off for you. You can switch it on in the settings",
   "ההמלצות נבחרות בעזרת AI": "The picks are made with AI",
   "תכנון עם AI": "Planning with AI",
   "הטקסטים נשלחים ל-OpenAI": "Your texts are sent to OpenAI",

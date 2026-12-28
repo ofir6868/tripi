@@ -92,20 +92,25 @@ const spend = async (t, by, among, to = null) => (await one(`INSERT INTO trip_ex
   assert.strictEqual(await deleteAccount(dana), null, 'twice is harmless');
 
   // the AI permission: nobody → the device's word; a person → their own, once given
-  const ask = (h) => new Promise((ok) => consent.middleware({ path: '/api/x', headers: h }, {}, async () => ok(await consent.allowed())));
+  const on = (agent) => (h) => new Promise((ok) => consent.middleware({ path: '/api/x', headers: { 'user-agent': agent, ...h } }, {}, async () => ok(await consent.allowed())));
   const jwt = require('jsonwebtoken'); const { JWT_SECRET } = require('../lib/auth');
   const bearer = (id) => ({ authorization: 'Bearer ' + jwt.sign({ id, name: 'x' }, JWT_SECRET) });
+  const ask = on('TripMakerApp/1'); // the iPhone app asks before anything is sent
+  const web = on('Mozilla/5.0 (iPhone) Safari/604.1'); // the website does not ask
+  assert.deepStrictEqual([await web({}), await web(bearer(other)), await web({ ...bearer(other), 'x-ai-ok': '1' })], [true, true, true]);
+  assert.strictEqual(await ask(bearer(other)), false, 'using the AI on the website is no yes for the app');
   assert.deepStrictEqual([await ask({}), await ask({ 'x-ai-ok': '1' }), await ask(bearer(other))], [false, true, false]);
   assert.strictEqual(await ask({ ...bearer(other), 'x-ai-ok': '1' }), true);
   assert.strictEqual(await ask(bearer(other)), true, 'remembered on the person');
   await consent.save(other, false);
   assert.strictEqual(await ask({ ...bearer(other), 'x-ai-ok': '1' }), false, 'taken back beats an old device');
+  assert.strictEqual(await web(bearer(other)), false, 'switched off in the settings holds on the website too');
   assert.strictEqual(await consent.allowed(), true, 'no request: the job asks askedOf itself');
   const g = await user('אורח', { guest: true }); await consent.save(g, true);
   await mergeGuestInto(pool, g, dana2);
   assert.strictEqual(await consent.askedOf(dana2), true, 'a guest who signs in is not asked again');
 
   await q('DELETE FROM trips WHERE id = ANY($1)', [[shared, strange]]); await q('DELETE FROM users WHERE id = ANY($1)', [[dana2, other]]);
-  console.log('delete account: the person is gone, the others are untouched, and the AI waits for a yes');
+  console.log('delete account: the person is gone, the others are untouched, and in the app the AI waits for a yes');
   await pool.end();
 })().catch((err) => { console.error(err); process.exit(1); });

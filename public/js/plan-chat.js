@@ -481,7 +481,7 @@ const PlanChat = (() => {
           ${routes.length > 1 ? '' : `<button type="button" class="btn btn-amber pc-ready-go" data-do="${one ? 'route' : 'empty'}">${one ? 'לפתוח את המסלול' : 'לפתוח טיול ריק'}</button>`}
           <div class="pc-launch-more">
             ${routes.length ? '<button type="button" class="pc-skip" data-do="empty">טיול ריק</button>' : '<button type="button" class="pc-skip" data-do="dest">＋ עוד יעד</button>'}
-            <button type="button" class="pc-skip" data-do="ai">לבנות עם AI</button>
+            ${TRIPMAKER.asksAi ? '<button type="button" class="pc-skip" data-do="ai">לבנות עם AI</button>' : ''}
           </div>`;
         w.append(C.status);
         const free = () => { w.classList.remove('is-off'); w.querySelectorAll('.is-busy').forEach((b) => b.classList.remove('is-busy')); };
@@ -568,7 +568,7 @@ const PlanChat = (() => {
     later(() => { if (id === askId) mountWidget(Q[phase].build); });
   }
   function next(lead = [], { reask = false } = {}) {
-    // someone who has just said no to the AI is not put before its button again
+    // someone with no AI (a no in the app, or switched off in the settings) is not put before its button again
     const phase = !done.dest ? 'dest' : TRIPMAKER.aiDeclined(864e5) ? 'ready' : 'launch';
     // the same question again after a reply that answered it (or part of it): only the
     // reply and the widget, never the same bubble twice

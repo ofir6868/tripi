@@ -115,14 +115,17 @@ let addresses = 0;
 const address = () => { addresses += 1; return `10.20.${addresses >> 8}.${addresses & 255}`; };
 let browser;
 // a phone in someone's hand (who: null = nobody signed in)
-async function phone(who, S, { zone = 'Asia/Jerusalem' } = {}) {
+// app: the site's page inside the iPhone app's own window (ios/TripMaker/WebScreen.swift)
+const APP_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) TripMakerApp/1';
+async function phone(who, S, { zone = 'Asia/Jerusalem', app = false } = {}) {
   S.address = S.address || address();
   const ctx = await browser.newContext({
     extraHTTPHeaders: { 'x-forwarded-for': S.address },
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
     locale: 'he-IL', timezoneId: zone, colorScheme: 'dark', serviceWorkers: 'block', ...(WEBKIT ? {} : { permissions: ['clipboard-read', 'clipboard-write'] }),
-    userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+    userAgent: app ? APP_UA : 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
   });
+  if (app) await ctx.addInitScript(() => { window.webkit = { messageHandlers: { tripmaker: { postMessage() {} } } }; });
   await ctx.addInitScript((a) => {
     try {
       localStorage.setItem('tm_analytics_optout', '1'); localStorage.setItem('tm_ai_ok', '1');
