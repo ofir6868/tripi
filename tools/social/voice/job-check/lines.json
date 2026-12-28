@@ -1,0 +1,1 @@
+[{"name": "m1", "model": "gemini-3.6-flash", "or": ["gemini-3.1-flash-lite"], "listen": ["t.wav"], "ask": "One word: tone or speech?"}, {"name": "m2", "model": "gemini-3.6-flash", "or": ["gemini-3.1-flash-lite"], "listen": ["t.wav"], "ask": "One word: high or low?"}]
