@@ -12,6 +12,9 @@ A second pair of ears: Gemini listens to takes and answers in text (its own free
   {"name": "models", "models": 1}                                                writes models.txt: the names Google serves
   {"name": "j", "model": "...", "listen": ["a.mp3", "b.mp3"], "ask": "..."}       files next to lines.json (.mp3, .wav, or .mp4 to have it watch a film, under 14 MB); writes j.txt
   {"name": "w", "model": "...", "watch": ["https://www.youtube.com/watch?v=..."], "ask": "..."}   Gemini watches a public YouTube video by its link; writes w.txt
+Free quotas are per model and come back at 10:00 Israel time. A busy Google (503, no answer) is asked again twice; once a model says its day is
+used up, its other requests in the file are skipped. Any request may carry "or": ["model", ...], models to ask next when its own can't answer
+(for listening and watching; for speech only where another model may read the line). The model that answered is printed.
 Prints states only: no key, no account."""
 import base64, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
@@ -56,11 +59,27 @@ def ask(x):
         why = [d.get('reason') for d in j.get('details', []) if d.get('reason')]
         return {'fail': '%s %s %s %s' % (e.code, j.get('status'), why, safe(j.get('message', '')))}
 
+LAST, SPENT, T0 = {}, set(), time.time()
+def tries(x, ask=ask, sleep=time.sleep):
+    """ask, at most 3 a minute per model (the free tier), again when Google is busy, never again a model whose day is used up"""
+    r = {'fail': 'no model'}
+    for m in [x.get('model')] + x.get('or', []):
+        for n in range(3):
+            if m in SPENT: r = {'fail': '429 skipped: %s has used up its day' % m}; break
+            if m or x.get('design'): sleep(max(0, LAST.get(m, 0) + 21 - time.time()))
+            LAST[m] = time.time(); r = ask({**x, 'model': m}); f = r.get('fail') or ''
+            if not f:
+                if x.get('or'): print(x['name'], 'answered by', m, flush=True)
+                return r
+            if f.startswith('429') and 'per day' in f: SPENT.add(m)
+            if not re.match(r'5\d\d |no answer', f) or n == 2 or time.time() - T0 > 720: break   # the job has 20 minutes
+            print(x['name'], 'busy, again:', f[:40], flush=True); sleep(20 * (n + 1))
+    return r
+
 def main(src, out):
     os.makedirs(out, exist_ok=True); bad = 0
-    for i, x in enumerate(json.load(open(src))):
-        if i and x.get('list') is None and not x.get('models'): time.sleep(21)   # the free tier allows 3 requests a minute
-        x['_dir'] = os.path.dirname(os.path.abspath(src)); r = ask(x)
+    for x in json.load(open(src)):
+        x['_dir'] = os.path.dirname(os.path.abspath(src)); r = tries(x)
         if (x.get('models') or x.get('listen') or x.get('watch')) and not r.get('fail'):
             t = '\n'.join(m['name'][7:] for m in r['models']) if x.get('models') else ''.join(p.get('text', '') for c in r.get('candidates', []) for p in c.get('content', {}).get('parts', []) if not p.get('thought'))
             open(os.path.join(out, x['name'] + '.txt'), 'w').write(t); print(x['name'], 'ok', len(t), flush=True); continue
