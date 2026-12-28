@@ -44,7 +44,7 @@ function random(s) { // letters and digits with no pattern: a real key, not `dem
   if (!/\d/.test(s) || !/[a-z]/i.test(s)) return false;
   const n = {};
   for (const c of s) n[c] = (n[c] || 0) + 1;
-  return -Object.values(n).reduce((sum, k) => sum + (k / s.length) * Math.log2(k / s.length), 0) >= 3.5;
+  return -Object.values(n).reduce((sum, k) => sum + (k / s.length) * Math.log2(k / s.length), 0) >= (/^[\da-f]{32,}$/i.test(s) ? 3 : 3.5); // hex has 16 letters to pick from, so it scores lower
 }
 
 // every secret in a text: { kind, at, value }

@@ -25,7 +25,7 @@ check('a trip as the site returns it', () => {
 check('a sign-in in a build log', () => assert.deepStrictEqual(kinds(`("nil") is not equal to ("Optional("${signIn}")")`), ['a TripMaker sign-in']));
 check('a private key', () => assert.strictEqual(find(`-----BEGIN ${'PRIVATE'} KEY-----\n${crypto.randomBytes(48).toString('base64')}\n`).length, 1));
 check('a database address', () => assert.strictEqual(find(`postgresql://owner:${b64(12)}@ep-x.eu.aws.neon.tech/db`).length, 1));
-check('a key by its name', () => assert.strictEqual(find(`const API_KEY = '${crypto.randomBytes(20).toString('hex')}';`).length, 1));
+check('a key by its name', () => { for (let i = 0; i < 2000; i++) assert.strictEqual(find(`const API_KEY = '${crypto.randomBytes(20).toString('hex')}';`).length, 1); });
 check('what is not a key', () => {
   for (const t of ["invite_token: 'demo-invite-token-2'", 'invite_token = $1 WHERE id = $2', '?join=${trip.invite_token}',
     'client_secret: process.env.GOOGLE_CLIENT_SECRET', "process.env.JWT_SECRET || 'tripmaker-dev-secret-change-me'",
