@@ -1,0 +1,16 @@
+[
+ {
+  "name": "s6k",
+  "img": "refs/s6k.png",
+  "frames": 49,
+  "seed": 31,
+  "prompt": "3D animated comedy film, night kitchen. First person view of two hands typing fast on a laptop keyboard, the fingers tap the keys lightly and quickly, then the right hand lifts its index finger and presses the enter key firmly once, and both hands stay still. The laptop does not move, its screen stays plain dark blue and empty the whole time. The camera is completely static, locked off."
+ },
+ {
+  "name": "s8w",
+  "img": "refs/s8w.png",
+  "frames": 33,
+  "seed": 33,
+  "prompt": "3D animated comedy film, sunset in a big city, a traffic jam. A ginger man seen from behind stands in the roof opening of his car, happy and excited, he bounces and waves both raised arms with joy at the giant billboard. The cars around him stand still in the jam, all seen from behind, red brake lights flicker a little. The billboard picture does not move and does not change. The camera is completely static, locked off."
+ }
+]
