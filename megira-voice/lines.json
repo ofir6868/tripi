@@ -1,62 +1,52 @@
 [
  {
-  "name": "g0",
-  "model": "gemini-3.5-flash",
-  "listen": [
-   "a.mp3",
-   "b.mp3",
-   "c.mp3"
-  ],
-  "ask": "שלושה קבצים, a עד c. בכולם אותו קטע ממערכון ישראלי: בחור צעיר מדבר עם דמות שנייה, מבוגרת וצרודה, שעונה \"אני האוכל\", \"ככה אמרו גם לביסקוויט\", \"אתה נייר\", \"נייר עם תמונה\", \"רק לא עם תירס\". הקשב רק לדמות השנייה. לכל קובץ, בעברית ובקצרה: 1. גרון של אדם אמיתי, או אפקט שהוסיפו להקלטה? 1 אפקט, 10 גרון אמיתי, ומה שמעת שהביא אותך לזה. 2. כמה היא צרודה, 1 עד 10. 3. איזה מבטא. 4. כתוב מה היא אומרת, מילה במילה. 5. האם כל השורות נשמעות אותו אדם. 6. מדברת רגיל, עייפה או מציגה. ייתכן שכולם אמיתיים או שכולם אפקט."
+  "name": "m1",
+  "design": {
+   "display_name": "megira m1",
+   "gender": "male",
+   "language_code": "he-IL",
+   "input": "Israeli man, 64, retired mover from a Mizrahi neighborhood. Forty years of heavy smoking: deep, thick, gravelly chest voice, hoarse on every word, phlegm in the throat. Everyday Israeli Hebrew with a natural Mizrahi accent: pharyngeal ayin and het, rolled r. Talks at ordinary volume like a neighbor on a bench, dry, unhurried, never theatrical, no whisper, no growling on purpose."
+  }
  },
  {
-  "name": "g1",
-  "model": "gemini-3.7-flash",
-  "listen": [
-   "a.mp3",
-   "b.mp3",
-   "c.mp3"
-  ],
-  "ask": "שלושה קבצים, a עד c. בכולם אותו קטע ממערכון ישראלי: בחור צעיר מדבר עם דמות שנייה, מבוגרת וצרודה, שעונה \"אני האוכל\", \"ככה אמרו גם לביסקוויט\", \"אתה נייר\", \"נייר עם תמונה\", \"רק לא עם תירס\". הקשב רק לדמות השנייה. לכל קובץ, בעברית ובקצרה: 1. גרון של אדם אמיתי, או אפקט שהוסיפו להקלטה? 1 אפקט, 10 גרון אמיתי, ומה שמעת שהביא אותך לזה. 2. כמה היא צרודה, 1 עד 10. 3. איזה מבטא. 4. כתוב מה היא אומרת, מילה במילה. 5. האם כל השורות נשמעות אותו אדם. 6. מדברת רגיל, עייפה או מציגה. ייתכן שכולם אמיתיים או שכולם אפקט."
+  "name": "m2",
+  "design": {
+   "display_name": "megira m2",
+   "gender": "male",
+   "language_code": "he-IL",
+   "input": "Israeli man, 70, kiosk owner, two packs a day all his life. Dry, scratchy, worn-out raspy voice in the middle range, vocal cords clearly damaged, every vowel rough. Everyday Israeli Hebrew with a natural Mizrahi accent: pharyngeal ayin and het, rolled r. Talks at ordinary volume like a neighbor on a bench, dry, unhurried, never theatrical, no whisper, no growling on purpose."
+  }
  },
  {
-  "name": "g2",
-  "model": "gemini-3.1-flash-lite",
-  "listen": [
-   "a.mp3",
-   "b.mp3",
-   "c.mp3"
-  ],
-  "ask": "שלושה קבצים, a עד c. בכולם אותו קטע ממערכון ישראלי: בחור צעיר מדבר עם דמות שנייה, מבוגרת וצרודה, שעונה \"אני האוכל\", \"ככה אמרו גם לביסקוויט\", \"אתה נייר\", \"נייר עם תמונה\", \"רק לא עם תירס\". הקשב רק לדמות השנייה. לכל קובץ, בעברית ובקצרה: 1. גרון של אדם אמיתי, או אפקט שהוסיפו להקלטה? 1 אפקט, 10 גרון אמיתי, ומה שמעת שהביא אותך לזה. 2. כמה היא צרודה, 1 עד 10. 3. איזה מבטא. 4. כתוב מה היא אומרת, מילה במילה. 5. האם כל השורות נשמעות אותו אדם. 6. מדברת רגיל, עייפה או מציגה. ייתכן שכולם אמיתיים או שכולם אפקט."
+  "name": "m3",
+  "design": {
+   "display_name": "megira m3",
+   "gender": "male",
+   "language_code": "he-IL",
+   "input": "Israeli man, 56, fish seller at the market who has shouted and smoked since he was a boy. Permanently hoarse, coarse, sandpaper voice, broad and heavy, breath audible between words. Everyday Israeli Hebrew with a natural Mizrahi accent: pharyngeal ayin and het, rolled r. Talks at ordinary volume like a neighbor on a bench, dry, unhurried, never theatrical, no whisper, no growling on purpose."
+  }
  },
  {
-  "name": "g3",
-  "model": "gemini-3.5-flash-lite",
-  "listen": [
-   "a.mp3",
-   "b.mp3",
-   "c.mp3"
-  ],
-  "ask": "שלושה קבצים, a עד c. בכולם אותו קטע ממערכון ישראלי: בחור צעיר מדבר עם דמות שנייה, מבוגרת וצרודה, שעונה \"אני האוכל\", \"ככה אמרו גם לביסקוויט\", \"אתה נייר\", \"נייר עם תמונה\", \"רק לא עם תירס\". הקשב רק לדמות השנייה. לכל קובץ, בעברית ובקצרה: 1. גרון של אדם אמיתי, או אפקט שהוסיפו להקלטה? 1 אפקט, 10 גרון אמיתי, ומה שמעת שהביא אותך לזה. 2. כמה היא צרודה, 1 עד 10. 3. איזה מבטא. 4. כתוב מה היא אומרת, מילה במילה. 5. האם כל השורות נשמעות אותו אדם. 6. מדברת רגיל, עייפה או מציגה. ייתכן שכולם אמיתיים או שכולם אפקט."
+  "name": "m4",
+  "design": {
+   "display_name": "megira m4",
+   "gender": "male",
+   "language_code": "he-IL",
+   "input": "Israeli man, 60, a taxi driver with a chronic smoker's laryngitis: low, cracked, husky voice that breaks at the ends of sentences. Everyday Israeli Hebrew with a natural Mizrahi accent: pharyngeal ayin and het, rolled r. Talks at ordinary volume like a neighbor on a bench, dry, unhurried, never theatrical, no whisper, no growling on purpose."
+  }
  },
  {
-  "name": "g4",
-  "model": "gemini-2.5-flash",
-  "listen": [
-   "a.mp3",
-   "b.mp3",
-   "c.mp3"
+  "name": "w1",
+  "model": "gemini-3.6-flash",
+  "or": [
+   "gemini-3.5-flash",
+   "gemini-3.7-flash",
+   "gemini-3-flash-preview",
+   "gemini-3.5-flash-lite"
   ],
-  "ask": "שלושה קבצים, a עד c. בכולם אותו קטע ממערכון ישראלי: בחור צעיר מדבר עם דמות שנייה, מבוגרת וצרודה, שעונה \"אני האוכל\", \"ככה אמרו גם לביסקוויט\", \"אתה נייר\", \"נייר עם תמונה\", \"רק לא עם תירס\". הקשב רק לדמות השנייה. לכל קובץ, בעברית ובקצרה: 1. גרון של אדם אמיתי, או אפקט שהוסיפו להקלטה? 1 אפקט, 10 גרון אמיתי, ומה שמעת שהביא אותך לזה. 2. כמה היא צרודה, 1 עד 10. 3. איזה מבטא. 4. כתוב מה היא אומרת, מילה במילה. 5. האם כל השורות נשמעות אותו אדם. 6. מדברת רגיל, עייפה או מציגה. ייתכן שכולם אמיתיים או שכולם אפקט."
- },
- {
-  "name": "g5",
-  "model": "gemini-flash-latest",
-  "listen": [
-   "a.mp3",
-   "b.mp3",
-   "c.mp3"
+  "watch": [
+   "https://www.youtube.com/watch?v=OMDUvlN0GxE"
   ],
-  "ask": "שלושה קבצים, a עד c. בכולם אותו קטע ממערכון ישראלי: בחור צעיר מדבר עם דמות שנייה, מבוגרת וצרודה, שעונה \"אני האוכל\", \"ככה אמרו גם לביסקוויט\", \"אתה נייר\", \"נייר עם תמונה\", \"רק לא עם תירס\". הקשב רק לדמות השנייה. לכל קובץ, בעברית ובקצרה: 1. גרון של אדם אמיתי, או אפקט שהוסיפו להקלטה? 1 אפקט, 10 גרון אמיתי, ומה שמעת שהביא אותך לזה. 2. כמה היא צרודה, 1 עד 10. 3. איזה מבטא. 4. כתוב מה היא אומרת, מילה במילה. 5. האם כל השורות נשמעות אותו אדם. 6. מדברת רגיל, עייפה או מציגה. ייתכן שכולם אמיתיים או שכולם אפקט."
+  "ask": "בסרטון מדבר שואב אבק רובוטי, בערך בדקה 1:03 עד 1:35. תאר בעברית, בקצרה ובמונחים טכניים של קול, איזה סוג קול ודיבור זה: גובה (נמוך, בינוני, גבוה, ובערך כמה הרץ), כמה צרידות ואיפה היא נשמעת (בכל המילה, בסופי משפטים, בתחילת הברה), קצב, אנרגיה, מבטא (חית, עין, ריש), איך נגמרים המשפטים, ומה עושה את זה טבעי ולא קריקטורה. אל תצטט את המשפטים ואל תזהה את המדבב. בסוף כתוב הנחיה כללית של שלוש שורות לסוג דיבור כזה, בלי להזכיר את התוכנית."
  }
 ]
