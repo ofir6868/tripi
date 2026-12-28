@@ -291,6 +291,22 @@ module.exports = [
     },
   },
   {
+    name: 'place-over-draft', said: 'מי שהשאיר טיוטה ובא עם יעד חדש מהאתר מגיע ישר לכפתור הבנייה של היעד החדש',
+    async run({ phone, look, must, sleep, BASE }) {
+      const page = await phone(null);
+      await page.goto(`${BASE}/plan`); await page.waitForFunction(() => window.PlanWizard); await sleep(600);
+      await page.evaluate(() => { PlanWizard.add({ name: 'ניו יורק', country: 'ארצות הברית', cc: 'us', lat: 40.7, lon: -74 }); PlanWizard.touch(); });
+      await sleep(900);
+      await page.goto(`${BASE}/plan?${new URLSearchParams({ dest: 'פריז', cc: 'fr', country: 'צרפת' })}`);
+      await page.locator('.pc-w #ai-full').waitFor();
+      await look(page, 'page');
+      const said = await page.locator('.pc-log').innerText();
+      must(/פריז/.test(said) && !/ניו יורק/.test(said), `באנו עם פריז, והצ'אט מדבר על הטיוטה: ${said.slice(0, 200)}`);
+      await page.locator('#ai-full').click();
+      await page.waitForURL(/\/trip\//, { timeout: 15_000 });
+    },
+  },
+  {
     name: 'itinerary-trip', said: 'הכפתור בדף של מסלול שפורסם פותח אותו כטיול של הקורא, בלי הפרטים הפרטיים של מי שנסע, ולחיצה שנייה מחזירה לאותו טיול',
     async run({ api, person, romeTrip, phone, route, look, must, sleep, BASE, db }) {
       const her = await person('נועה לוי'); const src = await romeTrip(her);
