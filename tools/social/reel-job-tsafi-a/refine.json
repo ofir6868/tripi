@@ -1,0 +1,42 @@
+[
+ {
+  "name": "T1f",
+  "src": "out/T1f-P*.mp4",
+  "img": "refs/T1.png",
+  "s": [
+   0.5
+  ],
+  "at": [
+   0,
+   43
+  ]
+ },
+ {
+  "name": "T3",
+  "src": "out/T3-P*.mp4",
+  "img": "refs/T3.png",
+  "s": [
+   0.5
+  ]
+ },
+ {
+  "name": "N2",
+  "src": "out/N2-P*.mp4",
+  "img": "refs/N2.png",
+  "s": [
+   0.5
+  ],
+  "at": [
+   0,
+   4
+  ]
+ },
+ {
+  "name": "N1b",
+  "src": "out/N1b-P*.mp4",
+  "img": "refs/N1b.png",
+  "s": [
+   0.5
+  ]
+ }
+]

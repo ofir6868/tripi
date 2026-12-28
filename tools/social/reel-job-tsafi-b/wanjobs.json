@@ -1,0 +1,50 @@
+[
+ {
+  "name": "N1a",
+  "prompt": "3D animated comedy film, bright clean airplane cabin. Close-up of a young woman with curly dark hair in a high bun and a mustard hoodie in an airplane seat, looking at the man beside her, off screen to the left. She says a dry sarcastic line, completely unimpressed: heavy eyelids, one eyebrow raised, a crooked smirk, a small roll of the eyes at the end. Natural blinks. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture."
+ },
+ {
+  "name": "T2",
+  "prompt": "3D animated comedy film, bright clean airplane cabin. A young man with messy black hair and stubble holds a smartphone up beside his face, the hand and the phone stay perfectly still. One eye is open and looks at the viewer, the other eye stays closed the whole time. He says one short dry matter of fact line with no expression, then lifts one eyebrow a little. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture. The face stays turned toward the camera."
+ },
+ {
+  "name": "K5",
+  "prompt": "3D animated comedy film, bright clean airplane cabin. A young man with messy black hair and stubble sits in a white airplane seat, looks straight into the camera and says two calm polite words with a small smile, then keeps smiling. His hands stay on his lap. Natural blinks. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture. The face stays turned toward the camera."
+ },
+ {
+  "name": "bolt1",
+  "img": "refs/two.png",
+  "frames": 33,
+  "seed": 11,
+  "prompt": "3D animated movie. Fast energetic natural movement, bright even daylight, the light and the colours never change. Inside a parked airplane cabin. The young woman with the high curly bun and the yellow hoodie jumps up from her seat in panic, grabs the handle of the orange suitcase beside her and rushes out of the picture to the right, pulling the suitcase behind her. Her white seat stays empty. The man on the left does not react at all: his eyes stay closed the whole time, his fingertips stay on his temple, completely calm. Static locked camera.",
+  "w": 704,
+  "h": 1280
+ },
+ {
+  "name": "n4",
+  "img": "refs/N4.png",
+  "frames": 25,
+  "seed": 21,
+  "prompt": "3D animated movie. Expressive comic acting, bright even daylight, the light and the colours never change. Close-up inside an airplane cabin of a young woman with a high curly bun and a yellow hoodie who has just understood that she is on the wrong plane. She gasps silently with huge eyes and a wide open mouth, her hand stays on her forehead, she shakes her head a little in panic and looks quickly to the side and back. She does not speak. Static locked camera.",
+  "w": 704,
+  "h": 1280
+ },
+ {
+  "name": "two1",
+  "img": "refs/two.png",
+  "frames": 25,
+  "seed": 31,
+  "prompt": "3D animated movie. Restrained natural acting, bright even daylight, the light and the colours never change. Inside a parked airplane cabin. The man on the left concentrates like a mind reader: his eyes stay closed the whole time, his fingertips stay on his temple, his other open hand trembles slightly as if he is feeling an invisible signal, a slight frown. The young woman beside him with crossed arms watches him with doubt, raises one eyebrow and tilts her head a little. Nobody speaks, mouths stay closed. Static locked camera.",
+  "w": 704,
+  "h": 1280
+ },
+ {
+  "name": "bolt2",
+  "img": "refs/two.png",
+  "frames": 33,
+  "seed": 12,
+  "prompt": "3D animated movie. Fast energetic natural movement, bright even daylight, the light and the colours never change. Inside a parked airplane cabin. The young woman with the high curly bun and the yellow hoodie jumps up from her seat in panic, grabs the handle of the orange suitcase beside her and rushes out of the picture to the right, pulling the suitcase behind her. Her white seat stays empty. The man on the left does not react at all: his eyes stay closed the whole time, his fingertips stay on his temple, completely calm. Static locked camera.",
+  "w": 704,
+  "h": 1280
+ }
+]
