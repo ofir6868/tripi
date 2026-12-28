@@ -167,8 +167,11 @@ const S = (name, p, extra = {}) => ({ name, path: p, ...extra });
 // tap there opens the question. (On the website nobody is asked, Dec 28 2026: `webBuilds`.)
 async function aiQuestion(page, shot) {
   const bare = () => page.evaluate(() => fetch('/api/ai/plan-chat-read', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: 'שלום' }) }).then((r) => r.status));
-  const own = (await fetch(`${BASE}/api/ai/plan-chat-read`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'TripMakerApp/1' }, body: JSON.stringify({ message: 'שלום' }) })).status;
-  const said = [await bare(), own];
+  const as = (agent) => fetch(`${BASE}/api/ai/plan-chat-read`, { method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': agent }, body: JSON.stringify({ message: 'שלום' }) }).then((r) => r.status);
+  const web = await as(IPHONE_UA);
+  console.log(`a stranger's words, unasked: the website answered ${web}`);
+  if (web !== 200) throw new Error(`the website's AI answered a visitor ${web}`);
+  const said = [await bare(), await as('TripMakerApp/1')];
   if (said.some((s) => s !== 428)) throw new Error(`the app's AI requests without a yes answered ${said.join(' and ')}, not 428`);
   await page.waitForFunction(() => window.PlanWizard);
   await page.evaluate(() => PlanWizard.add({ name: 'נאפולי', country: 'איטליה', cc: 'it' }));
