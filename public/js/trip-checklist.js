@@ -877,7 +877,6 @@ const TripChecklist = (() => {
       const due = dueInfo(it);
       TripPages.sheet('cl-item-sheet', {
         title: core ? esc(it.title) : 'פריט ברשימה',
-        sub: core ? 'אחד משלושת הפריטים החשובים — אפשר לסמן ולתייג, לא למחוק' : `${it.scope === 'shared' ? 'משותף — סימון אחד לכולם' : it.mine ? 'אישי ופרטי — רק אתם רואים' : 'אישי — כל משתתף מסמן לעצמו'}${it.source === 'ai' ? ' · הוצע על ידי ה-AI' : ''}`,
         cls: 'cl-sheet',
         // what a traveller touches on most items stays up top (name, note, what to do with it,
         // when); who/where/link/search keywords and the rare actions wait behind "עוד אפשרויות"
@@ -885,7 +884,7 @@ const TripChecklist = (() => {
           <form id="cl-item-form" autocomplete="off">
             ${core ? '' : `<div class="cl-f"><span>כותרת</span><div class="cl-title-row"><input name="title" value="${esc(it.title)}" maxlength="120" required><button type="button" class="cl-star${it.priority ? ' on' : ''}" aria-pressed="${!!it.priority}" aria-label="חשוב" title="חשוב">${it.priority === 2 ? '★★' : '★'}</button></div></div>`}
             <label class="cl-f"><span>הערה</span><textarea name="note" rows="1" maxlength="300" placeholder="איפה, כמה, למה…">${esc(it.note || '')}</textarea></label>
-            <div class="cl-f"><span>מה צריך לעשות</span><div class="cl-tagpick">${T.TAGS.filter((t) => t.key !== 'later').map((t) => `<button type="button" class="cl-tagbtn${it.tags.includes(t.key) ? ' on' : ''}" data-tag="${t.key}" style="--c:${t.color}" title="${esc(t.hint)}">${esc(t.label)}</button>`).join('')}</div></div>
+            <div class="cl-f"><span>מה צריך לעשות</span><div class="cl-tagpick few">${T.TAGS.filter((t) => t.key !== 'later').map((t) => `<button type="button" class="cl-tagbtn${it.tags.includes(t.key) ? ' on shown' : ''}" data-tag="${t.key}" style="--c:${t.color}" title="${esc(t.hint)}">${esc(t.label)}</button>`).join('')}<button type="button" class="cl-tagbtn cl-tag-more" aria-label="עוד תגיות">+</button></div></div>
             <label class="cl-f"><span>עד מתי</span><select name="due_days">${T.DUE_OPTIONS.map((o) => `<option value="${o.days === null ? '' : o.days}"${it.due_days === o.days ? ' selected' : ''}>${esc(o.label)}${o.days !== null && it.due_days === o.days && due && due.cls !== 'nodate' ? ` · ${esc(due.text)}` : ''}</option>`).join('')}</select></label>
             <details class="cl-more-opts">
               <summary>עוד אפשרויות</summary>
@@ -896,7 +895,7 @@ const TripChecklist = (() => {
               <label class="cl-f"><span>מילות חיפוש</span><input name="search" value="${esc(it.search || '')}" maxlength="160" placeholder="${esc(it.title)}"></label>
               <div class="cl-sheet-acts">
                 <a class="btn btn-ghost" href="${esc(it.link ? outLink(it.link) : searchUrl(it))}" target="_blank" rel="${relFor(it.link ? outLink(it.link) : '')}">${it.link ? ICON.link : ICON.search} ${it.link ? 'פתיחת הקישור' : 'חיפוש אונליין'}</a>
-                <button type="button" class="btn btn-ghost" id="cl-sheet-snooze">⏳ ${isSnoozed(it) ? 'להחזיר לרשימה' : 'לדחות להמשך'}</button>
+                <button type="button" class="btn btn-ghost" id="cl-sheet-snooze">${isSnoozed(it) ? 'להחזיר לרשימה' : 'לדחות להמשך'}</button>
                 ${core ? '' : `<button type="button" class="btn btn-ghost danger" id="cl-sheet-del">${ICON.trash} מחיקה</button>`}
               </div>
             </details>
@@ -910,7 +909,14 @@ const TripChecklist = (() => {
           const tags = new Set(it.tags);
           let priority = it.priority;
           let scope = it.scope;
-          el.querySelectorAll('.cl-tagbtn').forEach((b) => { b.onclick = () => { const k = b.dataset.tag; if (tags.has(k)) tags.delete(k); else tags.add(k); b.classList.toggle('on', tags.has(k)); }; });
+          // only the tags this item already has show; "+" opens the rest
+          const pick = el.querySelector('.cl-tagpick');
+          el.querySelector('.cl-tag-more').onclick = () => pick.classList.remove('few');
+          // the note grows to fit, so a long one is never cut off
+          const note = form.querySelector('textarea[name="note"]');
+          const fit = () => { note.style.height = 'auto'; note.style.height = `${note.scrollHeight + 2}px`; };
+          note.addEventListener('input', fit); requestAnimationFrame(fit);
+          el.querySelectorAll('.cl-tagbtn[data-tag]').forEach((b) => { b.onclick = () => { const k = b.dataset.tag; if (tags.has(k)) tags.delete(k); else tags.add(k); b.classList.toggle('on', tags.has(k)); }; });
           const star = el.querySelector('.cl-star');
           if (star) star.onclick = () => { priority = priority ? 0 : 1; star.classList.toggle('on', !!priority); star.setAttribute('aria-pressed', !!priority); star.textContent = '★'; };
           el.querySelectorAll('.cl-seg-btn').forEach((b) => {
@@ -922,7 +928,7 @@ const TripChecklist = (() => {
           });
           el.querySelector('#cl-sheet-snooze').onclick = async () => {
             const next = isSnoozed(it) ? it.tags.filter((k) => k !== 'later') : [...it.tags, 'later'];
-            if (await patch(it, { tags: next })) TripPages.closeSheet(() => TripPages.toast(next.includes('later') ? '⏳ נדחה להמשך — יחכה בתחתית הרשימה' : 'חזר לרשימה', 'ok'));
+            if (await patch(it, { tags: next })) TripPages.closeSheet(() => TripPages.toast(next.includes('later') ? 'נדחה לתחתית הרשימה' : 'חזר לרשימה', 'ok'));
           };
           el.querySelector('#cl-sheet-toggle').onclick = () => { toggle(it); TripPages.closeSheet(); };
           el.querySelector('#cl-sheet-del')?.addEventListener('click', async () => {

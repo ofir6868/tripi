@@ -4276,6 +4276,8 @@ body.budget-open { overflow: hidden; }
 .cl-f textarea { resize: vertical; }
 .cl-f[hidden] { display: none; }
 .cl-tagpick { display: flex; gap: 6px; flex-wrap: wrap; }
+.cl-tagpick.few .cl-tagbtn[data-tag]:not(.shown), .cl-tagpick:not(.few) .cl-tag-more { display: none; }
+.cl-tag-more { min-width: 44px; justify-content: center; }
 .cl-tagbtn {
   padding: 5px 10px; border-radius: 999px; cursor: pointer; font: inherit; font-size: .8rem; font-weight: 700;
   border: 1px solid var(--glass-border); background: transparent; color: var(--paper-dim);
