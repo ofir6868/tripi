@@ -92,6 +92,17 @@ final class LiveTests: XCTestCase {
         _ = try await web.view.callAsyncJavaScript("TRIPMAKER.saveAuth(token, user); return 1", arguments: ["token": other, "user": second["user"]!], in: nil, contentWorld: .page)
         try await until("the app takes the page's guest", 20) { store.token == other }
 
+        // a key the site refuses: the sign-in ends, and a file that is only on this phone waits
+        let mine = try XCTUnwrap(store.person)
+        let ticket = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).pdf"); try Data("a".utf8).write(to: ticket)
+        XCTAssertTrue(store.add(ticket, to: code))
+        store.signIn("refused", mine)
+        XCTAssertEqual(store.files(code).count, 1)
+        try await until("the refused sign-in ends", 40) { await store.refreshNow(); return store.token == nil }
+        XCTAssertEqual(store.files(code), [])
+        store.signIn(other, mine)
+        XCTAssertEqual(store.files(code).count, 1, "the file did not come back")
+
         // both guests go, and the phone lets go of them
         let gone = try await ask("/api/me/delete", ["confirm": true], token: token)
         XCTAssertEqual(gone["ok"] as? Bool, true)
@@ -100,6 +111,8 @@ final class LiveTests: XCTestCase {
         try await until("the phone forgets a deleted account", 40) { await store.refreshNow(); return store.token == nil }
         XCTAssertTrue(store.trips.isEmpty)
         XCTAssertNil(AppStore().token)
+        // deleted, not only ended: the file went with the account
+        store.signIn(other, mine); XCTAssertEqual(store.files(code), []); store.signOut()
     }
 
     /// a trip made, changed and deleted on the phone's own screens, by somebody who never signed in

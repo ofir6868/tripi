@@ -22,6 +22,7 @@ final class AppStore {
 
     let pictures: Pictures
     private let home: URL
+    private let own: PhoneFiles
     private let monitor = NWPathMonitor()
     private var refreshing: Task<Void, Never>?
     let isDemo: Bool
@@ -33,6 +34,7 @@ final class AppStore {
         var keepOut = URLResourceValues(); keepOut.isExcludedFromBackup = true // it all comes back from the site
         try? base.setResourceValues(keepOut)
         home = base
+        own = PhoneFiles(shown: base.appending(path: "files"), held: URL.applicationSupportDirectory.appending(path: demo ? "demo-held" : "tripmaker-held"))
         pictures = Pictures(base.appending(path: "covers"))
         #if DEBUG
         if demo { Demo.fill(self); return }
@@ -42,6 +44,8 @@ final class AppStore {
         if token != nil, !UserDefaults.standard.bool(forKey: "installed") { token = nil; Keychain.token = nil }
         UserDefaults.standard.set(true, forKey: "installed")
         person = read("person.json")
+        own.sweep()
+        if token != nil, let person { own.bringBack(for: person.id) } // closed halfway through a sign-out that did not happen
         trips = read("trips.json") ?? []
         for t in trips { if let d: TripDetail = read("trip-\(t.shareCode).json") { details[t.shareCode] = d } }
         monitor.pathUpdateHandler = { path in
@@ -105,7 +109,7 @@ final class AppStore {
             trips = try JSONDecoder().decode([Lenient<TripSummary>].self, from: listData).compactMap(\.value)
             write(trips, "trips.json")
         } catch let t as Site.Trouble where t.expired {
-            if token == mine { signOut() }
+            if token == mine { if t.gone { signOut() } else { ended() } }
             return
         } catch { return } // what is on the phone stays
         prune()
@@ -276,18 +280,14 @@ final class AppStore {
 
     /// files shared into the app from Mail, Files or Photos: on this phone only
     func files(_ code: String) -> [URL] {
-        ((try? FileManager.default.contentsOfDirectory(at: folder(code).appending(path: "mine"), includingPropertiesForKeys: nil)) ?? []).sorted { $0.lastPathComponent < $1.lastPathComponent }
+        ((try? FileManager.default.contentsOfDirectory(at: own.mine(code), includingPropertiesForKeys: nil)) ?? []).sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
     @discardableResult func add(_ file: URL, to code: String) -> Bool {
         let scoped = file.startAccessingSecurityScopedResource()
         defer { if scoped { file.stopAccessingSecurityScopedResource() } }
-        let dir = folder(code).appending(path: "mine")
+        let dir = own.mine(code)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        var to = dir.appending(path: file.lastPathComponent)
-        let base = file.deletingPathExtension().lastPathComponent, ext = file.pathExtension
-        var n = 2
-        while FileManager.default.fileExists(atPath: to.path) { to = dir.appending(path: "\(base) \(n).\(ext)"); n += 1 }
-        do { try FileManager.default.copyItem(at: file, to: to) } catch { return false }
+        do { try FileManager.default.copyItem(at: file, to: own.free(file.lastPathComponent, in: dir)) } catch { return false }
         if file.path.contains("/Inbox/") { try? FileManager.default.removeItem(at: file) }
         return true
     }
@@ -307,17 +307,29 @@ final class AppStore {
         if let token, let user { setPerson(token, user); refresh() } else { forgetDevice() }
     }
     private func setPerson(_ token: String, _ user: Person) {
-        if let was = person, was.id != user.id, !was.guest { clearTrips() }
+        // somebody else, with no "יציאה" before: what was here is the other's
+        if let was = person, was.id != user.id, !was.guest { own.hold(for: was.id); clearTrips() }
         refreshing?.cancel(); refreshing = nil
         self.token = token; Keychain.token = token
         person = user; write(user, "person.json")
+        own.bringBack(for: user.id)
     }
-    func signOut() { forgetDevice(); bump() }
+    /// their own choice ("יציאה", or the account was deleted): nothing of theirs stays here
+    func signOut() {
+        if let person { own.forget(person.id) }
+        forgetDevice(); bump()
+    }
+    /// ended from outside, nobody here asked for it: files that are only on this phone wait,
+    /// unseen, for the same person to sign in again (PhoneFiles.swift)
+    func ended() {
+        if let person { own.hold(for: person.id) }
+        forgetDevice(); bump()
+    }
 
     /// whoever took Apple's sign-in back in the phone's settings is signed out here too
     func checkApple() async {
         guard !isDemo, token != nil, let id = UserDefaults.standard.string(forKey: "apple_user") else { return }
-        if (try? await ASAuthorizationAppleIDProvider().credentialState(forUserID: id)) == .revoked { signOut() }
+        if (try? await ASAuthorizationAppleIDProvider().credentialState(forUserID: id)) == .revoked { ended() }
     }
 
     private func bump() { epoch += 1; UserDefaults.standard.set(epoch, forKey: "epoch") }

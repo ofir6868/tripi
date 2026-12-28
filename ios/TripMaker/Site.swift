@@ -15,6 +15,7 @@ enum Site {
     struct Trouble: LocalizedError {
         var message: String; var status: Int
         var ours = true // the site's own words; otherwise a proxy or the network gave up on the way
+        var gone = false // the account itself is no more, not only this sign-in
         var errorDescription: String? { message }
         var expired: Bool { status == 401 }
     }
@@ -46,8 +47,9 @@ enum Site {
         catch { throw Trouble(message: "אין חיבור לאינטרנט. נסו שוב כשתהיה קליטה", status: 0, ours: false) }
         let status = (reply as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            let said = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? String
-            throw Trouble(message: said ?? "משהו השתבש. נסו שוב", status: status, ours: said != nil)
+            let answer = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+            let said = answer?["error"] as? String
+            throw Trouble(message: said ?? "משהו השתבש. נסו שוב", status: status, ours: said != nil, gone: answer?["gone"] as? Bool ?? false)
         }
         return data
     }

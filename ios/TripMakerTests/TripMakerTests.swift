@@ -191,4 +191,67 @@ final class TripMakerTests: XCTestCase {
         XCTAssertEqual(try detail(start: nil).firstEmptyDay, 3)
         XCTAssertNil(try detail(start: nil, days: 2).firstEmptyDay)
     }
+
+    // MARK: files that are only on this phone
+
+    private func phone() -> (PhoneFiles, URL) {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+        return (PhoneFiles(shown: root.appending(path: "files"), held: root.appending(path: "held")), root)
+    }
+    private func put(_ text: String, _ name: String, _ dir: URL) throws {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data(text.utf8).write(to: dir.appending(path: name))
+    }
+    private func names(_ dir: URL) -> [String] { ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).sorted() }
+
+    func testFilesWaitForTheirOwnerAndNobodyElse() throws {
+        let (p, root) = phone()
+        try put("a", "כרטיס.pdf", p.mine("111111")); try put("b", "ביטוח", p.mine("222222"))
+        try put("site", "אישור.pdf", root.appending(path: "files/111111/site-9")) // the site has this one
+        p.hold(for: 7)
+        XCTAssertEqual(names(p.mine("111111")) + names(p.mine("222222")), [], "still in sight")
+        XCTAssertEqual(names(root.appending(path: "files/111111/site-9")), ["אישור.pdf"])
+        p.bringBack(for: 8)
+        XCTAssertEqual(names(p.mine("111111")) + names(p.mine("222222")), [], "somebody else got them")
+        // meanwhile the same name was shared in anew: neither is written over
+        try put("c", "כרטיס.pdf", p.mine("111111"))
+        p.bringBack(for: 7)
+        XCTAssertEqual(names(p.mine("111111")), ["כרטיס 2.pdf", "כרטיס.pdf"]); XCTAssertEqual(names(p.mine("222222")), ["ביטוח"])
+        XCTAssertEqual(try String(contentsOf: p.mine("111111").appending(path: "כרטיס.pdf"), encoding: .utf8), "c")
+        XCTAssertEqual(try String(contentsOf: p.mine("111111").appending(path: "כרטיס 2.pdf"), encoding: .utf8), "a")
+        XCTAssertEqual(names(root.appending(path: "held")), [], "something stayed behind")
+    }
+    func testFilesHeldTwiceAndTheOnesNobodyCameFor() throws {
+        let (p, root) = phone()
+        try put("a", "x.pdf", p.mine("111111")); p.hold(for: 7)
+        try put("b", "x.pdf", p.mine("111111")); p.hold(for: 7)
+        XCTAssertEqual(names(root.appending(path: "held/7/111111")), ["x 2.pdf", "x.pdf"])
+        p.sweep(now: .now.addingTimeInterval(89 * 86400)); XCTAssertEqual(names(root.appending(path: "held")), ["7"])
+        p.sweep(now: .now.addingTimeInterval(91 * 86400)); XCTAssertEqual(names(root.appending(path: "held")), [])
+        try put("a", "x.pdf", p.mine("111111")); p.hold(for: 7); p.forget(7); p.bringBack(for: 7)
+        XCTAssertEqual(names(p.mine("111111")), [])
+    }
+    /// the whole store: who signs in after what
+    @MainActor func testWhoSeesTheFilesAfterASignInEnds() throws {
+        AppStore().signOut()
+        let store = AppStore()
+        let noa = Person(id: 2_000_000_007, name: "נועה"), dan = Person(id: 2_000_000_008, name: "דן")
+        defer { store.signIn("t", dan); store.signOut(); store.signIn("t", noa); store.signOut() }
+        let ticket = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).pdf"); try Data("a".utf8).write(to: ticket)
+        // nothing here waits, so the refresh each sign-in asks for never gets to run
+        store.signIn("t1", noa); XCTAssertTrue(store.add(ticket, to: "111111"))
+        store.ended()
+        XCTAssertNil(store.token); XCTAssertNil(store.person); XCTAssertEqual(store.files("111111"), [])
+        store.signIn("t2", dan); XCTAssertEqual(store.files("111111"), [], "another person sees them")
+        store.signOut(); XCTAssertEqual(store.files("111111"), [])
+        store.signIn("t3", noa); XCTAssertEqual(store.files("111111").count, 1, "they did not come back")
+        // another person signs in on a page while Noa is still in
+        store.signIn("t4", dan); XCTAssertEqual(store.files("111111"), [])
+        store.signIn("t5", noa); XCTAssertEqual(store.files("111111").count, 1)
+        // the same person, a new key
+        store.signIn("t6", noa); XCTAssertEqual(store.files("111111").count, 1)
+        // her own "יציאה" is for good
+        store.signOut(); store.signIn("t7", noa); XCTAssertEqual(store.files("111111"), [])
+    }
 }
