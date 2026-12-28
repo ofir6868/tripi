@@ -17,6 +17,8 @@ struct TodayScreen: View {
                         else { NoTrips(signIn: $signIn).containerRelativeFrame(.vertical) { h, _ in h * 0.9 } }
                     }
                     .refreshable { await store.refreshNow() }
+                    // what scrolls away does not pass behind the clock
+                    .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 0).background(Color.ink.ignoresSafeArea(edges: .top)) }
                     .onChange(of: store.aim, initial: true) {
                         guard let a = store.aim, store.tab == .today, store.current(on: day)?.shareCode == a.code else { return }
                         store.aim = nil; path = []
