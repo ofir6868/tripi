@@ -3,20 +3,18 @@
   "name": "j7r0",
   "model": "gemini-3.6-flash",
   "listen": [
-   "clip3.mp3",
-   "clip4.mp3",
-   "clip2.mp3"
+   "one.mp3",
+   "two.mp3"
   ],
-  "ask": "Three audio clips in Hebrew, one male speaker each. For each clip in order: score 0 to 10 how much the speaker sounds like someone born and raised speaking Hebrew. Listen to the resh, the lamed, the vowels, word stress and melody, and to any brand name said in the middle. List the exact words with a foreign colour and say which accent it is. Do not assume that all clips are alike. Then list any mispronounced or wrongly stressed word with its time. Short answer."
+  "ask": "Two audio clips in Hebrew, one and two, each with a male speaker and perhaps soft music. One of them was rejected by an Israeli client because of a heavy foreign accent. Listen to the resh, vowels, melody and the product name. Which clip has the foreign accent, which accent is it, and on which words do you hear it? Then: does the OTHER clip have any foreign colour at all, 0 to 10, 10 = fully native? If you honestly cannot hear a difference, say so."
  },
  {
   "name": "j7r1",
-  "model": "gemini-3.5-flash",
+  "model": "gemini-3-flash-preview",
   "listen": [
-   "clip3.mp3",
-   "clip4.mp3",
-   "clip2.mp3"
+   "one.mp3",
+   "two.mp3"
   ],
-  "ask": "Three audio clips in Hebrew, one male speaker each. For each clip in order: score 0 to 10 how much the speaker sounds like someone born and raised speaking Hebrew. Listen to the resh, the lamed, the vowels, word stress and melody, and to any brand name said in the middle. List the exact words with a foreign colour and say which accent it is. Do not assume that all clips are alike. Then list any mispronounced or wrongly stressed word with its time. Short answer."
+  "ask": "Two audio clips in Hebrew, one and two, each with a male speaker and perhaps soft music. One of them was rejected by an Israeli client because of a heavy foreign accent. Listen to the resh, vowels, melody and the product name. Which clip has the foreign accent, which accent is it, and on which words do you hear it? Then: does the OTHER clip have any foreign colour at all, 0 to 10, 10 = fully native? If you honestly cannot hear a difference, say so."
  }
 ]
