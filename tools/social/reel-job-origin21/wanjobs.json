@@ -1,0 +1,27 @@
+[
+ {
+  "name": "ts5",
+  "prompt": "3D animated comedy film, night in a small kitchen, one warm lamp. Medium close up of a tired overwhelmed young man with messy black hair and a short beard, face straight to the camera. First his lips are closed, then he speaks loudly over the noise of a crowd, desperate and funny, begging them, eyebrows raised, he shakes his head a little. Clear precise natural lip movements that match the Hebrew speech exactly, the lips close fully on every m, b and p, the jaw and cheeks move with the mouth, the mouth is closed when he is silent, natural blinks. No smile. The camera and the background stay still. Nobody else comes near him. His face stays turned toward the camera."
+ },
+ {
+  "name": "s3w",
+  "img": "refs/s3w.png",
+  "frames": 33,
+  "seed": 41,
+  "prompt": "3D animated comedy film, sunrise in the desert. A smiling dark haired young man with a compass necklace walks calmly toward the camera, sure of the way. Behind him a ginger young soldier walks fast to catch up with him and calls him with a friendly impatient face, his mouth moves as he calls twice. Two other soldiers walk far behind. Natural walking, the feet plant on the rocks. The camera moves back slowly in front of them."
+ },
+ {
+  "name": "s6n",
+  "img": "refs/s6n.png",
+  "frames": 33,
+  "seed": 43,
+  "prompt": "3D animated comedy film, warm night kitchen. The crowd in the doorway cheers with joy, people laugh, look at their phones, wave and lower their paper maps. In front at the round table the dark haired young man leans back in his chair, laughs with relief, his shoulders drop and he wipes his forehead. Natural lively movement of all the people. The camera is static."
+ },
+ {
+  "name": "s8n",
+  "img": "refs/s8n.png",
+  "frames": 41,
+  "seed": 45,
+  "prompt": "3D animated comedy film, sunset in a big city, a traffic jam. A ginger man seen from behind stands in the roof opening of his car, very happy: he jumps up and down, punches the air and waves both raised arms widely from side to side with big fast movements. Cars around him creep forward, red brake lights flicker. The billboard picture does not move or change. Static camera."
+ }
+]

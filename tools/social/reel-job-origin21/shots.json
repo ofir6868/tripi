@@ -1,0 +1,14 @@
+[
+ {
+  "name": "ts5",
+  "img": "refs/ts5.png",
+  "wav": "a_ts5.wav",
+  "seeds": [
+   4
+  ],
+  "prompt": "3D animated comedy film, night in a small kitchen, one warm lamp. Medium close up of a tired overwhelmed young man with messy black hair and a short beard, face straight to the camera. First his lips are closed, then he speaks loudly over the noise of a crowd, desperate and funny, begging them, eyebrows raised, he shakes his head a little. Clear precise natural lip movements that match the Hebrew speech exactly, the lips close fully on every m, b and p, the jaw and cheeks move with the mouth, the mouth is closed when he is silent, natural blinks. No smile. The camera and the background stay still. Nobody else comes near him. His face stays turned toward the camera.",
+  "w": 384,
+  "h": 672,
+  "latents": 30
+ }
+]
