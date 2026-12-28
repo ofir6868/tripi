@@ -1,20 +1,18 @@
 [
  {
-  "name": "j7r0",
+  "name": "j7s0",
   "model": "gemini-3.6-flash",
   "listen": [
-   "one.mp3",
-   "two.mp3"
+   "film.mp3"
   ],
-  "ask": "Two audio clips in Hebrew, one and two, each with a male speaker and perhaps soft music. One of them was rejected by an Israeli client because of a heavy foreign accent. Listen to the resh, vowels, melody and the product name. Which clip has the foreign accent, which accent is it, and on which words do you hear it? Then: does the OTHER clip have any foreign colour at all, 0 to 10, 10 = fully native? If you honestly cannot hear a difference, say so."
+  "ask": "This is the full soundtrack, 32 seconds, of a finished animated Hebrew comedy Reel for Instagram: voices, music and effects. You have not seen the picture and know nothing about it. You are a demanding Israeli sound director. 1) Write every word you hear, with start times. 2) Retell the story in three sentences and say what you did not understand. 3) Honest scores 0 to 10, no politeness and no rounding up: naturalness of the Israeli delivery, comic acting, voice clarity over the music, music and effects, whole soundtrack. 4) The three weakest moments with their time and why. 5) Anything robotic, sudden, too loud or cut off."
  },
  {
-  "name": "j7r1",
+  "name": "j7s1",
   "model": "gemini-3-flash-preview",
   "listen": [
-   "one.mp3",
-   "two.mp3"
+   "film.mp3"
   ],
-  "ask": "Two audio clips in Hebrew, one and two, each with a male speaker and perhaps soft music. One of them was rejected by an Israeli client because of a heavy foreign accent. Listen to the resh, vowels, melody and the product name. Which clip has the foreign accent, which accent is it, and on which words do you hear it? Then: does the OTHER clip have any foreign colour at all, 0 to 10, 10 = fully native? If you honestly cannot hear a difference, say so."
+  "ask": "This is the full soundtrack, 32 seconds, of a finished animated Hebrew comedy Reel for Instagram: voices, music and effects. You have not seen the picture and know nothing about it. You are a demanding Israeli sound director. 1) Write every word you hear, with start times. 2) Retell the story in three sentences and say what you did not understand. 3) Honest scores 0 to 10, no politeness and no rounding up: naturalness of the Israeli delivery, comic acting, voice clarity over the music, music and effects, whole soundtrack. 4) The three weakest moments with their time and why. 5) Anything robotic, sudden, too loud or cut off."
  }
 ]
