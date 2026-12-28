@@ -17,6 +17,7 @@ enum Demo {
         case "new", "newfull", "consent", "chat", "late": s.tab = .new
         case "day1", "day2", "day3", "day4", "map": s.tab = .trips; s.opened = undated
         case "undated": s.tab = .trips
+        case "faces": Task { await Gallery.save(s) }
         default: s.tab = .today
         }
     }
@@ -46,6 +47,30 @@ enum Demo {
         ])
     }
 
+    /// the hours and the trips the widgets are looked at with: `-widget now` and the rest
+    static let moments = ["now", "flight", "gap", "last", "night", "eve", "before", "final", "free", "long", "bare", "undated", "none"]
+    static var moment: String? { UserDefaults.standard.string(forKey: "widget") }
+
+    @MainActor static func trip(startingIn days: Int) -> TripDetail { rome(Day.today.adding(days)) }
+    @MainActor static func handoff(for moment: String) -> Handoff {
+        func at(_ d: TripDetail, _ h: Int, _ m: Int = 0) -> Handoff { Handoff(trips: Shelf([d]).forWidgets(on: .today), pretend: h * 60 + m) }
+        switch moment {
+        case "flight": return at(trip(startingIn: 0), 7)
+        case "gap": return at(trip(startingIn: -1), 11, 30)
+        case "last": return at(trip(startingIn: -1), 20)
+        case "night": return at(trip(startingIn: -1), 22, 30)
+        case "eve": return at(trip(startingIn: 1), 18)
+        case "before": return at(trip(startingIn: 12), 10)
+        case "final": return at(trip(startingIn: -3), 16)
+        case "free": var d = trip(startingIn: -1); d.items.removeAll { [2, 3].contains($0.dayNumber) }; return at(d, 10)
+        case "long": var d = cologne; d.trip.startDate = iso(Day.today.adding(-3)); return at(d, 11)
+        case "bare": var d = trip(startingIn: -1); d.items = d.items.map { var s = $0; s.timeLabel = nil; return s }; return at(d, 10)
+        case "undated": return at(cologne, 10)
+        case "none": return Handoff(trips: [], pretend: 600)
+        default: return at(trip(startingIn: -1), 10)
+        }
+    }
+
     @MainActor static func fill(_ s: AppStore) {
         if screen == "building" {
             var d = cologne; d.items = []; d.trip.isDraft = true; d.canEdit = true
@@ -58,7 +83,17 @@ enum Demo {
             return
         }
         let ahead = screen == "waiting"
-        let start = Day.today.adding(ahead ? 12 : -1)
+        func other(_ id: Int, _ code: String, _ title: String, _ cover: String, _ from: Day, _ days: Int, _ emoji: String) -> TripDetail {
+            TripDetail(trip: TripSummary(id: id, shareCode: code, title: title, destination: title, country: nil, emoji: emoji, coverImage: cover, startDate: iso(from), days: days, isDraft: false, isMine: true), items: [])
+        }
+        var all = [rome(Day.today.adding(ahead ? 12 : -1))]
+        if !ahead {
+            all.append(other(2, "2", "סופ\"ש בלונדון", "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80", Day.today.adding(38), 4, "🎡"))
+            all.append(other(3, "3", "פריז", "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80", Day.today.adding(-120), 5, "🥐"))
+        }
+        s.seed(Person(id: 1, name: "נועה", email: nil, isGuest: false, hasPassword: true, aiOk: true), all)
+    }
+    private static func rome(_ start: Day) -> TripDetail {
         func stop(_ id: Int, _ day: Int, _ time: String, _ title: String, _ note: String?, _ cat: String, _ lat: Double?, _ lon: Double?, _ way: Transit? = nil) -> Stop {
             Stop(id: id, dayNumber: day, timeLabel: time, title: title, note: note, category: cat, area: nil, placeQuery: nil, lat: lat, lon: lon, transit: way)
         }
@@ -80,15 +115,7 @@ enum Demo {
             stop(11, 4, "10:00", "גלריה בורגזה", "כניסה לפי שעה, רק בהזמנה", "אמנות", 41.9142, 12.4923),
             stop(12, 4, "12:30", "גני וילה בורגזה", nil, "טבע", 41.9128, 12.4852),
         ]
-        func other(_ id: Int, _ code: String, _ title: String, _ cover: String, _ from: Day, _ days: Int, _ emoji: String) -> TripDetail {
-            TripDetail(trip: TripSummary(id: id, shareCode: code, title: title, destination: title, country: nil, emoji: emoji, coverImage: cover, startDate: iso(from), days: days, isDraft: false, isMine: true), items: [])
-        }
-        var all = [TripDetail(trip: rome, items: items, hotels: [Hotel(id: 1, name: "מלון ליד הפנתאון", nightStart: 1, nightEnd: 3)], moments: [], canEdit: true)]
-        if !ahead {
-            all.append(other(2, "2", "סופ\"ש בלונדון", "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80", Day.today.adding(38), 4, "🎡"))
-            all.append(other(3, "3", "פריז", "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80", Day.today.adding(-120), 5, "🥐"))
-        }
-        s.seed(Person(id: 1, name: "נועה", email: nil, isGuest: false, hasPassword: true, aiOk: true), all)
+        return TripDetail(trip: rome, items: items, hotels: [Hotel(id: 1, name: "מלון ליד הפנתאון", nightStart: 1, nightEnd: 3)], moments: [], canEdit: true)
     }
     private static func iso(_ d: Day) -> String { String(format: "%04d-%02d-%02dT00:00:00.000Z", d.y, d.m, d.d) }
 }

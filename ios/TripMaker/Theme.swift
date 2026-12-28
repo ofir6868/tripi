@@ -1,16 +1,5 @@
 import SwiftUI
 
-extension Color {
-    static let ink = Color(red: 0.047, green: 0.055, blue: 0.110)      // #0c0e1c, the site's night
-    static let card = Color(red: 0.094, green: 0.106, blue: 0.176)
-    static let line = Color.white.opacity(0.09)
-    static let paper = Color(red: 0.96, green: 0.95, blue: 0.93)
-    static let dim = Color(red: 0.70, green: 0.71, blue: 0.78)
-    static let amber = Color(red: 1.0, green: 0.588, blue: 0.290)      // #ff964a
-    static let amberDeep = Color(red: 1.0, green: 0.408, blue: 0.251)  // #ff6840
-    static let onAmber = Color(red: 0.13, green: 0.06, blue: 0.03)
-}
-
 struct MainButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

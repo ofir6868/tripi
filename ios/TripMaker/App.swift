@@ -27,6 +27,7 @@ struct TripMakerApp: App {
             Root().environment(store).environment(\.layoutDirection, .rightToLeft).environment(\.locale, Locale(identifier: "he_IL"))
                 .tint(Color.amber).preferredColorScheme(.dark).foregroundStyle(Color.paper)
         }
+        .backgroundTask(.appRefresh(AppStore.errand)) { await store.runErrand() }
     }
 }
 
@@ -55,8 +56,8 @@ struct Root: View {
             NewTripScreen().tabItem { Label("טיול חדש", systemImage: "plus.circle.fill") }.tag(AppStore.Tab.new)
             AccountScreen().tabItem { Label("חשבון", systemImage: "person.crop.circle.fill") }.tag(AppStore.Tab.account)
         }
-        .onChange(of: phase, initial: true) { if phase == .active { store.refresh(); Task { await store.checkApple() } } }
-        .onOpenURL { u in if u.isFileURL { store.incoming = u } }
+        .onChange(of: phase, initial: true) { if phase == .active { store.refresh(); store.tellWidgets(); Task { await store.checkApple() } } else if phase == .background { store.planErrand() } }
+        .onOpenURL { u in if u.isFileURL { store.incoming = u } else if let door = Door(u) { store.go(door) } }
         .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in Task { await store.checkApple() } }
         .sheet(isPresented: Binding(get: { store.incoming != nil }, set: { if !$0 { store.incoming = nil } })) { IncomingFile().presentationDetents([.medium, .large]) }
     }

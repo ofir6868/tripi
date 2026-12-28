@@ -1,24 +1,41 @@
 import SwiftUI
 import Network
 import AuthenticationServices
+import BackgroundTasks
+import WidgetKit
 
 /// Everything the screens show: who is signed in, and their trips as last seen, on disk.
 @MainActor @Observable
 final class AppStore {
     private(set) var token: String?
     private(set) var person: Person?
-    private(set) var trips: [TripSummary] = []
-    private(set) var details: [String: TripDetail] = [:]
+    private(set) var trips: [TripSummary] = [] { didSet { tellWidgets() } }
+    private(set) var details: [String: TripDetail] = [:] { didSet { tellWidgets() } }
     private(set) var online = true
     private(set) var loading = false
     var remindersOn = Reminders.isOn
     var tab: Tab = .today
     var opened: String?          // a trip asked for from outside: a reminder, a link
+    var aim: Aim?                // and the stop in it, from a widget: shown, then forgotten
     var incoming: URL?           // a file shared into the app, waiting for its trip
     /// counts sign-ins and sign-outs made here, so a web page takes each one once (WebScreen.swift)
     private(set) var epoch = UserDefaults.standard.integer(forKey: "epoch")
 
     enum Tab: Hashable { case today, trips, new, account }
+    struct Aim: Equatable { var code: String; var day: Int; var id: Int }
+
+    /// a tap on a widget
+    func go(_ door: Door) {
+        incoming = nil
+        switch door {
+        case .today: tab = .today
+        case .trip(let code): tab = .trips; opened = code
+        case .stop(let code, let day, let id):
+            aim = Aim(code: code, day: day, id: id)
+            // today's own screen when the stop is on it, the trip's page for any other day
+            if let t = current(on: .today), t.shareCode == code, t.dayNumber(on: .today) == day { tab = .today } else { tab = .trips; opened = code }
+        }
+    }
 
     let pictures: Pictures
     private let home: URL
@@ -48,6 +65,7 @@ final class AppStore {
         if token != nil, let person { own.bringBack(for: person.id) } // closed halfway through a sign-out that did not happen
         trips = read("trips.json") ?? []
         for t in trips { if let d: TripDetail = read("trip-\(t.shareCode).json") { details[t.shareCode] = d } }
+        tellWidgets() // what was already here before there were widgets
         monitor.pathUpdateHandler = { path in
             let up = path.status == .satisfied
             Task { @MainActor [weak self] in
@@ -72,16 +90,58 @@ final class AppStore {
 
     // MARK: which trip matters now
 
-    // a trip still being planned counts once it has a route, after the ones that are settled
-    private var ready: [TripSummary] {
-        let settled = trips.filter { !($0.isDraft ?? false) }
-        return settled + trips.filter { ($0.isDraft ?? false) && !(details[$0.shareCode]?.items.isEmpty ?? true) }
-    }
-    func current(on day: Day) -> TripSummary? { ready.first { $0.isUnderWay(on: day) } }
-    func next(after day: Day) -> TripSummary? { ready.filter { $0.isAhead(on: day) }.min { $0.start! < $1.start! } }
+    private var shelf: Shelf { Shelf(trips: trips, details: details) }
+    func current(on day: Day) -> TripSummary? { shelf.current(on: day) }
+    func next(after day: Day) -> TripSummary? { shelf.next(after: day) }
+    var undated: TripSummary? { shelf.undated }
 
-    /// planned, with no dates yet: the newest, when nothing with a date is coming
-    var undated: TripSummary? { ready.filter { $0.start == nil }.max { $0.id < $1.id } }
+    // MARK: the widgets
+
+    @ObservationIgnored private var telling = false
+    /// leaves the widgets the trips as they stand now; many changes in a row are told once
+    func tellWidgets(again: Bool = false) {
+        guard !telling else { return }
+        telling = true
+        Task {
+            telling = false
+            var left = Handoff(trips: shelf.forWidgets(on: .today))
+            #if DEBUG
+            if isDemo { left = Demo.moment.map(Demo.handoff(for:)) ?? Handoff(trips: left.trips, pretend: 581) }
+            #endif
+            var new = left.save()
+            for d in left.trips {
+                guard let to = Handoff.cover(d.trip.coverImage), !FileManager.default.fileExists(atPath: to.path),
+                      let small = await pictures.image(d.trip.coverImage)?.fitted(800) else { continue }
+                guard Handoff.read() == left else { return } // signed out, or changed, meanwhile
+                if (try? small.jpegData(compressionQuality: 0.8)?.write(to: to, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])) != nil { new = true }
+            }
+            left.sweep()
+            // the phone landed somewhere else: the same trips, by another clock
+            let zone = TimeZone.current.identifier
+            if zone != UserDefaults.standard.string(forKey: "widget_zone") { new = true; UserDefaults.standard.set(zone, forKey: "widget_zone") }
+            if new || again { WidgetCenter.shared.reloadAllTimelines() }
+        }
+    }
+
+    /// while the app is away: the one trip that is on or about to be, so that what a friend
+    /// changed on the site reaches the widgets too
+    static let errand = "il.co.tripmaker.app.refresh"
+    private var pressing: String? {
+        let today = Day.today
+        if let t = current(on: today) { return t.shareCode }
+        return next(after: today).flatMap { today.days(to: $0.start!) <= 2 ? $0.shareCode : nil }
+    }
+    func planErrand() {
+        guard !isDemo, token != nil, pressing != nil else { return }
+        let r = BGAppRefreshTaskRequest(identifier: Self.errand)
+        r.earliestBeginDate = .now.addingTimeInterval(3 * 3600)
+        try? BGTaskScheduler.shared.submit(r)
+    }
+    func runErrand() async {
+        planErrand()
+        if let code = pressing { await loadTrip(code) }
+        tellWidgets()
+    }
 
     // MARK: fetching
 

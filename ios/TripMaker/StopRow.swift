@@ -10,13 +10,14 @@ struct StopRow: View {
     var isNext = false
     var isPast = false
     var isLast = false
+    var isLit = false // just opened from a widget
     var edit: (() -> Void)?
     @State private var shown: URL?
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(spacing: 0) {
-                Image(systemName: Self.icon(stop)).font(.system(size: 14, weight: .semibold))
+                Image(systemName: stop.icon).font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(isFramed ? Color.onAmber : Color.amber).frame(width: 34, height: 34)
                     .background(isFramed ? Color.amber : Color.amber.opacity(0.14), in: .circle)
                 if !isLast { Rectangle().fill(Color.line).frame(width: 2).frame(maxHeight: .infinity) }
@@ -37,6 +38,7 @@ struct StopRow: View {
             }
             .padding(isFramed ? 12 : 0)
             .background { if isFramed { frame } }
+            .background { if isLit { RoundedRectangle(cornerRadius: 18).fill(Color.amber.opacity(0.22)).padding(isFramed ? 0 : -8).transition(.opacity) } }
             .padding(.bottom, isLast ? 0 : 20)
         }
         .opacity(isPast ? 0.5 : 1)
@@ -44,6 +46,9 @@ struct StopRow: View {
         .accessibilityAction(named: "עריכה") { edit?() }
         .sheet(item: $shown) { FilePreview(url: $0).ignoresSafeArea() }
     }
+
+    /// where a list scrolls to
+    static func mark(_ id: Int) -> String { "stop-\(id)" }
 
     private var isFramed: Bool { isNow || isNext }
     /// an amber frame around the stop that comes next, and a heavier, lit one around the one under way
@@ -80,29 +85,6 @@ struct StopRow: View {
         let way = [t.from, t.to].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ← ")
         let bits = [way, [t.carrier, t.number].compactMap { $0 }.joined(separator: " "), t.seat.map { "מושב \($0)" } ?? "", t.booking.map { "הזמנה \($0)" } ?? "", t.arr.map { "הגעה \($0)" } ?? ""].filter { !$0.isEmpty }
         return bits.isEmpty ? nil : bits.joined(separator: " · ")
-    }
-    static func icon(_ s: Stop) -> String {
-        switch s.transit?.mode ?? "" {
-        case "flight", "plane": return "airplane"
-        case "train", "rail": return "tram.fill"
-        case "bus": return "bus.fill"
-        case "ferry", "boat": return "ferry.fill"
-        case "car", "drive": return "car.fill"
-        default: break
-        }
-        switch s.category ?? "" {
-        case "אוכל": return "fork.knife"
-        case "היסטוריה", "תרבות": return "building.columns.fill"
-        case "אמנות": return "paintpalette.fill"
-        case "טבע": return "leaf.fill"
-        case "נוף": return "mountain.2.fill"
-        case "ים": return "beach.umbrella.fill"
-        case "חיי לילה": return "moon.stars.fill"
-        case "קניות": return "bag.fill"
-        case "לינה": return "bed.double.fill"
-        case "נסיעה": return "arrow.left.arrow.right"
-        default: return "mappin"
-        }
     }
 }
 

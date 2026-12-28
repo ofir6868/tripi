@@ -4,19 +4,28 @@ struct TodayScreen: View {
     @Environment(AppStore.self) private var store
     @State private var path: [String] = []
     @State private var signIn = false
+    @State private var lit: Int?
 
     var body: some View {
         NavigationStack(path: $path) {
             TimelineView(.everyMinute) { clock in
                 let now = store.now(clock.date), day = Day(now)
-                ScrollView {
-                    if let t = store.current(on: day) { underWay(t, day, now) }
-                    else if let t = store.next(after: day) ?? store.undated { waiting(t, day) }
-                    else { NoTrips(signIn: $signIn).containerRelativeFrame(.vertical) { h, _ in h * 0.9 } }
-                }.refreshable { await store.refreshNow() }
+                ScrollViewReader { reader in
+                    ScrollView {
+                        if let t = store.current(on: day) { underWay(t, day, now) }
+                        else if let t = store.next(after: day) ?? store.undated { waiting(t, day) }
+                        else { NoTrips(signIn: $signIn).containerRelativeFrame(.vertical) { h, _ in h * 0.9 } }
+                    }
+                    .refreshable { await store.refreshNow() }
+                    .onChange(of: store.aim, initial: true) {
+                        guard let a = store.aim, store.tab == .today, store.current(on: day)?.shareCode == a.code else { return }
+                        store.aim = nil; path = []
+                        a.show($lit, reader)
+                    }
+                }
             }
             .page()
-            .navigationDestination(for: String.self) { TripScreen(code: $0) }
+            .navigationDestination(for: String.self) { TripScreen(code: $0, home: .today) }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $signIn) { SignInSheet() }
         }
@@ -44,7 +53,7 @@ struct TodayScreen: View {
                 ForEach(stops) { s in
                     StopRow(stop: s, code: t.shareCode, place: t.destination, isNow: s.id == current?.id, isNext: s.id == next?.id,
                             isPast: next != nil && s.id != current?.id ? (s.minutes ?? 9999) < (next!.minutes ?? 0) && s.minutes != nil && s.minutes! < minute - 60 : false,
-                            isLast: s.id == stops.last?.id)
+                            isLast: s.id == stops.last?.id, isLit: s.id == lit).id(StopRow.mark(s.id))
                 }
             }
             if let h = d?.hotel(night: n) { HotelRow(hotel: h) }

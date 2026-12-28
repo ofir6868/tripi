@@ -1,6 +1,14 @@
 import UIKit
 import CryptoKit
 
+extension UIImage {
+    /// no wider or taller than that, in pixels
+    func fitted(_ most: CGFloat) async -> UIImage? {
+        let w = size.width * scale, h = size.height * scale, by = min(1, most / max(w, h, 1))
+        return await byPreparingThumbnail(ofSize: CGSize(width: w * by, height: h * by))
+    }
+}
+
 /// Trip covers, kept on disk. Fetched once each, at the size a phone shows.
 actor Pictures {
     private let dir: URL

@@ -7,6 +7,7 @@ struct TripScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.requestReview) private var requestReview
     let code: String
+    var home = AppStore.Tab.trips // the tab it was opened in
     @State private var day = 1
     @State private var placed = false
     @State private var editing = false
@@ -23,6 +24,7 @@ struct TripScreen: View {
     @State private var asking = false
     @State private var leaving = false
     @State private var reporting = false
+    @State private var lit: Int?
 
     var body: some View {
         Group {
@@ -114,7 +116,7 @@ struct TripScreen: View {
 
     private func content(_ d: TripDetail) -> some View {
         let t = d.trip
-        return ScrollView {
+        return ScrollViewReader { reader in ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Color.clear.frame(height: 210).overlay { Cover(trip: t) }.clipped()
                     .overlay(LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom))
@@ -135,6 +137,12 @@ struct TripScreen: View {
             placed = true
             if let n = t.dayNumber(on: .today), (1...t.length).contains(n) { day = n }
         }
+        .onChange(of: store.aim, initial: true) {
+            guard let a = store.aim, a.code == code, home == .trips, store.tab == .trips else { return }
+            store.aim = nil; editing = false; placed = true
+            day = min(max(a.day, 1), t.length)
+            a.show($lit, reader)
+        } }
     }
 
     @ViewBuilder private func route(_ d: TripDetail) -> some View {
@@ -153,7 +161,7 @@ struct TripScreen: View {
                 if d.canEdit == true, t.isDraft == true, t.length > 10, !d.items.isEmpty { Button("לבנות את שאר הימים") { store.build(code) }.buttonStyle(QuietButton()) }
             }
         }
-        VStack(spacing: 0) { ForEach(stops) { s in StopRow(stop: s, code: code, place: t.destination, isLast: s.id == stops.last?.id, edit: d.canEdit == true ? { stop = s } : nil) } }
+        VStack(spacing: 0) { ForEach(stops) { s in StopRow(stop: s, code: code, place: t.destination, isLast: s.id == stops.last?.id, isLit: s.id == lit, edit: d.canEdit == true ? { stop = s } : nil).id(StopRow.mark(s.id)) } }
         if d.canEdit == true { Button { adding = true } label: { Label("תחנה חדשה", systemImage: "plus") }.buttonStyle(QuietButton()) }
         if let h = d.hotel(night: day) { HotelRow(hotel: h) }
         if !files.isEmpty { kept }
@@ -266,5 +274,17 @@ struct HotelRow: View {
             VStack(alignment: .leading, spacing: 1) { Text("ישנים ב").font(.footnote).foregroundStyle(Color.dim); Text(hotel.name).font(.headline) }
             Spacer()
         }.padding(14).cardBack(16)
+    }
+}
+
+extension AppStore.Aim {
+    /// brings the stop to the middle of the screen and lights it for a moment
+    @MainActor func show(_ lit: Binding<Int?>, _ reader: ScrollViewProxy) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(350)) // the day it is on is laid out first
+            withAnimation(.snappy) { lit.wrappedValue = id; reader.scrollTo(StopRow.mark(id), anchor: .center) }
+            try? await Task.sleep(for: .seconds(1.6))
+            withAnimation(.easeOut(duration: 0.6)) { if lit.wrappedValue == id { lit.wrappedValue = nil } }
+        }
     }
 }

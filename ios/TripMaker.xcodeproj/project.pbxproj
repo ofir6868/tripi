@@ -5,10 +5,19 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		7A0000000000000000000060 /* TripMakerWidget.appex in Embed */ = {isa = PBXBuildFile; fileRef = 7A0000000000000000000051; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		7A000000000000000000001E = {isa = PBXContainerItemProxy; containerPortal = 7A0000000000000000000001; proxyType = 1; remoteGlobalIDString = 7A000000000000000000000A; remoteInfo = TripMaker; };
 		7A0000000000000000000040 = {isa = PBXContainerItemProxy; containerPortal = 7A0000000000000000000001; proxyType = 1; remoteGlobalIDString = 7A000000000000000000000A; remoteInfo = TripMaker; };
+		7A0000000000000000000061 = {isa = PBXContainerItemProxy; containerPortal = 7A0000000000000000000001; proxyType = 1; remoteGlobalIDString = 7A0000000000000000000050; remoteInfo = TripMakerWidget; };
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7A0000000000000000000062 /* Embed */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (7A0000000000000000000060); name = "Embed Foundation Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		7A0000000000000000000003 /* TripMaker.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TripMaker.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -16,34 +25,40 @@
 		7A0000000000000000000041 /* TripMakerWalk.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TripMakerWalk.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		7A0000000000000000000005 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7A0000000000000000000006 /* TripMaker.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TripMaker.entitlements; sourceTree = "<group>"; };
+		7A0000000000000000000051 /* TripMakerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TripMakerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A0000000000000000000052 /* Widget-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Widget-Info.plist"; sourceTree = "<group>"; };
+		7A0000000000000000000053 /* Widget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Widget.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		7A0000000000000000000007 /* TripMaker */ = {isa = PBXFileSystemSynchronizedRootGroup; path = TripMaker; sourceTree = "<group>"; };
 		7A0000000000000000000008 /* TripMakerTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = TripMakerTests; sourceTree = "<group>"; };
 		7A0000000000000000000042 /* TripMakerWalk */ = {isa = PBXFileSystemSynchronizedRootGroup; path = TripMakerWalk; sourceTree = "<group>"; };
+		7A0000000000000000000054 /* TripMakerWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; path = TripMakerWidget; sourceTree = "<group>"; };
+		7A0000000000000000000055 /* Shared: the app and its widgets */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		7A000000000000000000000C = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		7A0000000000000000000016 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		7A0000000000000000000044 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		7A0000000000000000000057 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		7A0000000000000000000002 = {isa = PBXGroup; children = (7A0000000000000000000007, 7A0000000000000000000008, 7A0000000000000000000042, 7A0000000000000000000009, 7A0000000000000000000010); sourceTree = "<group>"; };
-		7A0000000000000000000009 /* Config */ = {isa = PBXGroup; children = (7A0000000000000000000005, 7A0000000000000000000006); path = Config; sourceTree = "<group>"; };
-		7A0000000000000000000010 /* Products */ = {isa = PBXGroup; children = (7A0000000000000000000003, 7A0000000000000000000004, 7A0000000000000000000041); name = Products; sourceTree = "<group>"; };
+		7A0000000000000000000002 = {isa = PBXGroup; children = (7A0000000000000000000007, 7A0000000000000000000055, 7A0000000000000000000054, 7A0000000000000000000008, 7A0000000000000000000042, 7A0000000000000000000009, 7A0000000000000000000010); sourceTree = "<group>"; };
+		7A0000000000000000000009 /* Config */ = {isa = PBXGroup; children = (7A0000000000000000000005, 7A0000000000000000000006, 7A0000000000000000000052, 7A0000000000000000000053); path = Config; sourceTree = "<group>"; };
+		7A0000000000000000000010 /* Products */ = {isa = PBXGroup; children = (7A0000000000000000000003, 7A0000000000000000000004, 7A0000000000000000000041, 7A0000000000000000000051); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
 		7A000000000000000000000A /* TripMaker */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 7A000000000000000000002A;
-			buildPhases = (7A000000000000000000000B, 7A000000000000000000000C, 7A000000000000000000000D);
+			buildPhases = (7A000000000000000000000B, 7A000000000000000000000C, 7A000000000000000000000D, 7A0000000000000000000062);
 			buildRules = ();
-			dependencies = ();
-			fileSystemSynchronizedGroups = (7A0000000000000000000007);
+			dependencies = (7A0000000000000000000063);
+			fileSystemSynchronizedGroups = (7A0000000000000000000007, 7A0000000000000000000055);
 			name = TripMaker;
 			productName = TripMaker;
 			productReference = 7A0000000000000000000003;
@@ -73,6 +88,18 @@
 			productReference = 7A0000000000000000000041;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		7A0000000000000000000050 /* TripMakerWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A0000000000000000000064;
+			buildPhases = (7A0000000000000000000056, 7A0000000000000000000057, 7A0000000000000000000058);
+			buildRules = ();
+			dependencies = ();
+			fileSystemSynchronizedGroups = (7A0000000000000000000054, 7A0000000000000000000055);
+			name = TripMakerWidget;
+			productName = TripMakerWidget;
+			productReference = 7A0000000000000000000051;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -93,7 +120,7 @@
 			productRefGroup = 7A0000000000000000000010;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (7A000000000000000000000A, 7A0000000000000000000014, 7A0000000000000000000046);
+			targets = (7A000000000000000000000A, 7A0000000000000000000050, 7A0000000000000000000014, 7A0000000000000000000046);
 		};
 /* End PBXProject section */
 
@@ -101,17 +128,20 @@
 		7A000000000000000000000D = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		7A0000000000000000000017 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		7A0000000000000000000045 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		7A0000000000000000000058 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		7A000000000000000000000B = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		7A0000000000000000000015 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		7A0000000000000000000043 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		7A0000000000000000000056 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
 		7A000000000000000000001F = {isa = PBXTargetDependency; target = 7A000000000000000000000A; targetProxy = 7A000000000000000000001E; };
 		7A0000000000000000000048 = {isa = PBXTargetDependency; target = 7A000000000000000000000A; targetProxy = 7A0000000000000000000040; };
+		7A0000000000000000000063 = {isa = PBXTargetDependency; target = 7A0000000000000000000050; targetProxy = 7A0000000000000000000061; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -163,11 +193,11 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/TripMaker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = il.co.tripmaker.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
@@ -180,11 +210,11 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Config/TripMaker.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Config/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = il.co.tripmaker.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 			};
@@ -195,9 +225,9 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = il.co.tripmaker.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TripMaker.app/TripMaker";
@@ -209,9 +239,9 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = il.co.tripmaker.app.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/TripMaker.app/TripMaker";
@@ -222,9 +252,9 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = il.co.tripmaker.app.walk;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_TARGET_NAME = TripMaker;
@@ -235,12 +265,46 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = il.co.tripmaker.app.walk;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				TEST_TARGET_NAME = TripMaker;
+			};
+			name = Release;
+		};
+		7A0000000000000000000065 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Widget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 6;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = il.co.tripmaker.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+		7A0000000000000000000066 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Widget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 6;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Config/Widget-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = il.co.tripmaker.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 			};
 			name = Release;
 		};
@@ -251,6 +315,7 @@
 		7A000000000000000000002A /* TripMaker */ = {isa = XCConfigurationList; buildConfigurations = (7A0000000000000000000035, 7A0000000000000000000036); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		7A000000000000000000002B /* TripMakerTests */ = {isa = XCConfigurationList; buildConfigurations = (7A0000000000000000000037, 7A0000000000000000000038); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 		7A0000000000000000000047 /* TripMakerWalk */ = {isa = XCConfigurationList; buildConfigurations = (7A0000000000000000000049, 7A000000000000000000004A); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		7A0000000000000000000064 /* TripMakerWidget */ = {isa = XCConfigurationList; buildConfigurations = (7A0000000000000000000065, 7A0000000000000000000066); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 	};
 	rootObject = 7A0000000000000000000001;

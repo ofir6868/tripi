@@ -41,7 +41,7 @@ jobs:
           xcrun simctl io "$SIM" recordVideo --codec h264 --force film/raw.mov 2> rec.log & rec=$!
           until grep -q 'Recording started' rec.log; do sleep 0.2; done
           python3 -c 'import time; print("MARK film", time.time())' | tee film/marks.txt
-          xcodebuild test-without-building -project ios/TripMaker.xcodeproj -scheme Walk -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > walk.log 2>&1; ok=$?
+          xcodebuild test-without-building -project ios/TripMaker.xcodeproj -scheme Walk -only-testing:TripMakerWalk/ReviewWalk -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > walk.log 2>&1; ok=$?
           kill -INT $rec; wait $rec || true
           grep -E '^(MARK|HOURS|WHEELS|LEFT)' walk.log | tee -a film/marks.txt
           grep -E 'error:|Test Case|\*\*' walk.log | sort -u
