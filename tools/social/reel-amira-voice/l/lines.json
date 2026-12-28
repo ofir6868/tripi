@@ -1,0 +1,22 @@
+[
+ {
+  "name": "l25",
+  "model": "gemini-2.5-flash-preview-tts",
+  "voice": "Algenib",
+  "turns": [
+   {
+    "text": "אבא ישראלי מזרחי בן שישים, נולד וגדל בארץ, מדבר חזק בסלון שלו ליד שולחן שישי מלא אנשים. קול נמוך, מחוספס, חם ומלא חזה, רם ובטוח: הוא רגיל שמקשיבים לו. עברית מזרחית אמיתית: ח' גרונית מהלוע, ע' נשמעת, ר' מתגלגלת קלות על הלשון, תנועות פתוחות, מלודיה ישראלית ישירה. מהיר ופסקני, המשפט יוצא בנשימה אחת בלי שום הפסקה באמצע ונחתך בסוף. לא לוחש, לא עייף, לא איטי, לא קריין. אדם אמיתי ומכובד, לא חיקוי ולא קריקטורה. שקט של שתי שניות בין שורה לשורה. חַרְטָא היא סלנג: ההטעמה על ההתחלה, חַרְ-טָא. לא מקריאים את מה שבסוגריים.\n[loud across the table, fast, decided, one breath, the last word cut off hard and falling] טיול אחרי צבא זה חַרְטָא!\n[louder, waving it off with his hand, fast, almost laughing at how obvious it is, falling end] טיול אחרי צבא זה חַרְטָא!\n[firm and quick, like closing the discussion, slap on the table on the last word] טיול אחרי צבא זה חַרְטָא!\n[fast and annoyed, full chest voice, the last word lands heaviest] טיול אחרי צבא זה חַרְטָא!"
+   }
+  ]
+ },
+ {
+  "name": "l25p",
+  "model": "gemini-2.5-pro-preview-tts",
+  "voice": "Algenib",
+  "turns": [
+   {
+    "text": "אבא ישראלי מזרחי בן שישים, נולד וגדל בארץ, מדבר חזק בסלון שלו ליד שולחן שישי מלא אנשים. קול נמוך, מחוספס, חם ומלא חזה, רם ובטוח: הוא רגיל שמקשיבים לו. עברית מזרחית אמיתית: ח' גרונית מהלוע, ע' נשמעת, ר' מתגלגלת קלות על הלשון, תנועות פתוחות, מלודיה ישראלית ישירה. מהיר ופסקני, המשפט יוצא בנשימה אחת בלי שום הפסקה באמצע ונחתך בסוף. לא לוחש, לא עייף, לא איטי, לא קריין. אדם אמיתי ומכובד, לא חיקוי ולא קריקטורה. שקט של שתי שניות בין שורה לשורה. חַרְטָא היא סלנג: ההטעמה על ההתחלה, חַרְ-טָא. לא מקריאים את מה שבסוגריים.\n[loud across the table, fast, decided, one breath, the last word cut off hard and falling] טיול אחרי צבא זה חַרְטָא!\n[louder, waving it off with his hand, fast, almost laughing at how obvious it is, falling end] טיול אחרי צבא זה חַרְטָא!\n[firm and quick, like closing the discussion, slap on the table on the last word] טיול אחרי צבא זה חַרְטָא!\n[fast and annoyed, full chest voice, the last word lands heaviest] טיול אחרי צבא זה חַרְטָא!"
+   }
+  ]
+ }
+]
