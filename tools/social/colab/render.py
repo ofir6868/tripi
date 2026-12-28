@@ -2,6 +2,7 @@
    python render.py JOB_DIR OUT_DIR [ACCELERATORS, first that Google gives: L4,T4]
    python render.py bench JOB_DIR OUT_DIR G4,A100,L4   (the same job on each kind Google gives, one after the other)
    python render.py check | close | probe N    (key works? | delete this run's machines | how many machines at once)
+   python render.py probe limits L4,A100,...   (ask once for each kind, next to whatever runs; Google's own words for each no; what is given goes back at once)
 JOB_DIR holds run.sh, which runs on the machine inside the job folder and leaves its result in out/.
 bpy 5.3.1 and numpy, scipy and pillow are ready there as $PY. Env: COLAB_KEY (json with refresh_token), COLAB_PROJECT.
 RUN_ID names this run's machine, so runs never touch each other's.
@@ -42,9 +43,9 @@ def call(tool, **args):
         break
     if res.get('isError') or res.get('error'): return {'fail': safe(msg or res.get('error', {}).get('message', 'error'))}
     return res.get('structuredContent') or {}
-def safe(s):
+def safe(s, n=300):
     for x in (os.environ.get('COLAB_PROJECT'), _tok['t']): s = s.replace(x, '***') if x else s
-    return re.sub(r'\d{9,}', '<n>', s)[:300]
+    return re.sub(r'\d{9,}', '<n>', re.sub(r'\S+@\S+', '<mail>', s))[:n]
 
 def units():
     """what the account spends now: {left, rate an hour, machines}, or {} when Colab does not say"""
@@ -138,6 +139,43 @@ def probe(most, accs='L4,T4'):
         for x in mine: delete(x)
     time.sleep(20); v = units(); log('after:', v.get('machines', '?'), 'machines running, %.2f units an hour, %.2f of 400 used' % (v.get('rate', -1), 400 - v.get('left', 400)))
 
+def limits(accs):
+    """which kinds Google gives this account right now, with the exact answer for each; keeps nothing"""
+    say = lambda t: safe(re.sub(r'\s+', ' ', re.sub(r'<[^>]*>', ' ', t)), 700)
+    log('plan:', call('get_subscription').get('tier', '?'), '| units:', json.dumps(units()))
+    for s in call('list_runtime_specs').get('runtimeSpecs', []): log('listed', *(str(v) for v in s.get('key', {}).values()), '| eligible', s.get('eligible'), '|', say(json.dumps({k: v for k, v in s.items() if k not in ('key', 'eligible')})))
+    log('running now:', ', '.join(r.get('runtimeSpec', {}).get('accelerator', '?') for r in call('list_runtimes').get('runtimes', [])) or 'nothing')
+    H = lambda: {'authorization': 'Bearer ' + token(), 'accept': 'application/json', 'x-colab-client-agent': 'colab-cli'}
+    for n, acc in enumerate(accs.split(',')):
+        kind = 'TPU' if acc.startswith('V') else 'GPU'; name = f'{RUN}-{acc.lower()}-{n}'
+        r = requests.post(API, headers={**H(), 'content-type': 'application/json', 'accept': 'application/json, text/event-stream', 'x-goog-user-project': os.environ['COLAB_PROJECT']}, json=dict(jsonrpc='2.0', id=1, method='tools/call', params=dict(name='create_runtime', arguments=dict(
+            requestId=str(uuid.uuid4()), runtimeId=name, runtime=dict(runtimeSpec=dict(variant='VARIANT_' + kind, accelerator=acc, shape='SHAPE_STANDARD'))))), timeout=290)
+        given = 'isError":true' not in r.text.replace(' ', '') and '"error"' not in r.text
+        log(acc, 'API', r.status_code, 'GIVEN' if given else say(r.text))
+        if given: log('   units an hour with it:', json.dumps(units()))
+        if given or r.status_code != 200: delete('runtimes/' + name)
+        q = dict(authuser='0', nbh=str(uuid.uuid4()).replace('-', '_') + '.' * 8, variant=kind, accelerator=acc); u = SITE + '/tun/m/assign'
+        g = requests.get(u, params=q, headers=H(), timeout=120)
+        try: t = json.loads(g.text.removeprefix(")]}'").strip())
+        except ValueError: log(acc, 'site', g.status_code, say(g.text)); continue
+        if not t.get('token'): log(acc, 'site', g.status_code, 'no token', list(t)); continue
+        r = requests.post(u, params=q, headers={**H(), 'x-goog-colab-token': t['token']}, data=b'{}', timeout=290)
+        try: e = json.loads(r.text.removeprefix(")]}'").strip()).get('endpoint') if r.ok else None
+        except ValueError: e = None
+        log(acc, 'site', r.status_code, 'GIVEN' if e else say(r.text))
+        if e:
+            log('   units an hour with it:', json.dumps(units())); u = SITE + '/tun/m/unassign/' + e
+            for _ in range(5):
+                try:
+                    t = json.loads(requests.get(u, params=dict(authuser='0'), headers=H(), timeout=60).text.removeprefix(")]}'").strip())
+                    x = requests.post(u, params=dict(authuser='0'), headers={**H(), 'x-goog-colab-token': t['token']}, data=b'{}', timeout=60).status_code
+                except Exception as ex: x = type(ex).__name__
+                log('   given back:', x)
+                if x in (200, 204): break
+                time.sleep(5)
+        time.sleep(3)
+    log('after:', json.dumps(units()))
+
 def work(name, job, out, t0):
     s = call('create_session', parent=name, session={}, sessionId='r' + uuid.uuid4().hex[:8])
     if 'fail' in s: raise SystemExit('no session: ' + s['fail'])
@@ -202,5 +240,6 @@ if __name__ == '__main__':
         s = call('get_subscription'); log('Colab answers: ' + s.get('fail', s.get('tier', '?'))); sys.exit('fail' in s)
     if sys.argv[1] == 'close': close()
     elif sys.argv[1] == 'bench': bench(*sys.argv[2:5])
+    elif sys.argv[1:3] == ['probe', 'limits']: limits(sys.argv[3])
     elif sys.argv[1] == 'probe': probe(int(sys.argv[2]), *sys.argv[3:4])
     else: main(*sys.argv[1:4])
