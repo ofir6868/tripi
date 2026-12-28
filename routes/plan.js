@@ -89,7 +89,7 @@ const SUGGEST_ONCE = 'בבת אחת ✨';
 // out what each way covers ("מהאזורים, דרך הטיסות ועד מה עושים בכל יום"), and on a phone
 // it pushed the buttons themselves toward the fold: the first thing to read became a
 // paragraph instead of a choice. One line, and the choice right under it.
-const READY_TEXT = 'איך נבנה אותו? 🧭 שלב אחרי שלב יוצא מדויק יותר — ותמיד אפשר לשנות.';
+const READY_TEXT = 'איך נבנה אותו? שלב אחרי שלב יוצא מדויק יותר — ותמיד אפשר לשנות.';
 
 // A trip across several countries ("the big trip", South America) is never offered
 // "בבת אחת": it goes straight from the clarifying round into the step-by-step path,

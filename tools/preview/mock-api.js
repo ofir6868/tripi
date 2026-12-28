@@ -206,7 +206,7 @@
     const st = draft.plan_state;
     if (st.stage === 'clarify') {
       st.stage = 'choose'; st.pending = []; st.facts = [`אזורים: ${text}`];
-      return planMsg('ai', 'מעולה. איך נבנה אותו? 🧭 שלב אחרי שלב יוצא מדויק יותר — ותמיד אפשר לשנות.',
+      return planMsg('ai', 'מעולה. איך נבנה אותו? שלב אחרי שלב יוצא מדויק יותר — ותמיד אפשר לשנות.',
         { suggestions: ['שלב אחרי שלב 🪜', 'בבת אחת ✨'] });
     }
     if (st.stage === 'choose') {
