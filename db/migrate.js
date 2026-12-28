@@ -662,6 +662,22 @@ async function migrate(pool, log = console.log) {
     last_seen TIMESTAMPTZ
   )`);
 
+  log('Migration 46: what each day of the map-pin sweep came to...');
+  // lib/pin-sweep.js. One row per day in Israel, kept: the platform's log lives an hour
+  await pool.query(`CREATE TABLE IF NOT EXISTS pin_sweep_daily (
+    day DATE PRIMARY KEY,
+    rounds INT NOT NULL DEFAULT 0,
+    tried INT NOT NULL DEFAULT 0,
+    pinned INT NOT NULL DEFAULT 0,
+    google_tried INT NOT NULL DEFAULT 0,
+    google_pinned INT NOT NULL DEFAULT 0,
+    no_answer INT NOT NULL DEFAULT 0,
+    waiting INT,
+    unscanned INT,
+    last_error TEXT,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`);
+
   log('Done.');
 }
 

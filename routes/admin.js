@@ -185,7 +185,7 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
     const daysInMonth = clock.daysInMonth(now);
     const since = clock.monthStart(now);
 
-    const [{ rows: usage }, { rows: daily }, google] = await Promise.all([
+    const [{ rows: usage }, { rows: daily }, google, { rows: pins }] = await Promise.all([
       // LiteAPI's meters count by the UTC month, Google's by the Pacific one
       pool.query('SELECT meter, month, count FROM api_usage WHERE month = ANY($1)', [[...new Set([month, meter('liteapi_rates').month(now)])]]),
       pool.query(
@@ -194,6 +194,9 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
          FROM api_usage_daily WHERE day > $1::date - 30 ORDER BY day`, [today]
       ),
       googleCounts(since),
+      // what the map-pin sweep came to, day by day (lib/pin-sweep.js)
+      pool.query(`SELECT to_char(day, 'YYYY-MM-DD') AS day, rounds, tried, pinned, google_tried, google_pinned, waiting, unscanned, last_error
+                    FROM pin_sweep_daily ORDER BY day DESC LIMIT 14`),
     ]);
     const hasKey = !!process.env.GOOGLE_PLACES_API_KEY;
     const lite = require('../lib/liteapi');
@@ -265,7 +268,7 @@ router.get('/api/admin/google', authRequired, adminRequired, async (_req, res) =
       now: now.toISOString(), month, today, day_of_month: dayOfMonth, days_in_month: daysInMonth,
       month_start: since.toISOString(), next_reset: clock.nextReset(now).toISOString(),
       pace_ahead_days: clock.PACE_AHEAD_DAYS, has_key: hasKey,
-      skus, methods,
+      skus, methods, pins,
       // the same machinery on the hotel and flight prices — lib/liteapi.js
       travelpayouts: { configured: !!tp.token(), market: tp.market(), meters: tp.METERS.map(row) },
       serpapi: { configured: !!serp.key(), meters: serp.METERS.map(row) },

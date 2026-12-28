@@ -54,3 +54,7 @@ jobs:
         if: ${{ !cancelled() }}
         env: { DATABASE_URL: 'postgres://postgres:check@localhost:5432/check' }
         run: node tools/trip-lock-check.js
+      - name: stops without a map pin are looked for, and counted, on a real Postgres
+        if: ${{ !cancelled() }}
+        env: { DATABASE_URL: 'postgres://postgres:check@localhost:5432/check' }
+        run: node tools/pin-sweep-check.js

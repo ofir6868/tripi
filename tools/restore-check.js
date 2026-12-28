@@ -58,6 +58,7 @@ const admin = new Pool({ connectionString: url, max: 1 });
       ['INSERT INTO gone_users (user_id) VALUES (900)', []],
       [`INSERT INTO api_usage (meter, month, count) VALUES ('place_search','2026-12',7)`, []],
       [`INSERT INTO api_usage_daily (meter, day, ok) VALUES ('place_search','2026-12-25',7)`, []],
+      [`INSERT INTO pin_sweep_daily (day, rounds, tried, pinned) VALUES ('2026-12-28',2,40,9)`, []],
       [`INSERT INTO trip_files (trip_id, name, type, size, sha, data, created_by) VALUES ($1,'כרטיס.pdf','application/pdf',2,'s1','\\x00ff',$2)`, [trip, dana]],
       [`INSERT INTO user_connectors (user_id, provider, access_token_enc) VALUES ($1,'google','sealed')`, [dana]],
     ]) await q(sql, v);

@@ -75,6 +75,8 @@ async function tick(_req, res) {
     // the full schema + sweep pass that cold starts now skip once a deploy has run it
     // (lib/db-bootstrap.js) — the daily tick keeps "every boot" sweeps close to continuous
     run('schema', () => require('../lib/db-bootstrap').runFull()),
+    // the stops still without a map pin, round after round from here (lib/pin-sweep.js)
+    run('pins', async () => { if (!await require('../lib/pin-sweep').startChain()) throw new Error('the clock did not take it'); }),
     // No backup here any more: it needed a personal GitHub token, which expired, and the
     // escrow went silent from 2026-09-05. The repository's own workflow
     // (.github/workflows/db-backup.yml) now pulls the encrypted dump from /api/cron/backup
@@ -86,15 +88,18 @@ async function tick(_req, res) {
 router.get('/api/cron/tick', cronAuth, tick);
 router.post('/api/cron/tick', cronAuth, tick);
 
-// The map-pin net (lib/pin-sweep.js): stops saved without coordinates while both
-// geocoders were out get them back, a few dozen per ring, from the free OSM geocoders.
-// Harmless at any frequency, but not free: a ring asks the database what is waiting even
-// when nothing is, and that wakes it. So it is rung by moments-clock.yml, right after the
-// reminders' ring has already woken it, and again only while `tried` says there is work.
-async function pinsOnly(_req, res) {
+// The map-pin net (lib/pin-sweep.js): stops saved without coordinates get them back, a few
+// dozen per ring. Harmless at any frequency, but not free: a ring asks the database what is
+// waiting even when nothing is, and that wakes it. So it is rung by moments-clock.yml, right
+// after the reminders' ring has already woken it, and again only while `tried` says there is
+// work; the daily tick starts a chain of its own. By hand (pins-clock.yml): ?chain=1 starts
+// that chain now, ?google=1 lets one round spend a few Google searches outside their hours.
+async function pinsOnly(req, res) {
+  const pins = require('../lib/pin-sweep');
+  if (req.query.chain) return res.json({ ok: true, chain: await pins.startChain(`-${Date.now()}`) });
   let sweep = null;
-  const results = await Promise.all([run('pins', async () => { sweep = await require('../lib/pin-sweep').run(); })]);
-  res.json({ ok: true, ran: Object.fromEntries(results), tried: sweep ? sweep.tried : 0, pinned: sweep ? sweep.pinned : 0 });
+  const results = await Promise.all([run('pins', async () => { sweep = await pins.run({ googleByHand: !!req.query.google }); })]);
+  res.json({ ok: true, ran: Object.fromEntries(results), tried: 0, pinned: 0, ...sweep });
 }
 router.get('/api/cron/pins', cronAuth, pinsOnly);
 router.post('/api/cron/pins', cronAuth, pinsOnly);

@@ -122,10 +122,14 @@ const { googleSpare } = require('../lib/pin-sweep');
   await repairPlaces([e], { where: 'קראבי', dests: [] });
   assert.ok(e.place_query === null && !e.newTitle && !asked.length, 'nothing is searched, and the title stays');
 
-  // 7. Google's leftovers: only in the last hours of its day, and never the reserve
-  assert.strictEqual(googleSpare(0, new Date('2026-12-28T00:30:00Z')), 0, '16:30 Pacific: travellers first');
-  assert.strictEqual(googleSpare(50, new Date('2026-12-28T03:00:00Z')), 70);
-  assert.strictEqual(googleSpare(140, new Date('2026-12-28T03:00:00Z')), 0);
+  // 7. Google's leftovers: only in the last two hours of its day, never the reserve, and
+  //    never past the month's pace less a full day of travellers
+  const spare = (usedToday, at, usedMonth = 1000) => googleSpare({ usedToday, usedMonth, monthLimit: 4000 }, new Date(at));
+  assert.strictEqual(spare(0, '2026-12-28T03:00:00Z'), 0, '19:00 Pacific: travellers first');
+  assert.strictEqual(spare(50, '2026-12-28T06:30:00Z'), 60, 'the daily tick, 08:30 in Israel');
+  assert.strictEqual(spare(140, '2026-12-28T06:30:00Z'), 0);
+  assert.strictEqual(spare(0, '2026-12-28T06:30:00Z', 3400), 0, 'the month is on its pace: none');
+  assert.strictEqual(spare(50, '2026-07-28T06:30:00Z'), 60, 'and in summer time');
 
   console.log('place-names-check: ok');
   process.exit(0);

@@ -199,5 +199,20 @@ const { plausible } = require('../lib/pin-sweep');
     assert.strictEqual(only.best.place_id, 'o', 'with nothing else it is still a fallback');
   }
 
+  // the right name in the wrong state, both on a year-long Australia (Dec 27). "South
+  // Australia" is not answered by "Australia"…
+  const au = (name, lat, lon, address) => ({ lat: String(lat), lon: String(lon), name, osm_type: 'node', osm_id: 9, address: { country: 'Australia', country_code: 'au', ...address }, namedetails: { name } });
+  nominatimRows = [au('Remarkable Rocks', -18.19, 146.23, { state: 'Queensland', city_district: 'Hinchinbrook' }),
+    au('Remarkable Rocks', -36.05, 136.76, { state: 'South Australia', city_district: 'Flinders Chase' })];
+  const rocks = await verifyPlace('Remarkable Rocks, Flinders Chase National Park, Kangaroo Island, South Australia, Australia', { nominatimWaitMs: 5000 });
+  assert.strictEqual(rocks.best.lat, -36.05, 'the rocks on Kangaroo Island');
+  // …and a bus stop in Brisbane is not a promenade in Victoria
+  const quiet = global.fetch;
+  global.fetch = async (u) => (String(u).includes('nominatim') ? { ok: true, status: 200, json: async () => (/Victoria/.test(decodeURIComponent(u)) ? []
+    : [au('Lakes Entrance Dr near Foreshore Dr', -27.68, 152.91, { city: 'Brisbane', state: 'Queensland', neighbourhood: 'Lakes Entrance' })]) } : quiet(u));
+  const shore = await verifyPlace('Lakes Entrance Foreshore, Lakes Entrance, Victoria, Australia', { nominatimWaitMs: 5000 });
+  global.fetch = quiet;
+  assert.strictEqual(shore.verdict, 'skipped', 'another state is another place');
+
   console.log('places-fallback-check: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

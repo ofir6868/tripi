@@ -107,6 +107,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     <p class="gg-lede">המכסות שהוגדרו ב-Google Cloud Console, ליד מה שנשלח היום. מתאפסות בחצות שעון פסיפיק, כמו החודש. בקשה שנחסמה במכסה לא מחויבת, והפיצ׳ר עובר לחלופה שלו.</p>
     <div class="adm-panel glass">${methodsTable()}</div>
 
+    ${data.pins ? `
+    <h2 class="gg-h2">תחנות שהושלם להן מיקום במפה</h2>
+    <p class="gg-lede">כל בוקר, ובכל פעם שהמסד ער לתזכורות, תחנות בלי מיקום נבדקות שוב: קודם מול OpenStreetMap, ובשעתיים האחרונות של היום של גוגל גם מול מה שנשאר מהמכסה שלו.</p>
+    <div class="adm-panel glass">${pinsTable()}</div>` : ''}
+
     <h2 class="gg-h2">השוואה מול המונה של גוגל</h2>
     ${reconcile()}
 
@@ -231,6 +236,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).join('')}</tbody>
       </table>
       <p class="gg-foot">המספרים כאן הם העתק של הקונסול (<code dir="ltr">CONSOLE_DAILY_QUOTA</code> ב-<code dir="ltr">lib/google-skus.js</code>) — שינוי בקונסול צריך להיכנס גם לשם.</p>`;
+  }
+
+  function pinsTable() {
+    if (!data.pins.length) return '<div class="empty-day">עוד אין רישום. הוא מתחיל בסבב הראשון.</div>';
+    return `
+      <table class="adm-table">
+        <thead><tr><th>יום</th><th class="num">הושלמו</th><th class="num">מתוכן מגוגל</th><th class="num">נבדקו</th><th class="num">עוד בלי מיקום</th><th class="num">עוד לא נבדקו</th></tr></thead>
+        <tbody>${data.pins.map((p) => `
+          <tr${p.last_error ? ` title="${esc(p.last_error)}"` : ''}><td>${heDay(p.day)}</td><td class="num">${n(p.pinned + p.google_pinned)}</td><td class="num">${n(p.google_pinned)}</td><td class="num">${n(p.tried + p.google_tried)}</td><td class="num">${n(p.waiting)}</td><td class="num">${n(p.unscanned)}</td></tr>`).join('')}
+        </tbody>
+      </table>`;
   }
 
   function reconcile() {
