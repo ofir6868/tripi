@@ -35,9 +35,9 @@ async function api(method, p, body, soft) {
   console.error(`Version ${v.attributes.versionString}: build ${b && b.data ? `${b.data.attributes.version} (${b.data.attributes.processingState}${b.data.attributes.expired ? ', expired' : ''})` : 'none'}, release ${v.attributes.releaseType}`);
   const a = await api('GET', `apps/${app.id}/appAvailabilityV2?fields[appAvailabilities]=availableInNewTerritories`, null, true);
   if (a && a.data) {
-    const t = await api('GET', `v2/appAvailabilities/${a.data.id}/territoryAvailabilities?limit=200&fields[territoryAvailabilities]=available,contentStatuses&include=territory`, null, true);
+    const t = await api('GET', `v2/appAvailabilities/${a.data.id}/territoryAvailabilities?limit=200&fields[territoryAvailabilities]=available,contentStatuses,territory`, null, true);
     const on = t ? t.data.filter((x) => x.attributes.available) : [];
-    console.error(`Countries: ${on.map((x) => `${x.relationships.territory.data.id}${(x.attributes.contentStatuses || []).length ? ` (${x.attributes.contentStatuses.join(', ')})` : ''}`).join(', ') || 'none'}; new countries by themselves: ${a.data.attributes.availableInNewTerritories}`);
+    console.error(`Countries: ${on.map((x) => `${((x.relationships || {}).territory || {}).data?.id || "?"}${(x.attributes.contentStatuses || []).length ? ` (${x.attributes.contentStatuses.join(', ')})` : ''}`).join(', ') || 'none'}; new countries by themselves: ${a.data.attributes.availableInNewTerritories}`);
   } else console.error('Countries: none chosen');
   const pending = v.attributes.appStoreState === 'PENDING_DEVELOPER_RELEASE' || v.attributes.appVersionState === 'PENDING_DEVELOPER_RELEASE';
   if (process.env.RELEASE !== 'yes') { console.error(pending ? 'Ready to release: nothing was changed' : 'Not waiting for release: nothing was changed'); return; }
