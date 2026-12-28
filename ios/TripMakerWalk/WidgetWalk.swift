@@ -11,14 +11,11 @@ final class WidgetWalk: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appending(path: "w-\(name).png"))
     }
     private func rest(_ s: Double) { Thread.sleep(forTimeInterval: s) }
-    private func any(_ words: String...) -> XCUIElement {
-        phone.descendants(matching: .any).matching(NSCompoundPredicate(orPredicateWithSubpredicates: words.map { NSPredicate(format: "label CONTAINS[c] %@", $0) })).firstMatch
-    }
     private func button(_ words: String...) -> XCUIElement {
         phone.buttons.matching(NSCompoundPredicate(orPredicateWithSubpredicates: words.map { NSPredicate(format: "label CONTAINS[c] %@", $0) })).firstMatch
     }
     @discardableResult private func tap(_ e: XCUIElement, _ what: String, wait: Double = 15) -> Bool {
-        guard e.waitForExistence(timeout: wait) else { XCTFail("not there: \(what)"); print("SEEN at \(what)\n\(phone.debugDescription)"); shot("lost-\(what)"); return false }
+        guard e.waitForExistence(timeout: wait) else { shot("lost-\(what)"); print("SEEN at \(what)\n\(phone.debugDescription)"); XCTFail("not there: \(what)"); return false }
         if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5)).tap() }
         return true
     }
@@ -37,48 +34,48 @@ final class WidgetWalk: XCTestCase {
             if button("עריכה", "Edit").waitForExistence(timeout: 5) { return }
         }
     }
+    /// puts one of the sizes beside the app's own icon: 0 is the small one
     private func add(pages: Int) {
-        edit()
-        shot("edit")
-        guard tap(button("עריכה", "Edit"), "edit") else { return }
-        guard tap(button("הוספת וידג", "הוספת הווידג", "Add Widget"), "add widget") else { return }
         let field = phone.searchFields.firstMatch
+        for turn in 0..<3 where !field.exists {
+            edit()
+            tap(button("עריכה", "Edit"), "edit"); rest(1)
+            tap(button("הוספת וידג", "הוספת הווידג", "Add Widget"), "add widget")
+            if !field.waitForExistence(timeout: 25) { shot("gallery-lost-\(turn)"); XCUIDevice.shared.press(.home); rest(3) }
+        }
         guard tap(field, "search") else { return }
         field.typeText("טריפ"); rest(3)
-        shot("gallery-search")
         guard tap(phone.cells.containing(NSPredicate(format: "label CONTAINS %@", "טריפ")).firstMatch, "our widget") else { return }
         rest(4)
-        for _ in 0..<pages { phone.swipeRight(); rest(1.5) } // the next size is on the left
+        for _ in 0..<pages { phone.swipeRight(); rest(2) } // the next size is on the left
         shot("gallery-\(pages)")
-        tap(button("הוספת הווידג", "הוספת וידג", "Add Widget"), "add this size"); rest(2)
-        XCUIDevice.shared.press(.home); rest(2)
+        tap(button("הוספת הווידג", "הוספת וידג", "Add Widget"), "add this size"); rest(3)
+        shot("added-\(pages)")
+        tap(button("סיום", "Done"), "done"); rest(2)
     }
 
     func testHome() {
-        continueAfterFailure = false
         set("now")
-        add(pages: 0)
         add(pages: 1)
-        shot("home-now")
-        for m in ["last", "before", "none"] { set(m); shot("home-\(m)") }
+        for m in ["now", "last", "before", "none"] { set(m); shot("home-\(m)") }
 
         // a tap opens the stop itself
         set("now")
         let ours = phone.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "הבא בתור: בזיליקת")).firstMatch
         if tap(ours, "the widget") {
-            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10)); rest(1.2); shot("tapped"); rest(3)
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20)); rest(1.2); shot("tapped"); rest(3)
             XCTAssertTrue(app.staticTexts["בזיליקת פטרוס הקדוש"].firstMatch.isHittable)
         }
-    }
-    /// the Home Screen's other looks: dark, clear, tinted
-    func testLooks() {
+
+        // the small one beside it, and the Home Screen's other looks
         set("now")
+        add(pages: 0)
+        set("now"); shot("home-both")
         edit()
         guard tap(button("עריכה", "Edit"), "edit"), tap(button("התאמה", "Customize"), "customize") else { return }
-        rest(3); shot("looks")
-        for (name, words) in [("dark", ["כהה", "Dark"]), ("clear", ["שקוף", "Clear"]), ("tinted", ["גוון", "צבוע", "בגוון", "Tinted"])] {
-            let b = phone.buttons.matching(NSCompoundPredicate(orPredicateWithSubpredicates: words.map { NSPredicate(format: "label CONTAINS[c] %@", $0) })).firstMatch
-            if b.waitForExistence(timeout: 4) { b.tap(); rest(3); shot("look-\(name)") } else { print("SEEN no \(name)\n\(phone.debugDescription)") }
+        rest(3)
+        for (name, words) in [("dark", ["כהה", "Dark"]), ("clear", ["שקוף", "Clear"]), ("tinted", ["עם גוון", "Tinted"])] {
+            if tap(button(words[0], words[1]), name) { rest(4); shot("look-\(name)") }
         }
         XCUIDevice.shared.press(.home)
     }
