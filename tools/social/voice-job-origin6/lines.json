@@ -1,0 +1,28 @@
+[
+ {
+  "name": "l1",
+  "model": "gemini-3.5-flash",
+  "listen": [
+   "REF.mp3",
+   "OLD.mp3",
+   "T0.mp3",
+   "T1.mp3",
+   "T2.mp3",
+   "T3.mp3"
+  ],
+  "ask": "You are an Israeli voice director, native Hebrew. The clips T0, T1, T2, T3 are takes of a young soldier who calls a friend walking ahead of him on a hike: his nickname is מצפן, he calls it, gets cut short in the middle of the word (מצפ...) and so calls him צפי (must be said TSE-fi, short e, stress on the first syllable). The wish: a plain, natural Israeli call with a little pressure, not a sigh, not crying, not panic, not radio acting. OLD is the rejected take (too distressed). REF is another line of the same character from the film. For each T clip: write exactly what you hear, how the name at the end is pronounced (vowels, stress), how natural and Israeli it sounds (0-10), how well it fits the wish (0-10), whether it sounds like the same person as REF (0-10), any artifact. Then name the best one."
+ },
+ {
+  "name": "l2",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "REF.mp3",
+   "OLD.mp3",
+   "T0.mp3",
+   "T1.mp3",
+   "T2.mp3",
+   "T3.mp3"
+  ],
+  "ask": "You are an Israeli voice director, native Hebrew. The clips T0, T1, T2, T3 are takes of a young soldier who calls a friend walking ahead of him on a hike: his nickname is מצפן, he calls it, gets cut short in the middle of the word (מצפ...) and so calls him צפי (must be said TSE-fi, short e, stress on the first syllable). The wish: a plain, natural Israeli call with a little pressure, not a sigh, not crying, not panic, not radio acting. OLD is the rejected take (too distressed). REF is another line of the same character from the film. For each T clip: write exactly what you hear, how the name at the end is pronounced (vowels, stress), how natural and Israeli it sounds (0-10), how well it fits the wish (0-10), whether it sounds like the same person as REF (0-10), any artifact. Then name the best one."
+ }
+]
