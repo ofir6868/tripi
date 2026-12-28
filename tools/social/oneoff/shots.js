@@ -25,10 +25,10 @@ const H = { 'content-type': 'application/json', 'x-tripmaker-test': '1' };
   try {
     await job('build', async () => {
       const p = await open('/'); await sleep(3000); await p.fill('#search-input', '4 ימים ברומא, עם חברים, הרבה אוכל'); await sleep(800);
-      await p.click('#hx-go'); await sleep(7000);
-      const go = p.locator('#ai-full:visible'); if (await go.count()) await go.click(); const t0 = Date.now();
-      await p.waitForURL(/\/trip\//, { timeout: 30000 });
-      auth = await p.evaluate(() => ({ token: localStorage.getItem('tripmaker_token'), user: JSON.parse(localStorage.getItem('tripmaker_user') || 'null') }));
+      await p.click('#hx-go'); const go = p.locator('#ai-full:visible'); await go.waitFor({ timeout: 25000 }).catch(() => {}); await sleep(1500); if (await go.count()) await go.click(); const t0 = Date.now();
+      for (let i = 0; i < 60 && !(auth && auth.token && /\/trip\/\d{6}/.test(p.url())); i++) { await sleep(1000);
+        auth = await p.evaluate(() => ({ token: localStorage.getItem('tripmaker_token'), user: JSON.parse(localStorage.getItem('tripmaker_user') || 'null') })).catch(() => auth); }
+      console.log('pressed', await go.count().catch(() => '?'), 'at', new URL(p.url()).pathname.replace(/\d+/, 'N'), 'guest', !!(auth && auth.token)); await snap(p, 'after-press').catch(() => {});
       const code = p.url().match(/\/trip\/(\d{6})/)[1];
       const get = async () => (await (await fetch(`${BASE}/api/trips/code/${code}`, { headers: { ...H, authorization: `Bearer ${auth.token}` } })).json());
       let n = 0; for (let i = 0; i < 60 && !n; i++) { await sleep(1000); n = ((await get()).items || []).length; }
