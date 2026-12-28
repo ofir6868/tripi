@@ -247,7 +247,9 @@ router.get('/api/me', authRequired, async (req, res) => {
       [req.user.id]
     );
     const me = rows[0];
-    if (!me) return res.status(401).json({ error: 'המשתמש לא נמצא', expired: true });
+    // `gone`: the account was deleted, so the iPhone app deletes its copy too. A sign-in that
+    // only ended keeps the files that are on that phone alone (ios/TripMaker/PhoneFiles.swift)
+    if (!me) return res.status(401).json({ error: 'המשתמש לא נמצא', expired: true, gone: true });
     // whoever keeps coming back stays signed in: every page load asks this, and a token
     // more than a day old goes back as a new one. The 30 days are for somebody who stopped.
     // (a guest token whose row has since become an account is not turned into one of those)
