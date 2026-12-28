@@ -37,6 +37,7 @@ async function api(method, p, body, soft) {
   if (a && a.data) {
     const t = await api('GET', `v2/appAvailabilities/${a.data.id}/territoryAvailabilities?limit=200&fields[territoryAvailabilities]=available,contentStatuses,territory`, null, true);
     const on = t ? t.data.filter((x) => x.attributes.available) : [];
+    for (const x of on) console.error(`Country entry: ${JSON.stringify({ attributes: x.attributes, relationships: x.relationships, links: undefined })}`);
     console.error(`Countries: ${on.map((x) => `${((x.relationships || {}).territory || {}).data?.id || "?"}${(x.attributes.contentStatuses || []).length ? ` (${x.attributes.contentStatuses.join(', ')})` : ''}`).join(', ') || 'none'}; new countries by themselves: ${a.data.attributes.availableInNewTerritories}`);
   } else console.error('Countries: none chosen');
   const pending = v.attributes.appStoreState === 'PENDING_DEVELOPER_RELEASE' || v.attributes.appVersionState === 'PENDING_DEVELOPER_RELEASE';
