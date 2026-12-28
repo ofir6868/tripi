@@ -1,27 +1,64 @@
 [
  {
-  "name": "c0",
-  "model": "gemini-3-flash-preview",
-  "listen": [
-   "play_c.mp3"
-  ],
-  "ask": "הקשב לקובץ פעם אחת, כמו מישהו שנתקל בו ברשת. זה פס הקול של סרטון מצויר, בלי התמונה. ענה בעברית, קצר וכן: 1. איזה סוג של קטע זה? 2. מה קרה בסיפור, בשלושה משפטים, לפי הסדר. 3. מי הדמויות ומה כל אחת רוצה. 4. השורות שהצחיקו אותך, עם זמנים, והמקום שבו זה נופל. 5. קול מלאכותי, מעובד, חתוך או מתחלף: זמן. 6. מילה לא ברורה או לא ישראלית: זמן. 7. הדמות עם הקול הצרוד: עייפה או מלאת חיים? 8. ציון 1 עד 10."
+  "name": "dz1",
+  "design": {
+   "display_name": "dz1",
+   "gender": "male",
+   "language_code": "he-IL",
+   "input": "Israeli man, 63, market stall owner from a Mizrahi neighborhood in Jerusalem. Extremely hoarse, scratchy, torn smoker's voice, constant vocal fry and rasp on every word, almost no clean tone. Speaks natural everyday Hebrew with a light Mizrahi accent: pharyngeal ayin and het, rolled r. Ordinary talking volume, relaxed."
+  }
  },
  {
-  "name": "c1",
-  "model": "gemini-3-flash-preview",
-  "listen": [
-   "kol3.mp3",
-   "play_c.mp3"
-  ],
-  "ask": "kol3 הוא הקול שהבמאי בחר לדמות הטונה (הקול הצרוד). play_c הוא הפרק המלא. ענה בעברית בקצרה: האם הטונה בפרק נשמעת כמו אותו אדם, האם היא צרודה באותה מידה, פחות או יותר, האם היא מלאת חיים או עייפה, ואיפה הקול שלה מתחלף או נשמע לא טבעי, עם זמנים."
+  "name": "dz2",
+  "design": {
+   "display_name": "dz2",
+   "gender": "female",
+   "language_code": "he-IL",
+   "input": "Israeli woman, 66, of Moroccan family from Beer Sheva. Extremely hoarse, scratchy, torn smoker's voice, rasp on every word, almost no clean tone, low pitch. Speaks natural everyday Hebrew with a light Mizrahi accent: pharyngeal ayin and het, rolled r. Ordinary talking volume, relaxed."
+  }
  },
  {
-  "name": "c2",
-  "model": "gemini-3.6-flash",
-  "listen": [
-   "play_c.mp3"
-  ],
-  "ask": "הקשב לקובץ פעם אחת, כמו מישהו שנתקל בו ברשת. זה פס הקול של סרטון מצויר, בלי התמונה. ענה בעברית, קצר וכן: 1. איזה סוג של קטע זה? 2. מה קרה בסיפור, בשלושה משפטים, לפי הסדר. 3. מי הדמויות ומה כל אחת רוצה. 4. השורות שהצחיקו אותך, עם זמנים, והמקום שבו זה נופל. 5. קול מלאכותי, מעובד, חתוך או מתחלף: זמן. 6. מילה לא ברורה או לא ישראלית: זמן. 7. הדמות עם הקול הצרוד: עייפה או מלאת חיים? 8. ציון 1 עד 10."
+  "name": "dz3",
+  "design": {
+   "display_name": "dz3",
+   "gender": "male",
+   "language_code": "he-IL",
+   "input": "Israeli man, 58, taxi driver, lost his voice years ago: a rough, husky, cracked, gravel voice like chronic laryngitis, breathy and coarse. Yemenite-Israeli everyday Hebrew, pharyngeal ayin and het, rolled r. Ordinary talking, dry."
+  }
+ },
+ {
+  "name": "az1",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Algenib",
+  "turns": [
+   {
+    "text": "הָיִיתִי.",
+    "style": "ענייני, קצר. קול צרוד מאוד, חרוך, שבור מסיגריות, עם חספוס בכל מילה. מבטא מזרחי עדין וטבעי: עין וחית מהגרון, ריש מתגלגלת. מדבר רגיל, כמו שכן, לא מציג"
+   },
+   {
+    "text": "אֲנִי הָאוֹכֶל.",
+    "style": "ענייני, יבש. קול צרוד מאוד, חרוך, שבור מסיגריות, עם חספוס בכל מילה. מבטא מזרחי עדין וטבעי: עין וחית מהגרון, ריש מתגלגלת. מדבר רגיל, כמו שכן, לא מציג"
+   },
+   {
+    "text": "כָּכָה אָמְרוּ גַּם לַבִּיסְקְוִויט.",
+    "style": "בדיבור רגיל, עובדה. קול צרוד מאוד, חרוך, שבור מסיגריות, עם חספוס בכל מילה. מבטא מזרחי עדין וטבעי: עין וחית מהגרון, ריש מתגלגלת. מדבר רגיל, כמו שכן, לא מציג"
+   },
+   {
+    "text": "אַתָּה נְיָיר.",
+    "style": "בדיבור רגיל, חותך. קול צרוד מאוד, חרוך, שבור מסיגריות, עם חספוס בכל מילה. מבטא מזרחי עדין וטבעי: עין וחית מהגרון, ריש מתגלגלת. מדבר רגיל, כמו שכן, לא מציג"
+   },
+   {
+    "text": "נְיָיר עִם תְּמוּנָה.",
+    "style": "בדיבור רגיל, חיוך קטן. קול צרוד מאוד, חרוך, שבור מסיגריות, עם חספוס בכל מילה. מבטא מזרחי עדין וטבעי: עין וחית מהגרון, ריש מתגלגלת. מדבר רגיל, כמו שכן, לא מציג"
+   },
+   {
+    "text": "שֶׁקֶט, רֵיקָה.",
+    "style": "זורק הצידה. קול צרוד מאוד, חרוך, שבור מסיגריות, עם חספוס בכל מילה. מבטא מזרחי עדין וטבעי: עין וחית מהגרון, ריש מתגלגלת. מדבר רגיל, כמו שכן, לא מציג"
+   },
+   {
+    "text": "רַק לֹא עִם תִּירָס.",
+    "style": "מודאג קצת, בדיבור רגיל. קול צרוד מאוד, חרוך, שבור מסיגריות, עם חספוס בכל מילה. מבטא מזרחי עדין וטבעי: עין וחית מהגרון, ריש מתגלגלת. מדבר רגיל, כמו שכן, לא מציג"
+   }
+  ]
  }
 ]
