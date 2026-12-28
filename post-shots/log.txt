@@ -1,0 +1,58 @@
+ok newyork
+FAILED lisbon page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+FAILED paris page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+FAILED rome page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+FAILED islands page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+FAILED tokyo page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+FAILED santorini page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+  - fonts loaded
+
+FAILED rome-map page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+
+map failed tiles.openfreemap.org
+map failed tiles.openfreemap.org
+map failed tiles.openfreemap.org
+map failed tiles.openfreemap.org
+map failed tiles.openfreemap.org
+FAILED lisbon-map page.screenshot: Timeout 30000ms exceeded.
+Call log:
+  - taking page screenshot
+  - waiting for fonts to load...
+
+map failed tiles.openfreemap.org
+FAILED change locator.fill: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('textarea:visible, input[aria-label="הודעה לצפי"]:visible').first()
+
+guest and trip deleted 200
