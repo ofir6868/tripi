@@ -1,0 +1,49 @@
+[
+ {
+  "name": "j25",
+  "model": "gemini-2.5-flash-preview-tts",
+  "speakers": {
+   "Dad": "Algenib",
+   "Son": "Puck"
+  },
+  "turns": [
+   {
+    "text": "סצנה מתוך סרט קומי ישראלי. אבא: ישראלי בן 55 שנולד וגדל בארץ, קול נמוך, עבה ומחוספס, מדבר כמו בסלון בבית, בלי שום מבטא זר. הבן שלו: ישראלי בן 22 שנולד בארץ, קול צעיר, סטלן, רגוע, בלי מבטא זר. עברית מדוברת, לא מקריאים אלא מדברים. שקט אמיתי של שתי שניות בין שורה לשורה. המילה חַרְטָא היא סלנג: נאמרת בהטעמה על ההתחלה, חַרְ-טָא, עם ח' ישראלית ו-ר' גרונית. לא מקריאים את מה שבסוגריים.\nDad: [Friday dinner, his mind is made up, flat verdict, not loud, the voice falls at the end, every word clear, NOT a question] טיול אחרי צבא זה חַרְטָא.\nDad: [the same verdict, drier, tiny contemptuous puff before the last word, which lands low and heavy] טיול אחרי צבא זה... חַרְטָא.\nDad: [the same verdict, like a judge reading a sentence, slow and clear, falling] טיול אחרי צבא זה חַרְטָא.\nSon: [sprawled on dad's sofa in dad's undershirt, exactly his father's tone, flat verdict, falling] טיול אחרי צבא זה חַרְטָא.\nSon: [the same, more bored and sure of himself] טיול אחרי צבא זה חַרְטָא.\nDad: [on a video call from the mountains, having the time of his life, laughing out loud] חַרְטָא זה לשבת בבית!\nDad: [the same, warm shout, delighted] חַרְטָא זה לשבת בבית!"
+   }
+  ]
+ },
+ {
+  "name": "jLs",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Puck",
+  "turns": [
+   {
+    "text": "טיול אחרי צבא זה חַרְטָא.",
+    "style": "ישראלי בן 22 שנולד בארץ, קול צעיר, סטלן, רגוע, בלי מבטא זר. שוכב על הספה של אבא ומדבר בדיוק בטון של אבא: פסק דין יבש, קובע עובדה, הקול יורד בסוף. חרטא בהטעמה על ההתחלה"
+   },
+   {
+    "text": "טיול אחרי צבא זה חַרְטָא.",
+    "style": "ישראלי בן 22 שנולד בארץ, קול צעיר, סטלן, רגוע, בלי מבטא זר. אדיש ובטוח בעצמו, איטי וברור, יורד בסוף"
+   }
+  ]
+ },
+ {
+  "name": "jLd",
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Algenib",
+  "turns": [
+   {
+    "text": "טיול אחרי צבא זה חַרְטָא.",
+    "style": "ישראלי בן 55 שנולד וגדל בארץ, קול נמוך, עבה ומחוספס, מדבר כמו בסלון בבית, בלי שום מבטא זר. ארוחת שישי, הוא כבר החליט. קובע עובדה, לא צועק, הקול יורד בסוף, כל מילה ברורה"
+   },
+   {
+    "text": "טיול אחרי צבא זה חַרְטָא.",
+    "style": "ישראלי בן 55 שנולד וגדל בארץ, קול נמוך, עבה ומחוספס, מדבר כמו בסלון בבית, בלי שום מבטא זר. פסק דין, יבש ומזלזל, איטי וברור, יורד בסוף"
+   },
+   {
+    "text": "חַרְטָא זה לשבת בבית!",
+    "style": "ישראלי בן 55 שנולד וגדל בארץ, קול נמוך, עבה ומחוספס, מדבר כמו בסלון בבית, בלי שום מבטא זר. בשיחת וידאו מההרים, צוחק, נהנה מהחיים, קורא בחום"
+   }
+  ]
+ }
+]
