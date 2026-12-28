@@ -30,8 +30,12 @@ final class WidgetWalk: XCTestCase {
         XCUIDevice.shared.press(.home)
         rest(4)
     }
+    /// a long press on the wallpaper, again if the phone was busy
     private func edit() {
-        phone.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.72)).press(forDuration: 2.2); rest(1.5)
+        for _ in 0..<4 {
+            phone.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.6)).press(forDuration: 2.5)
+            if button("עריכה", "Edit").waitForExistence(timeout: 5) { return }
+        }
     }
     private func add(pages: Int) {
         edit()
@@ -56,7 +60,7 @@ final class WidgetWalk: XCTestCase {
         add(pages: 0)
         add(pages: 1)
         shot("home-now")
-        for m in ["flight", "gap", "last", "eve", "before", "final", "undated", "none"] { set(m); shot("home-\(m)") }
+        for m in ["last", "before", "none"] { set(m); shot("home-\(m)") }
 
         // a tap opens the stop itself
         set("now")
@@ -66,28 +70,28 @@ final class WidgetWalk: XCTestCase {
             XCTAssertTrue(app.staticTexts["בזיליקת פטרוס הקדוש"].firstMatch.isHittable)
         }
     }
-    /// the Lock Screen is looked for by several ways: what each one shows stays in the pictures
+    /// the Home Screen's other looks: dark, clear, tinted
+    func testLooks() {
+        set("now")
+        edit()
+        guard tap(button("עריכה", "Edit"), "edit"), tap(button("התאמה", "Customize"), "customize") else { return }
+        rest(3); shot("looks")
+        for (name, words) in [("dark", ["כהה", "Dark"]), ("clear", ["שקוף", "Clear"]), ("tinted", ["גוון", "צבוע", "בגוון", "Tinted"])] {
+            let b = phone.buttons.matching(NSCompoundPredicate(orPredicateWithSubpredicates: words.map { NSPredicate(format: "label CONTAINS[c] %@", $0) })).firstMatch
+            if b.waitForExistence(timeout: 4) { b.tap(); rest(3); shot("look-\(name)") } else { print("SEEN no \(name)\n\(phone.debugDescription)") }
+        }
+        XCUIDevice.shared.press(.home)
+    }
+    /// the simulator has let nobody change its Lock Screen so far; what it shows is in the pictures
     func testLock() {
         set("now")
-        let top = phone.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.002)), low = phone.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.7))
-        top.press(forDuration: 0.05, thenDragTo: low); rest(2)
-        shot("lock-1-cover")
-        phone.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.62)).press(forDuration: 3); rest(3)
-        shot("lock-2-held")
-        let change = button("התאמה אישית", "Customize")
-        if change.waitForExistence(timeout: 3) {
-            change.tap(); rest(3); shot("lock-3-customize")
+        let device = XCUIDevice.shared, lock = NSSelectorFromString("pressLockButton")
+        guard device.responds(to: lock) else { return }
+        device.perform(lock); rest(3); device.perform(lock); rest(3)
+        for (i, y) in [0.17, 0.45, 0.62].enumerated() {
+            phone.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: y)).press(forDuration: 1.5 + Double(i)); rest(2)
+            shot("lock-\(i)")
+            if button("התאמה", "Customize").exists { button("התאמה", "Customize").tap(); rest(3); shot("lock-customize"); print("SEEN lock\n\(phone.debugDescription)"); return }
         }
-        print("SEEN lock\n\(phone.debugDescription)")
-        // and the way through Settings
-        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
-        settings.launch(); rest(3)
-        for _ in 0..<3 {
-            let w = settings.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'רקע' OR label CONTAINS 'טפט' OR label CONTAINS 'Wallpaper'")).firstMatch
-            if w.exists, w.isHittable { w.tap(); rest(4); break }
-            settings.swipeUp()
-        }
-        shot("lock-4-settings")
-        print("SEEN settings\n\(settings.debugDescription)")
     }
 }

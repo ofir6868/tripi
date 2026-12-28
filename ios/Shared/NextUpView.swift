@@ -159,7 +159,9 @@ struct NextUpView: View {
                 Text(at).font(r.isNow ? .subheadline.monospacedDigit().weight(.semibold) : .system(size: 24, weight: .heavy, design: .rounded).monospacedDigit())
                     .foregroundStyle(r.isNow ? quiet : text).fixedSize().padding(.top, r.isNow ? 8 : 3)
             }
-        }.contentShape(.rect)
+        }
+        .multilineTextAlignment(.leading) // a link centres its words
+        .contentShape(.rect)
     }
     private func door(_ r: Shown) -> URL { Door.stop(code: up.trip?.shareCode ?? "", day: r.stop.dayNumber, id: r.stop.id).url }
 

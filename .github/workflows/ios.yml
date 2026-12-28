@@ -4,7 +4,7 @@
 # In a commit message: "[no-shots]" for the tests alone, "[only signin map]" for those screens
 # alone (the names are in Demo.swift), "[live-build]" to have the site's AI build a real route
 # too, "[ipad]" for an iPad, "[widgets]" to put the widgets on the simulator's own Home Screen and
-# Lock Screen as well (ios/TripMakerWalk/WidgetWalk.swift). Every state of them, side by side, is
+# Lock Screen as well (ios/TripMakerWalk/WidgetWalk.swift), with every state of them side by side
 # in faces/ (Gallery.swift).
 name: ios
 on:
@@ -58,16 +58,19 @@ jobs:
           ls -la ddr/Build/Products/Release-iphoneos/TripMaker.app ddr/Build/Products/Release-iphoneos/TripMaker.app/PlugIns
           exit $((tested + shipped))
       # "[no-shots]" in the commit message: only the build and the tests
-      - name: photograph
-        if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[no-shots]') }}
+      - name: a phone in Hebrew, with the app on it
+        if: ${{ !cancelled() }}
         run: |
-          app=dd/Build/Products/Debug-iphonesimulator/TripMaker.app
           xcrun simctl bootstatus "$SIM" -b
           xcrun simctl spawn "$SIM" defaults write -g AppleLanguages -array he
           xcrun simctl spawn "$SIM" defaults write -g AppleLocale he_IL
           xcrun simctl shutdown "$SIM"; xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b
           xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-          xcrun simctl install "$SIM" "$app"
+          xcrun simctl install "$SIM" dd/Build/Products/Debug-iphonesimulator/TripMaker.app
+      - name: photograph
+        if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[no-shots]') }}
+        run: |
+          app=dd/Build/Products/Debug-iphonesimulator/TripMaker.app
           mkdir -p shots
           for s in ${SCREENS:-today waiting trips trip account signin delete code support new newfull consent building stop add dates chat edit map day4 undatedToday}; do
             xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -demo YES -screen $s
@@ -76,11 +79,6 @@ jobs:
             # an empty screen is a simulator still waking up: once more, and longer
             [ "$(stat -f %z shots/$s.png)" -gt 100000 ] || { echo "$s was empty"; sleep 40; xcrun simctl io "$SIM" screenshot shots/$s.png; }
           done
-          case " ${SCREENS:-faces} " in *' faces '*)
-            xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -demo YES -screen faces
-            box=$(xcrun simctl get_app_container "$SIM" il.co.tripmaker.app data)/Documents/faces
-            for i in $(seq 60); do [ -f "$box/done" ] && break; sleep 2; done
-            cp -R "$box" shots/faces;; esac
           [ -z "$SCREENS" ] || exit 0
           xcrun simctl uninstall "$SIM" il.co.tripmaker.app
           xcrun simctl install "$SIM" "$app"
@@ -90,6 +88,10 @@ jobs:
         if: ${{ !cancelled() && contains(github.event.head_commit.message, '[widgets]') }}
         run: |
           set +e; mkdir -p shots
+          xcrun simctl launch --terminate-running-process "$SIM" il.co.tripmaker.app -demo YES -screen faces
+          box=$(xcrun simctl get_app_container "$SIM" il.co.tripmaker.app data)/Documents/faces
+          for i in $(seq 60); do [ -f "$box/done" ] && break; sleep 2; done
+          cp -R "$box" shots/faces
           xcrun simctl terminate "$SIM" il.co.tripmaker.app
           TEST_RUNNER_SHOTS="$PWD/shots" xcodebuild test -project ios/TripMaker.xcodeproj -scheme Walk -only-testing:TripMakerWalk/WidgetWalk -destination "id=$SIM" -derivedDataPath dd CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual > shots/widgets.log 2>&1; ok=$?
           grep -E 'error:|Test Case|\*\*' shots/widgets.log | sort -u
