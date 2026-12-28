@@ -1,0 +1,41 @@
+[
+ {
+  "name": "k25a",
+  "model": "gemini-2.5-flash-preview-tts",
+  "speakers": {
+   "Avi": "Algenib",
+   "Moti": "Charon"
+  },
+  "turns": [
+   {
+    "text": "שני גברים ישראלים בני שישים וחמש, ותיקים, שנולדו וגדלו בארץ בשנות החמישים והשישים, כל אחד אומר את דעתו בסלון אחרי ארוחת שישי. קול מבוגר, נמוך, צרוד ומחוספס מהשנים, קצת כבד בנשימה, לא קול צעיר ולא קול של קריין. עברית של הדור הוותיק: ח' ו-ע' גרוניות ועמוקות, ר' ישראלית חזקה, מדברים לאט ובפסקנות, כל מילה יושבת. אמיתי לגמרי, אבא מהשכונה, לא קריקטורה, ובלי מבטא של עולה ובלי מבטא זר. לא מקריאים אלא מדברים. שקט אמיתי של שתי שניות בין שורה לשורה. חַרְטָא היא סלנג: ההטעמה על ההתחלה, חַרְ-טָא. לא מקריאים את מה שבסוגריים.\nAvi: [his mind is made up, flat verdict, not loud, the voice falls at the end, NOT a question] טיול אחרי צבא זה חַרְטָא.\nAvi: [slower, dismissive old man, small huff before the last word, which lands low and heavy] טיול אחרי צבא זה... חַרְטָא.\nMoti: [his mind is made up, flat verdict, not loud, the voice falls at the end, NOT a question] טיול אחרי צבא זה חַרְטָא.\nMoti: [slower, dismissive old man, small huff before the last word, which lands low and heavy] טיול אחרי צבא זה... חַרְטָא."
+   }
+  ]
+ },
+ {
+  "name": "k25b",
+  "model": "gemini-2.5-flash-preview-tts",
+  "speakers": {
+   "Avi": "Alnilam",
+   "Moti": "Rasalgethi"
+  },
+  "turns": [
+   {
+    "text": "שני גברים ישראלים בני שישים וחמש, ותיקים, שנולדו וגדלו בארץ בשנות החמישים והשישים, כל אחד אומר את דעתו בסלון אחרי ארוחת שישי. קול מבוגר, נמוך, צרוד ומחוספס מהשנים, קצת כבד בנשימה, לא קול צעיר ולא קול של קריין. עברית של הדור הוותיק: ח' ו-ע' גרוניות ועמוקות, ר' ישראלית חזקה, מדברים לאט ובפסקנות, כל מילה יושבת. אמיתי לגמרי, אבא מהשכונה, לא קריקטורה, ובלי מבטא של עולה ובלי מבטא זר. לא מקריאים אלא מדברים. שקט אמיתי של שתי שניות בין שורה לשורה. חַרְטָא היא סלנג: ההטעמה על ההתחלה, חַרְ-טָא. לא מקריאים את מה שבסוגריים.\nAvi: [his mind is made up, flat verdict, not loud, the voice falls at the end, NOT a question] טיול אחרי צבא זה חַרְטָא.\nAvi: [slower, dismissive old man, small huff before the last word, which lands low and heavy] טיול אחרי צבא זה... חַרְטָא.\nMoti: [his mind is made up, flat verdict, not loud, the voice falls at the end, NOT a question] טיול אחרי צבא זה חַרְטָא.\nMoti: [slower, dismissive old man, small huff before the last word, which lands low and heavy] טיול אחרי צבא זה... חַרְטָא."
+   }
+  ]
+ },
+ {
+  "name": "k31a",
+  "model": "gemini-3.1-flash-tts-preview",
+  "speakers": {
+   "Avi": "Algenib",
+   "Moti": "Charon"
+  },
+  "turns": [
+   {
+    "text": "שני גברים ישראלים בני שישים וחמש, ותיקים, שנולדו וגדלו בארץ בשנות החמישים והשישים, כל אחד אומר את דעתו בסלון אחרי ארוחת שישי. קול מבוגר, נמוך, צרוד ומחוספס מהשנים, קצת כבד בנשימה, לא קול צעיר ולא קול של קריין. עברית של הדור הוותיק: ח' ו-ע' גרוניות ועמוקות, ר' ישראלית חזקה, מדברים לאט ובפסקנות, כל מילה יושבת. אמיתי לגמרי, אבא מהשכונה, לא קריקטורה, ובלי מבטא של עולה ובלי מבטא זר. לא מקריאים אלא מדברים. שקט אמיתי של שתי שניות בין שורה לשורה. חַרְטָא היא סלנג: ההטעמה על ההתחלה, חַרְ-טָא. לא מקריאים את מה שבסוגריים.\nAvi: [his mind is made up, flat verdict, not loud, the voice falls at the end, NOT a question] טיול אחרי צבא זה חַרְטָא.\nAvi: [slower, dismissive old man, small huff before the last word, which lands low and heavy] טיול אחרי צבא זה... חַרְטָא.\nMoti: [his mind is made up, flat verdict, not loud, the voice falls at the end, NOT a question] טיול אחרי צבא זה חַרְטָא.\nMoti: [slower, dismissive old man, small huff before the last word, which lands low and heavy] טיול אחרי צבא זה... חַרְטָא."
+   }
+  ]
+ }
+]
