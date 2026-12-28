@@ -753,7 +753,7 @@ const PlanChat = (() => {
     [/היסטור|תרבות|עתיק|history|culture|ancient/i, 'היסטוריה ותרבות'],
     [/מוזיאו|אמנות|גלרי|museum|\bart\b|galler/i, 'אמנות ומוזיאונים'],
     [/חוף|חופים|(^|\s)ים(\s|$)|beach|\bsea\b/i, 'חופים וים'],
-    [/חיי לילה|מסיבות|ברים|מועדונ|nightlife|party|bars|clubs/i, 'חיי לילה'],
+    [/חיי לילה|מסיבות|(^|\s)[בול]?ברים|מועדונ|nightlife|party|bars|clubs/i, 'חיי לילה'],
     [/קניות|שופינג|shopping/i, 'קניות'],
     [/צילום|אינסטגרמ|photo/i, 'נקודות צילום'],
     [/אקסטרים|ספורט|גלישה|סקי|צלילה|extreme|sport|ski|surf|div(e|ing)/i, 'אקסטרים וספורט'],
@@ -846,7 +846,6 @@ const PlanChat = (() => {
     return list.filter((d) => !isCountry(d) || !list.some((o) => o !== d && !isCountry(o) && sameLand(o, d)));
   }
   async function resolveRemote(text) {
-    if (TRIPMAKER.aiDeclined()) return []; // they said no a moment ago: not asked twice over one message
     try {
       const r = await TRIPMAKER.api('/api/ai/resolve-trip-prompt', { method: 'POST', body: JSON.stringify({ prompt: text }) });
       return (Array.isArray(r?.destinations) ? r.destinations : []).filter((d) => d && d.name).slice(0, 6)
@@ -974,7 +973,8 @@ const PlanChat = (() => {
     const stop = thinking();
     const ai = await readRemote(text);
     stop();
-    const got = await absorb(text, { ai, onRemote: () => later(() => typeOut('רגע, בודק…', { quiet: true })) });
+    // a "no" given over this very message is not followed by a second question over it
+    const got = await absorb(text, { ai, remote: !TRIPMAKER.aiDeclined(), onRemote: () => later(() => typeOut('רגע, בודק…', { quiet: true })) });
     // a question to צפי ("מה הכי שווה לאכול שם?") is answered here, not a wish for the
     // trip: it stays out of the notes the build reads and out of the summary's "ביקשתם"
     const question = !got.length && ((ai && ai.reply) || (!ai && /[?？]\s*$/.test(text)));

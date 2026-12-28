@@ -278,12 +278,12 @@ module.exports = [
       await sleep(500); await look(page, 'offer');
       must(!(await page.locator('#ai-ask').count()), 'נשאלה שאלה שנייה על אותו משפט');
       const said = await page.locator('.pc-log').innerText();
-      must(/תאילנד/.test(said) && /14 יום/.test(said), `לא נקלט מה שנכתב: ${said.slice(-200)}`);
+      must(/תאילנד/.test(said) && /14 יום/.test(said) && !/חיי לילה/.test(said), `לא נקלט מה שנכתב: ${said.slice(-200)}`);
       await untouched(page, asked, db, must);
       // a sentence it cannot read without the AI: says so, and still does not ask
       await page.goto(`${BASE}/plan`); await page.waitForFunction(() => window.PlanWizard); await sleep(600);
       await page.locator('.pc-chip', { hasText: 'מתחילים מחדש' }).click({ timeout: 3000 }).catch(() => {});
-      await page.locator('#f-dest-search').fill('לאן הכי חם לטוס בפברואר?');
+      await page.locator('#f-dest-search').fill('לאן הכי כדאי לטוס השנה?');
       await page.keyboard.press('Enter');
       await page.locator('.pc-b', { hasText: 'לא הבנתי לאן' }).waitFor();
       must(!(await page.locator('#ai-ask').count()), 'משפט חדש פתח שוב את השאלה על ה-AI');
