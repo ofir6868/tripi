@@ -1,0 +1,23 @@
+[
+ {
+  "name": "s4",
+  "img": "refs/s4.png",
+  "frames": 33,
+  "seed": 51,
+  "prompt": "3D animated comedy film, green mountains. A young man with black hair, a short beard and a compass necklace walks toward the camera, he hears shouting, turns his head to look back over his shoulder, then looks at the camera again with wide surprised eyes and walks faster. Behind him a huge endless line of cheerful hikers with backpacks runs after him, all wave their arms and shout. His face keeps the same shape, eyes and beard. The camera slowly moves back in front of him."
+ },
+ {
+  "name": "s6n",
+  "img": "refs/s6n.png",
+  "frames": 33,
+  "seed": 53,
+  "prompt": "3D animated comedy film, warm night kitchen. The crowd in the doorway cheers with joy, people laugh, look at their phones, wave and lower their paper maps. In front at the round table the dark haired young man leans back in his chair, laughs with relief, his shoulders drop and he wipes his forehead. His face keeps the same shape and the same thick black hair. Natural lively movement of all the people. The camera is static."
+ },
+ {
+  "name": "s1w",
+  "img": "refs/s1w.png",
+  "frames": 25,
+  "seed": 55,
+  "prompt": "3D animated comedy film, night in the desert. A tall thin young man with glasses holds a phone high in the air and slowly waves it left and right, searching for a signal, he stretches up on his toes. The ginger man kneels over a map, holds a small red flashlight in one hand, leans on the map with his other hand, looks up worried. He has two arms. The curly man sits and scratches his chin. Behind them a calm man in a t-shirt with a compass necklace looks at the stars with a small smile. Stars twinkle. The camera is completely static, locked off."
+ }
+]
