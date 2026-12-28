@@ -1,24 +1,20 @@
 [
  {
-  "name": "T1b",
-  "src": "out/T1b-P*.mp4",
+  "name": "T1f",
+  "src": "out/T1f-P*.mp4",
   "img": "refs/T1.png",
   "s": [
    0.5
+  ],
+  "at": [
+   0,
+   43
   ]
  },
  {
-  "name": "N1b",
-  "src": "out/N1b-P*.mp4",
-  "img": "refs/N1b.png",
-  "s": [
-   0.5
-  ]
- },
- {
-  "name": "T2",
-  "src": "out/T2-P*.mp4",
-  "img": "refs/T2.png",
+  "name": "T3",
+  "src": "out/T3-P*.mp4",
+  "img": "refs/T3.png",
   "s": [
    0.5
   ]
@@ -32,7 +28,39 @@
   ],
   "at": [
    0,
-   36
+   4
+  ]
+ },
+ {
+  "name": "N1b",
+  "src": "out/N1b-P*.mp4",
+  "img": "refs/N1b.png",
+  "s": [
+   0.5
+  ]
+ },
+ {
+  "name": "N1a",
+  "src": "out/N1a-P*.mp4",
+  "img": "refs/N1a.png",
+  "s": [
+   0.5
+  ]
+ },
+ {
+  "name": "T2",
+  "src": "out/T2-P*.mp4",
+  "img": "refs/T2.png",
+  "s": [
+   0.5
+  ]
+ },
+ {
+  "name": "K5",
+  "src": "out/K5-P*.mp4",
+  "img": "refs/K5crop.png",
+  "s": [
+   0.5
   ]
  }
 ]

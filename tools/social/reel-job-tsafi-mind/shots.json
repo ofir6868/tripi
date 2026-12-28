@@ -1,39 +1,27 @@
 [
  {
-  "name": "T1b",
+  "name": "T1f",
   "img": "refs/T1.png",
-  "wav": "a_T1b.wav",
+  "wav": "a_T1f.wav",
   "seeds": [
    1
   ],
-  "prompt": "3D animated comedy film, bright clean airplane cabin. Close-up of a young man with messy black hair and stubble, a calm mentalist. His eyes stay closed the whole time, his fingertips stay resting on his temple and do not move. He quietly counts three numbers with total calm, a pause after each, then waits with the hint of a smile and one corner of the mouth goes up. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture. The face stays turned toward the camera.",
+  "prompt": "3D animated comedy film, bright clean airplane cabin. Close-up of a young man with messy black hair and stubble, a calm mentalist. His eyes stay closed and his fingertips stay resting on his temple. He is searching, slight frown, says the start of a sentence slowly, then finds it and finishes the line with quiet certainty. After a pause, still with closed eyes, he counts three numbers quietly with total calm, and then smiles a little. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture. The face stays turned toward the camera.",
   "w": 384,
   "h": 672,
-  "latents": 19
+  "latents": 32
  },
  {
-  "name": "N1b",
-  "img": "refs/N1b.png",
-  "wav": "a_N1b.wav",
+  "name": "T3",
+  "img": "refs/T3.png",
+  "wav": "a_T3.wav",
   "seeds": [
    1
   ],
-  "prompt": "3D animated comedy film, bright clean airplane cabin. Close-up of a young woman with curly dark hair in a high bun and a mustard hoodie in an airplane seat, staring at the man beside her, off screen to the left. Her eyes are wide with amazement, her eyebrows are up, and she blurts out a short word and then an astonished question with a disbelieving open smile. Her head moves a little forward. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture.",
+  "prompt": "3D animated comedy film, bright clean airplane cabin. Close-up of a young man with messy black hair and stubble who talks straight to the viewer like to a friend: warm, relaxed, confident half smile, small nods, natural blinks, lively eyebrows. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture. The face stays turned toward the camera.",
   "w": 384,
   "h": 672,
-  "latents": 18
- },
- {
-  "name": "T2",
-  "img": "refs/T2.png",
-  "wav": "a_T2.wav",
-  "seeds": [
-   1
-  ],
-  "prompt": "3D animated comedy film, bright clean airplane cabin. A young man with messy black hair and stubble holds a smartphone up beside his face, the hand and the phone stay perfectly still. One eye is open and looks at the viewer, the other eye stays closed the whole time. He says one short dry matter of fact line with no expression, then lifts one eyebrow a little. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture. The face stays turned toward the camera.",
-  "w": 384,
-  "h": 672,
-  "latents": 18
+  "latents": 30
  },
  {
   "name": "N2",
@@ -45,6 +33,54 @@
   "prompt": "3D animated comedy film, bright clean airplane cabin. A young woman with curly dark hair in a high bun and a mustard hoodie holds her phone in both hands, the hands stay still. She reads the phone, her brow tightens, then her eyes go huge and she cries out a short alarmed question, her head lifts from the phone. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture. The face stays turned toward the camera.",
   "w": 384,
   "h": 672,
-  "latents": 24
+  "latents": 30
+ },
+ {
+  "name": "N1b",
+  "img": "refs/N1b.png",
+  "wav": "a_N1b.wav",
+  "seeds": [
+   1
+  ],
+  "prompt": "3D animated comedy film, bright clean airplane cabin. Close-up of a young woman with curly dark hair in a high bun and a mustard hoodie in an airplane seat, staring at the man beside her, off screen to the left. Her eyes are wide with amazement, her eyebrows are up, and she blurts out a short word and then an astonished question with a disbelieving open smile. Her head moves a little forward. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture.",
+  "w": 384,
+  "h": 672,
+  "latents": 30
+ },
+ {
+  "name": "N1a",
+  "img": "refs/N1a.png",
+  "wav": "a_N1a.wav",
+  "seeds": [
+   1
+  ],
+  "prompt": "3D animated comedy film, bright clean airplane cabin. Close-up of a young woman with curly dark hair in a high bun and a mustard hoodie in an airplane seat, looking at the man beside her, off screen to the left. She says a dry sarcastic line, completely unimpressed: heavy eyelids, one eyebrow raised, a crooked smirk, a small roll of the eyes at the end. Natural blinks. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture.",
+  "w": 384,
+  "h": 672,
+  "latents": 30
+ },
+ {
+  "name": "T2",
+  "img": "refs/T2.png",
+  "wav": "a_T2.wav",
+  "seeds": [
+   1
+  ],
+  "prompt": "3D animated comedy film, bright clean airplane cabin. A young man with messy black hair and stubble holds a smartphone up beside his face, the hand and the phone stay perfectly still. One eye is open and looks at the viewer, the other eye stays closed the whole time. He says one short dry matter of fact line with no expression, then lifts one eyebrow a little. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture. The face stays turned toward the camera.",
+  "w": 384,
+  "h": 672,
+  "latents": 30
+ },
+ {
+  "name": "K5",
+  "img": "refs/K5crop.png",
+  "wav": "a_K5.wav",
+  "seeds": [
+   1
+  ],
+  "prompt": "3D animated comedy film, bright clean airplane cabin. A young man with messy black hair and stubble sits in a white airplane seat, looks straight into the camera and says two calm polite words with a small smile, then keeps smiling. His hands stay on his lap. Natural blinks. Clear natural lip movements that match the speech exactly, the jaw and cheeks move with the mouth. The camera and the background stay still. Alone in the frame, nobody else enters the picture. The face stays turned toward the camera.",
+  "w": 384,
+  "h": 672,
+  "latents": 30
  }
 ]

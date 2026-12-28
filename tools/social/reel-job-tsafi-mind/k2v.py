@@ -9,7 +9,8 @@ from diffusers.modular_pipelines.kandinsky_s2v.modular_pipeline import DEFAULT_P
 from transformers import Qwen2_5OmniThinkerForConditionalGeneration, Qwen2_5OmniProcessor, CLIPTextModel, CLIPTokenizer
 M=os.environ.get('MODEL','Lite'); T=time.time(); D='cuda'; B=torch.bfloat16; os.makedirs('out',exist_ok=True)
 def log(*a): print(round(time.time()-T),*a,flush=True)
-J=json.load(open('shots.json')); J=[j for j in J if not os.environ.get('ONLY') or j['name'] in os.environ['ONLY'].split(',')]
+J=json.load(open('shots.json')); [j.update(latents=max(30,j.get('latents',32))) for j in J];  # the model refuses anything below 30; the clip is cut to the line anyway
+J=[j for j in J]; J=[j for j in J if not os.environ.get('ONLY') or j['name'] in os.environ['ONLY'].split(',')]
 R=lambda m,**k: snapshot_download(f'kandinskylab/Kandinsky-S2V-1.0-{m}-distill-Diffusers',**k)
 if not os.path.exists('text.pt'):
     t=R('Lite',allow_patterns=['text_encoder*','tokenizer*','text_encoder_2/*','tokenizer_2/*']); log('text files')
@@ -23,9 +24,10 @@ if not os.path.exists('text.pt'):
 X=torch.load('text.pt',weights_only=False); m=R(M,allow_patterns=['transformer/*','vae/*','scheduler/*','modular_model_index.json']); log('model files')
 bl=KandinskyS2VDistilledAutoBlocks(); bl.sub_blocks.pop('text_encoder'); dec=bl.sub_blocks.pop('decode'); p=bl.init_pipeline(m); p.load_components(names=['scheduler'])
 vae=AutoencoderKLHunyuanVideo.from_pretrained(m+'/vae',torch_dtype=B).to(D); vae.enable_tiling()
-q=dict(quantization_config=BitsAndBytesConfig(load_in_4bit=True,bnb_4bit_quant_type='nf4',bnb_4bit_compute_dtype=B)) if M=='Pro' else {}
+GB=torch.cuda.get_device_properties(0).total_memory/1e9  # 70 and up (A100 80 GB, G4): full weights. 36 and up: 4 bit, stays on the card. L4: 4 bit, blocks visit the card
+q=dict(quantization_config=BitsAndBytesConfig(load_in_4bit=True,bnb_4bit_quant_type='nf4',bnb_4bit_compute_dtype=B)) if M=='Pro' and GB<70 else {}
 tr=KandinskyS2VTransformer3DModel.from_pretrained(m+'/transformer',torch_dtype=B,**q); tr=tr if q else tr.to(D); 
-if q:
+if q and GB<36:
     # 4-bit blocks wait in RAM and visit the card one by one, so the activations of a 5 s clip fit in 24 GB
     def swap(b):
         P=[(w,w.data.cpu().pin_memory()) for w in b.parameters()]
@@ -45,9 +47,9 @@ for s,j in sorted([(s,j) for j in J for s in j['seeds']],key=lambda q:q[0]):
     if 1:
         if time.time()-T>LIM*60: log('out of time before',j['name'],s); continue
         try:
-            x={k:(v.to(D) if torch.is_tensor(v) else v) for k,v in X[j['name']].items()}; w,h=j.get('w',432),j.get('h',768)
+            t0=time.time(); x={k:(v.to(D) if torch.is_tensor(v) else v) for k,v in X[j['name']].items()}; w,h=j.get('w',432),j.get('h',768)
             lat=p(image=Image.open(j['img']).convert('RGB'),width=w,height=h,num_latent_frames=j.get('latents',32),generator=torch.Generator(D).manual_seed(s),output='latent_chunks',**x); torch.cuda.empty_cache()
             with torch.no_grad(): f=torch.cat([decode_latents(vae,l).float().cpu() for l in lat],2)
             f=f[:,:,:int(x['track_seconds']*25)]; v=((f[0].permute(1,2,3,0).clamp(-1,1)+1)*127.5).round().byte().numpy(); n=f"{j['name']}-{M[0]}{s}"
-            r=subprocess.Popen(f"ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s {v.shape[2]}x{v.shape[1]} -r 25 -i - -i {j['wav']} -vf scale=out_range=tv:out_color_matrix=bt709,format=yuv444p -c:v libx264 -crf 8 -c:a aac -b:a 160k out/{n}.mp4".split(),stdin=subprocess.PIPE); r.communicate(v.tobytes()); log(n,v.shape,'max GB %.1f'%(torch.cuda.max_memory_allocated()/1e9))
+            r=subprocess.Popen(f"ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s {v.shape[2]}x{v.shape[1]} -r 25 -i - -i {j['wav']} -vf scale=out_range=tv:out_color_matrix=bt709,format=yuv444p -c:v libx264 -crf 8 -c:a aac -b:a 160k out/{n}.mp4".split(),stdin=subprocess.PIPE); r.communicate(v.tobytes()); print(flush=True); log('CLIP',n,v.shape,'%.0f s'%(time.time()-t0),'max GB %.1f'%(torch.cuda.max_memory_allocated()/1e9))
         except Exception as e: log('FAIL',j['name'],s,repr(e)[:600]); torch.cuda.empty_cache()
