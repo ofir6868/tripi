@@ -9,7 +9,31 @@
  },
  {
   "name": "w2",
-  "model": "gemini-3.6-flash",
+  "model": "gemini-2.5-flash",
+  "listen": [
+   "film.mp4"
+  ],
+  "ask": "You are an Israeli film director and social media editor, native Hebrew speaker, demanding and hard to please. Watch and listen to this whole 42 second animated comedy Reel (Hebrew). You know nothing about it. First tell the story in 4 sentences as you understood it. Then list, with times: any spoken line that is hard to understand, robotic, or out of step with the lips; any wrong pronunciation of the name צפי (should be TSE-fi with an e vowel); any music or effect that covers speech or feels cheap; any picture glitch, bad hand, strange motion or jarring cut; any moment where you would swipe away. Then what works best. Finally give honest scores out of 10, with one decimal, not rounded up, for: hook, story clarity, humor, acting and lip sync, picture quality, sound and voices, ending; and one overall score, compared with the best animated Reels on Instagram. Be critical, do not flatter."
+ },
+ {
+  "name": "w3",
+  "model": "gemini-3.5-flash",
+  "listen": [
+   "film.mp4"
+  ],
+  "ask": "You are an Israeli film director and social media editor, native Hebrew speaker, demanding and hard to please. Watch and listen to this whole 42 second animated comedy Reel (Hebrew). You know nothing about it. First tell the story in 4 sentences as you understood it. Then list, with times: any spoken line that is hard to understand, robotic, or out of step with the lips; any wrong pronunciation of the name צפי (should be TSE-fi with an e vowel); any music or effect that covers speech or feels cheap; any picture glitch, bad hand, strange motion or jarring cut; any moment where you would swipe away. Then what works best. Finally give honest scores out of 10, with one decimal, not rounded up, for: hook, story clarity, humor, acting and lip sync, picture quality, sound and voices, ending; and one overall score, compared with the best animated Reels on Instagram. Be critical, do not flatter."
+ },
+ {
+  "name": "w4",
+  "model": "gemini-3.8-flash",
+  "listen": [
+   "film.mp4"
+  ],
+  "ask": "You are an Israeli film director and social media editor, native Hebrew speaker, demanding and hard to please. Watch and listen to this whole 42 second animated comedy Reel (Hebrew). You know nothing about it. First tell the story in 4 sentences as you understood it. Then list, with times: any spoken line that is hard to understand, robotic, or out of step with the lips; any wrong pronunciation of the name צפי (should be TSE-fi with an e vowel); any music or effect that covers speech or feels cheap; any picture glitch, bad hand, strange motion or jarring cut; any moment where you would swipe away. Then what works best. Finally give honest scores out of 10, with one decimal, not rounded up, for: hook, story clarity, humor, acting and lip sync, picture quality, sound and voices, ending; and one overall score, compared with the best animated Reels on Instagram. Be critical, do not flatter."
+ },
+ {
+  "name": "w5",
+  "model": "gemini-3.5-flash-lite",
   "listen": [
    "film.mp4"
   ],
