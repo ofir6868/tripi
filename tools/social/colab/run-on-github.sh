@@ -23,6 +23,11 @@ git ls-remote --heads "$URL" 'render-out-*' | sed 's#.*refs/heads/##' | while re
   if [ $(( $(date +%s) - $(date -d "$D" +%s) )) -gt 43200 ]; then git push -q "$URL" --delete "$B" && echo "old result removed: $B" || true; fi
 done
 git clone -q --depth 1 -b "${JOB%%:*}" "$URL" "$RUNNER_TEMP/job"
+# The lip sync model stops at fewer than 30 latents and the shot is lost (Dec 28: 2 of 3 shots of one run), so lift them here, before a GPU is taken.
+F="$RUNNER_TEMP/job/${JOB#*:}"
+if [ -f "$F/k2v.py" ] && [ -f "$F/shots.json" ]; then
+  jq '[.[] | if (.latents // 32) < 30 then .latents = 30 else . end]' "$F/shots.json" > "$RUNNER_TEMP/s" && ! cmp -s <(jq . "$F/shots.json") "$RUNNER_TEMP/s" && { echo "latents below 30 lifted to 30"; cp "$RUNNER_TEMP/s" "$F/shots.json"; }
+fi
 # "L4" alone means a model too big for a T4: an A100 does those much faster, and Google can only give one
 # while no other GPU runs, so ask for it first. Blender jobs ask L4,T4 and stay there (an A100 has no ray cores).
 if [ -z "$MODE" ] && [ "${GPU:-}" = L4 ]; then GPU=A100,L4; fi
