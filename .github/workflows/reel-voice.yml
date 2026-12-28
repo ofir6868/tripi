@@ -4,7 +4,8 @@
 #
 # To speak: push a folder with lines.json (format: tools/social/voice/speak.py) on a claude/ branch, then start this
 # with ref main and job = <branch>:<folder>. The audio comes back on the branch `voice-out` (one commit, replaced
-# every run); with out = voice-out-<name> it goes to that branch and doesn't wait for others. With no job it only checks that Google answers.
+# every run); with out = voice-out-<name> it goes to that branch and doesn't wait for others. With no job it only checks that Google answers
+# and prints how many readings are left today.
 name: reel-voice
 on:
   workflow_dispatch:
@@ -49,15 +50,24 @@ jobs:
           done
           [ -n "$KEY" ] || { echo "NO_KEY_YET: run tools/gcp/voice-key.sh once in Google Cloud Shell"; exit 1; }
           echo "::add-mask::$KEY"; export KEY
+          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          # what everybody used today: one small file per run on the branch voice-ledger, in a folder per day (Google renews at midnight in California)
+          TODAY=$(TZ=America/Los_Angeles date +%F); export LEDGER="$RUNNER_TEMP/ledger/$TODAY" MINE="$RUNNER_TEMP/mine.json"
+          git clone -q --depth 1 -b voice-ledger "$URL" "$RUNNER_TEMP/ledger" || {   # the first run ever makes the branch
+            mkdir -p "$RUNNER_TEMP/first"; ( cd "$RUNNER_TEMP/first"; echo '{"git":{"deploymentEnabled":false}}' > vercel.json; echo 'Readings used per day by the reel-voice workflow (tools/social/voice/speak.py). Counts only.' > README.md
+              git init -q -b voice-ledger; git config user.name tripmaker-voice; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"; git add -A; git commit -qm "voice count [skip ci]"; git push -q "$URL" voice-ledger ) || echo "no count branch"; }
           if [ -z "$JOB" ]; then
+            python3 tools/social/voice/speak.py
             curl -s -H "x-goog-api-key: $KEY" "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200" \
               | jq -r 'if .error then "GOOGLE_SAYS \(.error.code) \(.error.status) \([.error.details[]? | .reason, .metadata.activationUrl | select(.)] | unique | join(" ")) \(.error.message)" else "OK " + ([.models[].name | select(test("tts"))] | join(" ")) end'
             exit 0
           fi
-          URL="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git clone -q --depth 1 -b "${JOB%%:*}" "$URL" "$RUNNER_TEMP/job"
           OUT="$RUNNER_TEMP/out"; CODE=0
           python3 tools/social/voice/speak.py "$RUNNER_TEMP/job/${JOB#*:}/lines.json" "$OUT" || CODE=$?
+          if [ -f "$MINE" ]; then for N in 1 2 3 4 5; do
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$TODAY/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json" -f branch=voice-ledger -f message="voice count [skip ci]" -f content="$(base64 -w0 "$MINE")" --silent && break || sleep $((N * 3))
+          done; fi
           cd "$OUT"; ls -la
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git init -q -b "$BRANCH"; git config user.name tripmaker-voice; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
