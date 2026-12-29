@@ -40,7 +40,7 @@ struct Tour: View {
                 if !last { withAnimation(still ? nil : .snappy) { at = n + 1 }; read = n + 1; return }
                 if store.trips.isEmpty { store.tab = .new }
                 store.endTour()
-            }.buttonStyle(MainButton()).frame(maxWidth: 560).padding(.horizontal, 20).padding(.bottom, 12)
+            }.buttonStyle(MainButton()).accessibilityIdentifier("tour-next").frame(maxWidth: 560).padding(.horizontal, 20).padding(.bottom, 12)
         }
         .page().sensoryFeedback(.selection, trigger: at)
         #if DEBUG

@@ -18,11 +18,13 @@ final class TourWalk: XCTestCase {
         XCTAssert(title("מסלול מוכן, יום אחרי יום").waitForExistence(timeout: 60), "a new install opens on the tour")
         Thread.sleep(forTimeInterval: 4); shot("1")
         for (i, t) in ["משנים כל תחנה", "בטיול, רואים מה הלאה", "מתכננים יחד", "תזכורות וכרטיסים"].enumerated() {
-            app.buttons["הבא"].tap()
+            app.buttons["tour-next"].tap()
             XCTAssert(title(t).waitForExistence(timeout: 10), t)
             Thread.sleep(forTimeInterval: 1.5); shot("\(i + 2)")
         }
-        app.buttons["לתכנן טיול"].tap()
+        // the screen behind the tour has a button of the same words
+        XCTAssertEqual(app.buttons["tour-next"].label, "לתכנן טיול")
+        app.buttons["tour-next"].tap()
         XCTAssert(app.buttons["לבנות מסלול"].waitForExistence(timeout: 10), "it ends where a trip begins")
         shot("end")
 
