@@ -1,0 +1,93 @@
+[
+ {
+  "name": "w1",
+  "model": "gemini-3.6-flash",
+  "or": [
+   "gemini-3.7-flash",
+   "gemini-3.5-flash",
+   "gemini-3-flash-preview"
+  ],
+  "listen": [
+   "v1.mp4"
+  ],
+  "ask": "You are a 23 year old Israeli scrolling Instagram with sound on, and you see this short Hebrew comedy Reel once. It is cut in the middle of its last scene. Answer in English, plainly, from the gut, under 250 words: 1) Tell the story so far in three sentences. 2) At which second would you most likely have scrolled away, and why, or would you have stayed? 3) How long do you think the guy waited outside? 4) What time of day is it on the mountain: a percentage for every possibility, and what made you think so. 5) What do you think happens in the next seconds? 6) Which moment was the funniest, and was any text on the screen confusing?",
+  "config": {
+   "temperature": 0.8
+  }
+ },
+ {
+  "name": "w2",
+  "model": "gemini-3.6-flash",
+  "or": [
+   "gemini-3.7-flash",
+   "gemini-3.5-flash",
+   "gemini-3-flash-preview"
+  ],
+  "listen": [
+   "v2.mp4"
+  ],
+  "ask": "You are a 23 year old Israeli scrolling Instagram with sound on, and you see this short Hebrew comedy Reel once. It is cut in the middle of its last scene. Answer in English, plainly, from the gut, under 250 words: 1) Tell the story so far in three sentences. 2) At which second would you most likely have scrolled away, and why, or would you have stayed? 3) How long do you think the guy waited outside? 4) What time of day is it on the mountain: a percentage for every possibility, and what made you think so. 5) What do you think happens in the next seconds? 6) Which moment was the funniest, and was any text on the screen confusing?",
+  "config": {
+   "temperature": 0.8
+  }
+ },
+ {
+  "name": "w3",
+  "model": "gemini-3-flash-preview",
+  "or": [
+   "gemini-3.7-flash",
+   "gemini-3.5-flash"
+  ],
+  "listen": [
+   "v1.mp4"
+  ],
+  "ask": "You are a 23 year old Israeli scrolling Instagram with sound on, and you see this short Hebrew comedy Reel once. It is cut in the middle of its last scene. Answer in English, plainly, from the gut, under 250 words: 1) Tell the story so far in three sentences. 2) At which second would you most likely have scrolled away, and why, or would you have stayed? 3) How long do you think the guy waited outside? 4) What time of day is it on the mountain: a percentage for every possibility, and what made you think so. 5) What do you think happens in the next seconds? 6) Which moment was the funniest, and was any text on the screen confusing?",
+  "config": {
+   "temperature": 0.8
+  }
+ },
+ {
+  "name": "w4",
+  "model": "gemini-3-flash-preview",
+  "or": [
+   "gemini-3.7-flash",
+   "gemini-3.5-flash"
+  ],
+  "listen": [
+   "v2.mp4"
+  ],
+  "ask": "You are a 23 year old Israeli scrolling Instagram with sound on, and you see this short Hebrew comedy Reel once. It is cut in the middle of its last scene. Answer in English, plainly, from the gut, under 250 words: 1) Tell the story so far in three sentences. 2) At which second would you most likely have scrolled away, and why, or would you have stayed? 3) How long do you think the guy waited outside? 4) What time of day is it on the mountain: a percentage for every possibility, and what made you think so. 5) What do you think happens in the next seconds? 6) Which moment was the funniest, and was any text on the screen confusing?",
+  "config": {
+   "temperature": 0.8
+  }
+ },
+ {
+  "name": "w5",
+  "model": "gemini-3.6-flash",
+  "or": [
+   "gemini-3.7-flash",
+   "gemini-3.5-flash",
+   "gemini-3-flash-preview"
+  ],
+  "listen": [
+   "v3.mp4",
+   "v1.mp4",
+   "v2.mp4"
+  ],
+  "ask": "You are a 23 year old Israeli scrolling Instagram with sound on. These are three cuts of the same short Hebrew comedy Reel; each stops just before its last joke. They differ in the part where one guy waits outside. Answer in English, plainly, under 250 words: 1) Rank them by how well the waiting part keeps you watching, with a score from 0 to 10 for each and one reason. 2) In each, how sure are you, before the end, that the final scene is a sunset and not a sunrise (percent)? 3) In each, was the text over the waiting part clear at a glance? 4) Which one would you send to friends, and what is the weakest moment in it?"
+ },
+ {
+  "name": "w6",
+  "model": "gemini-3-flash-preview",
+  "or": [
+   "gemini-3.7-flash",
+   "gemini-3.5-flash"
+  ],
+  "listen": [
+   "v2.mp4",
+   "v3.mp4",
+   "v1.mp4"
+  ],
+  "ask": "You are a 23 year old Israeli scrolling Instagram with sound on. These are three cuts of the same short Hebrew comedy Reel; each stops just before its last joke. They differ in the part where one guy waits outside. Answer in English, plainly, under 250 words: 1) Rank them by how well the waiting part keeps you watching, with a score from 0 to 10 for each and one reason. 2) In each, how sure are you, before the end, that the final scene is a sunset and not a sunrise (percent)? 3) In each, was the text over the waiting part clear at a glance? 4) Which one would you send to friends, and what is the weakest moment in it?"
+ }
+]
