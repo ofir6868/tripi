@@ -16,4 +16,4 @@ const { APP_ID, URL, LIVE_SINCE } = require('../lib/app-store');
   console.log(app ? `lookup: ${app.version}, since ${app.releaseDate}, ${app.userRatingCount || 0} ratings` : 'lookup: does not list it yet');
   console.log(LIVE_SINCE ? `The site points to it since ${LIVE_SINCE}` : `The site says nothing of it yet.${open ? ' Fill in LIVE_SINCE in lib/app-store.js' : ''}`);
   if (LIVE_SINCE && !open) { console.log(`::error::the site links to ${URL}, which is not there`); process.exit(1); }
-})().catch((e) => { console.log(`::error::${e.message}`); process.exit(1); });
+})().catch((e) => { console.log(`::error::${e.message}${e.cause ? ` (${e.cause.code || ''} ${e.cause.message || ''})` : ''}`); process.exit(1); });
