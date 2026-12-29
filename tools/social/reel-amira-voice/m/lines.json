@@ -1,0 +1,22 @@
+[
+ {
+  "name": "m1",
+  "model": "gemini-2.5-flash-preview-tts",
+  "voice": "Algenib",
+  "turns": [
+   {
+    "text": "אבא ישראלי מזרחי בן שישים, נולד וגדל בארץ, מדבר חזק בסלון שלו ליד שולחן שישי מלא אנשים. קול נמוך, מחוספס, חם ומלא חזה, רם ובטוח: הוא רגיל שמקשיבים לו. עברית מזרחית אמיתית: ח' גרונית מהלוע, ע' נשמעת, ר' מתגלגלת קלות על הלשון, תנועות פתוחות, מלודיה ישראלית ישירה. מהיר ופסקני, המשפט יוצא בנשימה אחת בלי שום הפסקה באמצע ונחתך בסוף. לא לוחש, לא עייף, לא איטי, לא קריין. אדם אמיתי ומכובד, לא חיקוי ולא קריקטורה. שקט של שתי שניות בין שורה לשורה. חַרְטָא היא סלנג: ההטעמה על ההתחלה, חַרְ-טָא. לא מקריאים את מה שבסוגריים.\n[firm and quick, like closing the discussion, slap on the table on the last word] טיול אחרי צבא זה חַרְטָא!\n[shouting into the phone, shocked, short and sharp, then a threat, very fast] מה?! אני בא לקחת אותך!\n[a month later on a mountain, relaxed, caught enjoying himself, a small lazy hum first, then quick and offhand, falling] אהה... עוד שבוע, גג.\n[showing off his phone, proud and excited like he found a bargain, fast] תראה איזה מסלול טרִיפּמֵייקֶר בנה לי!\n[one word, thrilled, louder, bangs on it, falling] בחינם!\n[shrugging, dry, defending himself, quick] נו? גם אני אחרי צבא.\n[dry, low, throws it away with a straight face, no pause, falling] שלושים וארבע שנה אחרי.\n[shouting happily into a video call, firm and final, slap on the last word, falling] חַרְטָא זה לשבת בבית!"
+   }
+  ]
+ },
+ {
+  "name": "m2",
+  "model": "gemini-2.5-flash-preview-tts",
+  "voice": "Algenib",
+  "turns": [
+   {
+    "text": "אבא ישראלי מזרחי בן שישים, נולד וגדל בארץ, מדבר חזק בסלון שלו ליד שולחן שישי מלא אנשים. קול נמוך, מחוספס, חם ומלא חזה, רם ובטוח: הוא רגיל שמקשיבים לו. עברית מזרחית אמיתית: ח' גרונית מהלוע, ע' נשמעת, ר' מתגלגלת קלות על הלשון, תנועות פתוחות, מלודיה ישראלית ישירה. מהיר ופסקני, המשפט יוצא בנשימה אחת בלי שום הפסקה באמצע ונחתך בסוף. לא לוחש, לא עייף, לא איטי, לא קריין. אדם אמיתי ומכובד, לא חיקוי ולא קריקטורה. שקט של שתי שניות בין שורה לשורה. חַרְטָא היא סלנג: ההטעמה על ההתחלה, חַרְ-טָא. לא מקריאים את מה שבסוגריים.\n[firm and quick, like closing the discussion, slap on the table on the last word] טיול אחרי צבא זה חַרְטָא!\n[yelling into the phone, outraged] מה?! [without a breath, faster] אני בא לקחת אותך!\n[content, slow start then fast, like a man bargaining for more time] אהה... עוד שבוע, גג.\n[amazed and proud, shows his phone to everybody, quick] איזה מסלול טרִיפּמֵייקֶר בנה לי!\n[delighted, big, one word, falling] בחינם!\n[offended for a moment, quick] נו? גם אני אחרי צבא.\n[quiet confidence, deadpan, falling] שלושים וארבע שנה אחרי.\n[loud, laughing in his voice, decided, the last word lands heaviest, falling] חַרְטָא זה לשבת בבית!\n[same line, firmer and faster] חַרְטָא זה לשבת בבית!\n[same phone call, louder and angrier] מה?! אני בא לקחת אותך!"
+   }
+  ]
+ }
+]
