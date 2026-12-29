@@ -144,7 +144,7 @@ jobs:
         env:
           BUILD: ${{ needs.keys.outputs.build }}
         run: |
-          xcrun altool --upload-app --type ios -f out/ipa/*.ipa --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID" > upload.log 2>&1 && ! grep -q 'ERROR' upload.log \
+          xcrun altool --upload-app --type ios -f out/ipa/*.ipa --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID" > upload.log 2>&1 && grep -qE 'UPLOAD SUCCEEDED|No errors uploading' upload.log \
             || { grep -E 'ERROR|rror' upload.log | head -12; echo '::error::the upload did not go through'; exit 1; }
           echo "Build $BUILD is at Apple. It shows in TestFlight once Apple has processed it." | tee -a "$GITHUB_STEP_SUMMARY"
       - if: always()
