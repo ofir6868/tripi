@@ -35,7 +35,8 @@ const router = express.Router();
 const KEY = () => process.env.GOOGLE_PLACES_API_KEY || '';
 
 const nearbyBudget = meter('nearby_search');
-const kosherBudget = meter('nearby_kosher');
+const textBudget = meter('nearby_kosher'); // every text search of this screen: kosher, and the rest when SearchNearby is shut
+const TEXT_URL = 'https://places.googleapis.com/v1/places:searchText';
 
 // The scope names carry the field mask's shape: what is cached is what that mask bought,
 // so a change to FIELDS or to shape() bumps the suffix (same rule as lib/places.js).
@@ -66,6 +67,36 @@ const KIND = {
   food: { cell: 0.01, radius: 1500 },
   kosher: { cell: 0.03, radius: 10000, within: 25000 }, // kosher kitchens are sparse: wider, and a hard cut after
 };
+
+// The same questions, asked through Text Search: the way in when SearchNearby is shut. Until
+// 2026-12-29 this screen had never had one answer from Google. The console held SearchNearby
+// at 0 a day, so its first call of any day was refused, while SearchText stood open beside it.
+// Text Search knows the same places and sells the same fields, under a SKU of its own with
+// 1,000 free a month (the nearby_kosher meter, which stops at 600). What it lacks is a list
+// of types and one to leave out, so `keep` does that reading here.
+const AGENT = /agency|operator|lodging|hotel|hostel|store|shop|restaurant|transit|station/;
+const boxAround = (lat, lon, radius) => {
+  const dy = radius / 111320;
+  const dx = Math.min(179, dy / Math.max(0.02, Math.cos((lat * Math.PI) / 180)));
+  const wrap = (x) => ((((x + 180) % 360) + 360) % 360) - 180; // a box across the date line has low > high, which Google reads as one
+  return {
+    low: { latitude: Math.max(-90, lat - dy), longitude: wrap(lon - dx) },
+    high: { latitude: Math.min(90, lat + dy), longitude: wrap(lon + dx) },
+  };
+};
+function textAsk(kind, cuisine, clat, clon) {
+  const c = cuisine && KINDS.byKey.get(cuisine);
+  const body = {
+    textQuery: kind === 'sights' ? 'tourist attractions' : c ? c.ask || c.types[0].replace(/_/g, ' ') : 'best restaurants',
+    languageCode: 'he', maxResultCount: 20,
+    locationRestriction: { rectangle: boxAround(clat, clon, KIND[kind].radius) },
+  };
+  const keep = kind === 'sights'
+    ? (p) => !AGENT.test(p.ptype) && [p.ptype, ...p.types].some((t) => SIGHT_TYPES.includes(t))
+    : c ? (p) => KINDS.matches(cuisine, p.ptype, p.types)
+      : (p) => p.ptype !== 'fast_food_restaurant' && [p.ptype, ...p.types].includes('restaurant');
+  return { body, keep };
+}
 
 // Counts only the requests that reach Google — a traveller re-opening the screen in the
 // same square is a cache hit and costs nothing. Thirty fresh squares in ten minutes is
@@ -167,7 +198,7 @@ async function postJson(budgetMeter, url, body, timeoutMs = 9000) {
     if (!res) return { refused: true }; // the month (or today's pace) said no
     if (!res.ok) {
       console.error('nearby: google', res.status, (await res.text().catch(() => '')).slice(0, 240));
-      return { failed: true };
+      return res.status === 429 ? { refused: true } : { failed: true }; // a closed quota is "no budget", not a fault
     }
     return { places: (await res.json()).places || [] };
   } catch (err) {
@@ -194,8 +225,9 @@ async function lookup(kind, cuisine, clat, clon, userKey) {
 
     const center = { latitude: clat, longitude: clon };
     let out;
+    let keep = null;
     if (kind === 'kosher') {
-      out = await postJson(kosherBudget, 'https://places.googleapis.com/v1/places:searchText', {
+      out = await postJson(textBudget, TEXT_URL, {
         textQuery: 'kosher restaurant', languageCode: 'he', maxResultCount: 20,
         locationBias: { circle: { center, radius: k.radius } },
       });
@@ -210,12 +242,18 @@ async function lookup(kind, cuisine, clat, clon, userKey) {
       // asking for burgers by name is the one place it might be
       if (kind === 'food' && !c) body.excludedPrimaryTypes = ['fast_food_restaurant'];
       out = await postJson(nearbyBudget, 'https://places.googleapis.com/v1/places:searchNearby', body);
+      if (out.refused) {
+        const ask = textAsk(kind, cuisine, clat, clon);
+        out = await postJson(textBudget, TEXT_URL, ask.body);
+        keep = ask.keep;
+      }
     }
     if (!out.places) return out; // refused or failed: never cached, the next ask tries again
 
     let places = out.places
       .map((g) => shape(g, { fromKosherSearch: kind === 'kosher' }))
       .filter((p) => p.id && p.name && p.lat != null && p.status !== 'CLOSED_PERMANENTLY');
+    if (keep) places = places.filter(keep);
     if (kind === 'kosher') places = places.filter((p) => p.kosher && distM(clat, clon, p.lat, p.lon) <= k.within);
     // an empty list is a real answer about this square, and costs the same to ask for
     await cacheSet(scope, key, places);
@@ -365,7 +403,8 @@ router.get('/api/trips/code/:code/nearby', authRequired, async (req, res) => {
     // `until` is when Google's gate opens again, so the page can say the hour in the
     // traveller's own clock — "tomorrow" was wrong for anyone east of California
     if (out.refused) {
-      const until = (kind === 'kosher' ? kosherBudget : nearbyBudget).reopensAt();
+      // two ways in, so the earlier of the two; kosher has only the one
+      const until = new Date(Math.min(...(kind === 'kosher' ? [textBudget] : [nearbyBudget, textBudget]).map((b) => +b.reopensAt())));
       return res.status(503).json({ error: 'ההמלצות באזור לא זמינות כרגע', reason: 'budget', until: until.toISOString() });
     }
     // 503, not 502, for a Google that did not answer: Cloudflare sits in front of the site
@@ -443,5 +482,7 @@ module.exports = router;
 module.exports.shape = shape;
 module.exports.score = score;
 module.exports.fromCache = fromCache;
+module.exports.lookup = lookup;
+module.exports.boxAround = boxAround;
 module.exports.wikiPick = wikiPick;
 module.exports.cellKey = (kind, cuisine, clat, clon) => `${kind}|${cuisine || ''}|${clat.toFixed(3)},${clon.toFixed(3)}`;

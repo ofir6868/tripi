@@ -104,6 +104,45 @@ check(s(4.8, 2000) > s(4.2, 2000, 3), 'but not over a clearly better-rated one')
   const few = wikiPick([pg(1, 'Ueno Station', 'railway station', 9), pg(7, 'Kappabashi', '', 9000), pg(8, 'Yanaka', '', 500)]);
   check(few.map((p) => p.id).join() === 'wiki:7,wiki:8', 'with too few sure sights, articles that are not plainly something else fill in');
 
+  // ---- SearchNearby shut in the console: the same question goes through Text Search (2026-12-29) ----
+  const { lookup, boxAround } = require('../routes/nearby');
+  const realFetch = global.fetch;
+  const realError = console.error;
+  console.error = () => {}; // the refusals below are the point, not news
+  const asked = [];
+  let textStatus = 200;
+  const place = (id, primaryType, types) => g({ id, displayName: { text: id }, primaryType, types });
+  global.fetch = async (url, init) => {
+    const text = /:searchText$/.test(url);
+    asked.push({ text, body: JSON.parse(init.body) });
+    if (!text) return new Response("Quota exceeded for limit 'SearchNearbyRequest per day'", { status: 429 });
+    return new Response(textStatus === 200 ? JSON.stringify({ places: [
+      place('museum', 'museum', ['museum', 'point_of_interest']),
+      place('tours', 'travel_agency', ['travel_agency', 'tourist_attraction']),
+      place('trattoria', 'italian_restaurant', ['italian_restaurant', 'restaurant']),
+      place('burgers', 'fast_food_restaurant', ['fast_food_restaurant', 'restaurant']),
+    ] }) : "Quota exceeded for limit 'SearchTextRequest per day'", { status: textStatus });
+  };
+  const names = (o) => (o.places || []).map((p) => p.name).join();
+  const s1 = await lookup('sights', null, 48.86, 2.34, 'u1');
+  check(names(s1) === 'museum', 'a shut SearchNearby is answered by Text Search, without tour agencies and restaurants: ' + names(s1));
+  check(asked.map((a) => a.text).join() === 'false,true', 'one refusal, then one text search');
+  const s2 = await lookup('food', null, 48.86, 2.34, 'u1');
+  check(names(s2) === 'trattoria', 'restaurants come without the fast food counter: ' + names(s2));
+  check(names(await lookup('food', 'italian', 48.86, 2.34, 'u1')) === 'trattoria' && asked.at(-1).body.textQuery === 'italian restaurant', 'a cuisine is asked for by name and kept by type');
+  check(asked.length === 4 && asked.slice(2).every((a) => a.text), 'a refused SearchNearby is not asked again that day');
+  await lookup('sights', null, 48.86, 2.34, 'u1');
+  check(asked.length === 4, 'the answer is kept: asking again costs nothing');
+  textStatus = 429;
+  check((await lookup('sights', null, 41.9, 12.5, 'u1')).refused === true, 'both shut is "no budget", so the free sources answer');
+  check(K.CUISINES.every((x) => (x.ask || x.types[0]).length > 3), 'every cuisine has words to ask with');
+  const eq = boxAround(0, 0, 4000);
+  check(Math.abs(eq.high.latitude - 0.0359) < 0.001 && Math.abs(eq.low.longitude + 0.0359) < 0.001, 'the box reaches as far as the radius');
+  const fiji = boxAround(-17, 179.99, 4000);
+  check(fiji.low.longitude > 179 && fiji.high.longitude < -179, 'and may cross the date line');
+  global.fetch = realFetch;
+  console.error = realError;
+
   const m = meter('nearby_search');
   const want = clock.nextDayReset().toISOString();
   m.hold("Quota exceeded for limit 'SearchNearbyRequest per day'");

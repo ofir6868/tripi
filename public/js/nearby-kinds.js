@@ -11,7 +11,7 @@ const NEARBY_KINDS = (() => {
     { key: 'burgers', label: 'המבורגרים', emoji: '🍔', types: ['hamburger_restaurant', 'american_restaurant'] },
     { key: 'italian', label: 'איטלקי', emoji: '🍝', types: ['italian_restaurant', 'pizza_restaurant'] },
     { key: 'pizza', label: 'פיצה', emoji: '🍕', types: ['pizza_restaurant'] },
-    { key: 'asian', label: 'אסייתי', emoji: '🥢', types: ['chinese_restaurant', 'japanese_restaurant', 'thai_restaurant', 'vietnamese_restaurant', 'korean_restaurant', 'ramen_restaurant', 'sushi_restaurant', 'indonesian_restaurant'] },
+    { key: 'asian', label: 'אסייתי', emoji: '🥢', ask: 'asian restaurant', types: ['chinese_restaurant', 'japanese_restaurant', 'thai_restaurant', 'vietnamese_restaurant', 'korean_restaurant', 'ramen_restaurant', 'sushi_restaurant', 'indonesian_restaurant'] },
     { key: 'sushi', label: 'סושי', emoji: '🍣', types: ['sushi_restaurant', 'japanese_restaurant'] },
     { key: 'meat', label: 'בשרים', emoji: '🥩', types: ['steak_house', 'barbecue_restaurant'] },
     { key: 'fish', label: 'דגים', emoji: '🐟', types: ['seafood_restaurant'] },

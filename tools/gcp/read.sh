@@ -53,6 +53,24 @@ else
       jq -e '[.timeSeries[]? | select(.metric.labels.response_code=="429")] | length > 0' "$OUT/places-30d.json" >/dev/null \
         && echo "- Warning: Google refused some calls with 429 (quota) in the last 30 days." >> "$S"
     fi
+    # The per-day ceilings set in the console, held against the copy the site works by
+    # (CONSOLE_DAILY_QUOTA in lib/google-skus.js). SearchNearby stood at 0 there for two
+    # months while the copy said 30, and the in-trip screen never had a Google answer.
+    # Google leaves a zero out of its answer, so a missing effectiveLimit is 0.
+    api -H "x-goog-user-project: $P" "https://serviceusage.googleapis.com/v1beta1/projects/$P/services/places.googleapis.com/consumerQuotaMetrics?view=FULL&pageSize=200" > "$OUT/quota.json"
+    if ! jq -e '.metrics' "$OUT/quota.json" >/dev/null 2>&1; then
+      echo "- Daily ceilings: not readable ($(jq -r '.error.status // "no answer"' "$OUT/quota.json" 2>/dev/null))" >> "$S"
+    else
+      for m in GetPlace SearchText SearchNearby AutocompletePlaces GetPhotoMedia; do
+        got=$(jq -r --arg m "places.googleapis.com/${m}Request" '
+          [.metrics[] | select(.metric==$m) | .consumerQuotaLimits[] | {u:.unit, v:([.quotaBuckets[] | (.effectiveLimit // "0") | tonumber] | min)}]
+          | if length == 0 then "?" else map("\(.u|sub("1/";"")|gsub("/\\{project\\}";"")|sub("/\\{user\\}";" per user")) \(.v)") | join(", ") end' "$OUT/quota.json")
+        day=$(jq -r --arg m "places.googleapis.com/${m}Request" '[.metrics[] | select(.metric==$m) | .consumerQuotaLimits[] | select(.unit=="1/d/{project}") | .quotaBuckets[] | (.effectiveLimit // "0")][0] // "?"' "$OUT/quota.json")
+        ours=$(node -p "require('./lib/google-skus').CONSOLE_DAILY_QUOTA.$m" 2>/dev/null || echo '?')
+        echo "- Ceilings, $m: $got (the site's copy: $ours a day)" >> "$S"
+        [ "$day" = "$ours" ] || echo "- Warning: $m is $day a day in the console and $ours in lib/google-skus.js." >> "$S"
+      done
+    fi
     # This billing month so far, every Maps service and not only Places: what Google served
     # (2xx, the billable ones) on its own calendar, midnight Pacific on the 1st, which is
     # when the free usage opens again (lib/google-skus.js). The number to hold against the
