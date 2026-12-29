@@ -1,0 +1,24 @@
+name: nearby-live
+on:
+  push:
+    branches: ['claude/nearby-live-check']
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd tools/visual && npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - env: { NODE_PATH: tools/visual/node_modules }
+        run: node tools/qa/nearby-live.js
+      - if: always()
+        run: |
+          node tools/secrets.js --scrub qa-out
+          cd qa-out && echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q -b qa-nearby && git config user.name qa-walk && git config user.email qa-walk@users.noreply.github.com
+          git add -A && git commit -qm "nearby-live"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" qa-nearby
