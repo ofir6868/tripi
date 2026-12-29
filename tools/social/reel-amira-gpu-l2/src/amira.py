@@ -98,7 +98,7 @@ def O4():   # dad, close, straight into the lens: a verdict
 def L2():   # the suitcase slams
     S = salon(); p = dad('salon'); C, L = suitcase(None, (0, -1.0, -.92)); wd = mat('ctab', '#d6b98c', .55, bump=.3, coat=.2); box('ct', (2.5, 1.35, .12), wd, None, (0, -1.02, -1.27), .05, 4); [box('ctl', (.12, .12, 1.4), wd, None, (x, y, -2.0), .03) for x in (-1.1, 1.1) for y in (-1.5, -.55)]
     wh = mat('tp', '#e6d3b4', .95, bump=.5, bscale=40, sheen=.3); RL = []
-    for i, (x, y, z, t0) in enumerate(((-.40, -1.12, -.58, .55), (.12, -1.16, -.55, .90), (.52, -1.02, -.60, 1.22))): g = empty('roll', (x, y, z)); cyl('rl', .155, .30, wh, g, (0, 0, 0), bev=.02); cyl('rh', .055, .305, mat('tph', '#8c6a4a', .9), g, (0, 0, 0)); RL.append((g, x, y, z, t0))
+    for i, (x, y, z, t0) in enumerate(((-.40, -1.12, -.58, .55), (.10, -1.42, -.52, .90), (.52, -1.02, -.60, 1.22))): g = empty('roll', (x, y, z)); cyl('rl', .155, .30, wh, g, (0, 0, 0), bev=.02); cyl('rh', .055, .305, mat('tph', '#8c6a4a', .9), g, (0, 0, 0)); RL.append((g, x, y, z, t0))
     p.hand('R', 'open', 1.5); p.hand('L', 'open', 1.5); slam = SH.get('slam', .9)
     def f(t):
         q = ez(t, slam-.2, slam); b = math.exp(-(t-slam)*10)*(t >= slam); L.rotation_euler[0] = r(-108*(1-q)+3*b); C.location.z = -.92+.05*b; C.rotation_euler = (0, r(1.5*b), 0); a = -108*(1-q); y = -.53+.475-.93*math.cos(r(a)); z = -.92-.93*math.sin(r(a))+.12
@@ -132,7 +132,7 @@ def A3():   # dad shows the plan: licks a finger like a man with a newspaper, an
     S = andes(); p = dad('andes'); a = alpaca(); a.root.location = (-1.02, .75, -.05); p.root.location = (.46, 0, -.02); p.hand('L', 'hold', 1.5); p.hand('R', 'point', 1.3); F = phone(None); t1 = SH.get('in', .5); k = SH.get('lick', 1.6); s = SH.get('swipe', k+.42)
     ty0, tz0 = p.tongue.location.y, p.tongue.location.z
     def f(t):
-        q = ez(t, t1-.32, t1); j = talk('D', t); P0 = Vector((-.42, -1.05, -.15)); P1 = Vector((-.33, -2.45, .30)); c = P0.lerp(P1, q); F.location = c; F.rotation_euler = (r(-10*(1-q)), 0, r(18*(1-q)-3)); F.rotation_euler.rotate_axis('Y', r(4*(1-q)+1.0*wob(t, 3, .8)))
+        q = ez(t, t1-.32, t1); j = talk('D', t); P0 = Vector((-.42, -1.05, -.15)); P1 = Vector((-.33, -2.45, .30)); c = P0.lerp(P1, q); F.location = c; F.rotation_euler = (0, 0, r(-3)); F.rotation_euler.rotate_axis('Y', r(1.0*wob(t, 3, .8)))
         p.reach('L', (c.x-.46-.36, c.y+.02, c.z-.40), (r(-84), r(78), 0), (.42, -.30, .02))
         up = ez(t, k-.34, k-.04); go = ez(t, k+.20, s); sw = ez(t, s, s+.20); aw = ez(t, s+.34, s+.62); R0 = Vector((.72, -.70, -.70)); R1 = Vector((.40, -1.0, .25)); R2 = Vector((c.x-.46+.40, c.y-.17, c.z-.36)); R3 = R2+Vector((.02, 0, .50)); R4 = Vector((.70, -.80, .10))
         Q = R0.lerp(R1, up).lerp(R2, go).lerp(R3, sw).lerp(R4, aw); lick = math.exp(-((t-k-.06)/.10)**2); Q.y += .05*lick

@@ -67,7 +67,7 @@ if not ONLY:
     andes(S0('call'), E0('call'), .75); stern(S0('L2'), SH['L2']['slam']-.1)
     for i in range(7): add(MU, S0('L2')+.95+i*.115, note('ViolinEnsPizz', 60+i*2, .25), .16+.03*i, .2, .2)
     p = S0('A5')+SH['A5']['pause']; r0 = S0('A5')+SH['A5']['turn']; b0 = S0('A1'); snap = lambda t: b0+np.ceil((t-b0)/.5-1e-6)*.5
-    andes(b0, S0('L3')-.02, 1., stop=[(p-.10, r0+.10)]); stern(S0('L3'), SH['L3']['dur']-.05); andes(S0('A6'), LEN-.02, 1.05)
+    andes(b0, S0('L3')-.02, 1., stop=[(p-.10, r0+.10)]); stern(S0('L3'), SH['L3']['dur']-.05); andes(S0('A6'), LEN-.02, .74)
     g_ = [55, 59, 62, 64, 67, 71, 74, 76, 79, 83, 86, 88]; [add(MU, b0-.16+i*.018, note('Harp', m, 1.4), .20, -.4+.07*i, .3) for i, m in enumerate(g_)]; t = S0('A3')+SH['A3']['in']-.22; [add(MU, t+i*.022, note('Harp', m, 1.2), .17, -.3+.06*i, .3) for i, m in enumerate(g_[2:])]
     add(MU, S0('A6'), perc(r'cymbal-crash1_m[pf]'), .08, -.2, .2)
 # ------------------------------------------------ sounds
@@ -102,6 +102,7 @@ def vox(n):
 for n, (t, d) in LN.items():
     if ONLY and n != 'open': continue
     x = vox(n)
+    if n == 'week': k = int(.55*SR); g = np.ones(len(x)); g[:k] = 1.8; g[k:k+2400] = np.linspace(1.8, 1, 2400); x = x*g   # the hum
     if n in ('stay', 'home'): x = .55*x+.75*filt(x, 330, 3600)
     wet = .10
     if n == 'open' and OP == 'O3': k = int(.80*SR); w = np.r_[np.ones(k), np.linspace(1, 0, 4000), np.zeros(max(0, len(x)-k-4000))][:len(x)]; add(VO, t, filt(x, 160, 1500)*w, .30, 0, 1.6)

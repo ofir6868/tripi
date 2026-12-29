@@ -20,7 +20,7 @@ TP = 1.04
 C = dict(   # dad: one voice, one scene (m2), the opening is the take Ofir chose (l25)
  open=clip('open', 'l25', [(5.80, 8.08, 0)], 1.0, 1.10),
  stay=clip('stay', 'h25', [(.50, 1.58, .16), (1.80, 3.16, 0)], TP),
- fetch=clip('fetch', 'm2', [(30.27, 32.02, 0)], 1.0, 1.08),
+ fetch=clip('fetch', 'm2', [(3.72, 5.62, 0)], 1.0, 1.08),
  ask=clip('ask', 'h25', [(5.64, 6.36, .14), (6.52, 7.07, 0)], TP),
  week=clip('week', 'm2', [(7.30, 9.20, 0)]),
  tm=clip('tm', 'm2', [(10.92, 13.16, 0)]),
@@ -32,7 +32,7 @@ C = dict(   # dad: one voice, one scene (m2), the opening is the take Ofir chose
  home=clip('home', 'm2', [(27.02, 28.73, 0)], 1.0, 1.05))
 q = lambda t: round(round(t*FPS)/FPS, 3); S = {}; LINES = []; T = 0.
 # shot, [(line, who, starts at or None = after the last one + gap, gap)], air after the last line, extras
-P = [(OPEN, [('open', 'D', 0)], .22), ('call', [('stay', 'S', .16)], .36), ('L2', [('fetch', 'D', .04)], .40), ('A1', [('ask', 'S', .22), ('week', 'D', '+.80')], .46), ('A3', [('tm', 'D', .34), ('free', 'D', '+.86')], .34), ('A4', [('trip', 'S', .20)], .30), ('A5', [('also', 'D', .22), ('t34', 'D', '+.42')], .66), ('L3', [('end', 'S', .02)], .42), ('A6', [('home', 'D', .20)], 3.60)]
+P = [(OPEN, [('open', 'D', 0)], .22), ('call', [('stay', 'S', .16)], .36), ('L2', [('fetch', 'D', .04)], .40), ('A1', [('ask', 'S', .22), ('week', 'D', '+.80')], .46), ('A3', [('tm', 'D', .34), ('free', 'D', '+.78')], .20), ('A4', [('trip', 'S', .20)], .30), ('A5', [('also', 'D', .22), ('t34', 'D', '+.42')], .66), ('L3', [('end', 'S', .02)], .42), ('A6', [('home', 'D', .20)], 3.60)]
 def hit(ln, frac):   # where the last word lands: the loudest moment of the last part of the line
     x = C[ln]; k = int(len(x)*frac); n = SR//50; e = np.array([(x[i:i+n]**2).mean() for i in range(k, len(x)-n, n)]); return (k+int(e.argmax())*n)/SR
 AT = {}
@@ -45,7 +45,7 @@ for sid, L, air in P:
     S[sid] = e; T = q(T+d)
 dl = lambda ln: len(C[ln])/SR
 S[OPEN]['hit'] = round(hit('open', .66), 3); S['L3']['hit'] = round(.02+hit('end', .66), 3); S['A1'].update(cam=S['A1']['dur']-.5, week=AT['week'])
-a = S['A3']; a.update({'in': .92, 'up': 1, 'free': AT['free'], 'lick': round(AT['tm']+dl('tm')+.26, 3), 'out': a['dur']}); a['swipe'] = round(a['lick']+.36, 3)
+a = S['A3']; a.update({'in': .92, 'up': 1, 'free': AT['free'], 'lick': round(AT['tm']+dl('tm')+.18, 3), 'out': a['dur']}); a['swipe'] = round(a['lick']+.36, 3)
 S['L2'].update(slam=round(S['L2']['dur']-.36, 3), tvrest=1); S['A5'].update(also=AT['also']+.3, pause=round(AT['also']+dl('also'), 3), punch=AT['t34'], turn=round(S['A5']['dur']-1.0, 3)); S['L3']['turn'] = round(S['L3']['dur']-.30, 3); S['A6']['card'] = round(AT['home']+dl('home')+.10, 3)
 json.dump(dict(fps=FPS, len=T, open=OPEN, lines=LINES, shots=S, order=[p[0] for p in P]), open(OUT+'/cut.json', 'w'), ensure_ascii=False, indent=1)
 for k, v in S.items(): print(k, v['t0'], v['dur'], v['n'], v['line'], {a: b for a, b in v.items() if a in ('slam', 'in', 'fly', 'arg', 'free', 'out', 'also', 'pause', 'turn', 'week', 'hit', 'lick', 'swipe', 'card', 'punch')})
