@@ -5,7 +5,8 @@
 // (workflow app-store-live). Exit 1 when the site points at a page that is not there.
 const { APP_ID, URL, LIVE_SINCE } = require('../lib/app-store');
 (async () => {
-  const r = await fetch(URL, { headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' } });
+  // as a computer: an iPhone is sent on to the App Store app itself (itms-appss://), which has no page to read
+  const r = await fetch(URL, { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15' } });
   const html = await r.text();
   if (!r.ok && r.status !== 404) throw new Error(`Apple answered ${r.status}`);
   const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
