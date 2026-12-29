@@ -84,6 +84,17 @@ const boxAround = (lat, lon, radius) => {
     high: { latitude: Math.min(90, lat + dy), longitude: wrap(lon + dx) },
   };
 };
+// Which words bring the sights a traveller came for: tried on the live site on 2026-12-29,
+// since only there is the key. Out again as soon as one is chosen.
+const TRIAL = {
+  t1: (d, box) => ({ textQuery: 'top sights', ...box }),
+  t2: (d, box) => ({ textQuery: 'must-see landmarks and museums', ...box }),
+  t3: (d, box, bias) => ({ textQuery: 'tourist attractions', ...bias }),
+  t4: (d, box) => ({ textQuery: 'famous landmarks', minRating: 4.5, ...box }),
+  t5: (d, box) => ({ textQuery: 'אתרי תיירות שחובה לראות', ...box }),
+  t6: (d, box) => ({ textQuery: `top tourist attractions in ${d}`, ...box }),
+  t7: (d, box) => ({ textQuery: 'top attractions', includedType: 'tourist_attraction', minRating: 4.5, ...box }),
+};
 function textAsk(kind, cuisine, clat, clon) {
   const c = cuisine && KINDS.byKey.get(cuisine);
   const body = {
@@ -210,10 +221,10 @@ async function postJson(budgetMeter, url, body, timeoutMs = 9000) {
 }
 
 // one kind, one cell → the shaped list, from the cache or from Google
-async function lookup(kind, cuisine, clat, clon, userKey) {
+async function lookup(kind, cuisine, clat, clon, userKey, trial = null) {
   const k = KIND[kind];
   const scope = kind === 'kosher' ? KOSHER_SCOPE : SCOPE;
-  const key = `${kind}|${cuisine || ''}|${clat.toFixed(3)},${clon.toFixed(3)}`;
+  const key = `${kind}|${cuisine || ''}${trial ? '#' + trial.id : ''}|${clat.toFixed(3)},${clon.toFixed(3)}`;
   const hit = await cacheGet(scope, key, { ttlDays: TTL_DAYS });
   if (hit.hit) return { places: hit.value || [] };
   if (lookupLimit.blocked(userKey)) return { limited: true };
@@ -244,6 +255,10 @@ async function lookup(kind, cuisine, clat, clon, userKey) {
       out = await postJson(nearbyBudget, 'https://places.googleapis.com/v1/places:searchNearby', body);
       if (out.refused) {
         const ask = textAsk(kind, cuisine, clat, clon);
+        if (trial) {
+          ask.body = { languageCode: 'he', maxResultCount: 20, ...TRIAL[trial.id](trial.dest, { locationRestriction: ask.body.locationRestriction }, { locationBias: { circle: { center, radius: k.radius } } }) };
+          ask.keep = () => true;
+        }
         out = await postJson(textBudget, TEXT_URL, ask.body);
         keep = ask.keep;
       }
@@ -386,7 +401,8 @@ router.get('/api/trips/code/:code/nearby', authRequired, async (req, res) => {
     const cell = KIND[kind].cell;
     const clat = Math.round(lat / cell) * cell;
     const clon = Math.round(lon / cell) * cell;
-    let out = await lookup(kind, cuisine, clat, clon, 'u' + req.user.id);
+    const trial = kind === 'sights' && Object.hasOwn(TRIAL, String(req.query.trial)) ? { id: String(req.query.trial), dest: String(trip.destination || '').slice(0, 60) } : null;
+    let out = await lookup(kind, cuisine, clat, clon, 'u' + req.user.id, trial);
     if (out.limited) return res.status(429).json({ error: 'יותר מדי חיפושים — נסו שוב בעוד כמה דקות' });
     let stale = false;
     if (out.refused || out.failed) {
