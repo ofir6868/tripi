@@ -1,64 +1,38 @@
 [
  {
-  "name": "PS1",
-  "model": "gemini-3.8-flash-tts",
-  "voice": "Algieba",
-  "turns": [
-   {
-    "text": "וואי! וְאֵיךְ הָאוֹכֶל שָׁם?!",
-    "style": "מתלהב, בנשימה אחת. הדגש על המילה \"האוכל\", והמילה \"שם\" חלשה ונופלת. בחור ישראלי בן 25, מדבר מהר עם חברים על הספה, לא מציג"
-   },
-   {
-    "text": "וואי! וְאֵיךְ הָאוֹכֶל שָׁם?!",
-    "style": "סקרן מאוד. הדגש החזק היחיד על \"האוכל\". בחור ישראלי בן 25, מדבר מהר עם חברים על הספה, לא מציג"
-   },
-   {
-    "text": "עִזְבִי, אַתְּ אִיתִּי.",
-    "style": "בטוח בעצמו, כמו מאבטח. \"את\" קצר וחלש, הדגש על \"איתי\". בחור ישראלי בן 25, מדבר מהר עם חברים על הספה, לא מציג"
-   },
-   {
-    "text": "עִזְבִי. אַתְּ אִיתִּי.",
-    "style": "מרגיע אותה, גאה בעצמו. הדגש על \"איתי\", יורד בסוף. בחור ישראלי בן 25, מדבר מהר עם חברים על הספה, לא מציג"
-   },
-   {
-    "text": "לֹא, לֹא אֶת הַטּוּנָה! הִיא... הִיא רֵיקָה!",
-    "style": "נלחץ, ממציא שקר על המקום. \"את\" חלש, הדגש על \"הטונה\" (טוּ־נָה, ההטעמה על טוּ), ובסוף הדגש על \"ריקה\". בחור ישראלי בן 25, מדבר מהר עם חברים על הספה, לא מציג"
-   },
-   {
-    "text": "לֹא! לֹא אֶת הַטּוּנָה! הִיא... הִיא רֵיקָה!",
-    "style": "נבהל. הדגש על \"הטונה\", אחר כך מהסס, והדגש על \"ריקה\". בחור ישראלי בן 25, מדבר מהר עם חברים על הספה, לא מציג"
-   }
-  ]
+  "name": "q1",
+  "design": {
+   "display_name": "megira q1",
+   "gender": "male",
+   "language_code": "he-IL",
+   "input": "Big heavy Israeli man, 58, barrel chest and thick neck, runs a grill stand. Very thick, wide, low chest voice, completely hoarse from forty years of cigarettes and shouting; coarse gravel on every syllable. Everyday colloquial Israeli Hebrew, Mizrahi accent with pharyngeal ayin and het. Wide awake, quick, cheeky, answers back at once like a man arguing with friends at a cafe table. Definitely not an announcer, narrator or actor: unpolished, rough street speech."
+  }
  },
  {
-  "name": "SS1",
-  "model": "gemini-3.8-flash-lite-tts",
-  "voice": "Sulafat",
-  "turns": [
-   {
-    "text": "קַח גַּם טוּנָה, שֶׁיִּהְיֶה!",
-    "style": "קוראת מהחדר השני. הדגש על \"טונה\" (טוּ־נָה), \"קח\" חלש, ו\"שיהיה\" נזרק אגב אורחא. אישה ישראלית בת 40, אמיתית, מהירה, אגבית"
-   },
-   {
-    "text": "קַח גַּם טוּנָה, שֶׁיִּהְיֶה.",
-    "style": "אגבי לגמרי, תוך כדי משהו אחר. הדגש על \"טונה\". אישה ישראלית בת 40, אמיתית, מהירה, אגבית"
-   },
-   {
-    "text": "יֵשׁ טוּנָה.",
-    "style": "אגבי, מציעה. הדגש על \"טונה\" (טוּ־נָה). אישה ישראלית בת 40, אמיתית, מהירה, אגבית"
-   },
-   {
-    "text": "יֵשׁ טוּנָה.",
-    "style": "נזכרת. הדגש ברור על \"טונה\". אישה ישראלית בת 40, אמיתית, מהירה, אגבית"
-   },
-   {
-    "text": "יַאלְלָה, עֲזוֹב אֶת הַטּוּנָה!",
-    "style": "מיד, שמחה. הדגש על \"עזוב\", ו\"הטונה\" ברורה: הַ־טוּ־נָה. אישה ישראלית בת 40, אמיתית, מהירה, אגבית"
-   },
-   {
-    "text": "יַאלְלָה, עֲזוֹב אֶת הַטּוּנָה!",
-    "style": "כבר בדרך החוצה, צוחקת. \"הטונה\" ברורה. אישה ישראלית בת 40, אמיתית, מהירה, אגבית"
-   }
-  ]
+  "name": "q2",
+  "design": {
+   "display_name": "megira q2",
+   "gender": "male",
+   "language_code": "he-IL",
+   "input": "Israeli garage owner, 55, fat, chain smoker. Thick throaty voice with constant rasp, like gravel under a truck, vocal cords wrecked, husky even when he laughs. Everyday colloquial Israeli Hebrew, Mizrahi accent with pharyngeal ayin and het. Wide awake, quick, cheeky, answers back at once like a man arguing with friends at a cafe table. Definitely not an announcer, narrator or actor: unpolished, rough street speech."
+  }
+ },
+ {
+  "name": "q3",
+  "design": {
+   "display_name": "megira q3",
+   "gender": "male",
+   "language_code": "he-IL",
+   "input": "Israeli bus driver, 62, three packs a day. Low, broad, badly hoarse voice, wet phlegmy rasp on every vowel, almost no clean tone left, but full of energy and humour. Everyday colloquial Israeli Hebrew, Mizrahi accent with pharyngeal ayin and het. Wide awake, quick, cheeky, answers back at once like a man arguing with friends at a cafe table. Definitely not an announcer, narrator or actor: unpolished, rough street speech."
+  }
+ },
+ {
+  "name": "q4",
+  "design": {
+   "display_name": "megira q4",
+   "gender": "male",
+   "language_code": "he-IL",
+   "input": "Israeli scrap dealer, 60, bull-necked. Extremely raspy, thick, rusty bass-baritone, sounds like he lost his voice yesterday and never got it back, talks fast and direct. Everyday colloquial Israeli Hebrew, Mizrahi accent with pharyngeal ayin and het. Wide awake, quick, cheeky, answers back at once like a man arguing with friends at a cafe table. Definitely not an announcer, narrator or actor: unpolished, rough street speech."
+  }
  }
 ]
