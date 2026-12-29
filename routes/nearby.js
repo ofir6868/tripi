@@ -40,7 +40,7 @@ const TEXT_URL = 'https://places.googleapis.com/v1/places:searchText';
 
 // The scope names carry the field mask's shape: what is cached is what that mask bought,
 // so a change to FIELDS or to shape() bumps the suffix (same rule as lib/places.js).
-const SCOPE = 'nearby.v2';
+const SCOPE = 'nearby.v3';
 const KOSHER_SCOPE = 'nearby_kosher.v1';
 // Fourteen days, not the thirty the terms allow: a list of "what is good here" can wait
 // a fortnight, but hours and a closed-for-renovation status are part of the card.
@@ -131,14 +131,19 @@ function shape(g, { fromKosherSearch = false } = {}) {
   const name = (g.displayName && g.displayName.text) || '';
   const summary = (g.editorialSummary && g.editorialSummary.text) || '';
 
-  // kosher: the place's own words count at once; diners' words count once if Google
-  // matched the place to "kosher" in the first place, twice otherwise
+  // kosher: the place's own words count at once. Diners' words count only when Google matched
+  // the place to "kosher" in the first place, and none of them says it is not: on 2026-12-29 the
+  // first real Google list marked Zuma in Rome as kosher off two reviews that named the word.
   let kosher = null;
   if (KINDS.mentionsKosher(name)) kosher = 'name';
   else if (KINDS.mentionsKosher(summary)) kosher = 'summary';
-  else {
-    const said = reviews.filter((r) => KINDS.mentionsKosher((r.text || {}).text) || KINDS.mentionsKosher((r.originalText || {}).text)).length;
-    if (said >= (fromKosherSearch ? 1 : 2)) kosher = 'reviews';
+  else if (fromKosherSearch) {
+    const said = reviews.map((r) => {
+      const t = KINDS.kosherIn((r.text || {}).text);
+      const o = KINDS.kosherIn((r.originalText || {}).text);
+      return { yes: t.yes || o.yes, no: t.no || o.no };
+    });
+    if (said.some((r) => r.yes) && !said.some((r) => r.no)) kosher = 'reviews';
   }
 
   const hours = g.regularOpeningHours || null;

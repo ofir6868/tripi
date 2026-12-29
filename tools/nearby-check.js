@@ -28,6 +28,12 @@ const NO = [
   'הביאו מכשיר לתשלום',
   'עברו הכשרה מקצועית',
   'Lovely pasta and a great view',
+  'אין כאן תעודת כשרות',
+  'המקום לא מסעדה כשרה, אבל האוכל מצוין',
+  'פחות מתאים לשומרי כשרות',
+  "It isn't really kosher",
+  'We keep kosher and ate only salad',
+  'kosher-style deli',
   '',
 ];
 for (const s of YES) check(K.mentionsKosher(s), `should read as kosher: "${s}"`);
@@ -59,6 +65,10 @@ check(c.kosher === null, 'no evidence, no kosher mark');
 check(c.photos.length === 1 && c.photos[0].ref && c.photos[0].credit === 'Dana', 'photo name and its author are kept');
 const oneReview = g({ reviews: [{ rating: 5, text: { text: 'Kosher and tasty', languageCode: 'en' } }] });
 check(shape(oneReview).kosher === null, 'one review mention is not enough on a general search');
+const twoReviews = g({ reviews: [{ rating: 5, text: { text: 'יש אוכל כשר', languageCode: 'he' } }, { rating: 5, text: { text: 'Kosher!', languageCode: 'en' } }] });
+check(shape(twoReviews).kosher === null, 'nor are two: a general list takes only the place\'s own words');
+const denied = g({ reviews: [{ rating: 5, text: { text: 'Kosher and tasty', languageCode: 'en' } }, { rating: 2, text: { text: 'שימו לב, זה לא כשר', languageCode: 'he' } }] });
+check(shape(denied, { fromKosherSearch: true }).kosher === null, 'one diner who says it is not outweighs the rest');
 check(shape(oneReview, { fromKosherSearch: true }).kosher === 'reviews', 'but it is when Google matched the place to "kosher"');
 check(shape(g({ displayName: { text: 'Kosher Pizza Roma' } })).kosher === 'name', 'the name is evidence on its own');
 
@@ -76,11 +86,11 @@ check(s(4.8, 2000) > s(4.2, 2000, 3), 'but not over a clearly better-rated one')
   const clat = Math.round(35.6895 / cell) * cell; // Tokyo
   const clon = Math.round(139.6917 / cell) * cell;
   check(await fromCache('sights', null, clat, clon) === null, 'nothing bought nearby, nothing to fall back to');
-  await cacheSet('nearby.v2', cellKey('sights', null, clat + cell, clon - cell), [c]);
+  await cacheSet('nearby.v3', cellKey('sights', null, clat + cell, clon - cell), [c]);
   const kept = await fromCache('sights', null, clat, clon);
   check(kept && kept[0].name === 'Trattoria Test', 'a neighbouring square\'s list answers when Google is closed');
   check(await fromCache('food', null, clat, clon) === null, 'but only for the same kind');
-  await cacheSet('nearby.v2', cellKey('sights', null, clat, clon), []);
+  await cacheSet('nearby.v3', cellKey('sights', null, clat, clon), []);
   check((await fromCache('sights', null, clat, clon) || [])[0] === c, 'an empty list here does not hide a full one next door');
 
   // ---- Wikipedia, when nothing was bought: places to visit, by how many read about them ----

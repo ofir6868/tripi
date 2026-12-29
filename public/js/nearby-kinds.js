@@ -43,15 +43,22 @@ const NEARBY_KINDS = (() => {
   // (its name, its description) or what diners say about it (reviews). A wrong "כשר" is
   // worse than none — someone eats there because of it — so the reading is strict:
   //   · the Hebrew word stands alone (כשרון and מכשיר contain it; הכשרה is skipped),
-  //   · a negated mention ("לא כשר", "not kosher", "non-kosher") is not evidence,
+  //   · a negated mention ("לא כשר", "not kosher", "non-kosher") is not evidence, and one
+  //     diner's "not kosher" outweighs the others' "kosher" (kosherIn),
   //   · and the page always says to check the certificate at the door.
   const LATIN = /(kosher|chabad|glatt|mehadrin|koscher|cacher|casher)/gi;
   const HEBREW = /(^|[^א-ת])([והבש]?)(כשר|כשרה|כשרים|כשרות|חב"ד|חב״ד|חבד|מהדרין|גלאט)(?![א-ת])/g;
-  const NEG = /(לא|אינו|אינה|איננו|not|non|isn't|isnt|no)[\s\-–]*$/i;
+  // The denial may stand a few words before ("אין כאן תעודת כשרות", "not really kosher"), so
+  // the clause up to the word is read, not only the word next to it.
+  const NEG = /(^|[^א-ת\w])(ו?לא|ו?אין|בלי|ללא|אינו|אינה|אינם|איננו|איננה|not|non|no|isn['’]?t|aren['’]?t|wasn['’]?t|without|never)(?![א-ת\w])[^.,;:!?\n]{0,28}$/i;
+  // someone who keeps kosher, or food in the style of it, says nothing about the kitchen
+  const KEEPER = /(שומר|שומרי|שומרת|שומרות|שומרים|אוכלים|אוכלי|keep|keeps|keeping|eat|eats)\s+(על\s+)?$/i;
+  const STYLE = /^[\s\-–]*(style|friendly|salt)/i;
 
-  function mentionsKosher(text) {
+  // every mention in the text, sorted: { yes, no }
+  function kosherIn(text) {
     const s = String(text || '');
-    if (!s) return false;
+    const out = { yes: 0, no: 0 };
     for (const re of [LATIN, HEBREW]) {
       re.lastIndex = 0;
       let m;
@@ -59,13 +66,16 @@ const NEARBY_KINDS = (() => {
         // הכשרה is "training" far more often than "the kosher one"
         if (re === HEBREW && m[2] === 'ה' && m[3] === 'כשרה') continue;
         const at = re === HEBREW ? m.index + m[1].length : m.index;
-        if (!NEG.test(s.slice(Math.max(0, at - 12), at))) return true;
+        const before = s.slice(Math.max(0, at - 40), at);
+        if (NEG.test(before)) out.no++;
+        else if (!KEEPER.test(before) && !STYLE.test(s.slice(re.lastIndex, re.lastIndex + 12))) out.yes++;
       }
     }
-    return false;
+    return out;
   }
+  const mentionsKosher = (text) => kosherIn(text).yes > 0;
 
-  return { CUISINES, byKey, cuisineOf, matches, mentionsKosher };
+  return { CUISINES, byKey, cuisineOf, matches, mentionsKosher, kosherIn };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = NEARBY_KINDS;
