@@ -1,0 +1,9 @@
+[
+ {"name": "n1", "model": "gemini-3.8-flash-lite-tts", "voice": "voice_522m61o3wcx3", "final": true, "turns": [
+  {"text": "טריפמייקר מתכנן לכם כל יום בטיול.", "style": "קריין ישראלי ותיק עם קול עבה ועמוק, רגוע ולא רשמי, כאילו הוא מספר לחבר ליד המדורה, חצי חיוך בקול, קצב טבעי וזורם"},
+  {"text": "להעיר אותם, זה עליכם.", "style": "אותו קול עמוק, אבא ישראלי שמושך בכתפיים, מה לעשות, חם ומשועשע, ההדגשה על עליכם, עוצמה מלאה עד המילה האחרונה"}]},
+ {"name": "n2", "model": "gemini-3.8-flash-lite-tts", "voice": "voice_522m61o3wcx3", "final": true, "turns": [
+  {"text": "טריפמייקר מתכנן לכם כל יום בטיול.", "style": "קריין ישראלי ותיק עם קול עבה ועמוק, רגוע ולא רשמי, כאילו הוא מספר לחבר ליד המדורה, חצי חיוך בקול, קצב טבעי וזורם"},
+  {"text": "להעיר אותם? זה עליכם.", "style": "אותו קול עמוק, בנחת, כמו פאנץ' של בדיחה יבשה, חיוך קטן בסוף, לא נחלש בסוף"}]},
+ {"name": "ears", "model": "gemini-3.6-flash", "or": ["gemini-3-flash-preview", "gemini-3.7-flash", "gemini-3.5-flash"], "listen": ["d1.mp3", "d2.mp3"], "ask": "These are takes for a short Hebrew comedy sketch about friends on a trip. You are a native Israeli casting director, about 25 years old. For every spoken line, in order, with its start time: write exactly what you hear in Hebrew, then score 0-10 how native Israeli and natural it sounds in everyday speech, and name in a few words any wrong stress, wrong vowel, foreign accent, robotic delivery or unclear word. File d1 has two men: a dry one who leads the trip, and a lazy friend. The two word line about the sunset should be deadpan. In d2 a girl and a man alternate; say which of the girl's two 'wow' lines is the better one and why. Be concrete and short."}
+]
