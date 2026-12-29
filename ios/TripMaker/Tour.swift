@@ -135,11 +135,11 @@ struct Tour: View {
             }
             HStack { Image(systemName: "wand.and.stars"); Text("צ'אט, מלונות והמלצות") }.font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity, minHeight: 46).background(Color.white.opacity(0.07), in: .rect(cornerRadius: 14))
-            rows(Self.day) { _ in {} }
+            rows(Self.day, editable: true)
         }
     }
-    private func rows(_ all: [Stop], next: Int? = nil, edit: (Stop) -> (() -> Void)? = { _ in nil }) -> some View {
-        VStack(spacing: 0) { ForEach(all) { s in StopRow(stop: s, code: "", isNext: s.id == next, isLast: s.id == all.last?.id, edit: edit(s)) } }
+    private func rows(_ all: [Stop], next: Int? = nil, editable: Bool = false) -> some View {
+        VStack(spacing: 0) { ForEach(all) { s in StopRow(stop: s, code: "", isNext: s.id == next, isLast: s.id == all.last?.id, edit: editable ? {} : nil) } }
     }
 
     private var today: some View {
