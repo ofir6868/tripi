@@ -1,7 +1,7 @@
 [
  {
   "name": "lc",
-  "model": "gemini-3.6-flash",
+  "model": "gemini-3-flash-preview",
   "listen": [
    "c369295.mp3",
    "c207829.mp3",
@@ -17,7 +17,7 @@
  },
  {
   "name": "lv",
-  "model": "gemini-3.6-flash",
+  "model": "gemini-3-flash-preview",
   "listen": [
    "W1.mp3",
    "W2.mp3",
