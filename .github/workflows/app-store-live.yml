@@ -1,5 +1,5 @@
 # Is the iPhone app's page open in the App Store yet? By hand, before the site is told to
-# point at it (lib/app-store.js LIVE_SINCE). Reads Apple's public lookup; changes nothing.
+# point at it (lib/app-store.js LIVE_SINCE). Reads the page and Apple's lookup; changes nothing.
 name: app-store-live
 on: workflow_dispatch
 permissions:
