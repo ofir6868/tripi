@@ -1,0 +1,73 @@
+00:00.577  cycles           | WARNING HIPEW initialization failed: Error opening HIP dynamic library
+GPU OPTIX
+/content/job/src/zr.py:14: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  c = h.J[h.B['head']]; fr = h.eyec; o = tubeob('hb', [(.089*math.sin(a), c[1]+.018-.108*math.cos(a), fr[2]+.062) for a in np.linspace(0, 6.283, 20, endpoint=False)], .010, mat('band', '#b8322a', .7), closed=True); h.attach(o, 'head'); lm = bpy.data.materials.new('lampm'); lm.use_nodes = True; b = lm.node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = (.95, .97, 1, 1); b.inputs['Emission Strength'].default_value = 40 if on else 0; lp = meshob('lamp', ball(16, 10)[0]*(.022, .014, .018), ball(16, 10)[1], lm); lp.location = (0, c[1]-.105, fr[2]+.064); h.attach(lp, 'head')
+SET z2 7.5s
+00:12.677  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_033 5.4s
+00:16.730  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_034 3.8s
+00:20.823  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_035 3.8s
+00:25.037  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_036 3.9s
+00:29.243  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_037 3.9s
+00:33.414  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_038 3.9s
+00:37.692  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_039 3.9s
+00:41.877  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_040 3.9s
+00:46.154  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_041 3.9s
+00:50.461  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_042 3.9s
+00:54.704  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_043 4.0s
+00:58.965  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_044 3.9s
+01:03.287  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_045 3.9s
+01:07.572  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_046 3.9s
+01:11.894  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_047 4.0s
+01:16.202  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_048 4.1s
+01:20.550  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_049 4.1s
+01:24.927  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_050 4.0s
+01:29.268  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_051 4.0s
+01:33.632  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_052 4.1s
+01:38.058  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_053 4.1s
+01:42.460  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_054 4.1s
+01:46.867  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_055 4.2s
+01:51.357  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_056 4.1s
+01:55.766  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_057 4.2s
+02:00.288  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_058 4.2s
+02:04.759  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_059 4.2s
+02:09.215  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_060 4.2s
+02:13.732  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_061 4.1s
+02:18.212  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_062 4.1s
+02:22.646  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_063 4.2s
+02:27.226  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_064 4.1s
+02:31.678  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_065 4.1s
+02:36.104  render           | Saved: '/tmp/a/r2720.exr'
+FRAME fr/z2_066 4.0s
