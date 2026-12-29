@@ -31,6 +31,12 @@ for (const d of seo.DESTINATIONS.filter(seoEn.hasEn)) {
   if (!html.includes(`hreflang="he" href="${seo.SITE}/destinations/${d.slug}"`)) fail(`en/${d.slug}: no Hebrew alternate`);
   if (!html.includes('<html lang="en" dir="ltr">')) fail(`en/${d.slug}: not marked English`);
   if (/undefined/.test(html)) fail(`en/${d.slug}: "undefined" in the page`);
+  // a table, a list or a tip written for the English guide has to reach its page (2026-12-29)
+  for (const s of (seoEn.EN[d.slug].guide?.sections || [])) {
+    const parts = [...(s.table ? s.table.rows.map((r) => r[0]) : []), ...(s.list || []), ...(s.tip ? [s.tip] : [])];
+    const lost = parts.find((t) => !html.includes(seo.escapeHtml(t)) && !html.includes(t));
+    if (lost) fail(`en/${d.slug}: "${lost.slice(0, 40)}" is written but not on the page`);
+  }
   const seen = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, ' ');
   const he = seen.match(/\S*[\u0590-\u05FF]\S*/);
   if (he) fail(`en/${d.slug}: Hebrew left on the page ("${he[0]}")`);
