@@ -88,13 +88,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       </div>`;
   }
 
-  // ---- a row: thumbnail, title, where + when, and one chip that says the time ----
+  // ---- a row: thumbnail, title, where, and when: how far and the dates on one line ----
+  // (until 2026-12 "how far" was a chip beside the text, and the title and places were
+  // cut short on a phone to make room for it)
   function row(t) {
     const w = t.when;
-    const chip = t.is_draft && w.phase !== 'past'
-      ? `<span class="mt-chip draft">${w.phase === 'next' ? TripWhen.label(w) : 'בתכנון'}</span>`
-      : `<span class="mt-chip ${w.phase}">${TripWhen.label(w)}</span>`;
-    const when = w.start ? TripWhen.range(w) + ' · ' + daysTxt(w.days) : daysTxt(w.days);
+    const when = w.start ? `<b class="mt-rel ${w.phase}">${TripWhen.label(w)}</b> · ${TripWhen.range(w)}` : daysTxt(w.days);
     return `
       <div class="mt-row ${w.phase}" data-id="${t.id}">
         <a class="mt-link" href="${href(t)}">
@@ -104,7 +103,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             <span class="mt-place">${t.is_mine ? '' : '<span class="mt-tag shared">משותף</span>'}<span class="mt-flags">${flags(t)}</span>${place(t)}</span>
             <span class="mt-when">${when}</span>
           </span>
-          ${chip}
         </a>
         <button type="button" class="mt-more" aria-label="פעולות ל${esc(t.title)}" data-id="${t.id}">${dots}</button>
       </div>`;

@@ -121,6 +121,8 @@
 .mt-place { display: flex; align-items: center; color: var(--paper-dim); font-size: .86rem; font-weight: 600;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mt-when { color: var(--paper-dim); font-size: .8rem; font-weight: 400; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-rel { font-weight: 700; color: var(--paper); }
+.mt-rel.now { color: var(--mint); }
 .mt-chip { flex: none; font-size: .74rem; font-weight: 800; border-radius: 999px; padding: 4px 9px; white-space: nowrap;
   border: 1px solid transparent; }
 .mt-chip.next { color: var(--amber); background: rgb(var(--accent-rgb) / .12); border-color: rgb(var(--accent-rgb) / .3); }
