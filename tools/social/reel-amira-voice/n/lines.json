@@ -1,0 +1,12 @@
+[
+ {
+  "name": "n1",
+  "model": "gemini-2.5-flash-preview-tts",
+  "voice": "Puck",
+  "turns": [
+   {
+    "text": "סצנה מתוך סרט קומי ישראלי. בן ישראלי בן 22 שנולד בארץ, קול צעיר, גבוה וקליל, סטלן, בלי מבטא זר. הוא שוכב על הספה של אבא שלו בגופייה של אבא, ומחקה את המשפט של אבא: מהר, חזק ופסקני, בנשימה אחת בלי שום הפסקה באמצע, ונחתך בסוף. עברית מדוברת, לא מקריאים אלא מדברים. שקט של שתי שניות בין שורה לשורה. חַרְטָא היא סלנג: ההטעמה על ההתחלה, חַרְ-טָא. לא מקריאים את מה שבסוגריים.\n[young voice, firm and quick like his father, slap on the last word, falling] טיול אחרי צבא זה חַרְטָא!\n[young voice, dead sure of himself, quick, one breath, falling] טיול אחרי צבא זה חַרְטָא!\n[young voice, lazy but final, quick, falling] טיול אחרי צבא זה חַרְטָא.\n[young voice, a bit offended, quick, loud, falling] טיול אחרי צבא זה חַרְטָא!"
+   }
+  ]
+ }
+]
