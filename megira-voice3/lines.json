@@ -1,6 +1,7 @@
 [
  {
   "name": "PS2",
+  "final": true,
   "model": "gemini-3.8-flash-tts",
   "voice": "Algieba",
   "turns": [
