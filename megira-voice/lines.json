@@ -1,8 +1,8 @@
 [
  {
-  "name": "Y1",
-  "final": true,
-  "model": "gemini-3.8-flash-tts",
+  "name": "YL",
+  "final": false,
+  "model": "gemini-3.8-flash-lite-tts",
   "voice": "voice_feb4mi231hxe",
   "turns": [
    {
