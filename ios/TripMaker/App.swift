@@ -59,6 +59,8 @@ struct Root: View {
         .onChange(of: phase, initial: true) { if phase == .active { store.refresh(); store.tellWidgets(); Task { await store.checkApple() } } else if phase == .background { store.planErrand() } }
         .onOpenURL { u in if u.isFileURL { store.incoming = u } else if let door = Door(u) { store.go(door) } }
         .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in Task { await store.checkApple() } }
+        // a file shared into the app comes first; the tour is back when it is put away
+        .fullScreenCover(isPresented: Binding(get: { store.touring && store.incoming == nil }, set: { _ in })) { Tour() }
         .sheet(isPresented: Binding(get: { store.incoming != nil }, set: { if !$0 { store.incoming = nil } })) { IncomingFile().presentationDetents([.medium, .large]) }
     }
 }

@@ -37,6 +37,8 @@ final class ReviewWalk: XCTestCase {
     func testWalk() throws {
         app.launchArguments = ["-AppleLanguages", "(he)", "-AppleLocale", "he_IL"]
         app.launch()
+        let skip = app.buttons["דילוג"] // a new install opens on the tour (Tour.swift)
+        if skip.waitForExistence(timeout: 60) { skip.tap() }
         XCTAssert(app.tabBars.buttons["טיול חדש"].waitForExistence(timeout: 60))
         rest(4) // the pictures of a first launch
         mark("open"); rest(2.5)

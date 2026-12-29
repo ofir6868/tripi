@@ -17,6 +17,7 @@ final class AppStore {
     var tab: Tab = .today
     var opened: String?          // a trip asked for from outside: a reminder, a link
     var aim: Aim?                // and the stop in it, from a widget: shown, then forgotten
+    var touring = false          // the tour of the app is open (Tour.swift)
     var incoming: URL?           // a file shared into the app, waiting for its trip
     /// counts sign-ins and sign-outs made here, so a web page takes each one once (WebScreen.swift)
     private(set) var epoch = UserDefaults.standard.integer(forKey: "epoch")
@@ -59,6 +60,10 @@ final class AppStore {
         token = Keychain.token
         // a keychain outlives a deleted app; a new install starts clean
         if token != nil, !UserDefaults.standard.bool(forKey: "installed") { token = nil; Keychain.token = nil }
+        // the tour opens by itself for a new install alone, until it is finished or skipped: a phone
+        // that had the app before there was a tour holds no answer here, and is left in peace
+        if !UserDefaults.standard.bool(forKey: "installed") { UserDefaults.standard.set(false, forKey: "toured") }
+        touring = UserDefaults.standard.object(forKey: "toured") as? Bool == false
         UserDefaults.standard.set(true, forKey: "installed")
         person = read("person.json")
         own.sweep()
@@ -407,6 +412,7 @@ final class AppStore {
         Task { await pictures.forget() }
     }
 
+    func endTour() { touring = false; UserDefaults.standard.set(true, forKey: "toured") }
     func setReminders(_ on: Bool) async {
         if on { remindersOn = await Reminders.turnOn(Array(details.values)) } else { Reminders.turnOff(); remindersOn = false }
     }

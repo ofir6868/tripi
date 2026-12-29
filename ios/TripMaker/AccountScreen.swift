@@ -40,6 +40,7 @@ struct AccountScreen: View {
                     }
                 }.tint(Color.amberDeep).listRowBackground(Color.card)
                 Section {
+                    Button("הדרכה על האפליקציה") { store.touring = true }
                     Button("עזרה ודיווח") { writing = true }
                     Link("מדיניות פרטיות", destination: Site.root.appending(path: "privacy"))
                     Link("תנאי שימוש", destination: Site.root.appending(path: "terms"))

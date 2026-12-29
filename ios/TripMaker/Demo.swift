@@ -17,6 +17,7 @@ enum Demo {
         case "new", "newfull", "consent", "chat", "late": s.tab = .new
         case "day1", "day2", "day3", "day4", "map": s.tab = .trips; s.opened = undated
         case "undated": s.tab = .trips
+        case "tour1", "tour2", "tour3", "tour4", "tour5": s.touring = true
         case "faces": Task { await Gallery.save(s) }
         default: s.tab = .today
         }
