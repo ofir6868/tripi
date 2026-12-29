@@ -158,7 +158,12 @@ router.get(['/en', '/en/'], (req, res) => {
   res.cookie('tm_lang', 'en', { maxAge: 365 * 864e5, sameSite: 'lax', path: '/' });
   sendPage(req, res, 'index.html', HOME);
 });
-router.get('/plan', (req, res) => sendPage(req, res, 'plan.html'));
+router.get('/plan', (req, res) => {
+  // the planner opened on a place, in English: search engines listed one copy per place, ahead
+  // of the English guide that answers the search. The planner itself (/plan?lang=en) stays listed
+  if (req.query.dest && req.query.lang === 'en') res.set('X-Robots-Tag', 'noindex');
+  sendPage(req, res, 'plan.html');
+});
 router.get('/my', (req, res) => sendPage(req, res, 'my.html'));
 // the link in the "שכחתי סיסמה" mail (lib/password-reset.js): the secret is after the #
 router.get('/reset', (req, res) => {
