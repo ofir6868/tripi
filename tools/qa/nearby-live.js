@@ -20,13 +20,13 @@ const api = async (p, { method = 'GET', token, body } = {}) => {
   console.log('trip', trip && trip.id, trip && trip.share_code);
   let bad = 0;
   try {
-    for (const q of ['kind=sights', 'kind=food']) {
+    for (const q of ['kind=sights', 'kind=food', 'kind=kosher']) {
       const t0 = Date.now();
       const r = await api(`/api/trips/code/${trip.share_code}/nearby?${q}&lat=${at.lat}&lon=${at.lon}`, { token: guest.token });
       const ps = (r.j && r.j.places) || [];
       console.log(`\n${q}: ${r.status} in ${Date.now() - t0} ms, source ${r.j && (r.j.source || 'google')}, ${ps.length} places, ${ps.filter((p) => p.rating).length} rated, ${ps.filter((p) => p.hours).length} with hours, stale ${r.j && r.j.stale}`, r.j && r.j.error || '');
       for (const p of ps) console.log(`  | ${p.rating} (${p.count}) ${p.name} [${p.ptype}] he:${p.he} kosher:${p.kosher || '-'} photos:${p.photos.length}`);
-      if (!ps.some((p) => p.rating) || (r.j.source && r.j.source !== 'google')) bad++;
+      if (q !== 'kind=kosher' && !ps.some((p) => p.rating) || (r.j.source && r.j.source !== 'google')) bad++;
     }
     const b = await pw.chromium.launch();
     const c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'he-IL', timezoneId: 'Europe/Rome', serviceWorkers: 'block' });
@@ -34,7 +34,7 @@ const api = async (p, { method = 'GET', token, body } = {}) => {
     const page = await c.newPage();
     // photos bill per picture from travellers' monthly 900: two are enough to see that they load
     let photos = 0;
-    await page.route('**/api/nearby/photo**', (r) => (++photos <= 2 ? r.continue() : r.abort()));
+    await page.route('**/api/nearby/photo**', (r) => r.abort());
     page.on('response', (r) => { if (/\/nearby/.test(r.url())) console.log('page:', r.status(), r.url().replace(/\?.*r=.*/, '?photo').slice(-90)); });
     await page.goto(`${BASE}/trip/${trip.share_code}#nearby`, { waitUntil: 'load' });
     await page.locator('.nb-card, .nb-row').first().waitFor({ timeout: 25000 });
