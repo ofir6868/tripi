@@ -40,7 +40,7 @@ const TEXT_URL = 'https://places.googleapis.com/v1/places:searchText';
 
 // The scope names carry the field mask's shape: what is cached is what that mask bought,
 // so a change to FIELDS or to shape() bumps the suffix (same rule as lib/places.js).
-const SCOPE = 'nearby.v1';
+const SCOPE = 'nearby.v2';
 const KOSHER_SCOPE = 'nearby_kosher.v1';
 // Fourteen days, not the thirty the terms allow: a list of "what is good here" can wait
 // a fortnight, but hours and a closed-for-renovation status are part of the card.
@@ -84,26 +84,20 @@ const boxAround = (lat, lon, radius) => {
     high: { latitude: Math.min(90, lat + dy), longitude: wrap(lon + dx) },
   };
 };
-// Which words bring the sights a traveller came for: tried on the live site on 2026-12-29,
-// since only there is the key. Out again as soon as one is chosen.
-const TRIAL = {
-  t1: (d, box) => ({ textQuery: 'top sights', ...box }),
-  t2: (d, box) => ({ textQuery: 'must-see landmarks and museums', ...box }),
-  t3: (d, box, bias) => ({ textQuery: 'tourist attractions', ...bias }),
-  t4: (d, box) => ({ textQuery: 'famous landmarks', minRating: 4.5, ...box }),
-  t5: (d, box) => ({ textQuery: 'אתרי תיירות שחובה לראות', ...box }),
-  t6: (d, box) => ({ textQuery: `top tourist attractions in ${d}`, ...box }),
-  t7: (d, box) => ({ textQuery: 'top attractions', includedType: 'tourist_attraction', minRating: 4.5, ...box }),
-};
-function textAsk(kind, cuisine, clat, clon) {
+// The words for sights were chosen on the live site the same day, out of seven. "tourist
+// attractions" alone answered Rome with drinking fountains and a tree stump. With the trip's
+// destination in it the list opens with the Colosseum, the Pantheon and the Trevi, and it held
+// where the destination is a country (Florence, "Italy") or not where the traveller stands
+// (Tivoli, "Rome"), because the box still decides where.
+function textAsk(kind, cuisine, clat, clon, dest) {
   const c = cuisine && KINDS.byKey.get(cuisine);
   const body = {
-    textQuery: kind === 'sights' ? 'tourist attractions' : c ? c.ask || c.types[0].replace(/_/g, ' ') : 'best restaurants',
+    textQuery: kind === 'sights' ? `top tourist attractions${dest ? ` in ${dest}` : ''}` : c ? c.ask || c.types[0].replace(/_/g, ' ') : 'best restaurants',
     languageCode: 'he', maxResultCount: 20,
     locationRestriction: { rectangle: boxAround(clat, clon, KIND[kind].radius) },
   };
   const keep = kind === 'sights'
-    ? (p) => !AGENT.test(p.ptype) && [p.ptype, ...p.types].some((t) => SIGHT_TYPES.includes(t))
+    ? (p) => !AGENT.test(p.ptype) && p.count >= 5 // a tap in a wall, rated by three
     : c ? (p) => KINDS.matches(cuisine, p.ptype, p.types)
       : (p) => p.ptype !== 'fast_food_restaurant' && [p.ptype, ...p.types].includes('restaurant');
   return { body, keep };
@@ -221,10 +215,10 @@ async function postJson(budgetMeter, url, body, timeoutMs = 9000) {
 }
 
 // one kind, one cell → the shaped list, from the cache or from Google
-async function lookup(kind, cuisine, clat, clon, userKey, trial = null) {
+async function lookup(kind, cuisine, clat, clon, userKey, dest = '') {
   const k = KIND[kind];
   const scope = kind === 'kosher' ? KOSHER_SCOPE : SCOPE;
-  const key = `${kind}|${cuisine || ''}${trial ? '#' + trial.id : ''}|${clat.toFixed(3)},${clon.toFixed(3)}`;
+  const key = `${kind}|${cuisine || ''}|${clat.toFixed(3)},${clon.toFixed(3)}`;
   const hit = await cacheGet(scope, key, { ttlDays: TTL_DAYS });
   if (hit.hit) return { places: hit.value || [] };
   if (lookupLimit.blocked(userKey)) return { limited: true };
@@ -254,11 +248,7 @@ async function lookup(kind, cuisine, clat, clon, userKey, trial = null) {
       if (kind === 'food' && !c) body.excludedPrimaryTypes = ['fast_food_restaurant'];
       out = await postJson(nearbyBudget, 'https://places.googleapis.com/v1/places:searchNearby', body);
       if (out.refused) {
-        const ask = textAsk(kind, cuisine, clat, clon);
-        if (trial) {
-          ask.body = { languageCode: 'he', maxResultCount: 20, ...TRIAL[trial.id](trial.dest, { locationRestriction: ask.body.locationRestriction }, { locationBias: { circle: { center, radius: k.radius } } }) };
-          ask.keep = () => true;
-        }
+        const ask = textAsk(kind, cuisine, clat, clon, dest);
         out = await postJson(textBudget, TEXT_URL, ask.body);
         keep = ask.keep;
       }
@@ -401,8 +391,7 @@ router.get('/api/trips/code/:code/nearby', authRequired, async (req, res) => {
     const cell = KIND[kind].cell;
     const clat = Math.round(lat / cell) * cell;
     const clon = Math.round(lon / cell) * cell;
-    const trial = kind === 'sights' && Object.hasOwn(TRIAL, String(req.query.trial)) ? { id: String(req.query.trial), dest: String(trip.destination || '').slice(0, 60) } : null;
-    let out = await lookup(kind, cuisine, clat, clon, 'u' + req.user.id, trial);
+    let out = await lookup(kind, cuisine, clat, clon, 'u' + req.user.id, String(trip.destination || '').slice(0, 60));
     if (out.limited) return res.status(429).json({ error: 'יותר מדי חיפושים — נסו שוב בעוד כמה דקות' });
     let stale = false;
     if (out.refused || out.failed) {

@@ -76,11 +76,11 @@ check(s(4.8, 2000) > s(4.2, 2000, 3), 'but not over a clearly better-rated one')
   const clat = Math.round(35.6895 / cell) * cell; // Tokyo
   const clon = Math.round(139.6917 / cell) * cell;
   check(await fromCache('sights', null, clat, clon) === null, 'nothing bought nearby, nothing to fall back to');
-  await cacheSet('nearby.v1', cellKey('sights', null, clat + cell, clon - cell), [c]);
+  await cacheSet('nearby.v2', cellKey('sights', null, clat + cell, clon - cell), [c]);
   const kept = await fromCache('sights', null, clat, clon);
   check(kept && kept[0].name === 'Trattoria Test', 'a neighbouring square\'s list answers when Google is closed');
   check(await fromCache('food', null, clat, clon) === null, 'but only for the same kind');
-  await cacheSet('nearby.v1', cellKey('sights', null, clat, clon), []);
+  await cacheSet('nearby.v2', cellKey('sights', null, clat, clon), []);
   check((await fromCache('sights', null, clat, clon) || [])[0] === c, 'an empty list here does not hide a full one next door');
 
   // ---- Wikipedia, when nothing was bought: places to visit, by how many read about them ----
@@ -124,9 +124,10 @@ check(s(4.8, 2000) > s(4.2, 2000, 3), 'but not over a clearly better-rated one')
     ] }) : "Quota exceeded for limit 'SearchTextRequest per day'", { status: textStatus });
   };
   const names = (o) => (o.places || []).map((p) => p.name).join();
-  const s1 = await lookup('sights', null, 48.86, 2.34, 'u1');
+  const s1 = await lookup('sights', null, 48.86, 2.34, 'u1', 'פריז');
   check(names(s1) === 'museum', 'a shut SearchNearby is answered by Text Search, without tour agencies and restaurants: ' + names(s1));
   check(asked.map((a) => a.text).join() === 'false,true', 'one refusal, then one text search');
+  check(asked[1].body.textQuery === 'top tourist attractions in פריז' && !!asked[1].body.locationRestriction.rectangle, 'sights are asked for with the destination, inside the box');
   const s2 = await lookup('food', null, 48.86, 2.34, 'u1');
   check(names(s2) === 'trattoria', 'restaurants come without the fast food counter: ' + names(s2));
   check(names(await lookup('food', 'italian', 48.86, 2.34, 'u1')) === 'trattoria' && asked.at(-1).body.textQuery === 'italian restaurant', 'a cuisine is asked for by name and kept by type');
