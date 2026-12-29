@@ -98,12 +98,12 @@ def O4():   # dad, close, straight into the lens: a verdict
 def L2():   # the suitcase slams
     S = salon(); p = dad('salon'); C, L = suitcase(None, (0, -1.0, -.92)); wd = mat('ctab', '#d6b98c', .55, bump=.3, coat=.2); box('ct', (2.5, 1.35, .12), wd, None, (0, -1.02, -1.27), .05, 4); [box('ctl', (.12, .12, 1.4), wd, None, (x, y, -2.0), .03) for x in (-1.1, 1.1) for y in (-1.5, -.55)]
     wh = mat('tp', '#e6d3b4', .95, bump=.5, bscale=40, sheen=.3); RL = []
-    for i, (x, y, z, t0) in enumerate(((-.40, -1.12, -.58, .55), (.10, -1.42, -.52, .90), (.52, -1.02, -.60, 1.22))): g = empty('roll', (x, y, z)); cyl('rl', .155, .30, wh, g, (0, 0, 0), bev=.02); cyl('rh', .055, .305, mat('tph', '#8c6a4a', .9), g, (0, 0, 0)); RL.append((g, x, y, z, t0))
+    for i, (x, y, z, t0) in enumerate(((-.40, -1.12, -.58, .55), (.10, -1.26, -.49, .90), (.52, -1.02, -.60, 1.22))): g = empty('roll', (x, y, z)); cyl('rl', .155, .30, wh, g, (0, 0, 0), bev=.02); cyl('rh', .055, .305, mat('tph', '#8c6a4a', .9), g, (0, 0, 0)); RL.append((g, x, y, z, t0))
     p.hand('R', 'open', 1.5); p.hand('L', 'open', 1.5); slam = SH.get('slam', .9)
     def f(t):
         q = ez(t, slam-.2, slam); b = math.exp(-(t-slam)*10)*(t >= slam); L.rotation_euler[0] = r(-108*(1-q)+3*b); C.location.z = -.92+.05*b; C.rotation_euler = (0, r(1.5*b), 0); a = -108*(1-q); y = -.53+.475-.93*math.cos(r(a)); z = -.92-.93*math.sin(r(a))+.12
         y = -1.0+.47-.93*math.cos(r(-a)); z = -.92+.93*math.sin(r(-a))+.10
-        for i, (g, gx, gy, gz, t0) in enumerate(RL): h = max(0, t0-t)/.26; hb = math.exp(-(t-t0)*13)*(t >= t0); g.location = (gx+(-.5, .3, .6)[i]*h, gy, gz+2.6*h*h+.4*h); g.rotation_euler = (r((70, 25, 80)[i]+260*h), r(30*i), r(40*i)); g.scale = ((1+.2*hb, 1+.2*hb, 1-.25*hb) if t > t0-.26 and q < .8 else (0, 0, 0))
+        for i, (g, gx, gy, gz, t0) in enumerate(RL): h = max(0, t0-t)/.26; hb = math.exp(-(t-t0)*13)*(t >= t0); g.location = (gx+(-.5, .3, .6)[i]*h, gy, gz+2.6*h*h+.4*h); g.rotation_euler = (r((70, 82, 80)[i]+260*h), r((0, 6, 60)[i]), r((0, 28, 80)[i])); g.scale = ((1+.2*hb, 1+.2*hb, 1-.25*hb) if t > t0-.26 and q < .8 else (0, 0, 0))
         for s, x in (('R', 1), ('L', -1)): Q = Vector((x*.80, y+.08, z+.03)).lerp(Vector((x*.56, -1.16, -.92+.42)), q); p.reach(s, Q, (r(-70*(1-q)), 0, r(-x*(6+10*q))), (.40, .1-.45*q, -.1+.30*q))
         jmp = math.exp(-((t-.16)/.10)**2); p.root.location = (0, -.05*q, .03-.07*b+.10*jmp); dadface(p, t, frown=1.2, brow=-.3+.5*(1-ez(t, .1, .4)), yaw=4*wob(t, 2, 2), pitch=-6*talk('D', t)+4*q, lid=1, gaze=(0, -4)); shoot((.02*b*math.sin(t*80), -4.2+.3*ez(t, 0, 1.8), .62), (0, 0, .30), 31)
     return f, S
