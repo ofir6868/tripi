@@ -5,6 +5,9 @@ const api = async (p, { method = 'GET', token, body } = {}) => {
   return { status: r.status, j: await r.json().catch(() => null) };
 };
 const ASK = JSON.parse(process.env.ASK);
+const AGENT = /agency|operator|lodging|hotel|hostel|store|shop|restaurant|transit|station/;
+const SIGHTS = ['tourist_attraction', 'museum', 'art_gallery', 'historical_landmark', 'park', 'national_park', 'zoo', 'aquarium', 'amusement_park'];
+const KEEP = (p) => !AGENT.test(p.ptype) && [p.ptype, ...p.types].some((t) => SIGHTS.includes(t));
 (async () => {
   const guest = (await api('/api/auth/guest', { method: 'POST' })).j;
   let bad = 0;
@@ -16,7 +19,7 @@ const ASK = JSON.parse(process.env.ASK);
         const ps = (r.j && r.j.places) || [];
         if (!ps.length) bad++;
         console.log(`\n== ${name} ${trials[i] || 'live'}: ${r.status} ${r.j && (r.j.source || 'google')} ${ps.length} ${r.j && r.j.error || ''}`);
-        console.log(ps.map((p) => `${p.name} ${p.rating}(${p.count})[${p.ptype}]`).join(' | '));
+        console.log(ps.map((p) => `${KEEP(p) ? '' : 'DROP '}${p.name} ${p.rating}(${p.count})[${p.ptype}]`).join(' | '));
       });
     } finally { console.log('delete trip', (await api(`/api/trips/${trip.id}`, { method: 'DELETE', token: guest.token })).status); }
   }

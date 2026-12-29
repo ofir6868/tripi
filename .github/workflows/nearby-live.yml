@@ -7,7 +7,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
-      ASK: '[{"name":"רומא","lat":41.8986,"lon":12.4769,"trials":["t1","t2","t3","t4","t5","t6","t7"]}]'
+      ASK: '[{"name":"טוקיו","lat":35.7148,"lon":139.7967,"trials":["t4","t6"]},{"name":"איטליה","lat":43.7731,"lon":11.2560,"trials":["t4","t6"]},{"name":"רומא","lat":41.9632,"lon":12.7985,"trials":["t4","t6"]},{"name":"אוסטריה","lat":47.5622,"lon":13.6493,"trials":["t4","t6"]}]'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
