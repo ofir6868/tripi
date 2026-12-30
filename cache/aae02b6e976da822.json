@@ -1,0 +1,14 @@
+{
+  "provider": "cloudflare",
+  "engine": "@cf/black-forest-labs/flux-2-klein-4b",
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "prompt": "The cute compass character from image 0 (a small cute round compass character: its round body is a polished warm-brass compass case with engraved compass tick marks around a dark navy-teal glass face, big glossy expressive cartoon eyes and a small mouth on the glass face, a bright amber-orange compass needle shaped like an arrow sticking straight up from the top of its head like a cowlick (no ring or loop on top), short stubby brass arms with white cartoon gloves, short brass legs with mint-green sneakers, a tiny mint-green backpack), exactly the same design and colors but in a new pose, joyfully waving hello with one gloved hand raised, big happy smile, eyes looking at the viewer. Giant glossy golden 3D number \"2027\" standing on the ground, the four digits 2, 0, 2, 7 large, complete and perfectly readable. In the night sky behind, one white passenger airplane flying, seen from the side, whole and clearly visible, with warm lit windows and a soft white trail. Wide symmetrical composition: the number is very wide in the middle distance, two digits visible to the left of the character and two digits visible to the right, the character stands in the center between the second and third digit, the airplane is in the upper sky, empty floor along the bottom. New Year's Eve, deep navy blue sky with a few golden, mint and coral fireworks, a glowing city skyline far away on the horizon, a smooth rooftop terrace floor with soft reflections and a little golden confetti. 3D animated feature film still, stylized Pixar-like render, cinematic warm lighting, rich colors, two matching big round open eyes with dark pupils, only one compass character, only one airplane, no other text, no letters, no logos, no watermark",
+  "width": 1920,
+  "height": 1088,
+  "seed": 11,
+  "refs": [
+    "tzafi-ref.png"
+  ],
+  "drawn": "2026-12-30T22:31:30.043Z",
+  "seconds": 7
+}
