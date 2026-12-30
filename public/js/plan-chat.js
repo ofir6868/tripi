@@ -951,6 +951,15 @@ const PlanChat = (() => {
     return got;
   }
 
+  // the server refused a name that is no place, and plan.js took it off the list: what is
+  // left is offered for building again, and with nothing left the question comes back
+  document.addEventListener('plan:unreal', (e) => {
+    const left = PlanWizard.snapshot().destinations.length;
+    done.dest = left > 0;
+    C.status.textContent = ''; C.status.className = 'ai-status'; // said in the chat, not twice
+    ask(left ? 'launch' : 'dest', { lead: [esc(e.detail.message)], again: true });
+  });
+
   // a sentence typed in the destination box is said here, as if typed in the composer
   document.addEventListener('plan:say', (e) => {
     const text = String(e.detail?.text || '').trim();
@@ -977,14 +986,20 @@ const PlanChat = (() => {
     const got = await absorb(text, { ai, remote: !TRIPMAKER.aiDeclined(), onRemote: () => later(() => typeOut('רגע, בודק…', { quiet: true })) });
     // a question to צפי ("מה הכי שווה לאכול שם?") is answered here, not a wish for the
     // trip: it stays out of the notes the build reads and out of the summary's "ביקשתם"
-    const question = !got.length && ((ai && ai.reply) || (!ai && /[?？]\s*$/.test(text)));
-    if (!question) base = [base, text].filter(Boolean).join('\n').slice(-480);
+    // a name that is no place ("טיול לגיא כרמי"): said out loud, and kept out of the notes
+    // the route is built from. The model's own line was written as if it were a trip.
+    const unreal = (ai && Array.isArray(ai.unreal) && ai.unreal) || [];
+    const kept = unreal.reduce((t, n) => t.split(n).join(' '), text).replace(/\s+/g, ' ').trim();
+    const question = !got.length && !unreal.length && ((ai && ai.reply) || (!ai && /[?？]\s*$/.test(text)));
+    if (!question && !(unreal.length && !got.length)) base = [base, kept].filter(Boolean).join('\n').slice(-480);
     writeNotes();
     busy = false;
     const snap = PlanWizard.snapshot();
     const lead = [];
-    if (ai && ai.reply) lead.push(esc(ai.reply));
+    if (ai && ai.reply && !unreal.length) lead.push(esc(ai.reply));
     if (got.length) lead.push(`קלטתי: ${got.map(esc).join(' · ')}`);
+    if (unreal.length) lead.push(`לא מצאתי מקום בשם ${unreal.map((n) => `"${esc(n)}"`).join(', ')}. כתבו לי עיר, אזור או מדינה.`);
+    else if (got.length) { /* said above */ }
     else if (!snap.destinations.length) lead.push('לא הבנתי לאן טסים. כתבו לי שם של עיר או מדינה, או בחרו מהרשימה.');
     else if (TRIPMAKER.aiDeclined()) lead.push('בלי AI אני מבין רק יעד ומספר ימים.');
     else if (!(ai && ai.reply)) lead.push('רשמתי, אתחשב בזה כשאבנה את הטיול.');

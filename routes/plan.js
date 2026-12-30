@@ -714,13 +714,15 @@ async function planTurn({ trip, items, state, side, history, message, pendingPro
     items, dests, destText: trip.destination, title: trip.title, ph,
   });
   const { cards } = await ai.verifyRecCards((raw.cards || []).slice(0, 3), { dests, areaNames });
-  const text = String(raw.text || '').trim().slice(0, 1200);
+  let text = String(raw.text || '').trim().slice(0, 1200);
   // a hotel the model filed as a stop goes to the hotels page instead (lib/plan-actions.js)
   const lodged = actions.lodgingToHotels(verified.ops || [], actions.cleanActions(raw.actions, trip, side && side.hotels), {
     trip, items, hotels: side && side.hotels,
   });
   const ops = lodged.ops;
-  const acts = await actions.locateHotels(lodged.actions, trip, items);
+  const real = await actions.onlyRealPlaces(lodged.actions, { destinations: dests });
+  const acts = await actions.locateHotels(real.actions, trip, items);
+  text = actions.sayUnreal(text, real.unreal, ops.length + acts.length > 0);
   // The text and the card must tell the same story. A turn that says "עדכנתי" over a
   // card still waiting for a tap left the traveller sure it was done when it wasn't —
   // the model's own words decide: a change it reports as made is made (with an undo).

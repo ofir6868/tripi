@@ -475,6 +475,7 @@ const TRIPMAKER = {
       // no JSON of ours: the answer came from a hop in between (Cloudflare's 524 after
       // 100 s, a proxy's 502), not from the route — which may still be finishing
       err.relayed = !data.error;
+      err.unreal = Array.isArray(data.unreal) && data.unreal.length ? data.unreal : null; // names that are no place (lib/real-place.js)
       err.quota = data.quota || null; // an AI meter saying "not today" — the chats show a gentler card for it
       err.building = !!data.building; // another page is building this very trip
       err.guest = !!data.guest;       // a door only an account can pass — the page opens the sign-up, not an error

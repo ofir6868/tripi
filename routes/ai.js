@@ -6,6 +6,7 @@ const { randomUUID } = require('crypto');
 const { pool } = require('../lib/db');
 const { authRequired, authOptional, isAdmin } = require('../lib/auth');
 const { rateLimiter } = require('../lib/rate-limit');
+const { unrealPlaces, notFoundText } = require('../lib/real-place');
 const { tripWithEditAuth, cleanDestinations, isParticipant, tripPrefsBlock } = require('../lib/trips');
 const { verifyPlaces, findNear, journeyStart, statsSnapshot: geoStats } = require('../lib/places');
 const { guideFacts } = require('../lib/guide-route');
@@ -489,9 +490,11 @@ router.post('/api/ai/resolve-trip-prompt', promptResolveLimit.middleware, async 
       required: true,
     });
 
-    const destinations = cleanDestinations(result?.destinations)
-      .slice(0, 6)
+    const named = cleanDestinations(result?.destinations).slice(0, 6);
+    const unreal = await unrealPlaces(named.map((d) => d.name), { withinMs: 6000 });
+    const destinations = named.filter((d) => !unreal.includes(d.name))
       .map((d) => ({ name: d.name, country: d.country || null, lat: null, lon: null }));
+    if (!destinations.length && unreal.length) return res.status(422).json({ error: notFoundText(unreal), unreal });
     if (!destinations.length) {
       return res.status(422).json({ error: 'לא הצלחתי לזהות יעד בבקשה — נסו לציין עיר, אזור או מדינה' });
     }
@@ -571,8 +574,13 @@ router.post('/api/ai/plan-chat-read', planChatLimit.middleware, async (req, res)
       required: true,
     });
     const days = Number.isInteger(r?.days) && r.days >= 1 && r.days <= MAX_TRIP_DAYS ? r.days : null;
+    // the reader copies whatever stands where a place would; what is no place is handed back
+    // by name, so the chat can say so (the page waits 9.5 seconds for all of this)
+    const named = cleanDestinations(r?.destinations).slice(0, 6);
+    const unreal = await unrealPlaces(named.map((d) => d.name), { withinMs: 4000 });
     res.json({
-      destinations: cleanDestinations(r?.destinations).slice(0, 6).map((d) => ({ name: d.name, country: d.country || null })),
+      unreal,
+      destinations: named.filter((d) => !unreal.includes(d.name)).map((d) => ({ name: d.name, country: d.country || null })),
       days,
       month: READ_MONTHS.includes(r?.month) ? r.month : null,
       who: READ_WHO.includes(r?.who) ? r.who : null,
@@ -3135,7 +3143,9 @@ async function tripRecsOnce({ trip, items, message, history, edit = false, prefs
       // a proposal that repeats its own places as cards is the same thing twice
       out.cards = [];
     }
-    const acts = await actions.locateHotels(lodged.actions, trip, items);
+    const real = await actions.onlyRealPlaces(lodged.actions, { destinations: dests });
+    const acts = await actions.locateHotels(real.actions, trip, items);
+    out.text = actions.sayUnreal(out.text, real.unreal, ops.length + acts.length > 0);
     if (acts.length) {
       out.actions = acts;
       out.changes = [...(out.changes || []), ...acts.map((a) => actions.describeAction(a, side && side.hotels, side && side.budget))];

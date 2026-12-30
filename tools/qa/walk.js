@@ -198,6 +198,34 @@ async function leaveForGood(page, shot) {
   if (me.status !== 401 || trip.status !== 404) throw new Error(`after deleting: /api/me ${me.status}, the trip ${trip.status}`);
   LIVE.delete(t.id);
 }
+// The real model and the real map, asked which names are places (lib/real-place.js): in one
+// refused trip, so nothing is made. Small and oddly written real places must not be refused.
+async function realPlaces(page, shot) {
+  const g = await api('/api/auth/guest', { method: 'POST' });
+  try {
+    const ask = async (names) => {
+      const r = await fetch(BASE + '/api/trips', { method: 'POST', headers: { 'content-type': 'application/json', 'x-tripmaker-test': '1', authorization: `Bearer ${g.token}` },
+        body: JSON.stringify({ title: 'בדיקת יעדים', days: 2, draft: true, items: [], destinations: names.map((name) => ({ name, country: null })) }) });
+      const b = await r.json();
+      console.log(`places: ${r.status}, refused: ${(b.unreal || []).join(', ')}`);
+      return { status: r.status, unreal: (b.unreal || []).sort().join() };
+    };
+    for (const [fake, real] of [
+      [['גיא כרמי', 'הוגוורטס'], ['נאפליו', 'צ׳ינקווה טרה', 'הכפרים של טוסקנה', 'סן חוסה', 'ברצלונהה', 'הרי הטטרה', 'טרק האנפורנה', 'מרכז נורבגיה']],
+      [['דני כהן', 'וואקנדה'], ['אלברובלו', 'גיאורגיה', 'קו ליפה', 'יערות הגשם של בורנאו', 'סלצבורג והאגמים', 'חבל אלזס', 'Hallstatt', 'קאמינו דה סנטיאגו']],
+    ]) {
+      const r = await ask([...fake, ...real]);
+      if (r.status !== 422 || r.unreal !== [...fake].sort().join()) throw new Error(`refused ${r.unreal || 'nothing'} (${r.status}), expected ${fake.join()}`);
+    }
+    await page.waitForFunction(() => window.PlanWizard); await sleep(800);
+    await page.locator('#f-dest-search').fill('אני רוצה לעשות טיול לגיא כרמי מתכנן שבוע וחצי עד 13 ימים');
+    await page.keyboard.press('Enter');
+    await page.locator('.pc-b', { hasText: 'לא מצאתי מקום בשם' }).waitFor({ timeout: 15000 });
+    await sleep(1200); await shot('said');
+  } finally {
+    await api('/api/me/delete', { method: 'POST', token: g.token, body: { confirm: true } });
+  }
+}
 // The planning chat opened four times in the same instant (two tabs, a co-planner, a reload)
 // is one opening: until 2026-12-27 one of them could answer "שגיאת שרת" (lib/trip-lock.js).
 // And saves of different kinds beside each other all land.
@@ -436,6 +464,7 @@ function scenes(own) {
     S('long-away', '/', { fresh: true, steps: [longAway] }),
     S('own-link', '/', { fresh: true, steps: [ownLink] }),
     S('password-change', '/', { fresh: true, named: true, steps: [passwordChanged] }),
+    S('real-places', '/plan', { fresh: true, steps: [realPlaces] }),
     S('chat-open-twice', '/', { steps: [chatOpenedTwice] }),
     S('asks-report', `/trip/${SOURCE_TRIP}`, { fresh: true, steps: [reportQuestion] }),
     // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)

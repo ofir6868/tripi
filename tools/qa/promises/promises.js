@@ -765,6 +765,35 @@ module.exports = [
     },
   },
   {
+    name: 'no-such-place', said: 'לא נפתח טיול למקום שלא קיים: צפי אומר שלא מצא אותו, והמקומות האמיתיים נשארים',
+    async run({ phone, person, romeTrip, open, look, says, must, sleep, BASE, db, TURN, ask }) {
+      const NAME = 'גיא כרמי';
+      says('plan_chat_read', NAME, { destinations: [{ name: NAME, country: null }], days: 13, month: null, who: null, budget: null, pace: null, interests: [], reply: 'בשמחה, אתכנן לכם מסלול.' });
+      says('real_places', NAME, { verdicts: [{ n: 1, verdict: 'not_place' }] });
+      const page = await phone(null);
+      const trips = async () => (await db.query('SELECT count(*)::int AS n FROM trips WHERE title LIKE $1 OR destination LIKE $1', [`%${NAME}%`])).rows[0].n;
+      const dests = () => page.evaluate(() => PlanWizard.snapshot().destinations.map((d) => d.name).join());
+      await page.goto(`${BASE}/plan`); await page.waitForFunction(() => window.PlanWizard); await sleep(600);
+      // said to צפי in a sentence
+      await page.locator('#f-dest-search').fill(`אני רוצה לעשות טיול ל${NAME} מתכנן שבוע וחצי עד 13 ימים`);
+      await page.keyboard.press('Enter');
+      await page.locator('.pc-b', { hasText: 'לא מצאתי מקום בשם' }).waitFor();
+      await sleep(900); await look(page, 'said');
+      must(await dests() === '', 'המקום שלא קיים נכנס ליעדים');
+      must(!/בשמחה/.test(await page.locator('.pc-log').innerText()), 'צפי אמר "בשמחה" על מקום שלא קיים');
+      // beside a real one, added as typed: the build refuses it by name and keeps the real one
+      await page.evaluate((n) => { PlanWizard.add({ name: 'פרו', country: 'פרו', cc: 'pe', lat: -9, lon: -75 }); PlanWizard.add({ name: n, country: null, lat: null, lon: null }); PlanWizard.goStep(2); }, NAME);
+      await page.locator('.pc-w #ai-full').click();
+      await page.locator('.pc-b', { hasText: 'לא מצאנו מקום בשם' }).waitFor();
+      await sleep(900); await look(page, 'refused');
+      must(new URL(page.url()).pathname === '/plan' && await trips() === 0, 'נפתח טיול למקום שלא קיים');
+      must(await dests() === 'פרו', `היעדים אחרי הסירוב: ${await dests()}`);
+      await page.locator('.pc-w #ai-full').click();
+      await page.waitForURL(/\/trip\//, { timeout: 15_000 });
+      must(await trips() === 0, 'שם המקום שלא קיים נשאר בטיול');
+    },
+  },
+  {
     name: 'phone-back', said: '"חזרה" של הטלפון סוגרת את מה שפתוח, ולא זורקת מהטיול',
     async run({ person, romeTrip, phone, open, onDay, must, sleep }) {
       const me = await person('נועה לוי'); const trip = await romeTrip(me); const page = await phone(me);

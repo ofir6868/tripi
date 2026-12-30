@@ -73,6 +73,7 @@ const CHECKS = [
   'tools/day-titles-check.js',
   'tools/trip-days-check.js',
   'tools/town-names-check.js',
+  'tools/real-place-check.js',
   'tools/guide-route-check.js',
   'tools/guide-trips-check.js',
   'tools/ready-routes-check.js',

@@ -177,7 +177,7 @@ router.post('/api/trips/code/:code/ai-import', authRequired, async (req, res) =>
     // where the plan says they sleep is a hotel on the hotels page, not a stop (lib/plan-actions.js)
     const lodged = actions.lodgingToHotels(verified.ops, actions.cleanActions(raw.actions, trip, hotels), { trip, items: base, hotels });
     verified.ops = lodged.ops;
-    const acts = await actions.locateHotels(lodged.actions, trip, base);
+    const acts = await actions.locateHotels((await actions.onlyRealPlaces(lodged.actions, { destinations: dests })).actions, trip, base);
     if (!verified.ops.length && !acts.length) {
       return res.status(422).json({ error: 'לא מצאתי בתוכנית תחנות שאפשר להכניס למסלול — ודאו שהיא מתארת ימים ומקומות' });
     }

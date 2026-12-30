@@ -634,6 +634,15 @@
       savingTrip = false;
       document.documentElement.classList.remove('tm-boot');
       aiStatus.className = 'ai-status error';
+      // a name that is no place (lib/real-place.js): sending it again would get the same
+      // answer, so it leaves the list and the traveller hears which one it was
+      if (e.unreal) {
+        for (let i = destinations.length - 1; i >= 0; i--) if (e.unreal.includes(destinations[i].name.trim())) removeDestination(i);
+        aiStatus.textContent = e.message;
+        if (!destinations.length) document.getElementById('err-1').textContent = e.message;
+        document.dispatchEvent(new CustomEvent('plan:unreal', { detail: { message: e.message } }));
+        return;
+      }
       aiStatus.innerHTML = `⚠️ הטיול עוד לא נוצר (${TRIPMAKER.esc(e.message)}) ` +
         `<button type="button" class="btn btn-amber" id="retry-save">ניסיון נוסף</button>`;
       document.getElementById('retry-save').onclick = () => {

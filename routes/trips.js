@@ -1,4 +1,6 @@
 const express = require('express');
+const { unrealPlaces, notFoundText } = require('../lib/real-place');
+const { spendOne } = require('../lib/ai-ip-cap');
 const { MAX_TRIP_DAYS, clampDays, setLength } = require('../lib/trip-length');
 const tripDays = require('../lib/trip-days');
 const { lockTrip } = require('../lib/trip-lock');
@@ -1467,7 +1469,6 @@ router.post('/api/trips', authRequired, async (req, res) => {
   // on it with a non-JSON 5xx the client can only call "unexpected"
   let client = null;
   try {
-    client = await pool.connect();
     const { title, destination, country, description, days, items, destinations, draft, plan_state } = req.body || {};
     const start = (req.body || {}).start_date ? String(req.body.start_date).slice(0, 10) : null;
     if (start && !realDay(start)) return res.status(400).json({ error: 'תאריך לא תקין' });
@@ -1479,8 +1480,13 @@ router.post('/api/trips', authRequired, async (req, res) => {
     const cover_image = cleanCoverUrl(req.body && req.body.cover_image);
     const dests = cleanDestinations(destinations);
     // destination display text: explicit field, or derived from the destinations list
-    const destText = (destination || dests.map((d) => d.name).join(' · ')).trim();
+    const destText = String(destination || dests.map((d) => d.name).join(' · ')).trim();
     if (!title || !destText) return res.status(400).json({ error: 'נא למלא שם טיול ויעד' });
+    // a trip goes somewhere that exists (lib/real-place.js); asked before a connection is
+    // taken, because the answer may come from the model or the map
+    const unreal = await unrealPlaces(dests.length ? dests.map((d) => d.name) : destText.split(' · '), { mayAsk: () => spendOne(req.ip) });
+    if (unreal.length) return res.status(422).json({ error: notFoundText(unreal), unreal });
+    client = await pool.connect();
     const countryText = country || [...new Set(dests.map((d) => d.country).filter(Boolean))].join(', ') || null;
     await client.query('BEGIN');
     const code = await uniqueShareCode(client);
