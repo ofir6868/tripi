@@ -13,6 +13,10 @@ on:
       only:
         description: 'scene names, comma-separated (tools/qa/walk.js)'
         required: true
+      engine:
+        description: 'chromium, or webkit for Safari''s engine'
+        required: false
+        default: chromium
   push:
     branches: ['claude/**']
 
@@ -33,7 +37,7 @@ jobs:
       - name: browser
         run: |
           cd tools/visual && npm ci --no-audit --no-fund
-          npx playwright install --with-deps ${{ contains(github.event.head_commit.message, '[webkit]') && 'webkit' || 'chromium' }}
+          npx playwright install --with-deps ${{ (inputs.engine == 'webkit' || contains(github.event.head_commit.message, '[webkit]')) && 'webkit' || 'chromium' }}
       - name: walk
         env:
           NODE_PATH: tools/visual/node_modules
@@ -43,7 +47,7 @@ jobs:
         run: |
           only="${ONLY:-$(printf '%s' "$MESSAGE" | sed -n 's/.*\[walk\(-local\)\{0,1\}:[[:space:]]*\([a-z0-9, -]*\)\].*/\2/p' | head -1)}"
           [ -n "$only" ] || { echo "no scene named"; exit 1; }
-          node tools/qa/walk.js --out qa-out --engine ${{ contains(github.event.head_commit.message, '[webkit]') && 'webkit' || 'chromium' }} --only "$only"
+          node tools/qa/walk.js --out qa-out --engine ${{ (inputs.engine == 'webkit' || contains(github.event.head_commit.message, '[webkit]')) && 'webkit' || 'chromium' }} --only "$only"
           cat qa-out/report.md >> "$GITHUB_STEP_SUMMARY"
           node -e 'const r=require("./qa-out/report.json"); const bad=r.results.filter((x)=>x.error||x.broken.length); if(!r.results.length||bad.length){console.error(r.results.length?bad.map((x)=>x.scene+": "+(x.error||x.broken.join(" | "))).join("\n"):"no such scene");process.exit(1)}'
       # the reports are public: a key a page happened to show is cut out first
