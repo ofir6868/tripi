@@ -24,6 +24,25 @@
   var get = function (s, k) { try { return s ? s.getItem(k) : null; } catch (e) { return null; } };
   var set = function (s, k, v) { try { if (s) s.setItem(k, v); } catch (e) { /* full: the page draws itself */ } };
 
+  // ---- the maker's own link ----
+  // /trip/123456#mine=KEY (lib/own-link.js) edits the trip, so the key leaves the address bar
+  // here, before any other script runs, analytics included. It waits in this tab alone for
+  // trip.js to hand it to the server, also across the reload below, and is then forgotten.
+  function takeOwn() {
+    var m = /^#mine(?:=(.*))?$/.exec(location.hash), code = codeOf(location.pathname);
+    if (!m || !code) return false;
+    var own = { code: code, key: (m[1] || '').replace(/[^\w-].*$/, '') };
+    window.__tmOwn = own;
+    set(S, 'tm_own', JSON.stringify(own));
+    history.replaceState(history.state, '', location.pathname + location.search);
+    return true;
+  }
+  if (!takeOwn()) {
+    try { var own = JSON.parse(get(S, 'tm_own') || 'null'); if (own && own.code === codeOf(location.pathname)) window.__tmOwn = own; } catch (e) { /* none */ }
+  }
+  // pasted into a tab that already shows the trip: the page doesn't load again by itself
+  addEventListener('hashchange', function () { if (takeOwn()) location.reload(); });
+
   // ---- recognized ----
   // Only a browser with the server's mark and no sign-in asks; everybody else passes by.
   // The pages that are about one's own trips wait for the answer unseen and start again with

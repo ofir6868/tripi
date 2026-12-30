@@ -5726,6 +5726,7 @@ body.route-building .tt-tabset, body.route-building footer { display: none !impo
   box-shadow: 0 -24px 60px -20px rgba(0, 0, 0, .8);
   transform: translateY(105%); transition: transform .38s cubic-bezier(.2, .9, .25, 1);
 }
+.share-ask .sa-sheet:focus { outline: none; } /* it takes the focus so that no button wears a ring before it is touched */
 .share-ask.in { pointer-events: auto; }
 .share-ask.in .sa-bg { opacity: 1; }
 .share-ask.in .sa-sheet { transform: none; }
@@ -5777,6 +5778,14 @@ body.route-building .tt-tabset, body.route-building footer { display: none !impo
 .share-ask .sa-send svg { width: 26px; height: 26px; }
 .share-ask .sa-send:hover { box-shadow: 0 16px 32px -12px rgba(37, 211, 102, .95); }
 .share-ask .sa-send:focus-visible { outline: 3px solid rgb(var(--paper-rgb) / .9); outline-offset: 3px; }
+/* the maker's sheet: friends, second and quiet */
+.share-ask .sa-friends {
+  display: block; width: 100%; min-height: 52px; margin-top: 10px; border-radius: 16px; cursor: pointer;
+  border: 1px solid var(--line-strong); background: rgb(var(--paper-rgb) / .05); color: var(--paper);
+  font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; transition: background .15s ease;
+}
+.share-ask .sa-friends:hover, .share-ask .sa-friends:focus-visible { background: rgb(var(--paper-rgb) / .1); }
+.share-ask .sa-send:disabled { opacity: .6; }
 .share-ask .sa-invite {
   display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 10px; padding: 12px 14px; text-align: start;
   border-radius: 16px; border: 1px solid var(--line-strong); background: rgb(var(--paper-rgb) / .05);

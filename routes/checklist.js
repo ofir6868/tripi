@@ -468,13 +468,13 @@ router.get('/api/trips/code/:code/checklist', authOptional, async (req, res) => 
   try {
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
-    let snap = await snapshot(trip, req.user.id);
+    let snap = await snapshot(trip, trip.me);
     // the two fixed headline items are the list's skeleton, not generated content: the
     // first read brings them up, so the widget paints them before any model answers
     if (!snap.items.some((i) => i.source === 'core')) {
       await ensureMeta(trip.id);
       await ensureCoreItems(trip);
-      snap = await snapshot(trip, req.user.id);
+      snap = await snapshot(trip, trip.me);
     }
     res.json(snap);
   } catch (err) { serverError(res, err); }
@@ -490,13 +490,13 @@ router.post('/api/trips/code/:code/checklist/top', authOptional, async (req, res
     if (process.env.OPENAI_API_KEY && !(await aiConsent.allowed())) {
       // no permission for the AI (yet): the two fixed items are the widget, nothing "failed"
       // and nothing is written, so the pick comes by itself once they say yes
-      const snap = await snapshot(trip, req.user.id);
+      const snap = await snapshot(trip, trip.me);
       if (snap.meta.top_status !== 'pending') snap.meta.top_status = 'ready';
       return res.json(snap);
     }
     if (process.env.OPENAI_API_KEY) await generateTop(trip, phFor(req));
     else await pool.query(`UPDATE trip_checklists SET top_status = 'failed' WHERE trip_id = $1`, [trip.id]);
-    res.json(await snapshot(trip, req.user.id));
+    res.json(await snapshot(trip, trip.me));
   } catch (err) { serverError(res, err); }
 });
 
@@ -515,7 +515,7 @@ router.post('/api/trips/code/:code/checklist/generate', authOptional, async (req
     }
     const status = await generateList(trip, phFor(req), { force });
     if (quota && status === 'ready') quota.spend();
-    const snap = await snapshot(trip, req.user.id);
+    const snap = await snapshot(trip, trip.me);
     if (status === 'failed') snap.error = 'לא הצלחנו לבנות את הרשימה הפעם — אפשר לנסות שוב או להוסיף ידנית';
     res.json(snap);
   } catch (err) { serverError(res, err); }
@@ -531,15 +531,15 @@ router.post('/api/trips/code/:code/checklist/items', authOptional, async (req, r
     const assignee = Number.isInteger(+req.body.assignee_id) && +req.body.assignee_id > 0 ? +req.body.assignee_id : null;
     // a personal item someone types is theirs alone — the AI's personal items are the
     // template everybody shares; a traveller's own are not everybody's business
-    const ownerId = it.scope === 'personal' ? req.user.id : null;
+    const ownerId = it.scope === 'personal' ? trip.me : null;
     const { rows: last } = await pool.query('SELECT coalesce(max(sort_order), 0) + 1 AS n FROM trip_checklist_items WHERE trip_id = $1', [trip.id]);
     await pool.query(
       `INSERT INTO trip_checklist_items (trip_id, section, title, note, scope, owner_id, tags, priority, due_days, assignee_id, link, search, source, sort_order, created_by)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 'user', $13, $14)`,
       [trip.id, it.section, it.title, it.note, it.scope, ownerId, JSON.stringify(it.tags), it.priority, it.due_days,
-        it.scope === 'shared' ? assignee : null, it.link, it.search, last[0].n, req.user.id]
+        it.scope === 'shared' ? assignee : null, it.link, it.search, last[0].n, trip.me]
     );
-    res.json(await snapshot(trip, req.user.id));
+    res.json(await snapshot(trip, trip.me));
   } catch (err) { serverError(res, err); }
 });
 
@@ -573,10 +573,10 @@ router.patch('/api/trips/code/:code/checklist/items/:id', authOptional, async (r
   try {
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
-    const item = await loadItem(trip, parseInt(req.params.id, 10), req.user.id);
+    const item = await loadItem(trip, parseInt(req.params.id, 10), trip.me);
     if (!item) return res.status(404).json({ error: 'הפריט לא נמצא' });
     const b = req.body || {};
-    if (typeof b.done === 'boolean') await setDone(item, req.user.id, b.done);
+    if (typeof b.done === 'boolean') await setDone(item, trip.me, b.done);
     const sets = [];
     const vals = [item.id];
     const set = (col, v) => { vals.push(v); sets.push(`${col} = $${vals.length}`); };
@@ -603,7 +603,7 @@ router.patch('/api/trips/code/:code/checklist/items/:id', authOptional, async (r
       sets.push('updated_at = now()');
       await pool.query(`UPDATE trip_checklist_items SET ${sets.join(', ')} WHERE id = $1`, vals);
     }
-    res.json(await snapshot(trip, req.user.id));
+    res.json(await snapshot(trip, trip.me));
   } catch (err) { serverError(res, err); }
 });
 
@@ -611,12 +611,12 @@ router.delete('/api/trips/code/:code/checklist/items/:id', authOptional, async (
   try {
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
-    const item = await loadItem(trip, parseInt(req.params.id, 10), req.user.id);
+    const item = await loadItem(trip, parseInt(req.params.id, 10), trip.me);
     if (!item) return res.status(404).json({ error: 'הפריט לא נמצא' });
     // the three headline items can be ticked or snoozed, never removed — the widget stands on them
     if (item.source === 'core') return res.status(400).json({ error: 'את שלושת הפריטים החשובים אפשר לסמן, לא למחוק' });
     await pool.query('DELETE FROM trip_checklist_items WHERE id = $1', [item.id]);
-    res.json(await snapshot(trip, req.user.id));
+    res.json(await snapshot(trip, trip.me));
   } catch (err) { serverError(res, err); }
 });
 
@@ -630,11 +630,11 @@ router.post('/api/trips/code/:code/checklist/bulk', authOptional, async (req, re
     if (ids.length) {
       const { rows } = await pool.query(
         'SELECT * FROM trip_checklist_items WHERE trip_id = $1 AND id = ANY($2) AND (owner_id IS NULL OR owner_id = $3)',
-        [trip.id, ids, req.user.id]
+        [trip.id, ids, trip.me]
       );
-      for (const item of rows) await setDone(item, req.user.id, done);
+      for (const item of rows) await setDone(item, trip.me, done);
     }
-    res.json(await snapshot(trip, req.user.id));
+    res.json(await snapshot(trip, trip.me));
   } catch (err) { serverError(res, err); }
 });
 

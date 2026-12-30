@@ -257,6 +257,65 @@ async function longAway(page, shot) {
   await empty(); await page.goto(BASE + '/my'); await sleep(2500);
   if (await page.evaluate(() => localStorage.getItem('tripmaker_token')) || (await page.context().cookies(BASE + '/api/me')).some((c) => c.name === 'tm_key')) throw new Error('the browser still knows a guest who was deleted');
 }
+// The maker sends the trip to themselves (lib/own-link.js) and opens it on another phone:
+// theirs to edit, and the first one shows it. The friends' link still only reads, and the key is
+// nowhere but in the message. No message is sent: the scene reads the address WhatsApp would get.
+async function ownLink(page, shot) {
+  const g = await api('/api/auth/guest', { method: 'POST' });
+  const I = (day_number, time_label, title, lat, lon) => ({ day_number, time_label, title, category: 'היסטוריה', lat, lon });
+  const t = await api('/api/trips', { method: 'POST', token: g.token, body: { title: 'רומא בשניים', destination: 'רומא', country: 'איטליה', emoji: '🇮🇹', destinations: [{ name: 'רומא', country: 'איטליה', lat: 41.9, lon: 12.49 }], days: 2, draft: true, plan_state: { stage: 'done', opened: true }, items: [I(1, '10:00', 'קולוסיאום', 41.8902, 12.4922), I(2, '10:00', 'הפנתאון', 41.8986, 12.4769)] } });
+  const phones = []; let two = null;
+  const phone = async () => {
+    const ctx = await page.context().browser().newContext({ ...PHONE, extraHTTPHeaders: { 'x-tripmaker-test': '1' } }); phones.push(ctx);
+    const p = await ctx.newPage(); await p.addInitScript(() => localStorage.setItem('tm_analytics_optout', '1'));
+    return p;
+  };
+  const ready = (p) => p.locator('.cal-day-list, .dv-list').first().waitFor({ state: 'attached', timeout: 25000 });
+  const editable = (p) => p.locator('.day-add-stop').first().waitFor({ state: 'attached', timeout: 5000 }).then(() => true, () => false);
+  try {
+    await page.addInitScript(() => { window.sentTo = []; window.open = (u) => { window.sentTo.push(String(u)); return null; }; });
+    await page.goto(BASE + '/my');
+    await page.evaluate(([a, c]) => { localStorage.setItem('tripmaker_token', a.token); localStorage.setItem('tripmaker_user', JSON.stringify(a.user)); sessionStorage.setItem('tm_land_route', c); }, [g, t.share_code]);
+    await page.goto(`${BASE}/trip/${t.share_code}`);
+    await page.locator('.share-ask.in').waitFor({ timeout: 30000 }); await sleep(1500); await shot('sheet', { check: true });
+    await page.locator('.sa-send').click();
+    await page.waitForFunction(() => window.sentTo.length, null, { timeout: 8000 });
+    const link = (decodeURIComponent((await page.evaluate(() => window.sentTo[0])).split('text=')[1]).match(/https?:\/\/\S+/) || [''])[0];
+    const key = link.split('#mine=')[1] || '';
+    if (key.length !== 43) throw new Error('the message carries no link of the maker\'s own');
+
+    two = await phone(); const out = [];
+    two.on('request', (r) => { if ([r.url(), r.headers().referer || ''].some((u) => u.includes(key))) out.push(new URL(r.url()).pathname); });
+    await two.goto(link); await ready(two);
+    if (!(await editable(two))) throw new Error('the maker\'s own link opens a trip they cannot edit');
+    if (two.url().includes('mine') || out.length) throw new Error(`the key is still in the address, or left in one: ${out.join(' ')}`);
+    await sleep(3000); await shot('second-phone', { on: two });
+    const kept = await two.evaluate(async (k) => {
+      const names = []; for (const n of await caches.keys()) for (const r of await (await caches.open(n)).keys()) names.push(r.url);
+      return { cache: names.some((u) => u.includes(k)), store: [localStorage, sessionStorage].some((s) => Object.keys(s).some((n) => String(s.getItem(n)).includes(k))), timing: performance.getEntries().some((e) => e.name.includes(k)) };
+    }, key);
+    console.log(`own link: what this browser still holds of the key: ${JSON.stringify(kept)}`);
+    if (kept.cache || kept.store) throw new Error('the key stayed in the browser');
+    await two.locator('.cds-btn[data-day="2"]').click(); await sleep(700);
+    await two.locator('.cal-devt[data-item]', { hasText: 'הפנתאון' }).first().click();
+    await two.locator('.sm-edit').click(); await two.locator('.se-save').waitFor();
+    await two.locator('#se-title').fill('הפנתאון בזריחה'); await two.locator('.se-save').click(); await sleep(2000);
+    await page.goto('about:blank'); await page.goto(`${BASE}/trip/${t.share_code}`); await ready(page);
+    await page.locator('.cds-btn[data-day="2"]').click();
+    await page.locator('.cal-devt[data-item]', { hasText: 'הפנתאון בזריחה' }).first().waitFor({ timeout: 10000 }); await sleep(1200); await shot('first-phone');
+
+    const friend = await phone();
+    await friend.goto(`${BASE}/trip/${t.share_code}?utm_source=trip_share`); await ready(friend);
+    if (await editable(friend)) throw new Error('the friends\' link can edit');
+  } finally {
+    const token = two && await two.evaluate(() => localStorage.getItem('tripmaker_token')).catch(() => null);
+    if (token) await api('/api/me/delete', { method: 'POST', token, body: { confirm: true } }).catch((e) => console.error('the second phone\'s guest was not deleted:', e.message));
+    await api('/api/me/delete', { method: 'POST', token: g.token, body: { confirm: true } }); LIVE.delete(t.id);
+    await Promise.all(phones.map((c) => c.close()));
+  }
+  const after = await fetch(`${BASE}/api/trips/code/${t.share_code}`, { headers: { 'x-tripmaker-test': '1' } });
+  if (after.status !== 404) throw new Error(`the test trip is still there (${after.status})`);
+}
 // A stranger presses "לבנות את הטיול" and presses it again a second later,
 // as a visitor from Instagram did on 2026-12-27: one guest, one trip, theirs, and the build
 // starts. The guest is minted as a test and deleted with its trip. Asked for by name the build
@@ -375,6 +434,7 @@ function scenes(own) {
     S('asks-ai', '/plan', { fresh: true, app: true, steps: [aiQuestion] }),
     S('asks-leave', '/', { fresh: true, steps: [leaveForGood] }),
     S('long-away', '/', { fresh: true, steps: [longAway] }),
+    S('own-link', '/', { fresh: true, steps: [ownLink] }),
     S('password-change', '/', { fresh: true, named: true, steps: [passwordChanged] }),
     S('chat-open-twice', '/', { steps: [chatOpenedTwice] }),
     S('asks-report', `/trip/${SOURCE_TRIP}`, { fresh: true, steps: [reportQuestion] }),
@@ -1883,7 +1943,7 @@ async function runScene(browser, sc, own) {
     const file = `${slug(sc.name)}--${slug(tag)}.jpg`;
     // timed frames at 1× (cheap enough to land on time while the globe draws); the rest at 3×
     const scale = /^t\d+ms$/.test(tag) || o.full ? 'css' : 'device';
-    await page.screenshot({ path: path.join(OUT, 'shots', file), type: 'jpeg', quality: 72, fullPage: !!o.full, scale, timeout: 30_000 }).catch((e) => res.steps.push(`shot ${tag}: ${e.message.split('\n')[0]}`));
+    await (o.on || page).screenshot({ path: path.join(OUT, 'shots', file), type: 'jpeg', quality: 72, fullPage: !!o.full, scale, timeout: 30_000 }).catch((e) => res.steps.push(`shot ${tag}: ${e.message.split('\n')[0]}`));
     // where things are at this moment: a page that lands scrolled, a title under the
     // header, a hero that collapsed — the numbers say it when the picture is ambiguous
     const probe = await page.evaluate(() => {

@@ -91,10 +91,11 @@
   // itinerary has painted. It runs beside the trip's own request, so a day whose picks
   // are already made usually draws them on the first paint instead of a skeleton. Only
   // for someone who could be an editor: a plain viewer's free day says "יום פנוי" and asks the server nothing.
-  if (TRIPMAKER.user) TripDayRecs.prefetch(code);
+  // (not before the maker's own link was opened: until then this browser is a visitor)
+  if (TRIPMAKER.user && !window.__tmOwn) TripDayRecs.prefetch(code);
   // the checklist's headline items ride the same window: three tiles that should be on
   // the page the moment the itinerary is, not a beat after it
-  if (TRIPMAKER.user) TripChecklist.prefetch(code);
+  if (TRIPMAKER.user && !window.__tmOwn) TripChecklist.prefetch(code);
 
   // A long trip is calendar-only, for everyone, so the list-shaped placeholder in the
   // HTML is the wrong shape for it. The server marks the day count on the container for
@@ -175,6 +176,51 @@
       if (err && (err.status === 403 || err.status === 404)) forgetInvite();
       return false;
     }
+  }
+
+  // The maker opened the link they had sent themselves (lib/own-link.js; the key was taken off
+  // the address by page-shell.js). The server writes this browser down as another device of
+  // theirs, under whoever it already is, and the trip then loads as their own. A visitor's
+  // browser gets a guest of its own. Whatever goes wrong, the trip still opens, to read.
+  let ownWord = null; // what is left to say once the trip is on the screen
+  async function openOwn() {
+    const own = window.__tmOwn;
+    if (!own || own.code !== code) return;
+    window.__tmOwn = null;
+    const done = () => { try { sessionStorage.removeItem('tm_own'); } catch { /* gone with the tab */ } };
+    // the server may still know who this browser was, and then the page starts again as them
+    if (!TRIPMAKER.user && window.__tmBack) await window.__tmBack;
+    const ask = () => TRIPMAKER.api(`/api/trips/code/${encodeURIComponent(code)}/own`, { method: 'POST', body: JSON.stringify({ key: own.key }) });
+    try {
+      const d = await ask().catch((err) => {
+        // a guest's sign-in that no longer means anybody was just dropped (common.js): as a new one
+        if (err.status === 401 && !TRIPMAKER.token && !document.querySelector('#auth-modal.open')) return ask();
+        throw err;
+      });
+      done();
+      if (d.token) { TRIPMAKER.saveAuth(d.token, d.user); renderHeader(); }
+      TRIPMAKER.track?.('trip_own_link_opened', { code, maker: 'user_' + d.maker, first: d.first, same_browser: d.as === 'owner', days_since_made: d.days_since_made });
+    } catch (err) {
+      // a login is on its way, no signal, a server in trouble: the link is tried again with the next load
+      if (err.offline || err.status === 401 || err.status >= 500 || err.status === 429) return;
+      done();
+      if (err.status === 409 && !TRIPMAKER.account()) ownWord = 'login';
+      else if (err.status === 410) ownWord = 'over';
+    }
+  }
+  function sayOwn() {
+    const word = ownWord;
+    ownWord = null;
+    if (word === 'over') TripPages.toast?.('הקישור האישי כבר לא בתוקף, אז הטיול פתוח לצפייה', 'err');
+    if (word !== 'login') return;
+    openAuthModal(() => {
+      TRIPMAKER.trackNow?.('trip_own_link_opened', { code, first: false, account: true });
+      location.reload();
+    }, 'login', 'own_link');
+    const wrap = document.getElementById('auth-modal');
+    if (!wrap) return;
+    wrap.querySelector('#auth-title').textContent = 'הטיול שמור בחשבון שלכם';
+    wrap.querySelector('#auth-sub').textContent = 'אחרי הכניסה הוא נפתח לעריכה גם כאן.';
   }
 
   // The loader leaves the moment the trip is here. It used to hold until the wordmark
@@ -388,6 +434,7 @@
   }
 
   async function load() {
+    await openOwn();
     // a page opened straight into the planning chat (the wizard lands here, on #plan)
     // asks for the thread now, beside the trip — on a fresh trip that request mints the
     // opening, which can take a model call, and it should not queue behind this one
@@ -461,6 +508,8 @@
     const isAdmin = !!data.isAdmin; // admins edit any trip
     const canEdit = !!data.canEdit;
     let participants = data.participants || [];
+    let devices = data.devices || []; // the maker's other devices (lib/own-link.js), told to the maker alone
+    TRIPMAKER.tripMe = data.me || null;
     let weatherWatched = new Set(data.weatherWatch || []); // stops this traveller asked us to watch
     editMode = canEdit; // participants edit inline — there's no separate mode to enter
 
@@ -1336,18 +1385,42 @@
       markShared();
       openWa(`${trip.emoji || '🧭'} בואו לתכנן איתי את "${trip.title}"!\nנכנסים לקישור, נרשמים בשנייה, ואז מצביעים על התחנות ועורכים יחד:\n${location.origin}/trip/${trip.share_code}?join=${trip.invite_token}`);
     }
+    // To themselves: the trip as theirs, on every device (lib/own-link.js). A guest's link holds
+    // a key, so it goes only to them: never the friends' link, never in an event. An account
+    // needs none, its link asks to sign in. The key is made while the sheet comes up, because a
+    // phone opens WhatsApp only inside the tap itself.
+    const selfLine = 'הקישור האישי שלי לטיול 👇';
+    const ownKey = () => TRIPMAKER.api(`/api/trips/code/${trip.share_code}/own-link`, { method: 'POST' }).then((d) => d.key || '');
+    function sendSelf(surface, key, late) {
+      TRIPMAKER.trackNow?.('trip_sent_to_self', { surface, code: trip.share_code, days: trip.days, is_draft: !!trip.is_draft, guest: TRIPMAKER.isGuest() });
+      const text = `${trip.emoji || '🧭'} ${trip.title} · ${trip.days} ימים\n${selfLine}\n${location.origin}/trip/${trip.share_code}#mine${key ? '=' + key : ''}`;
+      // after a wait the browser may refuse a new window, and moving this one still opens the app
+      if (late) location.href = 'https://api.whatsapp.com/send?text=' + encodeURIComponent(text);
+      else openWa(text);
+      sentSelf = true;
+      syncDraftShare(); // it is no longer in this browser alone
+    }
+    let sentSelf = false; // on this page
     // One sheet for every "send it to the group" moment: the route landing, the second
     // edit. The first version (Dec 12) was a small floating card with one line of small
     // text over the route; it read like a toast, not like a question worth stopping for.
     // Now it is a real sheet: the page dims, צפי stands on top, a heading people read at
     // a glance, and the message itself as the group will get it, so "send" is not a leap.
-    // Big green button first (a view link, nobody has to sign up), the invite to vote and
-    // edit under it for editors, "not now" last. Returns false when something else is up.
+    // For the maker the big green button sends it to themselves, and friends come second
+    // (Dec 30 2026): 29 people saw this sheet in 45 days, 6 sent it to anyone, and 10 of 69
+    // makers ever came back, most trips being a guest's in one browser. The friends' button is
+    // the view link, nobody has to sign up; inviting them to edit stays in "חברים".
+    // For a friend who edits, the group comes first, with the invite under it. "Not now" last.
+    // Returns false when something else is up.
     const WA_ICON = '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.3.6 4.5 1.8 6.4L3 29l7.2-1.9c1.8 1 3.8 1.5 5.8 1.5 7 0 12.7-5.6 12.7-12.6C28.7 8.6 23 3 16 3zm0 23.1c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-4.3 1.1 1.1-4.2-.3-.4a10.4 10.4 0 0 1-1.6-5.5C5.2 9.8 10 5.1 16 5.1s10.8 4.7 10.8 10.5S21.9 26.1 16 26.1zm5.9-7.8c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.4-3.8c-.3-.6.3-.5 1-1.8.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.8 5 2.2.9 3 1 4.1.8.7-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.6-.4z"/></svg>';
     function shareSheet(surface, title, sub) {
       if (document.querySelector('.share-ask')) return false;
       if (document.body.classList.contains('page-open') || document.querySelector('.modal-backdrop.open, .ai-overlay')) return false;
-      const invite = canEdit && !!trip.invite_token;
+      const self = isOwner;
+      const invite = !self && canEdit && !!trip.invite_token;
+      const key = self ? ownKey() : null;
+      let ready = null; // the key, once it is here
+      key?.then((k) => { ready = k; }, () => { /* asked again on the tap */ });
       const stops = tripItems.length;
       const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const prevFocus = document.activeElement;
@@ -1355,11 +1428,11 @@
       el.className = 'share-ask';
       el.innerHTML = `
         <div class="sa-bg"></div>
-        <div class="sa-sheet" role="dialog" aria-modal="true" aria-labelledby="sa-title">
+        <div class="sa-sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="sa-title">
           <button type="button" class="sa-x" aria-label="סגירה">✕</button>
           <img class="sa-tzafi" src="/img/tzafi/friend-aea7452c.webp" alt="" width="96" height="96" decoding="async">
           <h2 class="sa-title" id="sa-title">${title}</h2>
-          <p class="sa-sub">${sub}</p>
+          <p class="sa-sub">${self ? 'שלחו לעצמכם, והמשיכו מכל מכשיר.' : sub}</p>
           <div class="sa-preview" aria-hidden="true">
             <div class="sa-bubble">
               <div class="sa-card">
@@ -1370,11 +1443,13 @@
                   <i>tripmaker.co.il</i>
                 </span>
               </div>
-              <span class="sa-msg">${esc(routeLine(surface))}</span>
+              <span class="sa-msg">${esc(self ? selfLine : routeLine(surface))}</span>
               <span class="sa-time">✓✓</span>
             </div>
           </div>
-          <button type="button" class="sa-send">${WA_ICON}<span>שלחו לחבורה בוואטסאפ</span></button>
+          ${self ? `<button type="button" class="sa-send">${WA_ICON}<span>לשלוח לעצמי בוואטסאפ</span></button>
+          <button type="button" class="sa-friends">לשלוח לחברים</button>`
+          : `<button type="button" class="sa-send">${WA_ICON}<span>שלחו לחבורה בוואטסאפ</span></button>`}
           ${invite ? `<button type="button" class="sa-invite">
             <span class="sa-invite-ic" aria-hidden="true">👥</span>
             <span class="sa-invite-txt"><b>להזמין אותם להצביע ולערוך איתכם</b><span>נרשמים בשנייה ומצביעים על כל תחנה</span></span>
@@ -1383,8 +1458,8 @@
         </div>`;
       document.body.appendChild(el);
       document.body.classList.add('share-ask-up');
-      requestAnimationFrame(() => { el.classList.add('in'); el.querySelector('.sa-send').focus({ preventScroll: true }); });
-      TRIPMAKER.track?.('share_prompt_shown', { code: trip.share_code, days: trip.days, surface, invite });
+      requestAnimationFrame(() => { el.classList.add('in'); el.querySelector('.sa-sheet').focus({ preventScroll: true }); });
+      TRIPMAKER.track?.('share_prompt_shown', { code: trip.share_code, days: trip.days, surface, invite, self });
       const onKey = (e) => { if (e.key === 'Escape') dismiss(); };
       const close = () => {
         document.removeEventListener('keydown', onKey);
@@ -1397,7 +1472,17 @@
       el.querySelector('.sa-x').onclick = dismiss;
       el.querySelector('.sa-later').onclick = dismiss;
       el.querySelector('.sa-bg').onclick = dismiss;
-      el.querySelector('.sa-send').onclick = () => { sendRoute(surface); close(); };
+      el.querySelector('.sa-send').onclick = async (ev) => {
+        if (!self) { sendRoute(surface); close(); return; }
+        if (ready !== null) { sendSelf(surface, ready); close(); return; }
+        const b = ev.currentTarget;
+        b.disabled = true;
+        try { sendSelf(surface, await key.catch(ownKey), true); close(); } catch (err) {
+          b.disabled = false;
+          TripPages.toast?.(err.message || 'לא הצלחנו להכין את הקישור. נסו שוב', 'err');
+        }
+      };
+      el.querySelector('.sa-friends')?.addEventListener('click', () => { sendRoute(surface); close(); });
       el.querySelector('.sa-invite')?.addEventListener('click', () => { sendInvite(surface + '_invite'); close(); });
       return true;
     }
@@ -2115,7 +2200,7 @@
     };
 
     function renderParticipantsList(wrap) {
-      const me = TRIPMAKER.user ? TRIPMAKER.user.id : null;
+      const me = TRIPMAKER.me();
       wrap.querySelector('#pt-count').textContent = participants.length;
       wrap.querySelector('#participants-list').innerHTML = participants.map((p) => {
         const self = p.id === me;
@@ -2130,18 +2215,27 @@
           ${p.is_owner ? '' : `<button type="button" class="pt-remove" data-id="${p.id}"
             title="${TRIPMAKER.esc(action)}" aria-label="${TRIPMAKER.esc(action)}">${self ? PT_ICON.leave : PT_ICON.remove}</button>`}
         </div>`;
-      }).join('');
+      }).join('') + devices.map((d) => `
+        <div class="pt-row">
+          <span class="pt-avatar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg></span>
+          <span class="pt-id">
+            <span class="pt-name"><span class="pt-name-t">מכשיר נוסף שלכם</span></span>
+            <span class="pt-role">נפתח מהקישור האישי, ${new Date(d.added_at).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</span>
+          </span>
+          <button type="button" class="pt-remove" data-id="${+d.id}" data-device="1" title="הסרת המכשיר" aria-label="הסרת המכשיר">${PT_ICON.remove}</button>
+        </div>`).join('');
       wrap.querySelectorAll('.pt-remove').forEach((b) => {
         b.onclick = async () => {
           const uid = +b.dataset.id;
           const self = uid === me;
-          if (!confirm(self
+          if (!confirm(b.dataset.device ? 'להסיר את המכשיר? הטיול ייפתח בו רק לצפייה' : self
             ? 'לעזוב את הטיול? אפשר תמיד לחזור עם קישור הזמנה'
             : 'להסיר את המשתתף? הוא יאבד את הרשאת העריכה')) return;
           try {
             await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/participants/${uid}`, { method: 'DELETE' });
             if (self) { location.reload(); return; }
-            participants = participants.filter((p) => p.id !== uid);
+            if (b.dataset.device) devices = devices.filter((d) => d.id !== uid);
+            else participants = participants.filter((p) => p.id !== uid);
             renderParticipantsLabels();
             renderParticipantsList(wrap);
           } catch (e) { alert(e.message); }
@@ -3068,6 +3162,7 @@
     // (two seconds: landing from the deck is the end they chose, and this is its moment. A
     // guide's route, or a published trip's, was read before it was opened: it lands on its
     // days with nothing over them)
+    if (ownWord) lateRun(sayOwn);
     if (landRoute && canEdit && tripItems.length && !trip.plan_state?.guide && !trip.plan_state?.copy_of) landingShare(2000);
 
     // ---- the build that was left on its way (see routeBuild above) ----
@@ -3263,7 +3358,7 @@
     function syncDraftShare() {
       const canSend = !!trip.is_draft && canEdit && tripItems.length > 0;
       document.getElementById('draft-share-btn').style.display = canSend ? '' : 'none';
-      document.getElementById('draft-card-sub').textContent = canSend && TRIPMAKER.isGuest()
+      document.getElementById('draft-card-sub').textContent = canSend && TRIPMAKER.isGuest() && !sentSelf && !devices.length && data.me === TRIPMAKER.user.id
         ? 'המסלול שמור רק בדפדפן הזה'
         : canSend
           ? 'בשמירה אפשר להזמין חברים'

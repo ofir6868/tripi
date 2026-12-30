@@ -25,6 +25,7 @@
     document.head.appendChild(va);
   }
 
+  const unkey = (s) => String(s).replace(/((?:#|%23)mine)(?:=|%3D)[\w-]*/gi, '$1');
   let cfg;
   try {
     cfg = await (await fetch('/api/analytics/config')).json();
@@ -57,6 +58,13 @@
       session_recording: {
         maskAllInputs: true,
         maskTextSelector: '.ph-mask, .copyable',
+        maskCapturedNetworkRequestFn: (r) => { if (r && r.name) r.name = unkey(r.name); return r; },
+      },
+      // The key in a maker's own link never gets this far: page-shell.js takes it off the
+      // address before this file is even asked for. But the browser's own timing of the
+      // page may still name the address it was opened with, so nothing leaves with one in it.
+      before_send: (ev) => {
+        try { const s = JSON.stringify(ev); return s.includes('mine=') ? JSON.parse(unkey(s)) : ev; } catch { return ev; }
       },
     });
 

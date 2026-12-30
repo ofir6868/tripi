@@ -131,6 +131,9 @@ const TRIPMAKER = {
   // need a person (saving/sharing a trip, joining someone else's) ask instead.
   isGuest() { return !!(this.user && this.user.is_guest); },
   account() { return !!(this.user && !this.user.is_guest); },
+  // who they are on the trip that is open: on another device of its maker's, the maker (trip.js)
+  tripMe: null,
+  me() { return this.tripMe || (this.user ? this.user.id : null); },
   // The traveller's trips as last seen, kept on this device (Dec 15: "קצת קשה להגיע
   // לטיולים שלי"). Two pages need them before any request returns: the header decides
   // whether it has a "הטיולים שלי" button, and the home page draws the trips on top in
@@ -145,7 +148,7 @@ const TRIPMAKER = {
   },
   noteTrips(list) {
     if (!Array.isArray(list)) return;
-    const keep = ['id', 'share_code', 'title', 'destination', 'country', 'emoji', 'cover_image', 'start_date', 'end_date', 'days', 'is_draft', 'is_mine', 'abroad'];
+    const keep = ['id', 'share_code', 'title', 'destination', 'country', 'emoji', 'cover_image', 'start_date', 'end_date', 'days', 'is_draft', 'is_mine', 'elsewhere', 'abroad'];
     const slim = list.map((t) => {
       const o = Object.fromEntries(keep.map((k) => [k, t[k] ?? null]));
       const dests = Array.isArray(t.destinations) ? t.destinations.filter((d) => d) : [];

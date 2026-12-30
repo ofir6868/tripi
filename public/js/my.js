@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         ${t.is_draft ? '' : `
         <button type="button" class="mt-act" data-act="copy"><span aria-hidden="true">#</span>העתקת קוד הטיול <b dir="ltr">${esc(t.share_code)}</b></button>
         <a class="mt-act" data-act="wa" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}">${TRIPMAKER.waIcon}שליחה לחברים בוואטסאפ</a>`}
-        ${t.is_mine ? '<button type="button" class="mt-act danger" data-act="del"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span>מחיקת הטיול</button>' : ''}
+        ${t.is_mine ? '<button type="button" class="mt-act danger" data-act="del"><span aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></span>' + (t.elsewhere ? 'הסרה מהמכשיר הזה' : 'מחיקת הטיול') + '</button>' : ''}
         <button type="button" class="mt-act cancel" data-act="close">סגירה</button>
       </div>`;
     document.body.appendChild(el);
@@ -286,12 +286,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         // two taps, in place — the second one is the confirmation
         if (!b.classList.contains('armed')) {
           b.classList.add('armed');
-          b.innerHTML = '<span aria-hidden="true">⚠️</span>למחוק לצמיתות? לחיצה נוספת מוחקת';
+          b.innerHTML = `<span aria-hidden="true">⚠️</span>${t.elsewhere ? 'הטיול נשאר במכשיר שבו נוצר. לחיצה נוספת מסירה' : 'למחוק לצמיתות? לחיצה נוספת מוחקת'}`;
           return;
         }
         if (b.disabled) return;
         b.disabled = true;
-        b.textContent = 'מוחקים…';
+        b.textContent = t.elsewhere ? 'מסירים…' : 'מוחקים…';
         try { await TRIPMAKER.api('/api/trips/' + t.id, { method: 'DELETE' }); }
         catch (err) { b.disabled = false; b.classList.remove('armed'); b.textContent = err.message || 'המחיקה נכשלה'; return; }
         closeSheet();

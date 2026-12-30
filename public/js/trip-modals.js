@@ -1582,7 +1582,7 @@ const TripModals = (() => {
   function meName(state) {
     const u = TRIPMAKER.user;
     if (!u) return null;
-    const p = (state.participants || []).find((x) => +x.id === +u.id);
+    const p = (state.participants || []).find((x) => +x.id === +TRIPMAKER.me());
     return String((p && p.name) || u.name || '').trim() || null;
   }
 

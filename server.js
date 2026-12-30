@@ -131,6 +131,7 @@ app.use(require('./lib/public-trips').watch); // the public pages' copy follows 
 app.use(require('./routes/reports').galleryGuard); // a published trip is read again after each change
 app.use(require('./routes/auth'));
 app.use(require('./routes/trips'));
+app.use(require('./routes/own-link'));
 app.use(require('./routes/trip-files'));
 app.use(require('./routes/guide-trips'));
 app.use(require('./routes/admin'));

@@ -2,7 +2,7 @@
 // so fresh deploys are picked up but the last-viewed trips keep working offline.
 // Two caches: the precached shell (replaced wholesale on version bump) and a
 // runtime cache that is trimmed to a cap so it can't grow forever.
-const VERSION = 'v264'; // changing the password signs the other devices out, and this browser stays in
+const VERSION = 'v265'; // the maker's own link: a trip opens for editing on every device of theirs
 const SHELL = 'tripmaker-shell-' + VERSION;
 const RUNTIME = 'tripmaker-rt-' + VERSION;
 const RUNTIME_MAX = 120; // entries; oldest-in goes first
@@ -187,7 +187,8 @@ async function openPage(e, key) {
     const res = await fetch(e.request);
     // a trip's own page carries its name in the title; the kept one is nobody's trip
     if (key !== '/shell/trip') e.waitUntil(keepPage(key, res.clone()));
-    e.waitUntil(putRuntime(e.request, res.clone()));
+    // kept under its address alone: what stands after a # can be a key (lib/own-link.js)
+    e.waitUntil(putRuntime(e.request.url.split('#')[0], res.clone()));
     return res;
   } catch (err) {
     // offline: this very page if it was seen, else the kept copy at any age

@@ -678,6 +678,23 @@ async function migrate(pool, log = console.log) {
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`);
 
+  log('Migration 47: the link a maker sends themselves...');
+  // lib/own-link.js. The key itself is in the message they sent, never here
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_own_keys (
+    key_hash TEXT PRIMARY KEY,
+    trip_id INT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS idx_own_keys_trip ON trip_own_keys(trip_id)');
+  // the maker's other devices: they edit the trip as its maker does, and are nobody else on it
+  await pool.query(`CREATE TABLE IF NOT EXISTS trip_own_devices (
+    trip_id INT NOT NULL REFERENCES trips(id) ON DELETE CASCADE,
+    user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    added_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (trip_id, user_id)
+  )`);
+  await pool.query('CREATE INDEX IF NOT EXISTS idx_own_devices_user ON trip_own_devices(user_id)');
+
   log('Done.');
 }
 

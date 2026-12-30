@@ -122,11 +122,8 @@ router.post('/api/auth/back', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   if (!/^(same-origin|none)?$/.test(req.get('sec-fetch-site') || '')) return res.status(403).json({ error: 'לא מכאן' });
   try {
-    const note = wayBack.read(req);
-    const { rows: [me] } = note ? await pool.query(
-      `SELECT id, name, email, is_admin, is_guest, ai_ok, (password_hash IS NOT NULL) AS has_password FROM users WHERE id = $1 AND is_guest = $2
-        AND (sessions_from IS NULL OR sessions_from <= to_timestamp($3))`,
-      [note.who, note.guest, note.iat]) : { rows: [] };
+    const note = await wayBack.person(req);
+    const me = note && note.user;
     if (!me) {
       wayBack.drop(res);
       return res.status(401).json({ error: 'נדרשת התחברות' });
@@ -762,3 +759,4 @@ router.get('/api/auth/google/callback', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.signUserToken = signUserToken; // routes/own-link.js

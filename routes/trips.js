@@ -14,6 +14,7 @@ const {
   viewerSafeItems, viewerSafeHotels, numOrNull, moneyOrNull, cleanDestinations, cleanPlanState,
   isJunkStopTitle, JUNK_STOP_ERROR, areasCoverTrip,
 } = require('../lib/trips');
+const ownLink = require('../lib/own-link');
 const { copyStops, copyHotels } = require('../lib/copy-trip');
 const { rateLimiter, codeMissLimit, codeMiss, CODE_MISS_ERROR } = require('../lib/rate-limit');
 const { notifyTripAsync } = require('../lib/push');
@@ -104,7 +105,7 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
       items: `SELECT * FROM trip_items WHERE trip_id = ${T} ORDER BY day_number, time_label NULLS LAST, sort_order, id`,
       hotels: `SELECT * FROM trip_hotels WHERE trip_id = ${T} ORDER BY night_start, id`,
       ...(uid == null ? {} : {
-        me: `SELECT is_admin, EXISTS (SELECT 1 FROM trip_participants WHERE trip_id = ${T} AND user_id = ${uid}) AS joined FROM users WHERE id = ${uid}`,
+        me: `SELECT is_admin, EXISTS (SELECT 1 FROM trip_participants WHERE trip_id = ${T} AND user_id = ${uid}) AS joined, EXISTS (SELECT 1 FROM trip_own_devices WHERE trip_id = ${T} AND user_id = ${uid}) AS device FROM users WHERE id = ${uid}`,
         budget: `SELECT total, currency, travelers FROM trip_budgets WHERE trip_id = ${T}`,
         expenses: `SELECT ${EXPENSE_COLS} FROM trip_expenses WHERE trip_id = ${T} ORDER BY created_at DESC, id DESC`,
         participants: `SELECT u.id, u.name, (u.id = COALESCE(t.owner_id, -1)) AS is_owner,
@@ -112,6 +113,8 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
           FROM trips t JOIN users u ON u.id = t.owner_id OR u.id IN (SELECT user_id FROM trip_participants WHERE trip_id = t.id)
           WHERE t.share_code = ${code}
           ORDER BY (u.id = COALESCE(t.owner_id, -1)) DESC, u.name`,
+        // the maker's other devices (lib/own-link.js), for the maker alone
+        devices: `SELECT user_id AS id, added_at FROM trip_own_devices WHERE trip_id = ${T} ORDER BY added_at`,
         settlements: `SELECT id, expense_id, debtor_key, debtor_name, created_at FROM trip_expense_settlements WHERE trip_id = ${T}`,
         // the moments (lib/moments.js) ride along for participants, so the sheet a push
         // opens has them even when the page came back from the service worker's cache
@@ -132,7 +135,9 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
       return res.status(404).json({ error: 'לא נמצא טיול עם הקוד הזה' });
     }
     const me = (got.me && got.me[0]) || {};
-    const isOwner = !!(req.user && req.user.id === trip.owner_id);
+    // the maker, here or on another device of theirs (lib/own-link.js)
+    const device = !!me.device && !me.joined;
+    const isOwner = !!(req.user && req.user.id === trip.owner_id) || device;
     const admin = req.adminChecked = !!me.is_admin;
     // edit rights: owner, admin, or a trip participant — unlocks prices/notes/expenses
     const canEdit = isOwner || admin || !!me.joined;
@@ -175,6 +180,9 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
       trip,
       items: canEdit ? items.rows : viewerSafeItems(items.rows),
       isOwner, canEdit, isAdmin: admin,
+      // who the asker is on this trip: on another device of the maker's, the maker
+      me: device && trip.owner_id ? trip.owner_id : uid,
+      devices: isOwner ? got.devices.filter((d) => d.id !== uid) : [],
       hotels: canEdit ? hotels.rows : viewerSafeHotels(hotels.rows),
       budget: canEdit ? (budget.rows[0] || null) : null,
       expenses: canEdit ? expenses.rows : [],
@@ -407,7 +415,8 @@ router.post('/api/trips/code/:code/join', authRequired, async (req, res) => {
     if (!token || !trip.invite_token || token !== trip.invite_token) {
       return res.status(403).json({ error: 'קישור ההזמנה כבר לא בתוקף — בקשו מהמארגנים קישור חדש' });
     }
-    if (req.user.id !== trip.owner_id) {
+    // the maker on another device is on the trip already, and not as a second person
+    if (req.user.id !== trip.owner_id && !(await pool.query('SELECT 1 FROM trip_own_devices WHERE trip_id = $1 AND user_id = $2', [trip.id, req.user.id])).rows[0]) {
       const { rowCount } = await pool.query(
         'INSERT INTO trip_participants (trip_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
         [trip.id, req.user.id]
@@ -433,6 +442,7 @@ router.delete('/api/trips/code/:code/participants/:userId', authOptional, async 
     const uid = parseInt(req.params.userId, 10);
     if (uid === trip.owner_id) return res.status(400).json({ error: 'אי אפשר להסיר את מארגן הטיול' });
     await pool.query('DELETE FROM trip_participants WHERE trip_id = $1 AND user_id = $2', [trip.id, uid]);
+    if (trip.mine) await pool.query('DELETE FROM trip_own_devices WHERE trip_id = $1 AND user_id = $2', [trip.id, uid]);
     res.json({ ok: true });
   } catch (err) {
     console.error(err);
@@ -461,6 +471,8 @@ router.post('/api/trips/code/:code/publish', authOptional, async (req, res) => {
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
     if (!accountRequired(req, res)) return;
+    // saved on another device of a guest's: the trip gets the name it was just given
+    if (trip.mine) await ownLink.settle(pool, trip, req.user.id);
     const { rows } = await pool.query(
       `UPDATE trips SET is_draft = false WHERE id = $1 RETURNING ${tripFields}`, [trip.id]
     );
@@ -668,7 +680,7 @@ router.get('/api/trips/code/:code/votes', authOptional, async (req, res) => {
   try {
     const trip = await tripWithEditAuth(req, res);
     if (!trip) return;
-    const { rows } = await pool.query(voteTally(''), [trip.id, req.user.id]);
+    const { rows } = await pool.query(voteTally(''), [trip.id, trip.me]);
     res.json(rows);
   } catch (err) {
     console.error(err);
@@ -687,15 +699,15 @@ router.put('/api/trips/code/:code/items/:itemId/vote', authOptional, async (req,
     const item = await pool.query('SELECT 1 FROM trip_items WHERE id = $1 AND trip_id = $2', [itemId, trip.id]);
     if (!item.rowCount) return res.status(404).json({ error: 'התחנה לא נמצאה' });
     if (vote === 0) {
-      await pool.query('DELETE FROM trip_stop_votes WHERE item_id = $1 AND user_id = $2', [itemId, req.user.id]);
+      await pool.query('DELETE FROM trip_stop_votes WHERE item_id = $1 AND user_id = $2', [itemId, trip.me]);
     } else {
       await pool.query(
         `INSERT INTO trip_stop_votes (item_id, user_id, vote) VALUES ($1, $2, $3)
          ON CONFLICT (item_id, user_id) DO UPDATE SET vote = $3`,
-        [itemId, req.user.id, vote]
+        [itemId, trip.me, vote]
       );
     }
-    const { rows } = await pool.query(voteTally('AND v.item_id = $3'), [trip.id, req.user.id, itemId]);
+    const { rows } = await pool.query(voteTally('AND v.item_id = $3'), [trip.id, trip.me, itemId]);
     res.json(rows[0] || { item_id: itemId, up: 0, down: 0, my_vote: 0 });
   } catch (err) {
     console.error(err);
@@ -1352,7 +1364,7 @@ router.patch('/api/trips/:id', authRequired, async (req, res) => {
     if (b.is_public !== undefined) {
       // only for whoever may publish it at all; the UPDATE below decides that for real
       const { rows: [own] } = b.is_public ? await pool.query(
-        'SELECT 1 FROM trips WHERE id = $1 AND NOT is_public AND ($3::boolean OR owner_id = $2 OR EXISTS (SELECT 1 FROM trip_participants WHERE trip_id = $1 AND user_id = $2))',
+        'SELECT 1 FROM trips WHERE id = $1 AND NOT is_public AND ($3::boolean OR owner_id = $2 OR EXISTS (SELECT 1 FROM trip_participants WHERE trip_id = $1 AND user_id = $2) OR EXISTS (SELECT 1 FROM trip_own_devices WHERE trip_id = $1 AND user_id = $2))',
         [parseInt(req.params.id, 10) || 0, req.user.id, admin]) : { rows: [] };
       const no = own ? await require('./reports').galleryRefusal(parseInt(req.params.id, 10), req.user.id, { admin }) : null;
       if (no) return res.status(403).json({ error: no });
@@ -1383,7 +1395,8 @@ router.patch('/api/trips/:id', authRequired, async (req, res) => {
        FROM (SELECT is_public AS was_public FROM trips WHERE id = $${idP}) old
        WHERE t.id = $${idP} ${b.is_public !== undefined ? 'AND NOT t.is_draft' : ''}
          AND ($${adminP} OR t.owner_id = $${userP}
-           OR EXISTS (SELECT 1 FROM trip_participants p WHERE p.trip_id = $${idP} AND p.user_id = $${userP}))
+           OR EXISTS (SELECT 1 FROM trip_participants p WHERE p.trip_id = $${idP} AND p.user_id = $${userP})
+           OR EXISTS (SELECT 1 FROM trip_own_devices d WHERE d.trip_id = $${idP} AND d.user_id = $${userP}))
        RETURNING ${tripFields}, old.was_public`,
       vals
     );
@@ -1411,10 +1424,12 @@ router.patch('/api/trips/:id', authRequired, async (req, res) => {
 
 router.get('/api/my-trips', authRequired, async (req, res) => {
   try {
-    // trips I own plus trips I joined as a participant (is_mine tells them apart)
+    // trips I own plus trips I joined as a participant (is_mine tells them apart); a trip I
+    // made on another device is mine too, and leaves this one's list without being deleted
     const { rows } = await pool.query(
-      `SELECT ${tripFields}, (owner_id = $1) AS is_mine FROM trips
-       WHERE owner_id = $1 OR id IN (SELECT trip_id FROM trip_participants WHERE user_id = $1)
+      `SELECT ${tripFields}, (owner_id = $1 OR own.trip_id IS NOT NULL) AS is_mine, (own.trip_id IS NOT NULL) AS elsewhere FROM trips
+       LEFT JOIN (SELECT trip_id FROM trip_own_devices WHERE user_id = $1 AND trip_id NOT IN (SELECT trip_id FROM trip_participants WHERE user_id = $1)) own ON own.trip_id = id
+       WHERE owner_id = $1 OR own.trip_id IS NOT NULL OR id IN (SELECT trip_id FROM trip_participants WHERE user_id = $1)
        ORDER BY created_at DESC`,
       [req.user.id]
     );
@@ -1529,7 +1544,11 @@ router.delete('/api/trips/:id', authRequired, async (req, res) => {
       'DELETE FROM trips WHERE id = $1 AND ($3 OR owner_id = $2)',
       [req.params.id, req.user.id, admin]
     );
-    if (!rowCount) return res.status(404).json({ error: 'הטיול לא נמצא' });
+    if (!rowCount) {
+      // on another device of the maker's it only leaves that device (lib/own-link.js)
+      const { rowCount: left } = await pool.query('DELETE FROM trip_own_devices WHERE trip_id = $1 AND user_id = $2', [req.params.id, req.user.id]);
+      return left ? res.json({ ok: true, left: true }) : res.status(404).json({ error: 'הטיול לא נמצא' });
+    }
     res.json({ ok: true });
   } catch (err) {
     console.error(err);

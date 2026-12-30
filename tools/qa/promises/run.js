@@ -233,7 +233,7 @@ module.exports = { boot };
 
 if (require.main === module) {
   boot(async () => {
-    const todo = [...require('./promises'), ...require('./together')].filter((p) => !ONLY.length || ONLY.some((o) => p.name.startsWith(o)));
+    const todo = [...require('./promises'), ...require('./together'), ...require('./own')].filter((p) => !ONLY.length || ONLY.some((o) => p.name.startsWith(o)));
     const done = [];
     // the slow ones first, and never more phones at once than the machine can draw
     const queue = [...todo].sort((a, b) => (b.slow || 0) - (a.slow || 0));

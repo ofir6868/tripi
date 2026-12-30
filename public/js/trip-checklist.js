@@ -45,7 +45,7 @@ const TripChecklist = (() => {
   const CORE_KEYS = ['esim', 'insurance', 'top'];
 
   const base = () => `/api/trips/code/${ctx.trip.share_code}/checklist`;
-  const me = () => (TRIPMAKER.user ? TRIPMAKER.user.id : null);
+  const me = () => TRIPMAKER.me();
   const myName = () => (TRIPMAKER.user && TRIPMAKER.user.name) || 'אני';
 
   function prefetch(code) {
