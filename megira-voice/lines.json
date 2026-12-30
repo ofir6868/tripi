@@ -1,80 +1,24 @@
 [
  {
-  "name": "R1",
-  "model": "gemini-3.1-flash-tts-preview",
-  "speakers": {
-   "דרכון": "Algieba",
-   "סוללה": "Gacrux"
-  },
-  "turns": [
-   {
-    "text": "שיחה אמיתית בין שני שכנים ותיקים במגירה, בבית ישראלי. הוקלט בבית, לא באולפן, לא דיבוב לילדים ולא קריינות. עברית ישראלית יומיומית, מצחיק כי אף אחד מהם לא יודע שהוא מצחיק.\nדרכון: בחור ישראלי בן 25, נלהב, מדבר מהר ובנשימה אחת, תמיד בטוח שהפעם זה קורה. כשהוא מתאכזב הקול יורד ונהיה קטן וענייני. לא מציג.\nסוללה: אישה ישראלית בת 45, עייפה וחמה, יבשה מאוד, מדברת מעט, סוף המשפט יורד. לא עוקצנית ולא רעה. אף פעם לא מדגישה את הבדיחה.\nהתשובות באות מיד, כמעט נכנסות אחת בשנייה. אף אחד לא צועק. מה שבסוגריים מרובעים הוא הוראה ולא נאמר.\n\nדרכון: [very fast, one breath, thrilled, already leaving] זֶהוּ! טָסִים! סוֹלְלָה, הָיָה כֵּיף. קְחִי גּוּמִיָּיה, שֶׁיִּהְיֶה לָךְ מִמֶּנִּי.\nדרכון: [a second of silence. low, small, matter of fact, stress on the first word] תַּחְזִירִי אֶת הַגּוּמִיָּיה.\nסוללה: [immediately, flat, tired, stress on third] פַּעַם שְׁלִישִׁית הַיּוֹם.\nדרכון: [excited again, fast, as if it is proof] מַתְאֵם! מַתְאֵם זֶה חוּ\"ל!\nסוללה: [completely flat, falling] זֶה לַקּוּמְקוּם.\nדרכון: [excited half whisper, fast] שָׁמַעַתְּ?! הוּא מַזְמִין יָפָן!\nסוללה: [slow, dry] הִיא אָמְרָה... מַשֶּׁהוּ.\nדרכון: [suddenly soft and ceremonial] טוֹב. בּוֹאִי נִפָּרֵד יָפֶה.\nסוללה: [immediately, falling] נִפְרַדְנוּ בַּבּוֹקֶר.\nדרכון: [quiet, far too serious] קְחִי.\nסוללה: [flat] סוֹיָה. [short pause, quicker] הִזְמִינוּ סוּשִׁי.\nדרכון: [tiny, truly hopeful, rising] מִיָּפָן?!\nסוללה: [a full second of silence, then gently, like bad news] מֵרָמַת גַּן.\nדרכון: [to himself, quiet, slow, sad] עוֹד שָׁנָה נִגְמָר לִי הַתּוֹקֶף.\nסוללה: [a second of silence, a plain fact, no pity] לִי נִגְמַר בְּאַלְפַּיִים וְשֵׁשׁ עֶשְׂרֵה.\nדרכון: [bored, given up, the second word lower] שֶׁיָּבִיא, שֶׁיָּבִיא.\nסוללה: [long silence, then slow and patient, stress on the last word] אַתָּה... דַּרְכּוֹן.\nדרכון: [shocked and happy, being carried away, quick] סוֹלְלָה! תִּפְסִי!\nסוללה: [fast, almost angry, a small crack in the voice] טוּס כְּבָר!\nסוללה: [curious, hiding it at once] נוּ? אֵיךְ הָיָה בְּיָפָן?\nדרכון: [polite, like someone who was not there, stress on heard] שָׁמַעְתִּי שֶׁהָיָה מַדְהִים.\nדרכון: [a second of silence, low, quick, ashamed] שָׂמוּ אוֹתִי בַּכַּסֶּפֶת.\nסוללה: [immediately, almost warm] אָז כְּמוֹ פֹּה.\nדרכון: [silence, then exactly as the first time: low, matter of fact] תַּחְזִירִי אֶת הַגּוּמִיָּיה.\nסוללה: [a second of silence, light and innocent, slightly rising] אֵיזוֹ גּוּמִיָּיה?"
-   }
-  ]
+  "name": "LA",
+  "model": "gemini-3.6-flash",
+  "listen": [
+   "R1.mp3",
+   "R2.mp3",
+   "R3.mp3",
+   "R4.mp3"
+  ],
+  "ask": "ארבע הקלטות של אותו מערכון קצר בעברית, שני שחקנים: דרכון (בחור נלהב) וסוללה (אישה יבשה ועייפה). אתה במאי קומדיה ישראלי. ההומור הוא יבש ומהיר, כמו שיחה אמיתית. הקשב לכל קובץ עד הסוף.\nהשורות: 1 דרכון: זהו! טסים! סוללה, היה כיף. קחי גומייה, שיהיה לך ממני. 2 דרכון: תחזירי את הגומייה. 3 סוללה: פעם שלישית היום. 4 דרכון: מתאם! מתאם זה חו\"ל! 5 סוללה: זה לקומקום. 6 דרכון: שמעת?! הוא מזמין יפן! 7 סוללה: היא אמרה משהו. 8 דרכון: טוב. בואי ניפרד יפה. 9 סוללה: נפרדנו בבוקר. 10 דרכון: קחי. 11 סוללה: סויה. הזמינו סושי. 12 דרכון: מיפן?! 13 סוללה: מרמת גן. 14 דרכון: עוד שנה נגמר לי התוקף. 15 סוללה: לי נגמר ב-2016. 16 דרכון: שיביא, שיביא. 17 סוללה: אתה דרכון. 18 דרכון: סוללה! תפסי! 19 סוללה: טוס כבר! 20 סוללה: נו? איך היה ביפן? 21 דרכון: שמעתי שהיה מדהים. 22 דרכון: שמו אותי בכספת. 23 סוללה: אז כמו פה. 24 דרכון: תחזירי את הגומייה. 25 סוללה: איזו גומייה?\nלכל שורה, 1 עד 25, כתוב שורה אחת: מספר, ההקלטה הכי טובה (R1 R2 R3 R4), השנייה הכי טובה, ובעד שמונה מילים למה. ציין אם באחת מהן יש מבטא זר, הגייה שגויה, דגש על המילה הלא נכונה, או משחק מוגזם או שטוח. בסוף ציון 1 עד 10 לכל הקלטה כולה למשחק ולטבעיות."
  },
  {
-  "name": "R2",
-  "model": "gemini-2.5-flash-preview-tts",
-  "speakers": {
-   "דרכון": "Algieba",
-   "סוללה": "Gacrux"
-  },
-  "turns": [
-   {
-    "text": "שיחה אמיתית בין שני שכנים ותיקים במגירה, בבית ישראלי. הוקלט בבית, לא באולפן, לא דיבוב לילדים ולא קריינות. עברית ישראלית יומיומית, מצחיק כי אף אחד מהם לא יודע שהוא מצחיק.\nדרכון: בחור ישראלי בן 25, נלהב, מדבר מהר ובנשימה אחת, תמיד בטוח שהפעם זה קורה. כשהוא מתאכזב הקול יורד ונהיה קטן וענייני. לא מציג.\nסוללה: אישה ישראלית בת 45, עייפה וחמה, יבשה מאוד, מדברת מעט, סוף המשפט יורד. לא עוקצנית ולא רעה. אף פעם לא מדגישה את הבדיחה.\nהתשובות באות מיד, כמעט נכנסות אחת בשנייה. אף אחד לא צועק. מה שבסוגריים מרובעים הוא הוראה ולא נאמר.\n\nדרכון: [very fast, one breath, thrilled, already leaving] זֶהוּ! טָסִים! סוֹלְלָה, הָיָה כֵּיף. קְחִי גּוּמִיָּיה, שֶׁיִּהְיֶה לָךְ מִמֶּנִּי.\nדרכון: [a second of silence. low, small, matter of fact, stress on the first word] תַּחְזִירִי אֶת הַגּוּמִיָּיה.\nסוללה: [immediately, flat, tired, stress on third] פַּעַם שְׁלִישִׁית הַיּוֹם.\nדרכון: [excited again, fast, as if it is proof] מַתְאֵם! מַתְאֵם זֶה חוּ\"ל!\nסוללה: [completely flat, falling] זֶה לַקּוּמְקוּם.\nדרכון: [excited half whisper, fast] שָׁמַעַתְּ?! הוּא מַזְמִין יָפָן!\nסוללה: [slow, dry] הִיא אָמְרָה... מַשֶּׁהוּ.\nדרכון: [suddenly soft and ceremonial] טוֹב. בּוֹאִי נִפָּרֵד יָפֶה.\nסוללה: [immediately, falling] נִפְרַדְנוּ בַּבּוֹקֶר.\nדרכון: [quiet, far too serious] קְחִי.\nסוללה: [flat] סוֹיָה. [short pause, quicker] הִזְמִינוּ סוּשִׁי.\nדרכון: [tiny, truly hopeful, rising] מִיָּפָן?!\nסוללה: [a full second of silence, then gently, like bad news] מֵרָמַת גַּן.\nדרכון: [to himself, quiet, slow, sad] עוֹד שָׁנָה נִגְמָר לִי הַתּוֹקֶף.\nסוללה: [a second of silence, a plain fact, no pity] לִי נִגְמַר בְּאַלְפַּיִים וְשֵׁשׁ עֶשְׂרֵה.\nדרכון: [bored, given up, the second word lower] שֶׁיָּבִיא, שֶׁיָּבִיא.\nסוללה: [long silence, then slow and patient, stress on the last word] אַתָּה... דַּרְכּוֹן.\nדרכון: [shocked and happy, being carried away, quick] סוֹלְלָה! תִּפְסִי!\nסוללה: [fast, almost angry, a small crack in the voice] טוּס כְּבָר!\nסוללה: [curious, hiding it at once] נוּ? אֵיךְ הָיָה בְּיָפָן?\nדרכון: [polite, like someone who was not there, stress on heard] שָׁמַעְתִּי שֶׁהָיָה מַדְהִים.\nדרכון: [a second of silence, low, quick, ashamed] שָׂמוּ אוֹתִי בַּכַּסֶּפֶת.\nסוללה: [immediately, almost warm] אָז כְּמוֹ פֹּה.\nדרכון: [silence, then exactly as the first time: low, matter of fact] תַּחְזִירִי אֶת הַגּוּמִיָּיה.\nסוללה: [a second of silence, light and innocent, slightly rising] אֵיזוֹ גּוּמִיָּיה?"
-   }
-  ]
- },
- {
-  "name": "R3",
-  "model": "gemini-3.1-flash-tts-preview",
-  "speakers": {
-   "דרכון": "Algieba",
-   "סוללה": "Gacrux"
-  },
-  "turns": [
-   {
-    "text": "שיחה אמיתית בין שני שכנים ותיקים במגירה, בבית ישראלי. הוקלט בבית, לא באולפן, לא דיבוב לילדים ולא קריינות. עברית ישראלית יומיומית, מצחיק כי אף אחד מהם לא יודע שהוא מצחיק.\nדרכון: בחור ישראלי בן 25, נלהב, מדבר מהר ובנשימה אחת, תמיד בטוח שהפעם זה קורה. כשהוא מתאכזב הקול יורד ונהיה קטן וענייני. לא מציג.\nסוללה: אישה ישראלית בת 45, עייפה וחמה, יבשה מאוד, מדברת מעט, סוף המשפט יורד. לא עוקצנית ולא רעה. אף פעם לא מדגישה את הבדיחה.\nהתשובות באות מיד, כמעט נכנסות אחת בשנייה. אף אחד לא צועק. מה שבסוגריים מרובעים הוא הוראה ולא נאמר.\n\nדרכון: [very fast, one breath, thrilled, already leaving] זֶהוּ! טָסִים! סוֹלְלָה, הָיָה כֵּיף. קְחִי גּוּמִיָּיה, שֶׁיִּהְיֶה לָךְ מִמֶּנִּי.\nדרכון: [a second of silence. low, small, matter of fact, stress on the first word] תַּחְזִירִי אֶת הַגּוּמִיָּיה.\nסוללה: [immediately, flat, tired, stress on third] פַּעַם שְׁלִישִׁית הַיּוֹם.\nדרכון: [excited again, fast, as if it is proof] מַתְאֵם! מַתְאֵם זֶה חוּ\"ל!\nסוללה: [completely flat, falling] זֶה לַקּוּמְקוּם.\nדרכון: [excited half whisper, fast] שָׁמַעַתְּ?! הוּא מַזְמִין יָפָן!\nסוללה: [slow, dry] הִיא אָמְרָה... מַשֶּׁהוּ.\nדרכון: [suddenly soft and ceremonial] טוֹב. בּוֹאִי נִפָּרֵד יָפֶה.\nסוללה: [immediately, falling] נִפְרַדְנוּ בַּבּוֹקֶר.\nדרכון: [quiet, far too serious] קְחִי.\nסוללה: [flat] סוֹיָה. [short pause, quicker] הִזְמִינוּ סוּשִׁי.\nדרכון: [tiny, truly hopeful, rising] מִיָּפָן?!\nסוללה: [a full second of silence, then gently, like bad news] מֵרָמַת גַּן.\nדרכון: [to himself, quiet, slow, sad] עוֹד שָׁנָה נִגְמָר לִי הַתּוֹקֶף.\nסוללה: [a second of silence, a plain fact, no pity] לִי נִגְמַר בְּאַלְפַּיִים וְשֵׁשׁ עֶשְׂרֵה.\nדרכון: [bored, given up, the second word lower] שֶׁיָּבִיא, שֶׁיָּבִיא.\nסוללה: [long silence, then slow and patient, stress on the last word] אַתָּה... דַּרְכּוֹן.\nדרכון: [shocked and happy, being carried away, quick] סוֹלְלָה! תִּפְסִי!\nסוללה: [fast, almost angry, a small crack in the voice] טוּס כְּבָר!\nסוללה: [curious, hiding it at once] נוּ? אֵיךְ הָיָה בְּיָפָן?\nדרכון: [polite, like someone who was not there, stress on heard] שָׁמַעְתִּי שֶׁהָיָה מַדְהִים.\nדרכון: [a second of silence, low, quick, ashamed] שָׂמוּ אוֹתִי בַּכַּסֶּפֶת.\nסוללה: [immediately, almost warm] אָז כְּמוֹ פֹּה.\nדרכון: [silence, then exactly as the first time: low, matter of fact] תַּחְזִירִי אֶת הַגּוּמִיָּיה.\nסוללה: [a second of silence, light and innocent, slightly rising] אֵיזוֹ גּוּמִיָּיה?"
-   }
-  ]
- },
- {
-  "name": "R4",
-  "model": "gemini-2.5-flash-preview-tts",
-  "speakers": {
-   "דרכון": "Algieba",
-   "סוללה": "Gacrux"
-  },
-  "turns": [
-   {
-    "text": "שיחה אמיתית בין שני שכנים ותיקים במגירה, בבית ישראלי. הוקלט בבית, לא באולפן, לא דיבוב לילדים ולא קריינות. עברית ישראלית יומיומית, מצחיק כי אף אחד מהם לא יודע שהוא מצחיק.\nדרכון: בחור ישראלי בן 25, נלהב, מדבר מהר ובנשימה אחת, תמיד בטוח שהפעם זה קורה. כשהוא מתאכזב הקול יורד ונהיה קטן וענייני. לא מציג.\nסוללה: אישה ישראלית בת 45, עייפה וחמה, יבשה מאוד, מדברת מעט, סוף המשפט יורד. לא עוקצנית ולא רעה. אף פעם לא מדגישה את הבדיחה.\nהתשובות באות מיד, כמעט נכנסות אחת בשנייה. אף אחד לא צועק. מה שבסוגריים מרובעים הוא הוראה ולא נאמר.\n\nדרכון: [very fast, one breath, thrilled, already leaving] זֶהוּ! טָסִים! סוֹלְלָה, הָיָה כֵּיף. קְחִי גּוּמִיָּיה, שֶׁיִּהְיֶה לָךְ מִמֶּנִּי.\nדרכון: [a second of silence. low, small, matter of fact, stress on the first word] תַּחְזִירִי אֶת הַגּוּמִיָּיה.\nסוללה: [immediately, flat, tired, stress on third] פַּעַם שְׁלִישִׁית הַיּוֹם.\nדרכון: [excited again, fast, as if it is proof] מַתְאֵם! מַתְאֵם זֶה חוּ\"ל!\nסוללה: [completely flat, falling] זֶה לַקּוּמְקוּם.\nדרכון: [excited half whisper, fast] שָׁמַעַתְּ?! הוּא מַזְמִין יָפָן!\nסוללה: [slow, dry] הִיא אָמְרָה... מַשֶּׁהוּ.\nדרכון: [suddenly soft and ceremonial] טוֹב. בּוֹאִי נִפָּרֵד יָפֶה.\nסוללה: [immediately, falling] נִפְרַדְנוּ בַּבּוֹקֶר.\nדרכון: [quiet, far too serious] קְחִי.\nסוללה: [flat] סוֹיָה. [short pause, quicker] הִזְמִינוּ סוּשִׁי.\nדרכון: [tiny, truly hopeful, rising] מִיָּפָן?!\nסוללה: [a full second of silence, then gently, like bad news] מֵרָמַת גַּן.\nדרכון: [to himself, quiet, slow, sad] עוֹד שָׁנָה נִגְמָר לִי הַתּוֹקֶף.\nסוללה: [a second of silence, a plain fact, no pity] לִי נִגְמַר בְּאַלְפַּיִים וְשֵׁשׁ עֶשְׂרֵה.\nדרכון: [bored, given up, the second word lower] שֶׁיָּבִיא, שֶׁיָּבִיא.\nסוללה: [long silence, then slow and patient, stress on the last word] אַתָּה... דַּרְכּוֹן.\nדרכון: [shocked and happy, being carried away, quick] סוֹלְלָה! תִּפְסִי!\nסוללה: [fast, almost angry, a small crack in the voice] טוּס כְּבָר!\nסוללה: [curious, hiding it at once] נוּ? אֵיךְ הָיָה בְּיָפָן?\nדרכון: [polite, like someone who was not there, stress on heard] שָׁמַעְתִּי שֶׁהָיָה מַדְהִים.\nדרכון: [a second of silence, low, quick, ashamed] שָׂמוּ אוֹתִי בַּכַּסֶּפֶת.\nסוללה: [immediately, almost warm] אָז כְּמוֹ פֹּה.\nדרכון: [silence, then exactly as the first time: low, matter of fact] תַּחְזִירִי אֶת הַגּוּמִיָּיה.\nסוללה: [a second of silence, light and innocent, slightly rising] אֵיזוֹ גּוּמִיָּיה?"
-   }
-  ]
- },
- {
-  "name": "O1",
-  "model": "gemini-3.1-flash-tts-preview",
-  "speakers": {
-   "הוא": "Umbriel",
-   "היא": "Sulafat"
-  },
-  "turns": [
-   {
-    "text": "שיחה אמיתית בין בני זוג בבית. הוקלט בבית, לא באולפן, לא דיבוב לילדים ולא קריינות. עברית ישראלית יומיומית, מצחיק כי אף אחד מהם לא יודע שהוא מצחיק.\nהוא: גבר ישראלי בן 40, בבית, אגבי, מהמטבח.\nהיא: אישה ישראלית בת 40, בבית, אמיתית ומהירה, קוראת מהחדר השני. לא קריינית.\nהתשובות באות מיד, כמעט נכנסות אחת בשנייה. אף אחד לא צועק. מה שבסוגריים מרובעים הוא הוראה ולא נאמר.\n\nהוא: [casual, from the kitchen] נוּ, אָז יָפָן?\nהיא: [tired, drawls the word koakh] אֵין לִי כּוֹחַ לְתַכְנֵן עַכְשָׁיו. [throws it away, falling] תַּזְמִין מַשֶּׁהוּ.\nהיא: [another day, really happy, quick, everyday, calling to him] טוֹב, טְרִיפְּמֵייקֶר תִּכְנֵן לָנוּ אֶת הַכֹּל! תָּבִיא אֶת הַדַּרְכּוֹן!"
-   }
-  ]
- },
- {
-  "name": "O2",
-  "model": "gemini-2.5-flash-preview-tts",
-  "speakers": {
-   "הוא": "Umbriel",
-   "היא": "Sulafat"
-  },
-  "turns": [
-   {
-    "text": "שיחה אמיתית בין בני זוג בבית. הוקלט בבית, לא באולפן, לא דיבוב לילדים ולא קריינות. עברית ישראלית יומיומית, מצחיק כי אף אחד מהם לא יודע שהוא מצחיק.\nהוא: גבר ישראלי בן 40, בבית, אגבי, מהמטבח.\nהיא: אישה ישראלית בת 40, בבית, אמיתית ומהירה, קוראת מהחדר השני. לא קריינית.\nהתשובות באות מיד, כמעט נכנסות אחת בשנייה. אף אחד לא צועק. מה שבסוגריים מרובעים הוא הוראה ולא נאמר.\n\nהוא: [casual, from the kitchen] נוּ, אָז יָפָן?\nהיא: [tired, drawls the word koakh] אֵין לִי כּוֹחַ לְתַכְנֵן עַכְשָׁיו. [throws it away, falling] תַּזְמִין מַשֶּׁהוּ.\nהיא: [another day, really happy, quick, everyday, calling to him] טוֹב, טְרִיפְּמֵייקֶר תִּכְנֵן לָנוּ אֶת הַכֹּל! תָּבִיא אֶת הַדַּרְכּוֹן!"
-   }
-  ]
+  "name": "LB",
+  "model": "gemini-3-flash-preview",
+  "listen": [
+   "R1.mp3",
+   "R2.mp3",
+   "R3.mp3",
+   "R4.mp3"
+  ],
+  "ask": "ארבע הקלטות של אותו מערכון קצר בעברית, שני שחקנים: דרכון (בחור נלהב) וסוללה (אישה יבשה ועייפה). אתה במאי קומדיה ישראלי. ההומור הוא יבש ומהיר, כמו שיחה אמיתית. הקשב לכל קובץ עד הסוף.\nהשורות: 1 דרכון: זהו! טסים! סוללה, היה כיף. קחי גומייה, שיהיה לך ממני. 2 דרכון: תחזירי את הגומייה. 3 סוללה: פעם שלישית היום. 4 דרכון: מתאם! מתאם זה חו\"ל! 5 סוללה: זה לקומקום. 6 דרכון: שמעת?! הוא מזמין יפן! 7 סוללה: היא אמרה משהו. 8 דרכון: טוב. בואי ניפרד יפה. 9 סוללה: נפרדנו בבוקר. 10 דרכון: קחי. 11 סוללה: סויה. הזמינו סושי. 12 דרכון: מיפן?! 13 סוללה: מרמת גן. 14 דרכון: עוד שנה נגמר לי התוקף. 15 סוללה: לי נגמר ב-2016. 16 דרכון: שיביא, שיביא. 17 סוללה: אתה דרכון. 18 דרכון: סוללה! תפסי! 19 סוללה: טוס כבר! 20 סוללה: נו? איך היה ביפן? 21 דרכון: שמעתי שהיה מדהים. 22 דרכון: שמו אותי בכספת. 23 סוללה: אז כמו פה. 24 דרכון: תחזירי את הגומייה. 25 סוללה: איזו גומייה?\nלכל שורה, 1 עד 25, כתוב שורה אחת: מספר, ההקלטה הכי טובה (R1 R2 R3 R4), השנייה הכי טובה, ובעד שמונה מילים למה. ציין אם באחת מהן יש מבטא זר, הגייה שגויה, דגש על המילה הלא נכונה, או משחק מוגזם או שטוח. בסוף ציון 1 עד 10 לכל הקלטה כולה למשחק ולטבעיות."
  }
 ]
