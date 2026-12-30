@@ -2228,7 +2228,7 @@
         b.onclick = async () => {
           const uid = +b.dataset.id;
           const self = uid === me;
-          if (!confirm(b.dataset.device ? 'להסיר את המכשיר? הטיול ייפתח בו רק לצפייה' : self
+          if (!confirm(b.dataset.device ? 'להסיר את המכשיר? הטיול ייפתח בו רק לצפייה, והקישור האישי ששלחתם יפסיק לעבוד' : self
             ? 'לעזוב את הטיול? אפשר תמיד לחזור עם קישור הזמנה'
             : 'להסיר את המשתתף? הוא יאבד את הרשאת העריכה')) return;
           try {

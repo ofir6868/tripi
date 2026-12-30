@@ -155,9 +155,12 @@ module.exports = [
       page.once('dialog', (d) => d.accept());
       await row.locator('.pt-remove').click(); await sleep(900);
       must(!(await row.count()) && !(await api(two, base)).canEdit, 'המכשיר הוסר ועדיין יכול לערוך');
+      const again = await fetch(`${BASE}${base}/own`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${two.token}` }, body: JSON.stringify({ key }) });
+      must(again.status === 410, 'המכשיר הוסר וחזר מאותו קישור');
       // saved from an account that opened the link: the trip is that person's, and the guest's browser still opens it
       const noa = await person('נועה לוי');
-      await api(noa, `${base}/own`, { method: 'POST', body: { key } });
+      const { key: fresh } = await api(guest, `${base}/own-link`, { method: 'POST' });
+      await api(noa, `${base}/own`, { method: 'POST', body: { key: fresh } });
       await api(noa, `${base}/publish`, { method: 'POST' });
       const d = await api(noa, base);
       must(d.isOwner && !d.trip.is_draft && d.participants.length === 1 && d.participants[0].name === 'נועה לוי', `אחרי השמירה המארגן הוא ${d.participants.map((p) => p.name)}`);

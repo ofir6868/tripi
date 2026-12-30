@@ -442,7 +442,11 @@ router.delete('/api/trips/code/:code/participants/:userId', authOptional, async 
     const uid = parseInt(req.params.userId, 10);
     if (uid === trip.owner_id) return res.status(400).json({ error: 'אי אפשר להסיר את מארגן הטיול' });
     await pool.query('DELETE FROM trip_participants WHERE trip_id = $1 AND user_id = $2', [trip.id, uid]);
-    if (trip.mine) await pool.query('DELETE FROM trip_own_devices WHERE trip_id = $1 AND user_id = $2', [trip.id, uid]);
+    if (trip.mine) {
+      const { rowCount: device } = await pool.query('DELETE FROM trip_own_devices WHERE trip_id = $1 AND user_id = $2', [trip.id, uid]);
+      // and the link that let it in, or it would walk in again
+      if (device) await pool.query('DELETE FROM trip_own_keys WHERE trip_id = $1', [trip.id]);
+    }
     res.json({ ok: true });
   } catch (err) {
     console.error(err);

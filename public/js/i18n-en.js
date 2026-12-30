@@ -24,7 +24,7 @@ const I18N_EN = {
   "מכשיר נוסף שלכם": "Another device of yours",
   "נפתח מהקישור האישי, {0}": "Opened from your own link, {0}",
   "הסרת המכשיר": "Remove this device",
-  "להסיר את המכשיר? הטיול ייפתח בו רק לצפייה": "Remove this device? The trip will open there to view only",
+  "להסיר את המכשיר? הטיול ייפתח בו רק לצפייה, והקישור האישי ששלחתם יפסיק לעבוד": "Remove this device? The trip will open there to view only, and the link you sent yourself will stop working",
   "הסרה מהמכשיר הזה": "Remove from this device",
   "{0}הטיול נשאר במכשיר שבו נוצר. לחיצה נוספת מסירה": "{0}The trip stays on the device it was made on. Tap again to remove",
   "מסירים…": "Removing…",
