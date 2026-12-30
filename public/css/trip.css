@@ -5281,6 +5281,7 @@ body.tt-on .trip-hero .crumb { display: inline-block; max-width: calc(100% - 46p
 .tt-sum { color: var(--paper-dim); font-size: .8rem; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tt-chev { width: 20px; height: 20px; flex: none; color: var(--paper-dim); transition: transform .25s ease; }
 .tt-panel.is-open > .tt-head .tt-chev { transform: rotate(180deg); }
+.tt-row > .tt-head .tt-chev { transform: rotate(90deg); }
 .tt-body { display: none; padding: 0 14px 14px; }
 .tt-panel.is-open > .tt-body { display: block; animation: tt-in .25s ease both; }
 @keyframes tt-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }

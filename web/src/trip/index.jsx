@@ -52,6 +52,19 @@ function Panel({ id, ic, title, sum = '', tone = '', open: dflt = true, children
 // a button that does what the classic page's button of that id does
 const press = (id) => document.getElementById(id)?.click();
 const shown = (id) => { const el = document.getElementById(id); return !!el && el.style.display !== 'none'; };
+// a panel with nothing to unfold: its head opens the page behind it in one tap (30.12;
+// until then the documents and the reminders each unfolded into one more button)
+function Row({ id, ic, title, sum = '' }) {
+  return (
+    <section class="tt-panel tt-row glass" data-panel={id}>
+      <button type="button" class="tt-head" data-click={id} onClick={() => press(id)}>
+        <span class="tt-ic">{ic}</span>
+        <span class="tt-titles"><b>{title}</b><small class="tt-sum">{sum}</small></span>
+        {IC.chev()}
+      </button>
+    </section>
+  );
+}
 function Act({ id, amber, children }) {
   return <button type="button" class={`btn ${amber ? 'btn-amber' : 'btn-ghost'} tt-btn`} data-click={id} onClick={() => press(id)}>{children}</button>;
 }
@@ -147,7 +160,7 @@ function Transport({ state, dayLabel, flightsOn, openFlights, openRoute, addItem
   const flights = legs.filter(isFlight).length;
   const sum = legs.length
     ? [flights ? plural(flights, 'טיסה', 'טיסות') : '', legs.length - flights ? plural(legs.length - flights, 'נסיעה', 'נסיעות') : ''].filter(Boolean).join(' · ')
-    : 'עוד ריק';
+    : 'אין עדיין במסלול';
   const docsN = +(document.querySelector('#docs-btn .ab-badge')?.textContent || 0) || 0;
   const momentsSum = typeof TripMoments !== 'undefined' ? TripMoments.moreDesc() : '';
   // a flight opens its prices; any other leg opens its stop, on the itinerary under this page
@@ -169,23 +182,13 @@ function Transport({ state, dayLabel, flightsOn, openFlights, openRoute, addItem
           </div>
         )) : (
           <>
-            <p class="tt-note">אין עדיין טיסות, רכבות או נסיעות במסלול. אפשר לבקש מצפי להוסיף אותן, או להוסיף תחנה מסוג נסיעה.</p>
             <FlightsLink trip={state.trip} flightsOn={flightsOn} openFlights={openFlights} />
           </>
         )}
       </Panel>
       <Moves state={state} flightsOn={flightsOn} openRoute={openRoute} addItem={addItem} />
-      {shown('docs-btn') ? (
-        <Panel id="tickets" ic={IC.doc()} title="כרטיסים ומסמכים" sum={docsN ? `${docsN} מסמכים שמורים במכשיר` : 'כרטיסי טיסה, דרכון, ביטוח'} open={false}>
-          <p class="tt-note">כרטיסי עלייה למטוס, דרכונים, הזמנות וביטוח — נשמרים במכשיר הזה בלבד.</p>
-          <div class="tt-actions"><Act id="docs-btn">{IC.doc()}{' פתיחת המסמכים'}</Act></div>
-        </Panel>
-      ) : null}
-      {shown('moments-btn') ? (
-        <Panel id="moments" ic={IC.bell()} title="תזכורות" sum={momentsSum} open={false}>
-          <div class="tt-actions"><Act id="moments-btn">{IC.bell()}{' כל התזכורות'}</Act></div>
-        </Panel>
-      ) : null}
+      {shown('docs-btn') ? <Row id="docs-btn" ic={IC.doc()} title="כרטיסים ומסמכים" sum={docsN ? `${docsN} מסמכים שמורים במכשיר` : 'כרטיסי טיסה, דרכון, ביטוח'} /> : null}
+      {shown('moments-btn') ? <Row id="moments-btn" ic={IC.bell()} title="תזכורות" sum={momentsSum} /> : null}
     </div>
   );
 }

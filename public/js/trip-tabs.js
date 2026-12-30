@@ -529,8 +529,7 @@ const TripTabs = (() => {
         render: renderFriends,
       });
       TripPages.register('transport', {
-        title: '✈️ תחבורה',
-        sub: 'טיסות, רכבות ונסיעות, עם הכרטיסים',
+        title: 'תחבורה',
         render: renderTransport,
       });
       order.push(tabButton('tt-friends-btn', 'friends', IC.friends, 'חברים'));
