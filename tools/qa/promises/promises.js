@@ -351,10 +351,11 @@ module.exports = [
       await page.goto(`${BASE}/plan`); await page.waitForFunction(() => window.PlanWizard); await sleep(600);
       await page.evaluate(() => { PlanWizard.add({ name: 'ניו יורק', country: 'ארצות הברית', cc: 'us', lat: 40.7, lon: -74 }); PlanWizard.touch(); });
       await sleep(900);
-      await page.goto(`${BASE}/plan?${new URLSearchParams({ dest: '8 ימים באנדלוסיה: 2 לילות במלגה ולילה ברונדה' })}`);
+      await page.goto(`${BASE}/plan?${new URLSearchParams({ dest: '8 ימים באנדלוסיה: 2 לילות במלגה ולילה ברונדה', start: '2027-07-27', days: '8' })}`);
       await page.waitForFunction(() => /רונדה/.test(document.querySelector('.pc-log')?.innerText || ''), null, { timeout: 15_000 });
       await look(page, 'page');
       const said = await page.locator('.pc-log').innerText();
+      must((await page.evaluate(() => PlanWizard.snapshot().start)) === '2027-07-27', 'התאריך שבא עם הבקשה לא נקלט');
       must(!/טיוטה שמורה/.test(said), `באנו עם בקשה, והצ'אט מציע את הטיוטה: ${said.slice(0, 200)}`);
     },
   },

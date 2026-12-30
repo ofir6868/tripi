@@ -798,13 +798,6 @@
     if (!q && !params.get('start')) return;
     history.replaceState(null, '', '/plan'); // one-shot: a reload shouldn't re-add it
     if (destinations.length) return;
-    // a whole sentence ("5 ימים בהונג קונג לזוג…") is a request, not a place name: it
-    // goes to צפי as the traveller's first message (js/plan-chat.js reads it), who pulls
-    // out the place, the days and the rest. Never a destination chip of its own.
-    // The same for a short one no place answers to ("סופ״ש רומנטי ברומא"), typed in the box on
-    // /ai-trip-planner; the homepage search draws the same line (isAiFallback in js/home.js).
-    const known = !cc && typeof DESTINATIONS !== 'undefined' ? DESTINATIONS.search(raw, 1)[0] : null;
-    if (!cc && (window.PlanText?.isSentence(raw) || (!known && /\S\s+\S/.test(raw)))) { window.PLAN_SEED = raw.slice(0, 480); return; }
     // ?start=YYYY-MM-DD&days=N — the holiday pages (lib/seo-holidays.js) open the wizard on
     // the holiday's own dates. A past or malformed date is dropped; the length still applies.
     const days = parseInt(params.get('days'), 10);
@@ -812,6 +805,13 @@
     if (days >= 1 && days <= DATEPICKER.MAX_DAYS) daysSel.value = days;
     if (/^\d{4}-\d{2}-\d{2}$/.test(start) && start >= TRIPMAKER.isoDate(new Date())) tripStart = start;
     if (days || tripStart) { clampDays(); userTouched = true; scheduleSave(); }
+    // a whole sentence ("5 ימים בהונג קונג לזוג…") is a request, not a place name: it
+    // goes to צפי as the traveller's first message (js/plan-chat.js reads it), who pulls
+    // out the place, the days and the rest. Never a destination chip of its own.
+    // The same for a short one no place answers to ("סופ״ש רומנטי ברומא"), typed in the box on
+    // /ai-trip-planner; the homepage search draws the same line (isAiFallback in js/home.js).
+    const known = !cc && typeof DESTINATIONS !== 'undefined' ? DESTINATIONS.search(raw, 1)[0] : null;
+    if (!cc && (window.PlanText?.isSentence(raw) || (!known && /\S\s+\S/.test(raw)))) { window.PLAN_SEED = raw.slice(0, 480); return; }
     if (!q) return; // /days-off knows when, not where
     if (cc && /^[a-z]{2}$/.test(cc)) {
       // the country name comes from the same index that produced the code, so it is
