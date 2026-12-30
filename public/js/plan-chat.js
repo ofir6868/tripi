@@ -1029,8 +1029,9 @@ const PlanChat = (() => {
     // greeting above it (no typing dots on the way in). Not to someone who has just chosen a
     // place on the way here: that is the trip they want now. Offered beside it, the draft
     // reopened "לאן טסים?" as a question already answered, and "בונים את המסלול" under it did
-    // nothing when pressed (until Dec 28 2026).
-    if (PlanWizard.hasDraft() && !done.dest) {
+    // nothing when pressed (until Dec 28 2026). A whole sentence that came with the link counts
+    // the same: with a draft in the way it was dropped without a word (until Dec 30 2026).
+    if (PlanWizard.hasDraft() && !done.dest && !window.PLAN_SEED) {
       const m = /\((.+)\)/.exec(PlanWizard.draftLabel() || '');
       await say(m ? `יש לכם טיוטה שמורה מהפעם הקודמת: ${esc(m[1])}. נמשיך ממנה?` : 'יש לכם טיוטה שמורה מהפעם הקודמת. נמשיך ממנה?');
       started = true;

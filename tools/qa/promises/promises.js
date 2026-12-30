@@ -345,6 +345,20 @@ module.exports = [
     },
   },
   {
+    name: 'request-over-draft', said: 'מי שהשאיר טיוטה ובא מדף באתר עם בקשה שלמה, הבקשה שלו נשלחת לצ\'אט ולא נעלמת',
+    async run({ phone, look, must, sleep, BASE }) {
+      const page = await phone(null);
+      await page.goto(`${BASE}/plan`); await page.waitForFunction(() => window.PlanWizard); await sleep(600);
+      await page.evaluate(() => { PlanWizard.add({ name: 'ניו יורק', country: 'ארצות הברית', cc: 'us', lat: 40.7, lon: -74 }); PlanWizard.touch(); });
+      await sleep(900);
+      await page.goto(`${BASE}/plan?${new URLSearchParams({ dest: '8 ימים באנדלוסיה: 2 לילות במלגה ולילה ברונדה' })}`);
+      await page.waitForFunction(() => /רונדה/.test(document.querySelector('.pc-log')?.innerText || ''), null, { timeout: 15_000 });
+      await look(page, 'page');
+      const said = await page.locator('.pc-log').innerText();
+      must(!/טיוטה שמורה/.test(said), `באנו עם בקשה, והצ'אט מציע את הטיוטה: ${said.slice(0, 200)}`);
+    },
+  },
+  {
     name: 'itinerary-trip', said: 'הכפתור בדף של מסלול שפורסם פותח אותו כטיול של הקורא, בלי הפרטים הפרטיים של מי שנסע, ולחיצה שנייה מחזירה לאותו טיול',
     async run({ api, person, romeTrip, phone, route, look, must, sleep, BASE, db }) {
       const her = await person('נועה לוי'); const src = await romeTrip(her);
