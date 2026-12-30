@@ -11,7 +11,7 @@
 // (tools/social/ai-posts.js MASCOT), so the character is the same one everywhere.
 // Runs in GitHub Actions (.github/workflows/holiday-art.yml, input "set"), where the
 // Cloudflare secrets live; a picture already drawn is kept by the hash of its request.
-//   node tools/site-art/draw.js --out <dir> --set tzafi|friend|months [name ...] [--seeds 7,11]
+//   node tools/site-art/draw.js --out <dir> --set tzafi|friend|months|event [name ...] [--seeds 7,11]
 const fs = require('fs');
 const path = require('path');
 const { draw } = require('../social/ai-art');
@@ -79,7 +79,22 @@ const FRIEND = {
   paint: `A ${FRIEND_BASE}. Painterly digital portrait, loose confident brush strokes, warm natural skin tones, soft rim light, calm and trustworthy, ${FRIEND_BG}`,
 };
 
+// The App Store in-app event for the new year: the wide event card (16:9) and the tall event
+// page (9:16). The store lays its own words over the bottom of both, so what matters sits higher.
+const YEAR = 2027;
+const newYear = (layout) => `The cute compass character from image 0 (${TZAFI}), exactly the same design and colors but in a new pose, joyfully waving hello with one gloved hand raised, big happy smile, eyes looking at the viewer. `
+  + `Giant glossy golden 3D number "${YEAR}" standing on the ground, the four digits ${String(YEAR).split('').join(', ')} large, complete and perfectly readable. `
+  + `In the night sky behind, one white passenger airplane flying, seen from the side, whole and clearly visible, with warm lit windows and a soft white trail. ${layout} `
+  + 'New Year\'s Eve, deep navy blue sky with a few golden, mint and coral fireworks, a glowing city skyline far away on the horizon, a smooth rooftop terrace floor with soft reflections and a little golden confetti. '
+  + '3D animated feature film still, stylized Pixar-like render, cinematic warm lighting, rich colors, two matching big round open eyes with dark pupils, only one compass character, only one airplane, no other text, no letters, no logos, no watermark';
+const EVENT = {
+  card: { width: 1920, height: 1088, prompt: newYear('Wide composition: the character stands on the left third, the number stands beside it on the right and is not hidden by anything, the airplane is in the sky above the number, empty floor along the bottom.') },
+  front: { width: 1920, height: 1088, prompt: newYear('Wide symmetrical composition: the number is very wide in the middle distance, two digits visible to the left of the character and two digits visible to the right, the character stands in the center between the second and third digit, the airplane is in the upper sky, empty floor along the bottom.') },
+  page: { width: 1088, height: 1920, prompt: newYear('Tall vertical composition: the airplane in the upper sky, below it the number across the whole width, and in front of and below the number the character stands in the center, its needle not covering any digit, empty floor in the bottom quarter.') },
+};
+
 const SETS = {
+  event: { prompts: EVENT },
   tzafi: { prompts: TZAFI_POSES, width: 768, height: 768 },
   friend: { prompts: FRIEND, width: 768, height: 768, refs: [] },
   months: { prompts: MONTHS, width: 1344, height: 768 },
@@ -90,7 +105,7 @@ async function main() {
   const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
   const out = opt('--out'), setName = opt('--set');
   const set = SETS[setName];
-  if (!out || !set) throw new Error('usage: draw.js --out <dir> --set tzafi|friend|months [name ...] [--seeds 7,11]');
+  if (!out || !set) throw new Error('usage: draw.js --out <dir> --set tzafi|friend|months|event [name ...] [--seeds 7,11]');
   const seeds = (opt('--seeds') || '7').split(',').map(Number);
   const flags = new Set(['--out', '--set', '--seeds']);
   const names = args.filter((a, i) => !flags.has(a) && !flags.has(args[i - 1]));
@@ -103,7 +118,8 @@ async function main() {
     for (const seed of seeds) {
       // one picture that no provider can draw doesn't stop the others
       try {
-        const { file, cached, provider } = await draw({ prompt: set.prompts[name], width: set.width, height: set.height, seed, refs: set.refs || [REF] }, { dir: path.join(out, 'cache') });
+        const own = set.prompts[name]; // a prompt, or a prompt with a size of its own
+        const { file, cached, provider } = await draw({ prompt: own.prompt || own, width: own.width || set.width, height: own.height || set.height, seed, refs: set.refs || [REF] }, { dir: path.join(out, 'cache') });
         const named = path.join(dir, `${name}-s${seed}${path.extname(file)}`);
         fs.copyFileSync(file, named);
         console.log(`${setName}/${name} seed ${seed}: ${path.basename(named)} by ${provider}${cached ? ' (kept)' : ''}`);
