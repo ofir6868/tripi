@@ -27,3 +27,7 @@
 .ec-map g.is-out text { fill: #c3cadd; }
 .ec-days b { color: var(--paper); font-weight: 600; }
 .ec-days b::after { content: "."; }
+/* on a wide screen a picture stretched edge to edge would show a slice of the moon and no sun */
+@media (min-width: 721px) {
+  .ec-hero { height: 40vh; background: #000 no-repeat center 20% / auto 130%; }
+}
