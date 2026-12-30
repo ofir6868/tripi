@@ -101,6 +101,7 @@ const CHECKS = [
   'tools/ltr-check.js',
   'tools/holidays-check.js',
   'tools/days-off-check.js',
+  'tools/eclipse-check.js',
   'tools/months-check.js',
   'tools/flight-rights-check.js',
   'tools/stop-cost-check.js',

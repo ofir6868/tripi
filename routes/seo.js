@@ -114,6 +114,8 @@ router.get('/itineraries/:id/open', async (req, res, next) => {
 
 // Israeli-holiday pages (lib/seo-holidays.js): /holidays and /holidays/pesach and so on.
 router.get('/holidays', (_req, res) => send(res, holidays.renderHolidayHub()));
+const eclipse = require('../lib/seo-eclipse');
+router.get(eclipse.PATH, (_req, res) => send(res, eclipse.renderEclipse()));
 const daysOff = require('../lib/seo-days-off');
 router.get(daysOff.PATH, (_req, res) => send(res, daysOff.renderDaysOff()));
 // the one page another site may put in a frame: it holds no session and nothing to press by

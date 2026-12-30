@@ -56,7 +56,7 @@ const holidays = require('../lib/seo-holidays');
 
   // from here on every instance is new, as after a deploy, and nothing asks the database
   const quiet = [
-    '/', '/en', '/plan', '/my', '/about', '/terms', '/privacy', '/robots.txt', '/llms.txt', '/sitemap.xml', '/split', '/days-off', '/holidays', '/where-to-fly',
+    '/', '/en', '/plan', '/my', '/about', '/terms', '/privacy', '/robots.txt', '/llms.txt', '/sitemap.xml', '/split', '/days-off', '/eclipse-2027', '/holidays', '/where-to-fly',
     '/destinations', '/en/destinations', ...seo.DESTINATIONS.map((d) => `/destinations/${d.slug}`), '/en/destinations/rome',
     ...Object.keys(seo.ROUTES).map((s) => `/routes/${s}`), ...Object.values(seo.AUDIENCES).map((a) => `/${a.slug}`), `/${seo.AI_PAGE.slug}`, `/${seo.APP_PAGE.slug}`,
     ...months.ORDER.map((m) => `/where-to-fly/${m}`), ...Object.keys(holidays.HOLIDAYS).map((h) => `/holidays/${h}`),
