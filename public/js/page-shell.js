@@ -26,8 +26,10 @@
 
   // ---- the maker's own link ----
   // /trip/123456#mine=KEY (lib/own-link.js) edits the trip, so the key leaves the address bar
-  // here, before any other script runs, analytics included. It waits in this tab alone for
-  // trip.js to hand it to the server, also across the reload below, and is then forgotten.
+  // here, before any other script runs, analytics included. The browser itself still remembers
+  // the address the page was opened with (its own timing of the load, which a recording of the
+  // visit reads: seen live 2026-12-30), so the page starts once more from the clean one. The key
+  // waits in this tab alone for trip.js to hand it to the server, and is then forgotten.
   function takeOwn() {
     var m = /^#mine(?:=(.*))?$/.exec(location.hash), code = codeOf(location.pathname);
     if (!m || !code) return false;
@@ -37,7 +39,13 @@
     history.replaceState(history.state, '', location.pathname + location.search);
     return true;
   }
-  if (!takeOwn()) {
+  var again = takeOwn() && get(S, 'tm_own');
+  if (again) {
+    var blank = document.createElement('style');
+    blank.textContent = 'html{background:rgb(var(--ink-rgb,12 14 28))}body{visibility:hidden}';
+    document.head.appendChild(blank);
+    location.reload();
+  } else if (!window.__tmOwn) {
     try { var own = JSON.parse(get(S, 'tm_own') || 'null'); if (own && own.code === codeOf(location.pathname)) window.__tmOwn = own; } catch (e) { /* none */ }
   }
   // pasted into a tab that already shows the trip: the page doesn't load again by itself
@@ -50,7 +58,7 @@
   // iPhone app, which keeps the sign-in itself, and not on the way back from Google.
   var inApp = false;
   try { inApp = !!window.webkit.messageHandlers.tripmaker; } catch (e) { /* a browser */ }
-  if (L && !inApp && !get(L, 'tripmaker_token') && /(?:^|;\s*)tm_back=1/.test(document.cookie) && !/google_token=/.test(location.hash)) {
+  if (L && !again && !inApp && !get(L, 'tripmaker_token') && /(?:^|;\s*)tm_back=1/.test(document.cookie) && !/google_token=/.test(location.hash)) {
     var own = /^\/(?:en\/?)?(?:my|plan|trip\/[^\/]+)?\/?$/.test(location.pathname);
     var touched = false;
     var show = function () { de.classList.remove('tm-back'); };

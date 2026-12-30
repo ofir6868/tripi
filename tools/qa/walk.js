@@ -286,7 +286,7 @@ async function ownLink(page, shot) {
 
     two = await phone(); const out = [];
     two.on('request', (r) => { if ([r.url(), r.headers().referer || ''].some((u) => u.includes(key))) out.push(new URL(r.url()).pathname); });
-    await two.goto(link); await ready(two);
+    await two.goto(link, { waitUntil: 'commit' }); await ready(two);
     if (!(await editable(two))) throw new Error('the maker\'s own link opens a trip they cannot edit');
     if (two.url().includes('mine') || out.length) throw new Error(`the key is still in the address, or left in one: ${out.join(' ')}`);
     await sleep(3000); await shot('second-phone', { on: two });
@@ -295,7 +295,7 @@ async function ownLink(page, shot) {
       return { cache: names.some((u) => u.includes(k)), store: [localStorage, sessionStorage].some((s) => Object.keys(s).some((n) => String(s.getItem(n)).includes(k))), timing: performance.getEntries().some((e) => e.name.includes(k)) };
     }, key);
     console.log(`own link: what this browser still holds of the key: ${JSON.stringify(kept)}`);
-    if (kept.cache || kept.store) throw new Error('the key stayed in the browser');
+    if (kept.cache || kept.store || kept.timing) throw new Error('the key stayed in the browser');
     await two.locator('.cds-btn[data-day="2"]').click(); await sleep(700);
     await two.locator('.cal-devt[data-item]', { hasText: 'הפנתאון' }).first().click();
     await two.locator('.sm-edit').click(); await two.locator('.se-save').waitFor();

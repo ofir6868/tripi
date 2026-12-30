@@ -44,7 +44,7 @@ module.exports = [
       const urls = [];
       mine.on('request', (r) => { urls.push(r.url(), r.headers().referer || ''); });
       mine.on('console', (m) => urls.push(m.text()));
-      await mine.goto(link.replace(/^https?:\/\/[^/]+/, BASE));
+      await mine.goto(link.replace(/^https?:\/\/[^/]+/, BASE), { waitUntil: 'commit' });
       await loaded(mine);
       must(await canEdit(mine), 'הקישור האישי נפתח בטלפון אחר ואי אפשר לערוך');
       must(!mine.url().includes('mine'), 'המפתח נשאר בשורת הכתובת');
@@ -52,8 +52,9 @@ module.exports = [
       const left = await mine.evaluate((k) => ({
         stores: [localStorage, sessionStorage].some((s) => Object.keys(s).some((n) => String(s.getItem(n)).includes(k))),
         dom: document.documentElement.outerHTML.includes(k), state: JSON.stringify(history.state || '').includes(k),
+        timing: performance.getEntries().some((e) => e.name.includes(k)), // what a recording of the visit reads
       }), key);
-      must(!left.stores && !left.dom && !left.state, `המפתח נשאר בדפדפן: ${JSON.stringify(left)}`);
+      must(!left.stores && !left.dom && !left.state && !left.timing, `המפתח נשאר בדפדפן: ${JSON.stringify(left)}`);
       await sleep(1200);
       await look(mine, 'opened');
       // edited by hand, on the screen
@@ -84,7 +85,7 @@ module.exports = [
       const link = (await sendSelf(page)).replace(/^https?:\/\/[^/]+/, BASE);
       for (const [who, p] of [['אורח', await api(null, '/api/auth/guest', { method: 'POST' })], ['חשבון', await person('נועה לוי')]]) {
         const own = await romeTrip(p); const his = await phone(p);
-        await his.goto(link); await loaded(his);
+        await his.goto(link, { waitUntil: 'commit' }); await loaded(his);
         must(await canEdit(his), `${who} עם טיול משלו פתח את הקישור ולא יכול לערוך`);
         must(await his.evaluate(() => JSON.parse(localStorage.getItem('tripmaker_user')).id) === p.user.id, `${who}: הקישור החליף את מי שהיה מחובר`);
         const list = await api(p, '/api/my-trips');
@@ -95,7 +96,7 @@ module.exports = [
         must((await api(guest, `/api/trips/code/${trip.share_code}`)).canEdit, `${who}: הסרה מהמכשיר השני מחקה את הטיול`);
       }
       // the same browser it was made in: nothing changes
-      await page.goto('about:blank'); await page.goto(link); await loaded(page);
+      await page.goto('about:blank'); await page.goto(link, { waitUntil: 'commit' }); await loaded(page);
       must(await canEdit(page) && (await api(guest, `/api/trips/code/${trip.share_code}`)).devices.length === 0, 'הקישור נפתח בדפדפן שבו הטיול נוצר ושינה בו משהו');
     },
   },
@@ -120,13 +121,13 @@ module.exports = [
       must(asked.status === 403, 'חבר בטיול קיבל את הקישור האישי של מי שיצר אותו');
       must(await status(friend, trip.share_code, key) === 200 && (await api(friend, `/api/trips/code/${trip.share_code}`)).isOwner === false, 'חבר בטיול הפך לבעלים מהקישור');
       const his = await phone(null);
-      await his.goto(link.replace(key, flipped)); await loaded(his);
+      await his.goto(link.replace(key, flipped), { waitUntil: 'commit' }); await loaded(his);
       must(!(await canEdit(his)), 'קישור שגוי נתן לערוך');
       must(await seen(his.getByText('הקישור האישי כבר לא בתוקף').first()), 'הקישור לא עבד ואף אחד לא אמר את זה');
       // the maker signs up: the account is the way in from now on
       await db.query("UPDATE users SET is_guest = false, email = $2, name = 'אורי טל' WHERE id = $1", [guest.user.id, `qa-${Date.now()}@example.test`]);
       const late = await phone(null);
-      await late.goto(link); await loaded(late);
+      await late.goto(link, { waitUntil: 'commit' }); await loaded(late);
       must(await seen(late.locator('#auth-modal.open').getByText('הטיול שמור בחשבון שלכם')), 'הטיול בחשבון, והקישור לא הציע להתחבר');
       await sleep(400); await look(late, 'account');
       must(!(await api(null, `/api/trips/code/${trip.share_code}`)).canEdit && await status(null, trip.share_code, key) === 409, 'המפתח עדיין פותח טיול של חשבון');
