@@ -81,6 +81,13 @@ if (m.renderMonth(m.MONTHS.february, new Date('2027-03-05T12:00:00Z')).includes(
 if (m.yearOf(m.MONTHS.january, new Date('2026-12-23T12:00:00Z')) !== 2027) fail('January 2027 from December 2026');
 if (m.yearOf(m.MONTHS.january, new Date('2027-01-31T21:00:00Z')) !== 2027) fail('January is still 2027 on its last evening');
 if (m.yearOf(m.MONTHS.january, new Date('2027-01-31T23:30:00Z')) !== 2028) fail('January turns to 2028 on February 1');
+// a seasonal route shows only in its months, and the destination's own guide doesn't say otherwise
+const { GUIDES } = require('../lib/seo-guides');
+for (const [slug, f] of Object.entries(facts.FLIGHT)) {
+  if (f.months && NAMES.some((_, i) => !!facts.flightIn(slug, i) !== f.months.includes(i + 1))) fail(`${slug}: shown as non-stop outside its months`);
+  const line = ((GUIDES[slug] || {}).facts || []).map((r) => r[1]).find((t) => /(בלי|אין) קו ישיר/.test(t));
+  if (line) fail(`${slug}: non-stop on the month pages, "${line}" in its guide`);
+}
 // routes open and close: look at the list again twice a year (a note, not a failure)
 if (Date.now() - Date.parse(facts.CHECKED) > 183 * 864e5) console.log(`  note: flight hours in lib/month-facts.js were last checked on ${facts.CHECKED}`);
 console.log(`months: ${m.ORDER.length} pages, ${n} destinations in season${bad ? `, ${bad} problems` : ''}`);
