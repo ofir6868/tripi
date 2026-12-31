@@ -41,6 +41,8 @@ const admin = new Pool({ connectionString: url, max: 1 });
     const todo = await id(`INSERT INTO trip_checklist_items (trip_id, section, title, scope, owner_id, created_by, tags) VALUES ($1,'א','דרכון','personal',$2,$2,'["x"]')`, [trip, roni]);
     for (const [sql, v] of [
       ['INSERT INTO trip_participants (trip_id, user_id) VALUES ($1,$2)', [trip, roni]],
+      [`INSERT INTO trip_own_keys (key_hash, trip_id) VALUES ('h1',$1)`, [trip]],
+      ['INSERT INTO trip_own_devices (trip_id, user_id) VALUES ($1,$2)', [trip, roni]],
       ['INSERT INTO trip_budgets (trip_id, total) VALUES ($1,5000)', [trip]],
       ['INSERT INTO trip_stop_votes (item_id, user_id, vote) VALUES ($1,$2,1)', [stop, roni]],
       [`INSERT INTO trip_expense_settlements (trip_id, expense_id, debtor_key, debtor_name, settled_by) VALUES ($1,$2,'רוני','רוני',$3)`, [trip, spent, dana]],

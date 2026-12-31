@@ -14,11 +14,11 @@ const PLACES = {
 const FOCUS = ['סביב הנמל הישן', 'למעלה אל המגדל'];
 
 // a two-day build of `town` (every scene has a town of its own: the script is one for all)
-function script(says, town, { outline = 1500, days = 5000 } = {}) {
+function script(says, town, { outline = 1500, days = 5000, last = days } = {}) {
   says('outline', town, { days: FOCUS.map((focus, i) => ({ day_number: i + 1, focus: `${town} ${focus}`, places: [`${town} place ${i + 1}`] })) }, { wait: outline });
   FOCUS.forEach((focus, i) => says('itinerary', `${town} ${focus}`, {
     items: Object.values(PLACES)[i].map((t, k) => ({ day_number: i + 1, time_label: `${10 + k * 3}:00`, title: `${t} ב${town}`, note: '', place_query: `${town} spot ${i}${k}, Greece`, category: k === 1 ? 'אוכל' : 'תרבות', area: town, cost: null, cost_currency: null })),
-  }, { wait: days }));
+  }, { wait: i ? last : days }));
 }
 const draft = (api, me, town) => api(me, '/api/trips', { method: 'POST', body: { title: town, destination: town, country: 'יוון', days: 2, draft: true, plan_state: { autobuild: true, quick: true }, destinations: [{ name: town, country: 'יוון', cc: 'gr', lat: 37.56, lon: 22.8 }], items: [] } });
 // the trip page the wizard hands the visitor to, its build starting
@@ -38,7 +38,7 @@ module.exports = [
   {
     name: 'wait-shows-days', slow: 3, said: 'בזמן שהטיול נבנה רואים אותו נבנה: קודם מה בכל יום, אחר כך התחנות, ואז המסלול נכנס במקום, בלי לטעון את הדף מחדש',
     async run({ BASE, api, person, phone, says, look, must, sleep }) {
-      const town = 'מונמבסיה'; script(says, town);
+      const town = 'מונמבסיה'; script(says, town, { days: 5000, last: 10000 });
       const me = await person('נועה לוי'); const trip = await draft(api, me, town); const page = await phone(me);
       await enter(page, BASE, trip);
       await page.waitForFunction(() => typeof TripPages !== 'undefined'); await page.evaluate(() => { window.__same = true; });

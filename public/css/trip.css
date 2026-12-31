@@ -5688,8 +5688,9 @@ body:has(#budget-page:not([hidden]) .mx-fab:not([hidden])) .tm-toast { bottom: 8
 body.route-building #days-container, body.route-building #tt-foldbar, body.route-building #view-toggle { display: none !important; }
 /* a map with no stop on it is a street map of the destination's middle: for Sicily, a field.
    It and the footer wait for the route too, so the wait itself is what the screen shows */
-/* (and there is nothing to save yet: the draft's own card comes back with the days) */
-body.route-building .tt-tabset, body.route-building footer, body.route-building #draft-card { display: none !important; }
+/* (and there is nothing to save or to want one like yet: those cards come back with the days) */
+body.route-building .tt-tabset, body.route-building footer, body.route-building .trip-endcap,
+body.route-building #draft-card, body.route-stopped #draft-card { display: none !important; }
 .next-week-bar.is-building p { margin-bottom: 10px; }
 .nw-progress { height: 6px; border-radius: 999px; background: rgb(var(--paper-rgb) / .12); overflow: hidden; }
 .nw-progress span {

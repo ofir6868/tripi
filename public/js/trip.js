@@ -3296,6 +3296,7 @@
     function showFirstBuild() {
       const o = firstBuild;
       document.getElementById('route-build-bar')?.remove();
+      document.body.classList.remove('route-stopped');
       const bar = document.createElement('div');
       bar.id = 'route-build-bar';
       bar.className = 'next-week-bar is-building first-build';
@@ -3305,6 +3306,7 @@
         document.body.classList.remove('route-building');
         if (!isOwner) { bar.remove(); return; }
         TripDayRecs.start();
+        document.body.classList.add('route-stopped'); // one thing to press here, and it isn't "save"
         bar.className = 'next-week-bar';
         bar.innerHTML = '<p><b>הבנייה לא הסתיימה.</b></p><button type="button" class="btn btn-amber">לנסות שוב</button>';
         bar.querySelector('button').onclick = () => { firstBuild = { why: 'again' }; showFirstBuild(); };
