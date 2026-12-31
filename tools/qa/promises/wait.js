@@ -229,4 +229,23 @@ module.exports = [
       must(!(await back.locator('#next-week-bar').count()), 'חזרו לטיול שלם, והדף אומר שחסרים ימים');
     },
   },
+  {
+    // the trips that were already stopped: whoever comes back to one finds it going on, and what
+    // stands in it stays as it was
+    name: 'wait-long-resume', slow: 3, said: 'חוזרים לטיול ארוך שנעצר באמצע: הימים החסרים נבנים לבד, ומה שכבר היה בו לא זז',
+    async run({ BASE, api, person, phone, db, says, look, must, sleep }) {
+      const towns = ['נפקטוס', 'פארגה']; longScript(says, towns);
+      const me = await person('נועה לוי');
+      const items = [1, 2, 3, 4, 5, 7, 8, 9].map((d) => ({ day_number: d, time_label: '09:00', title: `היה כאן ביום ${d}`, category: 'תרבות', area: towns[d > LONG_DAYS / 2 ? 1 : 0] }));
+      const trip = await api(me, '/api/trips', { method: 'POST', body: { title: towns.join(' ו'), destination: towns.join(' · '), country: 'יוון', days: LONG_DAYS, draft: true, plan_state: { stage: 'done', basics: true, build: 'once', quick: true, areas: [{ area: towns[0], from: 1, to: LONG_DAYS / 2, cities: [] }, { area: towns[1], from: LONG_DAYS / 2 + 1, to: LONG_DAYS, cities: [] }] }, destinations: towns.map((name, i) => ({ name, country: 'יוון', cc: 'gr', lat: 38 + i, lon: 22 })), items } });
+      const page = await phone(me); await enter(page, BASE, trip, '');
+      let left = null;
+      for (let i = 0; i < 45; i++) { left = await missing(db, trip.share_code); if (!left.length) break; await sleep(1000); }
+      await sleep(3000); await look(page, 'end');
+      must(!left.length, `חזרו לטיול, ואחרי 45 שניות ימים ${left.join(', ')} עדיין ריקים`);
+      const { rows } = await db.query('SELECT day_number AS d, title FROM trip_items WHERE trip_id = $1', [trip.id]);
+      const kept = items.every((it) => { const day = rows.filter((r) => r.d === it.day_number); return day.length === 1 && day[0].title === it.title; });
+      must(kept, 'יום שכבר היה בטיול השתנה');
+    },
+  },
 ];
