@@ -1554,7 +1554,7 @@ async function insertStops(client, tripId, list, days, base) {
 // week that lands renews it, and one that died expires. A page that asks for "the rest"
 // (POST …/plan/build { fill }) starts it if nobody has, and is answered when days land.
 const REST_CLAIM_MS = 150e3;
-const REST_BUDGET_MS = 200e3; // no week is begun later than this: the platform ends a request at 300 s
+const REST_BUDGET_MS = 170e3; // no week is begun later than this: the platform ends a request at 300 s
 const REST_LANES = 4;
 const isLong = (trip) => trip.days > BUILD_WHOLE_MAX && (trip.plan_state || {}).shape !== 'outline';
 const filledDays = (items) => new Set(items.map((it) => it.day_number));
@@ -1672,7 +1672,7 @@ async function answerRest(req, res, trip, items, spend) {
   const patient = !!req.body.wait;
   const until = Date.now() + (patient ? 80e3 : 240e3);
   let gone = false;
-  while (!req.destroyed && !res.destroyed) {
+  while (!res.destroyed) { // (not req: a request is "destroyed" once its body has been read)
     await new Promise((ok) => { setTimeout(ok, 1000); });
     const { rows: [t] } = await pool.query(
       `SELECT t.days, (t.plan_state->>'rest_at')::bigint AS at, ARRAY(SELECT DISTINCT day_number FROM trip_items WHERE trip_id = t.id) AS has FROM trips t WHERE t.id = $1`, [trip.id]);
