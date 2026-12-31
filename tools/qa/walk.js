@@ -472,7 +472,7 @@ function scenes(own) {
     S('plan-weak-gpu', '/plan', { steps: [weakGpu] }),
     S('plan-build-watched', '/plan', { fresh: true, steps: [watchBuild] }),
     S('plan-long', '/plan', { fresh: true, steps: [longTrip(Object.keys(LONG))] }),
-    ...Object.keys(LONG).map((k) => S(`plan-long-${k}`, '/plan', { fresh: true, steps: [longTrip([k])] })),
+    ...Object.keys(LONG).map((k) => S(`long-${k}`, '/plan', { fresh: true, steps: [longTrip([k])] })),
     S('plan-pressed-twice', '/plan', { fresh: true, saidNo: true, steps: [pressedTwice] }),
     // "לא עכשיו" to the AI in the iPhone app's planner, on two new phones: a place with a guide opens its route, a place
     // without one an empty trip, and nothing of either is sent to the model
@@ -2000,7 +2000,7 @@ async function watchBuild(page, shot) {
 // "3 שבועות" pressed, who is coming written to Tzafi, and then nothing but waiting. Every day of
 // the trip has to be written. Dec 24 2026: a family's three weeks in China stopped after twelve
 // days for good, because one day in the middle came back without a stop. Real builds, so only
-// when asked for by name (plan-long, or one trip of it: plan-long-china); all are deleted.
+// when asked for by name (plan-long, or one trip of it: long-china); all are deleted.
 const LONG = {
   china: ['סין', 21, 'זוג + 3 מתבגרות, 15, 17 ו-19'],
   'china-two': ['סין', 21, ''],
@@ -2040,6 +2040,7 @@ const longTrip = (names) => async function plansLong(page, shot) {
       await pc.waitForURL(/\/trip\//, { timeout: 30000 });
       const code = new URL(pc.url()).pathname.split('/')[2];
       const token = await pc.evaluate(() => localStorage.getItem('tripmaker_token'));
+      for (const t of made) LIVE.set(t.id, token); // a stopped job still deletes them
       const line = []; let full = new Set(); let quiet = 0; let said = '';
       while (at() < 420) {
         const r = await api(`/api/trips/code/${code}`, { token }).catch(() => null);
@@ -2065,7 +2066,7 @@ const longTrip = (names) => async function plansLong(page, shot) {
     } finally {
       const token = await pc.evaluate(() => localStorage.getItem('tripmaker_token')).catch(() => null);
       if (token) await api('/api/me/delete', { method: 'POST', token, body: { confirm: true } }).catch((e) => bad.push(`${name}: not deleted, ${e.message}`));
-      for (const t of made) { const r = await fetch(`${BASE}/api/trips/code/${t.share_code}`, { headers: { 'x-tripmaker-test': '1' } }); console.log(`the test trip after deleting: ${r.status}`); if (r.status !== 404) bad.push(`${name}: the test trip is still there (${r.status})`); }
+      for (const t of made) { const r = await fetch(`${BASE}/api/trips/code/${t.share_code}`, { headers: { 'x-tripmaker-test': '1' } }); console.log(`the test trip after deleting: ${r.status}`); if (r.status === 404) LIVE.delete(t.id); else bad.push(`${name}: the test trip is still there (${r.status})`); }
       await ctx.close().catch(() => {});
     }
   }));
