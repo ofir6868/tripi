@@ -1373,7 +1373,7 @@ const TripPlan = (() => {
         if (el) el.classList.add('lifting');
         document.querySelector('.bs-exit')?.classList.add('lifting');
         setTimeout(() => overlay.remove(), 240);
-      }, 380);
+      }, 60); // the deck has left by now: any longer and the screen stands empty
       const before = lastBuiltId();
       // Whoever walks away mid-build is the number this screen exists to shrink, so it is
       // counted: how many seconds in, and whether the tab was closed or only set aside.
