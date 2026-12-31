@@ -21,6 +21,7 @@ const { copyStops, copyHotels } = require('../lib/copy-trip');
 const { rateLimiter, codeMissLimit, codeMiss, CODE_MISS_ERROR } = require('../lib/rate-limit');
 const { notifyTripAsync } = require('../lib/push');
 const { verifyPlaces } = require('../lib/places');
+const buildProgress = require('../lib/build-progress');
 const draftNudge = require('../lib/draft-nudge');
 const planActions = require('../lib/plan-actions');
 const fx = require('../lib/fx');
@@ -148,6 +149,10 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
       trip.invite_token = newInviteToken();
       await pool.query('UPDATE trips SET invite_token = $1 WHERE id = $2', [trip.invite_token, trip.id]);
     }
+    // a build under way, as far as it got (lib/build-progress.js): every page that has the
+    // trip open shows the days coming in, and not an empty trip
+    const building = buildProgress.view(trip.plan_state);
+    if (trip.plan_state) delete trip.plan_state.progress;
     if (!canEdit) {
       delete trip.invite_token; // the invite link is only revealed to participants
       delete trip.plan_state; // and so is the planning chat's memory — it holds what they told the AI
@@ -193,6 +198,7 @@ router.get('/api/trips/code/:code', authOptional, async (req, res) => {
       moments: canEdit ? momentRows.rows : [],
       weatherWatch,
       towns,
+      building,
     });
   } catch (err) {
     console.error(err);
@@ -1489,6 +1495,17 @@ router.post('/api/trips', authRequired, async (req, res) => {
     client = await pool.connect();
     const countryText = country || [...new Set(dests.map((d) => d.country).filter(Boolean))].join(', ') || null;
     await client.query('BEGIN');
+    // One press, one trip, also when the answer to the first request was lost on the way and
+    // the traveller (or the page) sent it again: the same press gets the trip it already made.
+    // The lock is for the two of them arriving together.
+    const press = typeof (req.body || {}).press === 'string' && /^[\w-]{8,40}$/.test(req.body.press) ? req.body.press : null;
+    if (press) {
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`press ${req.user.id} ${press}`]);
+      const { rows: made } = await client.query(
+        `SELECT ${tripFields}, invite_token FROM trips
+          WHERE owner_id = $1 AND plan_state->>'press' = $2 AND created_at > now() - interval '1 day' LIMIT 1`, [req.user.id, press]);
+      if (made[0]) { await client.query('ROLLBACK'); return res.json(made[0]); }
+    }
     const code = await uniqueShareCode(client);
     const nDays = clampDays(days);
     // the wizard's style answers ride into the draft's planning memory, so the
@@ -1501,7 +1518,7 @@ router.post('/api/trips', authRequired, async (req, res) => {
        description ? String(description).slice(0, 4000) : null,
        // the way back follows from the length, as it does everywhere else (PUT /dates)
        cover_image || null, start, nDays, code, emoji || null,
-       JSON.stringify(dests), newInviteToken(), !!draft, JSON.stringify(planState || {})]
+       JSON.stringify(dests), newInviteToken(), !!draft, JSON.stringify(press ? { ...planState, press } : planState || {})]
     );
     const trip = rows[0];
     // one multi-row insert — an AI-built trip arrives with a hundred-plus stops,

@@ -53,9 +53,9 @@ function aiReel({ hook: h, sentence, days, who = 'זוג', built, share, caption
       // long it really took.
       { say: 'ה-AI כותב את הימים, אחד אחד', hi: 'ה-AI', ms: 300,
         // the build screen comes up on the new trip, goes when the days are written, and
-        // the page reloads onto them (trip-plan.js landOnRoute)
+        // the page under it opens on them (trip.js landFirstBuild)
         do: [{ waitFor: { sel: '.ai-overlay', timeout: 40000 } }, { wait: 400 }, { keep: 2.8, say: true },
-          { waitFor: { gone: '.ai-overlay', reload: true, timeout: 210000 } },
+          { waitFor: { gone: '.ai-overlay', timeout: 210000 } },
           { waitFor: { gone: '#trip-loader', timeout: 60000 } }, { waitFor: { sel: '.day-block', timeout: 90000, as: 'built', since: 'go' } },
           { wait: 900 }, { cut: false }] },
       // the payoff: the first days, stop after stop

@@ -403,6 +403,7 @@ const PlanMagic = (() => {
 
     async function init(container) {
       el = container;
+      if (TRIPMAKER.weakGl()) { flat(); return; }
       placePoster();
       watchLayout();
       try {
@@ -652,6 +653,7 @@ const PlanMagic = (() => {
         const until = performance.now() + 2500;
         const look = () => {
           if (seq !== settleSeq) return;
+          if (failed) { document.dispatchEvent(new Event('plan:globe-settled')); return; }
           if (map.isMoving() && performance.now() < until) { setTimeout(look, 100); return; }
           // the imagery is the picture (the relief shows through it only faintly; the
           // route's line reloads all the time as the plane flies)
@@ -695,6 +697,7 @@ const PlanMagic = (() => {
     // real relief under a tilted camera is the most expensive frame here — on a desktop
     // only; a phone keeps the flat relief and its battery
     let terrainOn = false;
+    const slow = TRIPMAKER.frameWatch();
     function setTerrain(on) {
       if (!FINE) return;
       if (!ready || on === terrainOn) return;
@@ -712,6 +715,12 @@ const PlanMagic = (() => {
       // the build screen is up (lib/build-boot.js): the globe stops turning, so the frame
       // that paints that screen is not held up by a render of a globe nobody sees
       if (document.hidden || document.documentElement.classList.contains('tm-boot')) return;
+      if (revealed && slow(ts)) {
+        console.warn('plan-magic: this machine cannot keep up with the globe — the photo sky stands in');
+        TRIPMAKER.track?.('globe_too_slow', { page: 'plan' });
+        flat();
+        return;
+      }
       // nothing moves before the live globe is up (it is standing in for the poster), nor
       // while the page scrolls: the scroll gets every frame, the globe picks up after
       if (!revealed || ts < scrollingUntil) return;

@@ -1163,7 +1163,12 @@ async function aiPlanBlocks({ dests, from, to, interestList, freeText, answers, 
 // additional entries to send for correction even though their place EXISTS — each
 // carrying `reason` (shown to the model) and optionally `near` {lat, lon, km}, a
 // circle an accepted replacement must fall inside.
-async function repairPlaces(entries, { where, ph, flagMore, dests }) {
+//
+// opts.until: somebody is standing and waiting for these stops (a trip's first build). What
+// the map has not answered by then goes in without a pin, and is placed behind the open route
+// (lib/pin-sweep.js pinTrip). On the evenings when Google's day is spent and Photon refuses
+// this host, this stage used to hold the route back 30-37 seconds (Dec 24-31 2026).
+async function repairPlaces(entries, { where, ph, flagMore, dests, until = 0 }) {
   try {
     for (const e of entries) {
       const start = e.place_query ? journeyStart(e.place_query, e.category === 'נסיעה') : undefined;
@@ -1171,14 +1176,16 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
     }
     const queries = [...new Set(entries.map((e) => e.place_query).filter(Boolean))];
     if (!queries.length) return;
-    let results = await verifyPlaces(queries);
+    let results = await verifyPlaces(queries, { until });
     // 'skipped' means the geocoder never answered — the one verdict that says nothing
     // about the place. It used to pass in silence, which is how a twenty-minute Photon
     // outage on 2026-08-19 produced a day of trips with no pins and no verification and
     // left no trace anywhere. Wait out the breaker once, ask again, and say so either way.
     const skipped = () => [...results].filter(([, r]) => r.verdict === 'skipped').map(([q]) => q);
     let quiet = skipped();
-    if (quiet.length) {
+    if (quiet.length && until) {
+      console.log(`place verification: ${quiet.length}/${queries.length} not answered in time in "${where}" — placed behind the route`);
+    } else if (quiet.length) {
       console.warn(`place verification: geocoder silent on ${quiet.length}/${queries.length} in "${where}" — retrying`);
       await new Promise((r) => setTimeout(r, 9000)); // just past the breaker window
       const retry = await verifyPlaces(quiet);
@@ -1221,7 +1228,7 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
           const c = mate || dest;
           return c ? pinNear(e.place_query, { lat: +c.lat, lon: +c.lon }, mate ? 60 : 150).catch(() => null) : null;
         })),
-        new Promise((done) => { setTimeout(done, 6000, []); }),
+        new Promise((done) => { setTimeout(done, until ? 3500 : 6000, []); }),
       ]);
       lost.forEach((e, i) => {
         if (!pins[i]) return;
@@ -1296,6 +1303,7 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
         `החזר title = null רק כששם התחנה המקורי לא נוקב במקום שהוחלף, ולכן נשאר נכון כמו שהוא. `,
       schemaName: 'place_fixes',
       maxTokens: 1500,
+      ...(until && { timeoutMs: 9000 }),
       model: AI_MODEL_STRONG,
       ph,
       schema: {
@@ -1349,7 +1357,7 @@ async function repairPlaces(entries, { where, ph, flagMore, dests }) {
     // would otherwise reintroduce the exact failure it exists to stop — and a
     // replacement for a far stop must actually land inside its day's circle
     const replacements = [...new Set([...fixByIndex.values()].filter(Boolean))];
-    const recheck = replacements.length ? await verifyPlaces(replacements) : new Map();
+    const recheck = replacements.length ? await verifyPlaces(replacements, { until: until && Date.now() + 4000 }) : new Map();
     let repaired = 0;
     failing.forEach((e, i) => {
       const same = sameByIndex.get(i);
@@ -1520,6 +1528,7 @@ async function aiWriteBlock(args) {
     const outline = await aiBlockOutline(args);
     if (!outline) throw new Error('outline missed a day');
     const outlineMs = Date.now() - began;
+    if (args.onProgress) args.onProgress({ days: outline.map((d) => ({ day: d.day_number, focus: d.focus })) });
     const avoid = args.avoid || [];
     const days = await Promise.all(outline.map(async (plan) => {
       const tm = {};
@@ -1675,7 +1684,7 @@ function blockUserMsg({ dests, area, from, to, tripDays = null, interestList, fr
   return userMsg;
 }
 
-async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interestList, freeText, answers, transferFrom, existing = [], avoid = [], dayPlan = null, landmarks = false, timing = null, ph, evalOpts = null }) {
+async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interestList, freeText, answers, transferFrom, existing = [], avoid = [], dayPlan = null, landmarks = false, timing = null, onProgress = null, placesMs = 0, ph, evalOpts = null }) {
   const began = Date.now();
   // every block gets the strong model: the 2026-08 places audit put weak-model blocks
   // at 19-38% unfound places against 4-11% on the strong one — short trips were the
@@ -1795,6 +1804,8 @@ async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interes
       cost: null,
     });
   }
+  if (onProgress) onProgress({ stops: cleaned, from, to }); // the days as written, for whoever is waiting (lib/build-progress.js)
+  const until = placesMs ? answered + placesMs : 0;
   if (evalOpts && evalOpts.onRaw) evalOpts.onRaw(cleaned.map((it) => ({ ...it })));
   // both flaggers, foreign second: a stop that is BOTH far from its day and in the
   // wrong country is the wrong-country one — that reason is the one worth telling the
@@ -1803,6 +1814,7 @@ async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interes
     where: area,
     ph,
     dests,
+    until,
     flagMore: (entries) => {
       const flagged = daySpreadOutliers(entries);
       for (const e of foreignCountryStops(entries, dests, area)) {
@@ -1816,13 +1828,13 @@ async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interes
   // two pins on its day at flag time, three after the repairs. One more look with the
   // same rules (travel days stay exempt); two passes total, never a loop.
   if (daySpreadOutliers(cleaned).length) {
-    await repairPlaces(cleaned, { where: area, ph, dests, flagMore: (entries) => daySpreadOutliers(entries) });
+    await repairPlaces(cleaned, { where: area, ph, dests, until: until && Date.now() + 3000, flagMore: (entries) => daySpreadOutliers(entries) });
   }
   // closer than the 150 km above: a pin that matched a namesake across a huge city
   // (lib/place-near.js) moves to the same name near its day, when there is one
   try {
     const far = placeNear.strays(cleaned.filter((it) => !it.drop), cleaned.filter((it) => !it.drop));
-    if (far.length) await placeNear.reanchor(far, findNear);
+    if (far.length) await Promise.race([placeNear.reanchor(far, findNear), ...(until ? [new Promise((done) => { setTimeout(done, 4000); })] : [])]);
   } catch (err) { console.warn('place-near (build) skipped:', err.message); }
   // blocks run side by side, so the build waited for the slowest of each stage
   if (timing) {
@@ -1898,7 +1910,7 @@ router.post('/api/ai/plan-regions', authRequired, async (req, res) => {
 // exists — "בבת אחת" straight after the clarifying round, or "להשלים את השאר" around
 // the anchors settled in conversation. Returns {questions} when a clarifying round is
 // due and the caller hasn't been through one, else {items, plan, meta}.
-async function buildItinerary({ dests, area = null, from, to, interestList, freeText, answerList, presetRaw = null, existing = [], wantMeta = false, startDate = null, only = null, landmarks = false, ph }) {
+async function buildItinerary({ dests, area = null, from, to, interestList, freeText, answerList, presetRaw = null, existing = [], wantMeta = false, startDate = null, only = null, landmarks = false, onProgress = null, placesMs = 0, ph }) {
   const areaNames = dests.map((d) => d.name);
   if (area && !areaNames.includes(area)) throw Object.assign(new Error('אזור לא מוכר'), { status: 400 });
   const broadSingle = dests.length === 1 && (!dests[0].country || dests[0].country === dests[0].name);
@@ -1979,6 +1991,7 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
     to: only ? Math.min(b.to, only.to) : b.to,
     transferFrom: i > 0 && (!only || b.from >= only.from) ? blocks[i - 1].dest.name : null,
   })).filter((j) => j.to >= j.from);
+  if (onProgress && blocks.length > 1) onProgress({ areas: blocks.map((b) => ({ area: b.dest.name, from: b.from, to: b.to })) });
   // where a build's seconds go, stage by stage — logged below and handed back, so the
   // page can report it with its own plan_build event (public/js/trip-plan.js)
   const timing = {};
@@ -2002,6 +2015,8 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
             .map((it) => String(it.title)).slice(0, 60)
           : [],
         timing,
+        onProgress,
+        placesMs,
         ph,
       })
     )),

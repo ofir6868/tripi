@@ -2589,6 +2589,8 @@ const I18N_EN = {
   "מתכנן": "Planner",
   "היי, זה צפי! מתכננים יחד את הטיול ל{0} — {1} ימים.": "Hi, it's Tzafi! Let's plan the trip to {0} together — {1} days.",
   "צפי בונה {0}": "Tzafi is building {0}",
+  "צפי בונה את המסלול": "Tzafi is building your route",
+  "הבנייה לא הסתיימה.": "The build didn't finish.",
   "תכנון עם צפי": "Planning with Tzafi",
   "צפי בונה איתכם את הטיול בשיחה ומכניס תחנות ישר למסלול": "Tzafi builds the trip with you in a chat and puts stops straight into the itinerary",
   "שואלים את צפי על האזור והמקומות, ומקבלים מידע, תמונות והמלצות לתחנות ומסלולים בטיול שלכם": "Ask Tzafi about the area and places, and get info, photos and recommendations for stops and routes on your trip",

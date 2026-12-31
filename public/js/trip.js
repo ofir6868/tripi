@@ -1882,6 +1882,18 @@
       if (m && canEdit && Date.now() - m.t < 5 * 60 * 1000 && tripItems.length <= (m.count || 0)) routeBuild = m;
       else sessionStorage.removeItem(BUILDING_KEY);
     } catch { /* no mark */ }
+    // The trip's first build (first-build.js). Under way: whoever opens the trip sees it being
+    // built, its maker after a reload, on another device, a friend. Never started, or lost on
+    // the way: its maker's page starts it. Either way nobody lands on a trip with nothing in
+    // it. (#plan with no build yet is the build screen's own way in, trip-plan.js autobuild)
+    const buildLost = !data.building && isOwner && canEdit && trip.is_draft && !!(trip.plan_state || {}).autobuild
+      && (trip.plan_state || {}).stage !== 'done' && location.hash !== '#plan' && TRIPMAKER.aiOk();
+    let firstBuild = !routeBuild && !tripItems.length && (data.building || buildLost)
+      ? { why: data.building ? 'opened' : 'again' } : null;
+    if (firstBuild && location.hash === '#plan') {
+      history.replaceState(null, '', location.pathname + location.search);
+      window.tmCurtainOff();
+    }
 
     // a free day shows the AI's picks for it (trip-dayrecs.js) — wired before the first
     // paint so the blocks render as skeletons and fill in as the server answers
@@ -1892,7 +1904,7 @@
       // yet: the picks wait there for the basics and start the moment they land, with
       // the areas and the flights the conversation just settled (trip-plan.js)
       // ...and the days the build is writing right now are not free: the picks wait for it
-      hold: !!routeBuild || (trip.is_draft && editMode && !(trip.plan_state || {}).basics && location.hash === '#plan'),
+      hold: !!routeBuild || !!firstBuild || (trip.is_draft && editMode && !(trip.plan_state || {}).basics && location.hash === '#plan'),
     });
     renderItinerary();
 
@@ -2832,6 +2844,11 @@
       items: () => tripItems,
       // the rest of a long trip is being written from the route right now
       restBusy: () => !!restRun,
+      // the first build, for its screen (trip-plan.js): what the server said of it, the trip
+      // page as it stands while the days are on their way, and the days themselves
+      building: data.building || null,
+      showBuild: (o) => { firstBuild = { why: o.why, failed: o.failed }; showFirstBuild(); toDays(); TripPages.close(); },
+      landBuild: (r) => landFirstBuild(r),
       dests: tripDests.length ? tripDests.map((d) => d.name) : [trip.destination].filter(Boolean),
       defaultArea: (day) => (multiDest() ? defaultAreaForDay(day) : (tripDests[0]?.name || trip.destination || null)),
       // the planning chat writes stops server-side and hands back the whole list —
@@ -2927,7 +2944,8 @@
         render: (slots) => TripPlan.render(slots, pageCtx),
         // leaving the chat with the basics still open: the free days stop waiting for a
         // conversation the traveller is no longer having
-        onClose: () => TripDayRecs.start(),
+        // (unless the days themselves are being written: nothing is free yet)
+        onClose: () => { if (!firstBuild) TripDayRecs.start(); },
       });
     }
     if (privileged) {
@@ -3237,6 +3255,124 @@
       setTimeout(tick, 2000);
     }
     if (routeBuild) routeBuilding(routeBuild);
+
+    // ---- the trip's first build, on the trip's own page ----
+    // The days take their places as the server learns them: the areas, then what each day is
+    // about, then its stops, and then the route itself in their stead. Nothing is loaded
+    // again on the way, so whatever they opened meanwhile (friends, hotels) stays open.
+    const pageTop = () => {
+      const top = (document.getElementById('route-build-bar') || document.getElementById('tt-foldbar') || document.getElementById('days-container')).getBoundingClientRect().top + window.scrollY - 96;
+      window.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
+    };
+    // now, and once more when the page over it has closed: going back in the history puts
+    // the window where that entry left it, at the top
+    const toDays = () => {
+      pageTop();
+      window.addEventListener('popstate', () => { setTimeout(pageTop, 0); setTimeout(pageTop, 120); }, { once: true });
+    };
+    function landFirstBuild(r, { why = '', seconds = 0 } = {}) {
+      const waited = document.getElementById('route-build-bar');
+      waited?.remove();
+      firstBuild = null;
+      document.body.classList.remove('route-building');
+      const t = r.trip || {};
+      if (r.state) trip.plan_state = r.state;
+      if (t.emoji) trip.emoji = t.emoji;
+      if (t.cover_image) trip.cover_image = t.cover_image;
+      paintHero();
+      pageCtx.replaceItems(r.items);
+      if ('description' in t) pageCtx.applySide({ trip: { description: t.description } });
+      // under the build screen the page was never scrolled: it opens on its days
+      if (!waited) toDays();
+      if (TripPages.current() === 'plan') TripPages.close(); // the build screen is over it
+      TripDayRecs.start();
+      if (!canEdit) return;
+      tuneCard();
+      if (why) TRIPMAKER.track?.('plan_build', { code: trip.share_code, fill: false, auto: true, count: r.items.length, days: trip.days, seconds, left_screen: why });
+      mergeSwipes();
+      landingShare(waited ? 900 : 2000);
+      if (restDue(firstEmptyDay())) buildRest('auto');
+    }
+    function showFirstBuild() {
+      const o = firstBuild;
+      document.getElementById('route-build-bar')?.remove();
+      const bar = document.createElement('div');
+      bar.id = 'route-build-bar';
+      bar.className = 'next-week-bar is-building first-build';
+      container.parentNode.insertBefore(bar, container);
+      const stopped = () => {
+        firstBuild = null;
+        document.body.classList.remove('route-building');
+        if (!isOwner) { bar.remove(); return; }
+        TripDayRecs.start();
+        bar.className = 'next-week-bar';
+        bar.innerHTML = '<p><b>הבנייה לא הסתיימה.</b></p><button type="button" class="btn btn-amber">לנסות שוב</button>';
+        bar.querySelector('button').onclick = () => { firstBuild = { why: 'again' }; showFirstBuild(); };
+      };
+      if (o.failed) { stopped(); return; }
+      document.body.classList.add('route-building');
+      const run = FirstBuild.of(trip.share_code) || FirstBuild.start(trip, { ask: isOwner && canEdit, building: o.why === 'opened' ? data.building : null });
+      // a trip of months is written as its areas, any other as its days (the first five of a long one)
+      const legs = trip.days > 30;
+      const span = trip.days > 10 && !legs ? 5 : trip.days;
+      const range = (a, b) => (a === b ? `יום ${a}` : `ימים ${a}–${b}`);
+      const esc = TRIPMAKER.esc;
+      bar.innerHTML = `
+        <p><b>צפי בונה את המסלול</b></p>
+        <div class="nw-progress is-real" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="בניית המסלול"><span></span></div>
+        <ol class="fb-days"></ol>`;
+      const list = bar.querySelector('.fb-days');
+      const line = bar.querySelector('.nw-progress');
+      const seen = new Set(); // what has been drawn once does not come in again
+      const inn = (k) => { if (seen.has(k)) return ''; seen.add(k); return ' fb-in'; };
+      let drawn = ''; let part = 0;
+      const rows = (b) => {
+        const days = (b && b.days) || []; const areas = (b && b.areas) || [];
+        if (legs) return (areas.length ? areas : [null, null, null]).map((a) => (a
+          ? { head: range(a.from, Math.min(a.to, trip.days)), about: a.area, stops: days.filter((d) => d.day >= a.from && d.day <= a.to).flatMap((d) => d.stops.map((s) => ({ ...s, time: '' }))) }
+          : { head: '', about: '', stops: [] }));
+        return Array.from({ length: span }, (_, i) => {
+          const d = days.find((x) => x.day === i + 1) || {};
+          const a = areas.find((x) => i + 1 >= x.from && i + 1 <= x.to);
+          return { head: range(i + 1, i + 1), about: d.focus || (a ? a.area : ''), stops: d.stops || [] };
+        });
+      };
+      const paint = () => {
+        const all = rows(run.progress);
+        const key = JSON.stringify(all);
+        if (key === drawn) return;
+        drawn = key;
+        const told = all.filter((r) => r.about).length / all.length;
+        const written = all.filter((r) => r.stops.length).length / all.length;
+        part = Math.max(part, 0.3 * told + 0.4 * written);
+        list.innerHTML = all.map((r, i) => `<li class="fb-day">
+          <div class="fb-h">${r.head ? `<b>${r.head}</b>` : ''}${r.about ? `<span class="fb-about${inn(i + r.about)}" data-no-i18n dir="auto">${esc(r.about)}</span>` : '<i class="fb-sk"></i>'}</div>
+          ${r.stops.length ? `<ul>${r.stops.map((s, k) => `<li class="${inn(i + s.title).trim()}" style="--i:${k}">${s.time ? `<time dir="ltr">${esc(s.time)}</time>` : ''}<span data-no-i18n dir="auto">${esc(s.title)}</span></li>`).join('')}</ul>` : ''}
+        </li>`).join('');
+      };
+      // where it is: the time builds take here, and never behind what is already on the screen
+      let usual = 24;
+      try { const v = +localStorage.getItem('tm_build_secs'); if (v > 8 && v < 120) usual = v; } catch { /* the usual */ }
+      const move = () => {
+        const x = run.seconds() / usual;
+        const p = Math.min(0.97, Math.max(part, x <= 1 ? x * 0.85 : 0.85 + 0.12 * (1 - Math.exp(-(x - 1) * 1.2))));
+        line.firstElementChild.style.width = `${(p * 100).toFixed(1)}%`;
+        line.setAttribute('aria-valuenow', String(Math.round(p * 100)));
+      };
+      paint(); move();
+      const off = run.on(paint);
+      const tick = setInterval(() => { if (bar.isConnected) move(); else { clearInterval(tick); off(); } }, 500);
+      run.done.then(
+        (r) => { if (bar.isConnected) landFirstBuild(r, { why: o.why || 'tap', seconds: run.seconds() }); },
+        (err) => {
+          if (!bar.isConnected) return;
+          TRIPMAKER.track?.('plan_build_lost', { code: trip.share_code, seconds: run.seconds(), days: trip.days, status: (err && err.status) || 0, quota: !!(err && err.quota) });
+          stopped();
+          if (err && err.quota) { bar.querySelector('b').textContent = err.message; bar.querySelector('button')?.remove(); }
+        },
+      ).finally(() => { clearInterval(tick); off(); });
+    }
+    if (firstBuild) { showFirstBuild(); requestAnimationFrame(pageTop); }
 
     // a /trip/CODE#budget link (or a reload mid-budget) lands straight on the budget page
     if ((location.hash === '#budget' || location.hash === '#budget-settings') && canEdit) {

@@ -199,17 +199,26 @@ const TRIPMAKER = {
   // fails, and the caller falls back to the sign-up it used to open.
   // One at a time: two presses a second apart used to mint two guests, and the second one's
   // sign-in replaced the first's, so the trip just made opened as a stranger's (Dec 27 2026).
+  // And one at a time in the whole browser: two windows of it, pressed together, each minted
+  // a guest of its own, and the storage they share kept the second one only.
   _identity: null,
   ensureIdentity() {
     if (!this._identity) {
-      this._identity = (async () => {
+      const alone = (fn) => (!this.user && navigator.locks && navigator.locks.request ? navigator.locks.request('tm-guest', fn) : fn());
+      this._identity = alone(async () => {
+        if (!this.user) { // the other window's, made while this one waited
+          try {
+            const [token, user] = [localStorage.getItem('tripmaker_token'), JSON.parse(localStorage.getItem('tripmaker_user') || 'null')];
+            if (token && user) { this.token = token; this.user = user; renderHeader(); }
+          } catch { /* no storage: this window is on its own */ }
+        }
         if (!this.user && window.__tmBack) await window.__tmBack.then(takeBack); // the one they were, before a new one
         if (this.user) return this.user;
         const data = await this.api('/api/auth/guest', { method: 'POST' });
         this.saveAuth(data.token, data.user);
         renderHeader();
         return this.user;
-      })().finally(() => { this._identity = null; });
+      }).finally(() => { this._identity = null; });
     }
     return this._identity;
   },
@@ -400,6 +409,43 @@ const TRIPMAKER = {
       const at = document.activeElement;
       if (field && !(at && at !== field && box.contains(at) && at.matches('input, textarea, select'))) field.focus();
     }, ms);
+  },
+  // The live globes (/plan, a trip's hero) are drawn by the graphics card, and their pictures
+  // of the same place stand in where there is none. On Dec 24-28 2026 two visitors on
+  // computers met answers of 4 to 10 seconds to a click on /plan: the processor was drawing
+  // the globe, and the page waited for it. A browser with no WebGL2 is there too: the map
+  // library's code for older ones does not compile on it.
+  // (tools/qa/walk.js looks at the globes on a machine like that: it asks for them anyway)
+  _weakGl: null,
+  weakGl() {
+    if (this._weakGl !== null) return this._weakGl;
+    try {
+      if (localStorage.getItem('tm_globe') === 'always') return (this._weakGl = false);
+    } catch { /* no storage */ }
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const x = gl && gl.getExtension('WEBGL_debug_renderer_info');
+      const card = gl ? String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : '';
+      this._weakGl = !gl || /swiftshader|llvmpipe|softpipe|software|basic render/i.test(card);
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    } catch { this._weakGl = false; }
+    return this._weakGl;
+  },
+  // And a card that is there and cannot keep up. Give it every animation frame's time while
+  // the globe is up: → true once the page stood still for 3 of the last 10 seconds.
+  frameWatch() {
+    let last = 0; let held = [];
+    document.addEventListener('visibilitychange', () => { last = 0; held = []; });
+    let always = false;
+    try { always = localStorage.getItem('tm_globe') === 'always'; } catch { /* no storage */ }
+    return (ts) => {
+      const gap = last ? ts - last : 0;
+      last = ts;
+      if (gap < 250 || always) return false;
+      held = held.filter((h) => ts - h.ts < 10000);
+      held.push({ ts, gap });
+      return held.length > 1 && held.reduce((n, h) => n + h.gap, 0) > 3000;
+    };
   },
   async muteHere(token) {
     try {

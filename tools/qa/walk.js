@@ -1938,8 +1938,8 @@ async function weakGpu(page, shot) {
       const s = await pc.evaluate(() => ({ late: window.__late, gaps: window.__gaps.sort((a, b) => b - a).slice(0, 5), flat: !!document.querySelector('.mg-stage.is-flat'), gpu: (() => { try { const g = document.createElement('canvas').getContext('webgl2'); const x = g.getExtension('WEBGL_debug_renderer_info'); return g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER); } catch { return 'none'; } })() }));
       console.log(`weak-gpu ${tag}: a press and its answer ${took.join('/')} ms, input waited ${s.late.join('/')} ms, longest frames ${s.gaps.join('/')} ms, flat ${s.flat}, ${s.gpu}`);
       await shot(`${tag}-computer`, { on: pc });
-      const worst = [...took].sort((a, b) => a - b)[3];
-      if (worst > 400) throw new Error(`${tag}: half of the presses wait over ${worst} ms for an answer`);
+      const worst = Math.max(...took);
+      if (worst > 900) throw new Error(`${tag}: a press waited ${worst} ms for its answer`);
     } finally { await ctx.close().catch(() => {}); }
   }
 }
@@ -1976,6 +1976,7 @@ async function runScene(browser, sc, own) {
     try {
       if (saidNo && !sessionStorage.tmSaidNo) { sessionStorage.tmSaidNo = '1'; localStorage.setItem('tm_ai_no', String(Date.now() - 6e4)); }
       localStorage.setItem('tm_analytics_optout', '1');
+      localStorage.setItem('tm_globe', 'always'); // no graphics card here: the globes are looked at all the same
       if (!fresh) localStorage.setItem('tm_ai_ok', '1');
       if (auth) { localStorage.setItem('tripmaker_token', auth.token); localStorage.setItem('tripmaker_user', JSON.stringify(auth.user)); }
     } catch { /* */ }

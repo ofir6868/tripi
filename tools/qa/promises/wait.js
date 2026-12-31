@@ -41,7 +41,7 @@ module.exports = [
       const town = 'מונמבסיה'; script(says, town);
       const me = await person('נועה לוי'); const trip = await draft(api, me, town); const page = await phone(me);
       await enter(page, BASE, trip);
-      await page.waitForFunction(() => window.TripPages); await page.evaluate(() => { window.__same = true; });
+      await page.waitForFunction(() => typeof TripPages !== 'undefined'); await page.evaluate(() => { window.__same = true; });
       await look(page, '1-start');
       const day = await when(page, new RegExp(FOCUS[0]), 9, sleep); await look(page, '2-days');
       must(day !== null, 'תשע שניות אחרי שהבנייה התחילה אין על המסך שום דבר מהטיול עצמו');

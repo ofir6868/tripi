@@ -5698,6 +5698,33 @@ body.route-building .tt-tabset, body.route-building footer { display: none !impo
 @keyframes nw-slide { 0% { transform: translateX(120%); } 100% { transform: translateX(-320%); } }
 @media (prefers-reduced-motion: reduce) { .nw-progress span { animation: none; width: 100%; opacity: .5; } }
 @media print { .keep-card, .next-week-bar { display: none !important; } }
+/* ---- the trip's first build on the trip's own page (trip.js showFirstBuild): the days in
+   their places, filling in as they are written; the bar's own frame would be a box in a box ---- */
+.next-week-bar.first-build { padding: 4px 0 0; border: 0; background: none; }
+.first-build > p { font-size: 1.05rem; }
+.nw-progress.is-real span { width: 0; animation: none; transition: width .6s linear; opacity: 1; }
+.fb-days { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+.fb-day {
+  padding: 13px 16px; border-radius: 18px; min-height: 48px;
+  background: rgb(var(--paper-rgb) / .045); border: 1px solid rgb(var(--paper-rgb) / .1);
+}
+.fb-h { display: flex; align-items: baseline; gap: 10px; min-height: 22px; }
+.fb-h b { flex: none; font-size: .95rem; color: var(--amber); }
+.fb-about { min-width: 0; font-weight: 600; line-height: 1.4; color: var(--paper); }
+.fb-day ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 7px; }
+.fb-day li { display: flex; align-items: baseline; gap: 10px; font-size: .92rem; line-height: 1.45; color: rgb(var(--paper-rgb) / .8); }
+.fb-day time { flex: none; width: 42px; font-size: .84rem; font-variant-numeric: tabular-nums; color: rgb(var(--paper-rgb) / .66); }
+.fb-sk {
+  flex: 1; max-width: 190px; height: 11px; border-radius: 99px; align-self: center;
+  background: linear-gradient(90deg, rgb(var(--paper-rgb) / .08), rgb(var(--paper-rgb) / .2), rgb(var(--paper-rgb) / .08));
+  background-size: 200% 100%; animation: fb-shine 1.5s linear infinite;
+}
+.fb-in { animation: fb-in .45s cubic-bezier(.22, .9, .3, 1) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes fb-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes fb-shine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .fb-sk, .fb-in { animation: none; } .nw-progress.is-real span { transition: none; width: 0; } }
+/* the build screen going off over the page it built */
+.ai-overlay.lifting, .bs-exit.lifting { opacity: 0; transition: opacity .22s ease; animation: none; pointer-events: none; }
 
 /* the second way off the sights screen (Chabad and synagogues): the same row, in the
    quiet voice, so the restaurants stay the loud one */

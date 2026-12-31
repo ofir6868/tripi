@@ -605,13 +605,23 @@
   // A failed save keeps the payload for a retry that costs nothing. → true once the page
   // is on its way out; anything else and the visitor is still here, with a retry on screen.
   let savingTrip = false;
+  // The press this trip comes from, named: when the answer to the save was lost on the way
+  // and it is sent again, the server gives back the trip it already made (routes/trips.js)
+  // instead of a second one. The same plan is the same press until a trip came of it.
+  let press = null;
+  const pressOf = (payload) => {
+    const plan = JSON.stringify(payload);
+    if (!press || press.plan !== plan) press = { plan, id: Array.from(crypto.getRandomValues(new Uint8Array(12)), (x) => x.toString(16).padStart(2, '0')).join('') };
+    return press.id;
+  };
   async function saveDraftTrip(payload, { plan_state = null, path = '' } = {}) {
     if (savingTrip) return;
     savingTrip = true;
     try {
       const trip = await TRIPMAKER.api('/api/trips', {
-        method: 'POST', body: JSON.stringify({ ...payload, draft: true, plan_state }),
+        method: 'POST', body: JSON.stringify({ ...payload, draft: true, plan_state, press: pressOf(payload) }),
       });
+      press = null;
       // the far side of the wall. Compare against trip_create_attempt: the gap
       // between the two is exactly what the account requirement costs.
       // followed immediately by location.href — must not sit in a batch

@@ -44,10 +44,7 @@
     if (net && (net.saveData || /(^|-)2g$/.test(net.effectiveType || ''))) return false;
     if (navigator.deviceMemory && navigator.deviceMemory < 3) return false;
     if (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4) return false;
-    try {
-      const c = document.createElement('canvas');
-      return !!(c.getContext('webgl2') || c.getContext('webgl'));
-    } catch { return false; }
+    return !TRIPMAKER.weakGl(); // no graphics card behind it: the page would wait for every frame
   }
 
   // the same library the trip map loads, by the same URL, so the two share one download
@@ -569,8 +566,11 @@
     // the globe is on screen and the tab is in front
     const full = segs.reduce((a, s) => a.concat(a.length ? s.slice(1) : s), []);
     let cruise = 0; let lastTs = 0;
+    const slow = TRIPMAKER.frameWatch();
     const fly = (ts) => {
       if (!map) return;
+      // the plane stops where it is, and with it the drawing: the globe stays as a picture
+      if (slow(ts)) { trace('too slow: the plane rests'); return; }
       requestAnimationFrame(fly);
       const dt = Math.min(64, ts - (lastTs || ts)); lastTs = ts;
       if (document.hidden || el.getBoundingClientRect().bottom < 0) return;

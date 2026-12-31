@@ -51,6 +51,9 @@ const arrivalFit = require('../lib/arrival-fit');
 const actions = require('../lib/plan-actions');
 const { inTransaction } = require('../lib/guest');
 const { lockTrip } = require('../lib/trip-lock');
+const buildProgress = require('../lib/build-progress');
+const { pinTrip } = require('../lib/pin-sweep');
+const { keepAlive } = require('../lib/background');
 const clock = require('../lib/trip-clock');
 const moments = require('../lib/moments');
 const tripForecast = require('../lib/trip-forecast');
@@ -1499,7 +1502,9 @@ const BUILD_WEEK = 7;
 // days land sooner; the rest is built from the route itself, behind what is being read
 // (public/js/trip.js buildRest).
 const BUILD_FIRST = 5;
-const BUILD_CLAIM_MS = 5 * 60e3; // the platform ends a request at 300 s
+// how long the first build, which somebody is standing and waiting for, may look its places
+// up on the map; the rest are placed right behind it (lib/pin-sweep.js pinTrip)
+const FIRST_PLACES_MS = 10000;
 const partBuiltText = (part, n, days, fill) => {
   const span = part.from === part.to ? `יום ${part.from}` : `ימים ${part.from}–${part.to}`;
   const head = fill
@@ -1518,6 +1523,7 @@ const partBuiltText = (part, n, days, fill) => {
 router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) => {
   let client = null;
   let claimed = null; // this request holds the trip's automatic build
+  let note = null; // ...and writes down how far it got, for the pages waiting for it
   let phase = 'read'; // read → build → write: which of them failed decides what the traveller is told
   try {
     if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: 'בניית AI לא זמינה כרגע' });
@@ -1553,13 +1559,15 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     // (reproduced 2026-12-23). The first one in takes the trip; the second is told that it
     // is being built and waits for that route. A claim left by a build that died expires.
     if (req.body && req.body.auto && !fill) {
+      const at = Date.now();
       const { rowCount } = await pool.query(
-        `UPDATE trips SET plan_state = jsonb_set(COALESCE(plan_state, '{}'::jsonb), '{building_at}', to_jsonb($2::bigint))
+        `UPDATE trips SET plan_state = jsonb_set(COALESCE(plan_state, '{}'::jsonb) - 'progress', '{building_at}', to_jsonb($2::bigint))
           WHERE id = $1 AND COALESCE((plan_state->>'building_at')::bigint, 0) < $2::bigint - $3::bigint`,
-        [trip.id, Date.now(), BUILD_CLAIM_MS]
+        [trip.id, at, buildProgress.CLAIM_MS]
       );
       if (!rowCount) return res.status(409).json({ error: 'המסלול כבר נבנה', building: true });
       claimed = trip.id;
+      note = buildProgress.track(pool, trip.id, at);
     }
     phase = 'build';
     // A long trip is written a week at a time. On 2026-11-20 a 30-day trip asked for all
@@ -1616,6 +1624,8 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
       startDate: trip.start_date || null,
       only,
       landmarks: outline,
+      onProgress: note,
+      placesMs: fill ? 0 : FIRST_PLACES_MS,
       ph,
     });
     if (!built.items.length) throw Object.assign(new Error('empty build'), { empty: true });
@@ -1740,10 +1750,12 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     client = null;
     const fresh = await loadItems(pool, trip.id);
     const { rows: t } = await pool.query('SELECT description, emoji, cover_image FROM trips WHERE id = $1', [trip.id]);
+    // the stops the map had no answer about in time get it now, behind the open route
+    if (!fill && fresh.some((it) => it.lat == null && it.place_query)) keepAlive(pinTrip(trip.id).catch((err) => console.warn('pins behind the build:', err.message)));
     res.json({ items: fresh, plan: built.plan, message: row, state, trip: t[0], part, timing: built.timing || null });
   } catch (err) {
     if (client) await client.query('ROLLBACK').catch(() => {});
-    if (claimed) await pool.query("UPDATE trips SET plan_state = plan_state - 'building_at' WHERE id = $1", [claimed]).catch(() => {});
+    if (claimed) await pool.query("UPDATE trips SET plan_state = plan_state - 'building_at' - 'progress' WHERE id = $1", [claimed]).catch(() => {});
     // The trip was deleted while its build ran (a build is half a minute of model and
     // geocoder; on 2026-12-15..20 eleven writes landed on trips already gone — mostly the
     // nightly QA walk deleting its test trip while the page's "next week" fill was still

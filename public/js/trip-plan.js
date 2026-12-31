@@ -1349,11 +1349,14 @@ const TripPlan = (() => {
       // destination with no deck): the trip page as it stands, told that a build is on its
       // way so it shows the days coming the way a long trip's next week comes (trip.js
       // routeBuilding). The build itself goes on: its request is keepalive, and the route
-      // writes the trip whether or not anyone is still holding the answer.
+      // writes the trip whether or not anyone is still holding the answer. A trip's first
+      // build is left without leaving the page: the trip is under this screen already, and
+      // loading it again was another empty wait of up to eight seconds on a slow phone.
       let exited = false;
       const exit = (why) => {
         exited = true;
         document.removeEventListener('visibilitychange', onHide);
+        if (auto) { ctx.showBuild({ why }); lift(); return; }
         try {
           sessionStorage.setItem('tm_route_building_' + ctx.trip.share_code, JSON.stringify({
             t: Date.now() - overlay.seconds() * 1000, count: (ctx.items && ctx.items().length) || 0,
@@ -1364,6 +1367,13 @@ const TripPlan = (() => {
       };
       const overlay = showOverlay(long ? (fill ? 'את השבוע הבא' : 'את הימים הראשונים') : fill ? 'את שאר הימים' : 'את הטיול',
         { days: span, long: long && !fill ? ctx.trip.days : 0, exit });
+      // the screen goes off once the trip page under it has been drawn as it now stands
+      const lift = () => setTimeout(() => {
+        const el = document.querySelector('.ai-overlay');
+        if (el) el.classList.add('lifting');
+        document.querySelector('.bs-exit')?.classList.add('lifting');
+        setTimeout(() => overlay.remove(), 240);
+      }, 380);
       const before = lastBuiltId();
       // Whoever walks away mid-build is the number this screen exists to shrink, so it is
       // counted: how many seconds in, and whether the tab was closed or only set aside.
@@ -1379,7 +1389,8 @@ const TripPlan = (() => {
       TRIPMAKER.track?.('plan_build_start', { code: ctx.trip.share_code, fill, auto, days: ctx.trip.days });
       try {
         let r;
-        try {
+        if (auto) r = await FirstBuild.start(ctx.trip, { ask: true, building: ctx.building }).done;
+        else try {
           r = await api(ctx, '/build', { method: 'POST', body: JSON.stringify({ fill, auto }), keepalive: true });
         } catch (err) {
           // a long build outlives the hops in front of the server: Cloudflare cuts the wait
@@ -1393,6 +1404,13 @@ const TripPlan = (() => {
           if (!overlay.deckShown()) overlay.say('הבנייה עדיין רצה — מחכים לה… ✈️');
           r = await awaitBuilt(before);
           if (!r) throw err;
+        }
+        // (left for the trip page already: the days are on it — trip.js routeBuilding)
+        if (exited) {
+          if (r.state) { state = r.state; ctx.trip.plan_state = state; }
+          building = false;
+          await promoteAreas(r.plan);
+          return true;
         }
         overlay.done();
         // The route's first screen should open with its photos (Ofir, 2026-12-14: "עדיף
@@ -1430,26 +1448,19 @@ const TripPlan = (() => {
         // the page is about to go: its going is not someone walking away mid-build (every
         // landing used to count as one in plan_build_left)
         document.removeEventListener('visibilitychange', onHide);
+        if (auto) { building = false; ctx.landBuild(r); lift(); return true; }
         landOnRoute();
         return true;
       } catch (err) {
-        // gone to the trip page already: a request cut by the page leaving is not a failure
-        if (exited) return true;
-        overlay.remove();
         building = false;
+        // on the trip page already: it says so there, with the way to try again
+        if (exited) return true;
+        // a trip with no route has one screen that can say what happened and go on from
+        // there: its own page, where the days should have been
+        if (auto && !(err && (err.quota || err.aiOff))) { document.removeEventListener('visibilitychange', onHide); ctx.showBuild({ why: 'failed', failed: true }); lift(); return true; }
+        overlay.remove();
         document.removeEventListener('visibilitychange', onHide);
         TRIPMAKER.track?.('plan_build_failed', { code: ctx.trip.share_code, fill, auto, seconds: overlay.seconds(), status: (err && err.status) || 0, quota: !!(err && err.quota) });
-        // another page of this trip is building it right now (409, building): wait for that one
-        if (err && err.building) {
-          autoMark(true);
-          const wait = showOverlay('את הטיול');
-          if (await awaitBuilt(null)) { landOnRoute(); return true; }
-          wait.remove();
-          paint();
-          return false;
-        }
-        // the server found a route already standing (409): nothing failed — go and read it
-        if (err && err.status === 409 && auto) { landOnRoute(); return true; }
         if (err && err.quota) { outOfQuota(err.quota); return false; }
         msgs.push({ role: 'ai', text: '⚠️ ' + ((err && err.message) || 'הבנייה נכשלה — נסו שוב'), payload: {}, transient: true });
         paint();
@@ -1458,16 +1469,8 @@ const TripPlan = (() => {
     }
 
     // ---- the wizard's trip: built before anything is asked (routes/plan.js AUTOBUILD_TEXT) ----
-    // The mark in sessionStorage is the build this tab already started: a reload while it
-    // runs waits for that build to land instead of starting (and paying for) a second one
-    // over it. Past five minutes the route has given up (300 s), so the mark is stale.
-    const AUTO_KEY = 'tm_autobuild_' + ctx.trip.share_code;
-    const autoStarted = () => {
-      try { const t = +sessionStorage.getItem(AUTO_KEY); return t && Date.now() - t < 5 * 60 * 1000; } catch { return false; }
-    };
-    const autoMark = (on) => {
-      try { if (on) sessionStorage.setItem(AUTO_KEY, String(Date.now())); else sessionStorage.removeItem(AUTO_KEY); } catch { /* private mode: a reload may build twice */ }
-    };
+    // Whether it runs already is the server's to say, not this tab's (first-build.js): a
+    // reload in the middle never gets here, the trip page shows that build instead.
     // "the next week", asked for from the route itself (trip.js paintNextWeek): the page
     // came here to build it, so it starts without a second tap. The mark is read once.
     const fillNextDue = () => {
@@ -1484,20 +1487,7 @@ const TripPlan = (() => {
     // and the server refuses an automatic build over stops as well (routes/plan.js).
     const hasRoute = () => !!(ctx.items && ctx.items().length);
     const autobuildDue = () => !!(state && state.autobuild && state.stage !== 'done' && !lastBuiltId() && !hasRoute());
-    async function autobuild() {
-      if (autoStarted()) {
-        const overlay = showOverlay('את הטיול');
-        const r = await awaitBuilt(null);
-        if (r) { landOnRoute(); return; }
-        overlay.remove();
-        autoMark(false);
-        paint();
-        return;
-      }
-      autoMark(true);
-      const ok = await build(false, { auto: true });
-      if (!ok) autoMark(false);
-    }
+    const autobuild = () => build(false, { auto: true });
 
     // what the route opens on, made ready behind the build screen (see build())
     function warmRoute(items) {
