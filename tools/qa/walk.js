@@ -470,6 +470,7 @@ function scenes(own) {
     // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)
     S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),
     S('plan-weak-gpu', '/plan', { steps: [weakGpu] }),
+    S('plan-build-watched', '/plan', { fresh: true, steps: [watchBuild] }),
     S('plan-pressed-twice', '/plan', { fresh: true, saidNo: true, steps: [pressedTwice] }),
     // "לא עכשיו" to the AI in the iPhone app's planner, on two new phones: a place with a guide opens its route, a place
     // without one an empty trip, and nothing of either is sent to the model
@@ -1941,6 +1942,46 @@ async function weakGpu(page, shot) {
       const worst = Math.max(...took);
       if (worst > 900) throw new Error(`${tag}: a press waited ${worst} ms for its answer`);
     } finally { await ctx.close().catch(() => {}); }
+  }
+}
+
+// A stranger builds a trip on the live site and watches it being built; in the middle they leave
+// the build screen, and then reload the page. The days have to be there all the way, filling in,
+// and the route has to land (Dec 31: it used to be a thin bar over an empty trip). A real build,
+// so only when it is asked for by name; the guest and the trip are deleted.
+async function watchBuild(page, shot) {
+  if (!ONLY) return;
+  const made = []; let asked = 0;
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/plan/build')) asked++; });
+  page.on('response', async (r) => { if (r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/trips' && r.ok()) { const t = await r.json().catch(() => null); if (t) made.push(t); } });
+  await page.route('**/api/auth/guest', (r) => r.continue({ headers: { ...r.request().headers(), 'x-tripmaker-test': '1' } }));
+  await page.waitForFunction(() => window.PlanWizard);
+  await page.evaluate(() => { PlanWizard.add({ name: 'נאפליו', country: 'יוון', cc: 'gr', lat: 37.5673, lon: 22.8016 }); PlanWizard.setDays(4); });
+  await page.locator('.pc-w #ai-full').waitFor({ timeout: 15000 }); await sleep(1200);
+  const t0 = Date.now(); const at = () => ((Date.now() - t0) / 1000).toFixed(0);
+  const told = async (sel, max) => { const end = Date.now() + max; while (Date.now() < end) { if (await page.locator(sel).count().catch(() => 0)) return true; await sleep(250); } return false; };
+  try {
+    await page.locator('.pc-w #ai-full').click();
+    await page.waitForURL(/\/trip\//, { timeout: 20000 });
+    if (await told('.bs-exit', 9000)) { await sleep(1500); await shot(`screen-${at()}s`); await page.locator('.bs-exit').click({ timeout: 3000 }).catch(() => {}); }
+    if (!(await told('.first-build .fb-day, .cal-devt[data-item]', 9000))) throw new Error('out of the build screen, and the trip is empty');
+    await sleep(700); await shot(`trip-${at()}s`, { check: true });
+    if (!(await told('.first-build .fb-about, .cal-devt[data-item]', 15000))) throw new Error('fifteen seconds on, nothing of the trip is on the screen');
+    await sleep(700); await shot(`days-${at()}s`, { check: true });
+    await page.reload({ waitUntil: 'commit' });
+    if (!(await told('.first-build .fb-about, .cal-devt[data-item]', 12000))) throw new Error('reloaded in the middle of the build, and the trip is empty');
+    await sleep(700); await shot(`reloaded-${at()}s`, { check: true });
+    if (await told('.first-build .fb-day li, .cal-devt[data-item]', 40000)) { await sleep(900); await shot(`stops-${at()}s`); }
+    if (!(await told('.cal-devt[data-item]', 90000))) throw new Error('a minute and a half later there is still no route');
+    const s = at(); await sleep(2500); await shot(`landed-${s}s`, { check: true });
+    if (await page.locator('.first-build').count()) throw new Error('the route is here and the page still says it is being built');
+    console.log(`watched build: landed at ${s}s, asked ${asked}×`);
+    if (asked !== 1) throw new Error(`one build was asked for ${asked} times`);
+  } finally {
+    const token = await page.evaluate(() => localStorage.getItem('tripmaker_token')).catch(() => null);
+    // the server finishes what it is building before the trip goes
+    if (token) { await sleep(1500); await api('/api/me/delete', { method: 'POST', token, body: { confirm: true } }); }
+    for (const t of made) { const r = await fetch(`${BASE}/api/trips/code/${t.share_code}`, { headers: { 'x-tripmaker-test': '1' } }); console.log(`the test trip after deleting: ${r.status}`); if (r.status !== 404) throw new Error(`the test trip is still there (${r.status})`); }
   }
 }
 
