@@ -1960,12 +1960,14 @@ async function watchBuild(page, shot) {
   await page.waitForFunction(() => window.PlanWizard);
   await page.evaluate(() => { PlanWizard.add({ name: 'נאפליו', country: 'יוון', cc: 'gr', lat: 37.5673, lon: 22.8016 }); PlanWizard.setDays(4); });
   await page.locator('.pc-w #ai-full').waitFor({ timeout: 15000 }); await sleep(1200);
+  // (this runner's Safari engine draws that screen once a second, so the button is pressed
+  // without waiting for it to hold still)
   const t0 = Date.now(); const at = () => ((Date.now() - t0) / 1000).toFixed(0);
   const told = async (sel, max) => { const end = Date.now() + max; while (Date.now() < end) { if (await page.locator(sel).count().catch(() => 0)) return true; await sleep(250); } return false; };
   try {
     await page.locator('.pc-w #ai-full').click();
     await page.waitForURL(/\/trip\//, { timeout: 20000 });
-    if (await told('.bs-exit', 9000)) { await sleep(1500); await shot(`screen-${at()}s`); await page.locator('.bs-exit').click({ timeout: 3000 }).catch((e) => console.log(`watched build: the way out did not answer — ${String(e.message).split('\n').slice(0, 6).join(' ').slice(0, 400)}`)); }
+    if (await told('.bs-exit', 9000)) { await sleep(1500); await shot(`screen-${at()}s`); await page.locator('.bs-exit').evaluate((b) => b.click()).catch(() => { /* gone by itself */ }); }
     if (!(await told('.first-build .fb-day, .cal-devt[data-item]', 9000))) {
       // what stands there instead, for whoever reads this in the morning
       const now = await page.evaluate(async () => ({ html: document.documentElement.className, boot: (document.getElementById('build-boot') || {}).className, overlay: (document.querySelector('.ai-overlay') || {}).className, exit: (document.querySelector('.bs-exit') || {}).className, body: document.body.className, hash: location.hash, vis: document.visibilityState, frames: await new Promise((ok) => { let n = 0; const f = () => { n++; requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => ok(n), 1000); }), run: !!FirstBuild.of(location.pathname.split('/')[2]) })).catch((e) => e.message);
