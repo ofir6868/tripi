@@ -1,7 +1,7 @@
 // Preloaded into the server under test (node -r tools/qa/promises/model.js server.js):
 // no internet (tools/visual/offline.js), and in place of the AI a script. The promise under
 // test is the app's — "צפי offered a flight, I tapped אישור, it is in the trip" — so what the
-// model says is written down by the scene (QA_MODEL_FILE: [{ schema, when, answer }], `when` a
+// model says is written down by the scene (QA_MODEL_FILE: [{ schema, when, answer, wait }], `when` a
 // phrase of the traveller's that only this scene writes), and
 // everything after it, from the cleaning of the answer to the row in the database, is the
 // real code. Costs nothing, and fails only when we broke something.
@@ -36,6 +36,7 @@ globalThis.fetch = async (input, init) => {
   // an ask no scene wrote an answer for: the way a provider that is down refuses it
   if (said === undefined) { console.log(`model: no script for ${name}`); return json(503, { error: { message: `no script for ${name}` } }); }
   console.log(`model: ${name}`);
+  if (line.wait) await new Promise((r) => setTimeout(r, line.wait)); // a model that takes its time, as the real one does
   const text = JSON.stringify(said);
   const usage = { prompt_tokens: 0, completion_tokens: 0, input_tokens: 0, output_tokens: 0 };
   if (/\/responses$/.test(url)) {

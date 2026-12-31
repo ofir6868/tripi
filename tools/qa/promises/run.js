@@ -150,8 +150,8 @@ async function phone(who, S, { zone = 'Asia/Jerusalem', app = false } = {}) {
 
 // ---- what a scene can do -----------------------------------------------------------------
 const lines = [];
-// what the scripted model says when asked something that contains `when`
-function says(schema, when, answer) { lines.unshift({ schema, when, answer }); fs.writeFileSync(MODEL, JSON.stringify(lines)); }
+// what the scripted model says when asked something that contains `when`, `wait` ms later
+function says(schema, when, answer, { wait = 0 } = {}) { lines.unshift({ schema, when, answer, wait }); fs.writeFileSync(MODEL, JSON.stringify(lines)); }
 const RECS = { text: 'הנה.', cards: [], ops: [], actions: [] };
 const TURN = { text: 'הנה.', stage: 'done', build_now: false, approve_pending: false, commit: false, trip_ready: false, suggestions: [], facts: [], pending_questions: [], areas: null, flights: null, cards: [], ops: [], actions: [] };
 const OP = { action: 'add', id: null, day_number: null, time_label: null, title: null, note: null, place_query: null, category: null, area: null, cost: null, cost_currency: null };
@@ -233,7 +233,7 @@ module.exports = { boot };
 
 if (require.main === module) {
   boot(async () => {
-    const todo = [...require('./promises'), ...require('./together'), ...require('./own')].filter((p) => !ONLY.length || ONLY.some((o) => p.name.startsWith(o)));
+    const todo = [...require('./promises'), ...require('./together'), ...require('./own'), ...require('./wait')].filter((p) => !ONLY.length || ONLY.some((o) => p.name.startsWith(o)));
     const done = [];
     // the slow ones first, and never more phones at once than the machine can draw
     const queue = [...todo].sort((a, b) => (b.slow || 0) - (a.slow || 0));

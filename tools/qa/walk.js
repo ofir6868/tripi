@@ -469,6 +469,7 @@ function scenes(own) {
     S('asks-report', `/trip/${SOURCE_TRIP}`, { fresh: true, steps: [reportQuestion] }),
     // /plan glides down to Tzafi's question ~1.8s after the globe shows: on purpose (Ofir, Dec 14)
     S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),
+    S('plan-weak-gpu', '/plan', { steps: [weakGpu] }),
     S('plan-pressed-twice', '/plan', { fresh: true, saidNo: true, steps: [pressedTwice] }),
     // "לא עכשיו" to the AI in the iPhone app's planner, on two new phones: a place with a guide opens its route, a place
     // without one an empty trip, and nothing of either is sent to the model
@@ -1903,6 +1904,44 @@ async function notch(ctx, page, mode) {
     });
     return null;
   } catch (e) { return `notch: ${String(e.message).split('\n')[0]}`; }
+}
+
+// The planner on a computer with no graphics card to speak of (this runner is one). On Dec 24-28
+// 2026 two visitors on computers met answers of 4 to 10 seconds to a click there: the turning
+// globe took the page's whole time. So: the page is used the way they used it, and every press
+// has to be answered while it stands.
+async function weakGpu(page, shot) {
+  if (ENGINE !== 'chromium') return; // Safari's engine draws no globe on this runner
+  for (const [tag, url, sel] of [['plan', '/plan', 'textarea:visible, input[type=text]:visible'], ['trip', `/trip/${VISITOR_TRIP}`, '.cds-btn']]) {
+    const ctx = await page.context().browser().newContext({ viewport: { width: 1680, height: 950 }, deviceScaleFactor: 2, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', colorScheme: 'dark', ...localAssets.contextOptions(), serviceWorkers: 'block' });
+    try {
+      await localAssets.install(ctx, BASE);
+      await ctx.addInitScript(() => {
+        try { localStorage.setItem('tm_analytics_optout', '1'); } catch { /* */ }
+        window.__late = []; window.__gaps = [];
+        for (const k of ['pointerdown', 'keydown']) addEventListener(k, (e) => window.__late.push(Math.round(performance.now() - e.timeStamp)), true);
+        let last = 0; const f = (t) => { if (last) window.__gaps.push(Math.round(t - last)); last = t; requestAnimationFrame(f); }; requestAnimationFrame(f);
+      });
+      const pc = await ctx.newPage(); pc.setDefaultTimeout(30_000);
+      await pc.goto(BASE + url, { waitUntil: 'load' });
+      await sleep(9000); // the globe is up and has been turning for a while
+      await pc.evaluate(() => { window.__late = []; window.__gaps = []; });
+      const box = await pc.locator(sel).first().boundingBox();
+      const took = [];
+      for (let i = 0; i < 6; i++) {
+        const t = Date.now();
+        await pc.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        if (tag === 'plan') await pc.keyboard.press(String.fromCharCode(97 + i));
+        await pc.evaluate(() => 1); took.push(Date.now() - t);
+        await sleep(500);
+      }
+      const s = await pc.evaluate(() => ({ late: window.__late, gaps: window.__gaps.sort((a, b) => b - a).slice(0, 5), flat: !!document.querySelector('.mg-stage.is-flat'), gpu: (() => { try { const g = document.createElement('canvas').getContext('webgl2'); const x = g.getExtension('WEBGL_debug_renderer_info'); return g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER); } catch { return 'none'; } })() }));
+      console.log(`weak-gpu ${tag}: a press and its answer ${took.join('/')} ms, input waited ${s.late.join('/')} ms, longest frames ${s.gaps.join('/')} ms, flat ${s.flat}, ${s.gpu}`);
+      await shot(`${tag}-computer`, { on: pc });
+      const worst = [...took].sort((a, b) => a - b)[3];
+      if (worst > 400) throw new Error(`${tag}: half of the presses wait over ${worst} ms for an answer`);
+    } finally { await ctx.close().catch(() => {}); }
+  }
 }
 
 // ---- running one scene -----------------------------------------------------------------
