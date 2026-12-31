@@ -172,8 +172,7 @@ const TripFlights = (() => {
     };
     const title = item ? esc(item.title) : 'חיפוש טיסות';
     TripPages.sheet('flight-sheet', {
-      title: `<span class="tf-plane" aria-hidden="true">✈️</span> ${title}`,
-      sub: 'הטיסות הזולות שמתאימות לכם, בשקלים',
+      title,
       cls: 'tf-sheet',
       html: shell(),
       onOpen: (body) => { S.body = body; wire(); fillQuery(); go(); },
@@ -383,9 +382,9 @@ const TripFlights = (() => {
     const all = (r && r.results) || [];
     if (!r || !r.ok || !all.length) {
       const msg = S.err ? `${esc(S.err)}.`
-        : r && r.ok && r.recent ? 'אין לנו מחיר אחרון ליום הזה. את הטיסות והמחירים של היום רואים באתרי החיפוש:'
+        : r && r.ok && r.recent ? 'אין לנו מחיר ליום הזה. רואים אותו כאן:'
         : r && r.ok ? 'לא מצאנו טיסות במסלול הזה ביום הזה. שווה לבדוק יום לפני או אחרי, או שדה תעופה סמוך.'
-          : 'לא הצלחנו להביא מחירים כרגע. אפשר לבדוק את אותו מסלול ותאריך באתרי החיפוש:';
+          : 'לא הצלחנו להביא מחירים כרגע. רואים אותם כאן:';
       el.innerHTML = `<p class="tf-empty">${msg}</p>${linksHtml(r, true)}`;
       return;
     }
@@ -400,7 +399,7 @@ const TripFlights = (() => {
     if (r.recent) {
       el.innerHTML = `
       <p class="tf-sum">הזול שנמצא ליום הזה ביומיים האחרונים${direct.length && direct.length < all.length ? ` · ישירה מ־${ils(Math.min(...direct.map((j) => j.perAdult || j.price)))}` : ''}</p>
-      ${all.map((j) => cardHtml(j, { cheapest: j === cheapest, fastest: false, per })).join('')}
+      ${[...all].sort((a, b) => a.price - b.price).map((j) => cardHtml(j, { cheapest: j === cheapest, fastest: false, per })).join('')}
       ${linksHtml(r, false)}`;
       return;
     }
@@ -495,7 +494,6 @@ const TripFlights = (() => {
         <a class="btn btn-amber" href="${esc(bookUrl(j))}" target="_blank" rel="noopener" data-book>בדיקה והזמנה</a>
         ${canSave ? '<button type="button" class="btn btn-ghost" data-save>שמירה בטיול</button>' : ''}
       </div>
-      <p class="tf-fine">${j.recent ? 'זה המחיר הזול שנמצא לאחרונה. באתר ההזמנה רואים את המחיר העדכני ואת כל הטיסות.' : 'ההזמנה נעשית באתר חיצוני. המחיר שם עשוי להשתנות מעט עד ההזמנה.'}</p>
     </div>`;
   }
 
@@ -522,7 +520,7 @@ const TripFlights = (() => {
     const at = r.at ? new Date(r.at).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }) : '';
     return prominent
       ? `<div class="tf-acts tf-ext">${a(L.google, 'Google Flights')}${a(L.skyscanner, 'Skyscanner')}${a(L.kayak, 'Kayak')}</div>`
-      : `<p class="tf-foot">המחירים בשקלים, כולל מסים, כפי שהם ${at ? `ב־${at}` : 'ברגע החיפוש'}. להשוואה: ${a(L.google, 'Google Flights')} · ${a(L.skyscanner, 'Skyscanner')} · ${a(L.kayak, 'Kayak')}</p>`;
+      : `<p class="tf-foot">${at ? `מחירים מ־${at}, כולל מסים · ` : ''}להשוואה: ${a(L.google, 'Google Flights')} · ${a(L.skyscanner, 'Skyscanner')} · ${a(L.kayak, 'Kayak')}</p>`;
   }
 
   // ---------- taps ----------

@@ -5978,7 +5978,7 @@ body.share-ask-up .ai-ask-cta { opacity: 0; pointer-events: none; }
 .tf-air b { font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tf-air small { color: var(--paper-dim); font-size: .74rem; text-align: right; }
 .tf-price { grid-area: price; display: flex; flex-direction: column; align-items: flex-end; }
-.tf-price b { font-size: 1.15rem; color: var(--amber); line-height: 1.1; }
+.tf-price b { font-size: 1.15rem; color: var(--paper); line-height: 1.1; }
 .tf-card.best .tf-price b { color: var(--mint); }
 .tf-price small { color: var(--paper-dim); font-size: .72rem; white-space: nowrap; }
 .tf-times { grid-area: times; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
