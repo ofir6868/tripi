@@ -1495,6 +1495,7 @@ router.post('/api/trips', authRequired, async (req, res) => {
     client = await pool.connect();
     const countryText = country || [...new Set(dests.map((d) => d.country).filter(Boolean))].join(', ') || null;
     await client.query('BEGIN');
+    const code = await uniqueShareCode(client);
     // One press, one trip, also when the answer to the first request was lost on the way and
     // the traveller (or the page) sent it again: the same press gets the trip it already made.
     // The lock is for the two of them arriving together.
@@ -1506,7 +1507,6 @@ router.post('/api/trips', authRequired, async (req, res) => {
           WHERE owner_id = $1 AND plan_state->>'press' = $2 AND created_at > now() - interval '1 day' LIMIT 1`, [req.user.id, press]);
       if (made[0]) { await client.query('ROLLBACK'); return res.json(made[0]); }
     }
-    const code = await uniqueShareCode(client);
     const nDays = clampDays(days);
     // the wizard's style answers ride into the draft's planning memory, so the
     // planning chat opens already knowing what these travellers came for
