@@ -2041,12 +2041,21 @@ const longTrip = (names) => async function plansLong(page, shot) {
       const code = new URL(pc.url()).pathname.split('/')[2];
       const token = await pc.evaluate(() => localStorage.getItem('tripmaker_token'));
       for (const t of made) LIVE.set(t.id, token); // a stopped job still deletes them
+      // the moment the first days land, half a second at a time: never a screen with nothing on it
+      const moves = []; pc.on('framenavigated', (f) => { if (f === pc.mainFrame()) moves.push(`${at()}s ${new URL(f.url()).pathname}${new URL(f.url()).hash}`); });
+      const landing = async () => {
+        for (let k = 0; k < 12; k++) {
+          const has = await pc.evaluate(() => ({ text: document.body ? document.body.innerText.trim().length : 0, html: document.documentElement.className, ready: document.readyState, boot: !!document.getElementById('build-boot'), overlay: (document.querySelector('.ai-overlay') || {}).className || '', loader: (document.getElementById('trip-loader') || {}).className ?? 'none' })).catch((e) => ({ gone: e.message.slice(0, 60) }));
+          await snap(`first-days-${k}`); console.log(`landing ${name} ${k} at ${at()}s: ${JSON.stringify(has)}`); await sleep(500);
+        }
+        console.log(`moves of ${name}: ${moves.join(' | ')}`);
+      };
       const line = []; let full = new Set(); let quiet = 0; let said = '';
       while (at() < 420) {
         const r = await api(`/api/trips/code/${code}`, { token }).catch(() => null);
         if (r) {
           const now = new Set((r.items || []).map((x) => x.day_number));
-          if (now.size !== full.size) { line.push(`${at()}s: ${now.size}`); full = now; if (line.length === 1) { await sleep(1500); await snap('first-days'); } }
+          if (now.size !== full.size) { line.push(`${at()}s: ${now.size}`); full = now; if (line.length === 1) await landing(); }
           if (r.trip.days !== days) { bad.push(`${name}: asked for ${days} days, the trip has ${r.trip.days}`); break; }
           if (full.size >= days) break;
         }
