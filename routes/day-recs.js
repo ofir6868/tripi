@@ -858,6 +858,9 @@ router.post('/api/trips/code/:code/day-recs/refresh', authRequired, async (req, 
     }
     // 'missing' is what browsers running the older page still send for this
     const scope = b.scope === 'all' ? 'all' : 'auto';
+    // the empty days of a long trip are being written right now (routes/plan.js runRest): picks
+    // for them would be three model calls a day for days that have their stops a minute later
+    if (scope === 'auto' && Number((trip.plan_state || {}).rest_at) > Date.now() - 150e3) return res.json({ ...(await snapshot(trip.id)), remaining: null });
     const items = await loadItems(trip.id);
     regenerate(trip, { scope, ph, sig: planSignature(trip, items) });
     res.json({ ...(await snapshot(trip.id)), remaining: null });

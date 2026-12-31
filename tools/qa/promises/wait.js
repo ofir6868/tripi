@@ -195,15 +195,18 @@ module.exports = [
       const me = await person('נועה לוי'); const trip = await longDraft(api, me, towns); const page = await phone(me);
       await page.setViewportSize({ width: 1536, height: 730 });
       await enter(page, BASE, trip);
-      let left = null; let early = 0;
+      let ideas = 0; page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/day-recs/refresh')) ideas++; });
+      let left = null; let early = 0; let asked = 0;
       for (let i = 0; i < 60; i++) {
         early = await page.getByText('המסלול מוכן', { exact: true }).locator('visible=true').count().catch(() => 0);
         left = await missing(db, trip.share_code); if (!left.length) break;
+        asked = ideas;
         must(!early, `הדף אומר שהמסלול מוכן, וימים ${left.join(', ')} עדיין לא בנויים`);
         await sleep(500);
       }
       const calm = await page.locator('#next-week-bar').waitFor({ state: 'detached', timeout: 8000 }).then(() => true, () => false); await look(page, 'end');
       must(!left.length, `דקה אחרי, ימים ${left.join(', ')} עדיין ריקים, והדף אומר: ${await page.locator('#next-week-bar').innerText().catch(() => 'כלום')}`);
+      must(!asked, `בזמן שהימים נבנים ביקשו להם ${asked} פעמים רעיונות`);
       must(calm, `כל הימים בנויים, והדף עדיין אומר: ${await page.locator('#next-week-bar').innerText().catch(() => '')}`);
       const { rows: [n] } = await db.query('SELECT max(c)::int AS most FROM (SELECT count(*) AS c FROM trip_items WHERE trip_id = $1 GROUP BY day_number, title) x', [trip.id]);
       must(n.most === 1, `יש תחנה שנכתבה ${n.most} פעמים`);

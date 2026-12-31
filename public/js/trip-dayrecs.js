@@ -161,6 +161,9 @@ const TripDayRecs = (() => {
   // under way, not when it ends; watch() reads the result as it lands.
   async function ask({ force = false } = {}) {
     if (!ctx || !ctx.canEdit || !loaded || asking || noAi()) return;
+    // the days of a long trip are being written right now: ideas for an empty day that will
+    // have its own stops in a moment are nobody's (trip.js asks again when the build is over)
+    if (building()) return;
     const missing = freeDays().filter((d) => !byDay[d]);
     if (!force && !missing.length) { watch(true); return; }
     asking = true;
@@ -254,6 +257,7 @@ const TripDayRecs = (() => {
   // day with its "הוספת תחנה", not a line per day that asks again (an empty trip made after a
   // "no" on /plan is nothing but such days). A yes anywhere brings the picks back.
   const noAi = () => TRIPMAKER.aiDeclined();
+  const building = () => !!(ctx && ctx.building && ctx.building());
 
   // aiOff: they have not let the AI in. The retry button asks (common.js askAi)
   const failText = (err) => (err && err.aiOff ? 'ההמלצות נבחרות בעזרת AI' : (err && err.message) || 'לא הצלחתי להביא המלצות — נסו שוב');
@@ -290,6 +294,9 @@ const TripDayRecs = (() => {
     // three cards nobody asked for: the stops stay the day's, and more is one tap away
     if (hasStops && !sticky.has(day)) {
       return `<div class="dr-block dr-more-wrap" data-day="${day}"><button type="button" class="dr-more" data-day="${day}"><span>עוד רעיונות ליום ${day}</span></button></div>`;
+    }
+    if (!hasStops && building()) {
+      return `<div class="dr-block" data-day="${day}"><div class="dr-wait" role="status">✨ ${esc(`צפי בונה את יום ${day}…`)}</div></div>`;
     }
     const r = byDay[day];
     if (noAi() && !loadingDays.has(day) && !(r && r.status === 'ready' && r.cards.length)) return '';

@@ -1703,7 +1703,13 @@
       }
       restRun = null;
       paintNextWeek();
+      if (firstEmptyDay() <= trip.days) { renderItinerary(); TripDayRecs.sync({ force: true }); } // days left free after all get their ideas
     }
+    const restComing = () => { // the days still empty are being written, or are about to be
+      if (restRun) return true;
+      if (restNote || !restDue(firstEmptyDay())) return false;
+      try { return !sessionStorage.getItem(REST_STOP_KEY); } catch { return true; }
+    };
 
     // lists longer than 2 days start folded — day 2 fades out into a reveal
     // button — so the page ends near the AI editor instead of ten screens down
@@ -1907,6 +1913,7 @@
     // paint so the blocks render as skeletons and fill in as the server answers
     TripDayRecs.init({
       trip, state, canEdit: editMode, addItem, rerender: renderItinerary,
+      building: restComing,
       defaultArea: (day) => (multiDest() ? defaultAreaForDay(day) : (tripDests[0]?.name || trip.destination || null)),
       // a brand new trip opening on its planning chat has nothing to recommend around
       // yet: the picks wait there for the basics and start the moment they land, with

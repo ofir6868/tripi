@@ -615,6 +615,7 @@ const I18N_EN = {
   "ה-AI לא הצליח לקרוא את התוכנית — נסו שוב, או קצרו אותה": "The AI couldn't read the plan — try again, or shorten it",
   "צפי לא ענה — אפשר לנסות שוב": "Tzafi didn't respond — try again",
   "ה-AI מבין לאן תרצו לנסוע…": "The AI is figuring out where you want to go…",
+  "צפי בונה את יום {0}…": "Tzafi is building day {0}…",
   "צפי מכין המלצות ליום {0}…": "Tzafi is preparing recommendations for day {0}…",
   "צפי מכין המלצות ליום {0}…{1}": "Tzafi is preparing recommendations for day {0}…{1}",
   "ה-AI קורא את השעה מהמסמך, והטלפון מצלצל לפני — עם המסמך הזה פתוח": "The AI reads the time from the document, and your phone rings before it — with this document open",
