@@ -1558,7 +1558,7 @@
       if (restRun) {
         const span = restRun.from === restRun.to ? `יום ${restRun.from}` : `ימים ${restRun.from}–${restRun.to}`;
         bar.innerHTML = `
-          <p><b>צפי בונה עכשיו את ${span}…</b> זה לוקח פחות מדקה. אפשר להמשיך לקרוא — הימים יופיעו כאן לבד.</p>
+          <p><b>צפי בונה עכשיו את ${span}…</b> כבר בנויים ${new Set(tripItems.map((it) => it.day_number)).size} מתוך ${trip.days}. אפשר להמשיך לקרוא, הימים יופיעו כאן לבד.</p>
           <div class="nw-progress" role="progressbar" aria-label="בניית הימים הבאים"><span></span></div>`;
         return;
       }
@@ -1658,15 +1658,20 @@
       const auto = ev === 'auto';
       restNote = '';
       TRIPMAKER.track?.(auto ? 'rest_build_auto' : 'next_week_tap', { code: trip.share_code, from: firstEmptyDay(), days: trip.days });
+      // The server writes all of it by itself, several weeks at once (routes/plan.js runRest),
+      // also with this page closed; asked here, it answers each time days have landed, or
+      // "still at it" (waiting) when none did for a while.
+      const dayCount = () => new Set(tripItems.map((it) => it.day_number)).size;
       for (;;) {
         const from = firstEmptyDay();
         if (from > trip.days) break;
-        restRun = { from, to: Math.min(trip.days, from + 6) };
+        restRun = { from, to: trip.days };
         paintNextWeek();
         const t0 = Date.now();
+        const had = dayCount();
         let r = null;
         try {
-          r = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/plan/build`, { method: 'POST', body: JSON.stringify({ fill: true }) });
+          r = await TRIPMAKER.api(`/api/trips/code/${trip.share_code}/plan/build`, { method: 'POST', body: JSON.stringify({ fill: true, wait: true }) });
         } catch (err) {
           if (err && (err.quota || (err.status && !err.relayed))) {
             restNote = err.quota ? `${err.message}. בינתיים אפשר להוסיף את ההמלצות שבכל יום.` : ((err && err.message) || 'הבנייה נעצרה.');
@@ -1681,17 +1686,20 @@
           TRIPMAKER.track?.('rest_build_failed', { code: trip.share_code, from, seconds });
           break;
         }
-        TRIPMAKER.track?.('rest_build', { code: trip.share_code, from, to: restRun.to, seconds, days: trip.days, auto, ...(r.timing ? { t_model: r.timing.ai, t_places: r.timing.places } : {}) });
+        if (r.waiting) continue;
         if (r.state) trip.plan_state = r.state;
-        const landed = restRun;
         restRun = null;
         pageCtx.replaceItems(r.items || []);
+        const more = dayCount() - had;
+        TRIPMAKER.track?.('rest_build', { code: trip.share_code, from, to: r.part ? r.part.to : trip.days, count: more, seconds, days: trip.days, auto });
+        // a build that wrote nothing would ask for the same days forever. (It used to be the
+        // first empty day that had to move: one day that came back without a stop ended a
+        // three-week trip at day twelve, Dec 24 2026.)
+        if (more <= 0) { restNote = 'הבנייה לא הוסיפה ימים חדשים.'; try { sessionStorage.setItem(REST_STOP_KEY, '1'); } catch { /* this load only */ } break; }
         // the days arrive under whatever is being read, so say so where the eyes are
         if (typeof TripPages !== 'undefined' && TripPages.toast) {
-          TripPages.toast(firstEmptyDay() > trip.days ? `✓ כל ${trip.days} הימים בנויים` : `✓ ימים ${landed.from}–${landed.to} נוספו למסלול`, 'ok');
+          TripPages.toast(firstEmptyDay() > trip.days ? `✓ כל ${trip.days} הימים בנויים` : more === 1 ? '✓ עוד יום נוסף למסלול' : `✓ עוד ${more} ימים נוספו למסלול`, 'ok');
         }
-        // a build that wrote nothing for its first day would ask for the same days forever
-        if (firstEmptyDay() === from) { restNote = 'הבנייה לא הוסיפה ימים חדשים.'; try { sessionStorage.setItem(REST_STOP_KEY, '1'); } catch { /* this load only */ } break; }
       }
       restRun = null;
       paintNextWeek();

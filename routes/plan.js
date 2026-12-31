@@ -230,11 +230,13 @@ async function saveState(client, tripId, state, { built = false } = {}) {
   // outside a transaction the lock below is gone before the write it is there for
   if (client === pool) return inTransaction(pool, (c) => saveState(c, tripId, state, { built }));
   const was = readAs.get(state);
-  let claim = null; // a build running right now keeps its hold on the trip (building_at)
+  let claim = null; // a build running right now keeps its hold on the trip (building_at, rest_at)
+  let rest = null;
   if (was) {
     const now = await lockTrip(client, tripId, 'plan_state');
     if (now) {
       claim = (now.plan_state || {}).building_at || null;
+      rest = (now.plan_state || {}).rest_at || null;
       const merged = mergeState(was, state, cleanPlanState(now.plan_state));
       for (const k of Object.keys(state)) if (!(k in merged)) delete state[k];
       Object.assign(state, merged);
@@ -242,7 +244,7 @@ async function saveState(client, tripId, state, { built = false } = {}) {
     }
   }
   await client.query('UPDATE trips SET plan_state = $1 WHERE id = $2',
-    [JSON.stringify(claim && !built ? { ...state, building_at: claim } : state), tripId]);
+    [JSON.stringify({ ...state, ...(claim && !built ? { building_at: claim } : {}), ...(rest ? { rest_at: rest } : {}) }), tripId]);
 }
 const loadItems = (client, tripId) => client.query(
   'SELECT * FROM trip_items WHERE trip_id = $1 ORDER BY day_number, sort_order, id', [tripId]
@@ -1505,6 +1507,7 @@ const BUILD_FIRST = 5;
 // how long the first build, which somebody is standing and waiting for, may look its places
 // up on the map; the rest are placed right behind it (lib/pin-sweep.js pinTrip)
 const FIRST_PLACES_MS = 10000;
+const REST_PLACES_MS = 20000; // nobody stands and waits for these, but the days should land
 const partBuiltText = (part, n, days, fill) => {
   const span = part.from === part.to ? `יום ${part.from}` : `ימים ${part.from}–${part.to}`;
   const head = fill
@@ -1515,6 +1518,195 @@ const partBuiltText = (part, n, days, fill) => {
     : ' עכשיו כל הימים בנויים. עברו על המסלול, וכל מה שלא מתאים אפשר לשנות כאן או ידנית.';
   return head + tail;
 };
+
+// a build's stops, written as they came
+async function insertStops(client, tripId, list, days, base) {
+  const vals = [];
+  const tuples = list.map((it, i) => {
+    vals.push(tripId, dayRange(it.day_number, days), it.time_label || null, String(it.title).slice(0, 200), it.note || null,
+      it.place_query || null, it.category || null, it.area ? String(it.area).slice(0, 80) : null,
+      Number.isFinite(it.lat) ? it.lat : null, Number.isFinite(it.lon) ? it.lon : null,
+      it.google_place_id ? String(it.google_place_id).slice(0, 300) : null,
+      it.osm_type ? String(it.osm_type).slice(0, 10) : null,
+      it.osm_id ? String(it.osm_id).slice(0, 20) : null,
+      it.cost ?? null, base + i);
+    const b = vals.length - 15;
+    return `(${Array.from({ length: 15 }, (_, k) => '$' + (b + k + 1)).join(',')})`;
+  });
+  await client.query(
+    `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, sort_order)
+     VALUES ${tuples.join(',')}`, vals
+  );
+}
+
+// ---------- the rest of a long trip, written by the server itself ----------
+//
+// The first five days land and are read; the other weeks used to be asked for by the page,
+// one after the other, so they were written only while that page stayed open and only as long
+// as each answer moved the first empty day. Dec 24-31 2026: of nine trips of 11 to 30 days
+// four were left with a third to three quarters of their days empty by a tab that was closed,
+// and a fifth (three weeks in China) stopped at day twelve, open, because one day in the
+// middle had come back without a stop and the page read that as "nothing was added".
+//
+// So the server goes on by itself behind the first answer. The areas are settled by then, and
+// what is not repeated is not repeated inside an area, so the areas are written side by side
+// and the weeks of one area after each other. plan_state.rest_at says it is under way; every
+// week that lands renews it, and one that died expires. A page that asks for "the rest"
+// (POST …/plan/build { fill }) starts it if nobody has, and is answered when days land.
+const REST_CLAIM_MS = 150e3;
+const REST_BUDGET_MS = 200e3; // no week is begun later than this: the platform ends a request at 300 s
+const REST_LANES = 4;
+const isLong = (trip) => trip.days > BUILD_WHOLE_MAX && (trip.plan_state || {}).shape !== 'outline';
+const filledDays = (items) => new Set(items.map((it) => it.day_number));
+
+// the empty days as weeks, one list per area (one after the other inside it)
+function restLanes(days, items, areas) {
+  const has = filledDays(items);
+  const whole = areasCoverTrip(areas, days) ? areas : [{ from: 1, to: days }];
+  return whole.map((a) => {
+    const weeks = [];
+    for (let d = a.from; d <= a.to; d++) {
+      if (has.has(d)) continue;
+      const w = weeks[weeks.length - 1];
+      if (w && w.to === d - 1 && d - w.from < BUILD_WEEK) w.to = d; else weeks.push({ from: d, to: d });
+    }
+    return weeks;
+  }).filter((w) => w.length);
+}
+
+const claimRest = async (tripId) => {
+  const now = Date.now();
+  const { rowCount } = await pool.query(
+    `UPDATE trips SET plan_state = jsonb_set(COALESCE(plan_state, '{}'::jsonb), '{rest_at}', to_jsonb($2::bigint))
+      WHERE id = $1 AND COALESCE((plan_state->>'rest_at')::bigint, 0) < $2::bigint - $3::bigint`, [tripId, now, REST_CLAIM_MS]);
+  return rowCount > 0;
+};
+const freeRest = (tripId) => pool.query("UPDATE trips SET plan_state = plan_state - 'rest_at' WHERE id = $1", [tripId]).catch(() => {});
+
+// one week, from the trip as it is now to its rows; → true when its days are written
+async function writeWeek(tripId, week, userId) {
+  const { rows: [trip] } = await pool.query('SELECT * FROM trips WHERE id = $1', [tripId]);
+  if (!trip) return false;
+  const state = cleanPlanState(trip.plan_state);
+  const dests = Array.isArray(trip.destinations) ? trip.destinations.filter((d) => d && d.name) : [];
+  const to = Math.min(week.to, trip.days);
+  if (!dests.length || week.from > to) return false; // shortened, or emptied, meanwhile
+  const items = await loadItems(pool, tripId);
+  const { freeText, presetRaw } = buildBrief(trip, dests, state);
+  const built = await ai.buildItinerary({
+    dests, from: 1, to: trip.days, interestList: state.interests, freeText, answerList: [], presetRaw,
+    existing: items, startDate: trip.start_date || null, only: { from: week.from, to },
+    placesMs: REST_PLACES_MS, ph: { distinctId: 'user_' + userId, traceId: randomUUID() },
+  });
+  return inTransaction(pool, async (client) => {
+    const now = await lockTrip(client, tripId, 'days');
+    if (!now) return false;
+    // only into days that are still empty, and still in the trip
+    const { rows } = await client.query('SELECT DISTINCT day_number FROM trip_items WHERE trip_id = $1', [tripId]);
+    const taken = filledDays(rows);
+    const fresh = built.items.filter((it) => it.day_number <= now.days && !taken.has(it.day_number));
+    if (!fresh.length) return false;
+    await convertCosts(fresh, await tripCurrency(client, tripId));
+    await insertStops(client, tripId, fresh, now.days, items.length);
+    // (a trip whose split did not cover it was split for this build: the next week keeps to it)
+    await client.query(
+      `UPDATE trips SET plan_state = plan_state || $2::jsonb WHERE id = $1`,
+      [tripId, JSON.stringify({ rest_at: Date.now(), ...(presetRaw ? {} : { areas: built.plan }) })]);
+    return true;
+  });
+}
+
+// the whole of it, for whoever holds the claim
+async function runRest(tripId, userId) {
+  const began = Date.now();
+  const late = () => Date.now() - began > REST_BUDGET_MS;
+  let wrote = 0;
+  try {
+    // a second round for a week that failed (the model timed out, a connection dropped)
+    for (let round = 0; round < 2 && !late(); round++) {
+      const { rows: [trip] } = await pool.query('SELECT days, plan_state FROM trips WHERE id = $1', [tripId]);
+      if (!trip) return;
+      const lanes = restLanes(trip.days, await loadItems(pool, tripId), cleanPlanState(trip.plan_state).areas);
+      if (!lanes.length) break;
+      await Promise.all(Array.from({ length: REST_LANES }, async () => {
+        for (let lane; (lane = lanes.shift());) {
+          for (const week of lane) {
+            if (late()) return;
+            try { if (await writeWeek(tripId, week, userId)) wrote++; } catch (err) {
+              if (tripGone(err)) return;
+              console.error(`rest of trip ${tripId}: days ${week.from}-${week.to} failed (${err.message})`);
+              break; // the weeks after it wait for the second round, in their order
+            }
+          }
+        }
+      }));
+    }
+    const { rows: [trip] } = await pool.query('SELECT days FROM trips WHERE id = $1', [tripId]);
+    if (!trip) return;
+    const items = await loadItems(pool, tripId);
+    const left = trip.days - [...filledDays(items)].filter((d) => d <= trip.days).length;
+    console.log(`rest of trip ${tripId}: ${wrote} part(s) in ${Math.round((Date.now() - began) / 1000)}s, ${left} of ${trip.days} days still empty`);
+    if (wrote) {
+      await addMessage(pool, tripId, null, 'ai', left
+        ? `בניתי עוד ימים, ונשארו ${left} ימים פנויים. הם ייבנו כשתפתחו שוב את המסלול.`
+        : `עכשיו כל ${trip.days} הימים בנויים. עברו על המסלול, וכל מה שלא מתאים אפשר לשנות כאן או ידנית.`,
+      { built: { count: items.length, fill: true, from: 1, to: trip.days, more: left > 0 } });
+      keepAlive(pinTrip(tripId).catch((err) => console.warn('pins behind the rest:', err.message)));
+    }
+  } catch (err) {
+    if (!tripGone(err)) console.error(`rest of trip ${tripId}:`, err);
+  } finally {
+    await freeRest(tripId);
+  }
+}
+
+// "the rest, please": joins the build under way or starts it, and answers when days land.
+// `wait` is a page that knows how to be told "still at it" and asks again; an older page and
+// the iPhone app hold on for the first day that was empty when they asked.
+async function answerRest(req, res, trip, items, spend) {
+  const had = filledDays(items);
+  let first = 1;
+  while (had.has(first)) first++;
+  if (first > trip.days) return res.json({ items, state: trip.plan_state, part: { from: trip.days, to: trip.days, more: false } });
+  if (await claimRest(trip.id)) { spend(); keepAlive(runRest(trip.id, req.user.id)); }
+  const patient = !!req.body.wait;
+  const until = Date.now() + (patient ? 80e3 : 240e3);
+  let gone = false;
+  while (!req.destroyed && !res.destroyed) {
+    await new Promise((ok) => { setTimeout(ok, 1500); });
+    const { rows: [t] } = await pool.query(
+      `SELECT t.days, (t.plan_state->>'rest_at')::bigint AS at, ARRAY(SELECT DISTINCT day_number FROM trip_items WHERE trip_id = t.id) AS has FROM trips t WHERE t.id = $1`, [trip.id]);
+    if (!t) return res.status(404).json({ error: 'הטיול הזה נמחק', gone: true });
+    const has = new Set(t.has);
+    const landed = patient ? [...has].some((d) => !had.has(d)) : has.has(first);
+    const over = !(Number(t.at) > Date.now() - REST_CLAIM_MS);
+    if (landed || (over && gone)) {
+      const now = await loadItems(pool, trip.id);
+      let more = false;
+      for (let d = 1; d <= t.days; d++) if (!has.has(d)) more = true;
+      if (!landed) return res.status(503).json({ error: ai.buildErrorMessage(new Error('rest')) });
+      const fresh = [...has].filter((d) => !had.has(d));
+      const { rows: [p] } = await pool.query('SELECT plan_state FROM trips WHERE id = $1', [trip.id]);
+      const thread = await loadThread(trip.id);
+      return res.json({ items: now, state: cleanPlanState(p && p.plan_state), message: thread[thread.length - 1] || null, part: { from: Math.min(...fresh), to: Math.max(...fresh), more } });
+    }
+    gone = over; // one more look: the last days land a moment before the claim is let go
+    if (Date.now() > until) {
+      if (patient) return res.json({ items: await loadItems(pool, trip.id), waiting: true });
+      return res.status(503).json({ error: ai.buildErrorMessage(Object.assign(new Error('rest'), { name: 'AbortError' })) });
+    }
+  }
+}
+
+// what a build is told about the traveller: the settled facts are its clarifying answers;
+// the settled split, when it covers the trip, is its preset plan (cleanPresetPlan says so)
+function buildBrief(trip, dests, state) {
+  const freeText = [state.notes, ...state.facts.map((f) => `- ${f}`)].filter(Boolean).join('\n').slice(0, 500);
+  const preset = state.areas.length ? state.areas.map((a) => ({ area: a.area, from: a.from, to: a.to, cities: a.cities })) : null;
+  const areaNames = dests.map((d) => d.name);
+  const broadSingle = dests.length === 1 && (!dests[0].country || dests[0].country === dests[0].name);
+  return { freeText, presetRaw: preset && ai.cleanPresetPlan(preset, { from: 1, to: trip.days, areaNames, broadSingle }) ? preset : null };
+}
 
 // the one-shot build, inside the draft: "בבת אחת" right after the clarifying round, or
 // "להשלים את השאר" (fill) around the anchors the conversation settled. The same
@@ -1569,6 +1761,8 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
       claimed = trip.id;
       note = buildProgress.track(pool, trip.id, at);
     }
+    // the rest of a long trip whose first days are written: the server's own work
+    if (fill && !req.body.range && state.stage === 'done' && isLong(trip)) return await answerRest(req, res, trip, items, spend);
     phase = 'build';
     // A long trip is written a week at a time. On 2026-11-20 a 30-day trip asked for all
     // of its days in one request: the model alone took 67 s, verifying ~100 places is
@@ -1604,13 +1798,7 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
       if (first <= trip.days) only = { from: first, to: Math.min(trip.days, first + (fill ? BUILD_WEEK : BUILD_FIRST) - 1) };
     }
 
-    // the settled facts are the build's clarifying answers; the settled split, when it
-    // covers the trip, is its preset plan — cleanPresetPlan says whether it does
-    const freeText = [state.notes, ...state.facts.map((f) => `- ${f}`)].filter(Boolean).join('\n').slice(0, 500);
-    const preset = state.areas.length ? state.areas.map((a) => ({ area: a.area, from: a.from, to: a.to, cities: a.cities })) : null;
-    const areaNames = trip.dests.map((d) => d.name);
-    const broadSingle = trip.dests.length === 1 && (!trip.dests[0].country || trip.dests[0].country === trip.dests[0].name);
-    const presetRaw = preset && ai.cleanPresetPlan(preset, { from: 1, to: trip.days, areaNames, broadSingle }) ? preset : null;
+    const { freeText, presetRaw } = buildBrief(trip, trip.dests, state);
     const ph = { distinctId: 'user_' + req.user.id, traceId: randomUUID() };
     const built = await ai.buildItinerary({
       dests: trip.dests, from: 1, to: trip.days,
@@ -1677,23 +1865,7 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
     if (!fill && items.length) await client.query('DELETE FROM trip_items WHERE trip_id = $1', [trip.id]);
     // the model priced each stop the way it is paid there; the trip counts in its own currency
     await convertCosts(built.items, await tripCurrency(client, trip.id));
-    const vals = [];
-    const base0 = fill ? items.length : 0;
-    const tuples = built.items.map((it, i) => {
-      vals.push(trip.id, dayRange(it.day_number, trip.days), it.time_label || null, String(it.title).slice(0, 200), it.note || null,
-        it.place_query || null, it.category || null, it.area ? String(it.area).slice(0, 80) : null,
-        Number.isFinite(it.lat) ? it.lat : null, Number.isFinite(it.lon) ? it.lon : null,
-        it.google_place_id ? String(it.google_place_id).slice(0, 300) : null,
-        it.osm_type ? String(it.osm_type).slice(0, 10) : null,
-        it.osm_id ? String(it.osm_id).slice(0, 20) : null,
-        it.cost ?? null, base0 + i);
-      const b = vals.length - 15;
-      return `(${Array.from({ length: 15 }, (_, k) => '$' + (b + k + 1)).join(',')})`;
-    });
-    await client.query(
-      `INSERT INTO trip_items (trip_id, day_number, time_label, title, note, place_query, category, area, lat, lon, google_place_id, osm_type, osm_id, cost, sort_order)
-       VALUES ${tuples.join(',')}`, vals
-    );
+    await insertStops(client, trip.id, built.items, trip.days, fill ? items.length : 0);
     if (built.meta) {
       await client.query(
         // the wizard saves the draft wearing placeholders — the compass and the desert
@@ -1743,11 +1915,16 @@ router.post('/api/trips/code/:code/plan/build', authRequired, async (req, res) =
       : fill ? `השלמתי את שאר הימים — נוספו ${n} תחנות סביב מה שכבר קבענו. עברו על המסלול, וכל מה שלא מתאים אפשר לשנות כאן או ידנית.`
         : `בניתי את הטיול — ${n} תחנות על פני ${trip.days} ימים. עברו על המסלול; מכאן אפשר להמשיך לשנות איתי כל דבר, או לערוך ידנית.`,
       { built: part ? { count: n, fill, ...part } : { count: n, fill }, invite, suggestions: edits });
+    // a long trip goes on from here by itself (runRest); held from this very write, so the page
+    // that asks for the rest a second from now joins it
+    const goOn = !!(only && !fill && part.more && isLong({ days: trip.days, plan_state: state }));
     await saveState(client, trip.id, state, { built: true });
+    if (goOn) await client.query("UPDATE trips SET plan_state = jsonb_set(plan_state, '{rest_at}', to_jsonb($2::bigint)) WHERE id = $1", [trip.id, Date.now()]);
     await client.query('COMMIT');
     // written: the connection goes back before the reads that follow ask the pool again
     client.release();
     client = null;
+    if (goOn) keepAlive(runRest(trip.id, req.user.id));
     const fresh = await loadItems(pool, trip.id);
     const { rows: t } = await pool.query('SELECT description, emoji, cover_image FROM trips WHERE id = $1', [trip.id]);
     // the stops the map had no answer about in time get it now, behind the open route

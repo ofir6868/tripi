@@ -1765,6 +1765,9 @@ async function aiGenerateBlock({ dests, area, from, to, tripDays = null, interes
     ? `${area}, ${areaDest.country}` : area;
   const withContext = (q) => (q.includes(',') ? q : `${q}, ${contextSuffix}`.slice(0, 120));
   // hard-enforce the block's day range and area regardless of what the model wrote
+  // One day asked for is that day, whatever number the model wrote on it: a day that came back
+  // as "day 1" was thrown out whole here, and the day stayed empty.
+  if (from === to) for (const it of items) if (it) it.day_number = from;
   const cleaned = items
     .filter((it) => it && it.title && it.day_number >= from && it.day_number <= to)
     // the schema already leaves lodging out; a model that slips one through anyway
@@ -1991,6 +1994,31 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
     to: only ? Math.min(b.to, only.to) : b.to,
     transferFrom: i > 0 && (!only || b.from >= only.from) ? blocks[i - 1].dest.name : null,
   })).filter((j) => j.to >= j.from);
+  // No day leaves here without a stop. On 2026-12-24 a family's three weeks in China came back
+  // with days 7-12 and nothing on day 6, and a trip that looked twelve days long is where it
+  // ended. So a day that came out empty is asked for once more, by itself, and a day the model
+  // twice had nothing for is written as what it is, a free day in the town.
+  const fillHoles = async () => {
+    await Promise.all(jobs.map(async (j, i) => {
+      const has = new Set([...existing, ...results[i]].map((it) => it.day_number));
+      const empty = [];
+      for (let d = j.from; d <= j.to; d++) if (!has.has(d)) empty.push(d);
+      if (!empty.length) return;
+      console.log(`build: day(s) ${empty.join(', ')} of "${j.area}" came back empty, asking for each again`);
+      const seen = [...existing, ...results[i]].filter((it) => it.area === j.area && it.category !== 'נסיעה').map((it) => String(it.title)).slice(-60);
+      const again = await Promise.all(empty.map((d) => aiGenerateBlock({
+        dests: buildDests, area: j.area, from: d, to: d, interestList, freeText, answers: answerList,
+        transferFrom: d === j.from ? j.transferFrom : null, tripDays: to - from + 1, existing, avoid: seen, timing, onProgress, placesMs, ph,
+      }).catch((err) => { console.warn(`build: day ${d} failed again: ${err.message}`); return []; })));
+      const dest = buildDests.find((x) => x.name === j.area) || {};
+      const town = (regionCities.get(j.area) || []).slice(-1)[0] || j.area;
+      results[i].push(...again.flatMap((got, k) => (got.length ? got : [{
+        day_number: empty[k], time_label: '10:00', title: `יום חופשי ב${town}`,
+        note: 'יום בלי תוכנית קבועה. אפשר לבקש מצפי רעיונות ליום הזה.',
+        place_query: `${town}, ${dest.country || j.area}`, category: 'עיר', area: j.area, cost: null, cost_currency: null,
+      }])));
+    }));
+  };
   if (onProgress && blocks.length > 1) onProgress({ areas: blocks.map((b) => ({ area: b.dest.name, from: b.from, to: b.to })) });
   // where a build's seconds go, stage by stage — logged below and handed back, so the
   // page can report it with its own plan_build event (public/js/trip-plan.js)
@@ -2021,6 +2049,7 @@ async function buildItinerary({ dests, area = null, from, to, interestList, free
       })
     )),
   ]);
+  if (!landmarks) await fillHoles();
   const items = results.flat()
     .sort((a, b) => a.day_number - b.day_number || String(a.time_label || '').localeCompare(String(b.time_label || '')))
     .slice(0, 200);
