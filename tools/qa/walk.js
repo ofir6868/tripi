@@ -471,7 +471,7 @@ function scenes(own) {
     S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),
     S('plan-weak-gpu', '/plan', { steps: [weakGpu] }),
     S('plan-build-watched', '/plan', { fresh: true, steps: [watchBuild] }),
-    S('plan-long', '/plan', { fresh: true, steps: [longTrip(Object.keys(LONG))] }),
+    S('plan-long', '/plan', { fresh: true, steps: [longTrip(Object.keys(LONG).filter((k) => k !== 'closed'))] }),
     ...Object.keys(LONG).map((k) => S(`long-${k}`, '/plan', { fresh: true, steps: [longTrip([k])] })),
     S('plan-pressed-twice', '/plan', { fresh: true, saidNo: true, steps: [pressedTwice] }),
     // "לא עכשיו" to the AI in the iPhone app's planner, on two new phones: a place with a guide opens its route, a place
@@ -2006,12 +2006,13 @@ const LONG = {
   'china-two': ['סין', 21, ''],
   thailand: ['תאילנד', 30, 'משפחה עם שני ילדים, 8 ו-11'],
   italy: ['איטליה', 14, 'זוג'],
+  closed: ['סין', 21, 'זוג + 3 מתבגרות, 15, 17 ו-19', true], // the page goes away once the first days are in
 };
 const longTrip = (names) => async function plansLong(page, shot) {
   if (!ONLY) return;
   const bad = [];
   await Promise.all(names.map(async (name, i) => {
-    const [dest, days, who] = LONG[name];
+    const [dest, days, who, leave] = LONG[name];
     await sleep(i * 4000);
     const ctx = await page.context().browser().newContext({ viewport: { width: 1536, height: 730 }, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', colorScheme: 'dark', ...localAssets.contextOptions(), serviceWorkers: 'block' });
     const pc = await ctx.newPage(); pc.setDefaultTimeout(20_000);
@@ -2055,7 +2056,7 @@ const longTrip = (names) => async function plansLong(page, shot) {
         const r = await api(`/api/trips/code/${code}`, { token }).catch(() => null);
         if (r) {
           const now = new Set((r.items || []).map((x) => x.day_number));
-          if (now.size !== full.size) { line.push(`${at()}s: ${now.size}`); full = now; if (line.length === 1) await landing(); }
+          if (now.size !== full.size) { line.push(`${at()}s: ${now.size}`); full = now; if (line.length === 1) { if (leave) await pc.goto('about:blank'); else await landing(); } }
           if (r.trip.days !== days) { bad.push(`${name}: asked for ${days} days, the trip has ${r.trip.days}`); break; }
           if (full.size >= days) break;
         }
@@ -2066,6 +2067,7 @@ const longTrip = (names) => async function plansLong(page, shot) {
         if (quiet >= 5) break; // ten seconds of a bar that builds nothing
         await sleep(2000);
       }
+      if (leave) await pc.goto(`${BASE}/trip/${code}`);
       await sleep(2500); await snap('end', { check: name === names[0] });
       const empty = []; for (let d = 1; d <= days; d++) if (!full.has(d)) empty.push(d);
       console.log(`long trip ${name}, ${days} days: ${line.join(', ')}; asked ${asked}×; ${empty.length ? `EMPTY ${empty.join(',')} after ${at()}s, the page says: ${said || 'nothing'}` : 'every day is written'}`);
