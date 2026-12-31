@@ -2053,6 +2053,10 @@ const longTrip = (names) => async function plansLong(page, shot) {
       };
       const line = []; let full = new Set(); let quiet = 0; let said = '';
       while (at() < 420) {
+        if (names.length === 1 && !line.length) { // the wait itself, as it looks every two seconds
+          const look = await pc.evaluate(() => { const o = document.querySelector('.ai-overlay'); const b = document.querySelector('.bs'); const c = (e) => (e ? `${e.className} ${getComputedStyle(e).opacity} ${getComputedStyle(e).visibility} ${Math.round(e.getBoundingClientRect().top)}/${Math.round(e.getBoundingClientRect().height)}` : '-'); return `${c(o)} | ${c(b)} | cards ${document.querySelectorAll('.bs-card').length} | ${c(document.querySelector('.bs-card'))}`; }).catch((e) => e.message.slice(0, 50));
+          await snap(`wait-${at()}s`); console.log(`waiting ${name} at ${at()}s: ${look}`);
+        }
         const r = await api(`/api/trips/code/${code}`, { token }).catch(() => null);
         if (r) {
           const now = new Set((r.items || []).map((x) => x.day_number));
