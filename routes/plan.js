@@ -1673,7 +1673,7 @@ async function answerRest(req, res, trip, items, spend) {
   const until = Date.now() + (patient ? 80e3 : 240e3);
   let gone = false;
   while (!req.destroyed && !res.destroyed) {
-    await new Promise((ok) => { setTimeout(ok, 1500); });
+    await new Promise((ok) => { setTimeout(ok, 1000); });
     const { rows: [t] } = await pool.query(
       `SELECT t.days, (t.plan_state->>'rest_at')::bigint AS at, ARRAY(SELECT DISTINCT day_number FROM trip_items WHERE trip_id = t.id) AS has FROM trips t WHERE t.id = $1`, [trip.id]);
     if (!t) return res.status(404).json({ error: 'הטיול הזה נמחק', gone: true });
