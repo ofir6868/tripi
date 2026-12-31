@@ -471,6 +471,8 @@ function scenes(own) {
     S('plan', '/plan', { frames: [300, 900, 2000, 4000, 7000], full: true, glides: true }),
     S('plan-weak-gpu', '/plan', { steps: [weakGpu] }),
     S('plan-build-watched', '/plan', { fresh: true, steps: [watchBuild] }),
+    S('plan-long', '/plan', { fresh: true, steps: [longTrip(Object.keys(LONG))] }),
+    ...Object.keys(LONG).map((k) => S(`plan-long-${k}`, '/plan', { fresh: true, steps: [longTrip([k])] })),
     S('plan-pressed-twice', '/plan', { fresh: true, saidNo: true, steps: [pressedTwice] }),
     // "לא עכשיו" to the AI in the iPhone app's planner, on two new phones: a place with a guide opens its route, a place
     // without one an empty trip, and nothing of either is sent to the model
@@ -1993,6 +1995,82 @@ async function watchBuild(page, shot) {
     for (const t of made) { const r = await fetch(`${BASE}/api/trips/code/${t.share_code}`, { headers: { 'x-tripmaker-test': '1' } }); console.log(`the test trip after deleting: ${r.status}`); if (r.status !== 404) throw new Error(`the test trip is still there (${r.status})`); }
   }
 }
+
+// A long trip on a computer, planned the way a visitor does it: the country typed and picked,
+// "3 שבועות" pressed, who is coming written to Tzafi, and then nothing but waiting. Every day of
+// the trip has to be written. Dec 24 2026: a family's three weeks in China stopped after twelve
+// days for good, because one day in the middle came back without a stop. Real builds, so only
+// when asked for by name (plan-long, or one trip of it: plan-long-china); all are deleted.
+const LONG = {
+  china: ['סין', 21, 'זוג + 3 מתבגרות, 15, 17 ו-19'],
+  'china-two': ['סין', 21, ''],
+  thailand: ['תאילנד', 30, 'משפחה עם שני ילדים, 8 ו-11'],
+  italy: ['איטליה', 14, 'זוג'],
+};
+const longTrip = (names) => async function plansLong(page, shot) {
+  if (!ONLY) return;
+  const bad = [];
+  await Promise.all(names.map(async (name, i) => {
+    const [dest, days, who] = LONG[name];
+    await sleep(i * 4000);
+    const ctx = await page.context().browser().newContext({ viewport: { width: 1536, height: 730 }, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', colorScheme: 'dark', ...localAssets.contextOptions(), serviceWorkers: 'block' });
+    const pc = await ctx.newPage(); pc.setDefaultTimeout(20_000);
+    const made = []; let asked = 0; const snap = (tag, o) => shot(`${name}-${tag}`, { on: pc, ...o });
+    try {
+      await localAssets.install(ctx, BASE);
+      await ctx.addInitScript(() => { try { localStorage.setItem('tm_analytics_optout', '1'); } catch { /* */ } });
+      await pc.route('**/api/auth/guest', (r) => r.continue({ headers: { ...r.request().headers(), 'x-tripmaker-test': '1' } }));
+      pc.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/plan/build')) asked++; });
+      pc.on('response', async (r) => { if (r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/trips' && r.ok()) { const t = await r.json().catch(() => null); if (t) made.push(t); } });
+      await pc.goto(`${BASE}/plan`, { waitUntil: 'load' });
+      await pc.waitForFunction(() => window.PlanWizard); await sleep(2500);
+      const box = pc.locator('#f-dest-search:visible, input[aria-label="הודעה לצפי"]:visible, textarea[aria-label="הודעה לצפי"]:visible');
+      await box.first().click(); await box.first().pressSequentially(dest, { delay: 90 }); await sleep(1800);
+      await snap('typed');
+      const sug = pc.locator('#dest-suggestions > *:visible').first();
+      if (await sug.count()) await sug.click(); else await box.first().press('Enter');
+      await sleep(3000);
+      const chip = pc.getByRole('button', { name: days === 21 ? '3 שבועות' : days === 14 ? 'שבועיים' : 'חודש', exact: true }).locator('visible=true').first();
+      if (await chip.count()) await chip.click(); else await pc.evaluate((n) => PlanWizard.setDays(n), days);
+      await sleep(1500);
+      if (who) { await box.last().click(); await box.last().fill(who); await box.last().press('Enter'); await sleep(7000); }
+      await snap('ready');
+      const t0 = Date.now(); const at = () => Math.round((Date.now() - t0) / 1000);
+      await pc.locator('#ai-full:visible').first().click();
+      await pc.waitForURL(/\/trip\//, { timeout: 30000 });
+      const code = new URL(pc.url()).pathname.split('/')[2];
+      const token = await pc.evaluate(() => localStorage.getItem('tripmaker_token'));
+      const line = []; let full = new Set(); let quiet = 0; let said = '';
+      while (at() < 420) {
+        const r = await api(`/api/trips/code/${code}`, { token }).catch(() => null);
+        if (r) {
+          const now = new Set((r.items || []).map((x) => x.day_number));
+          if (now.size !== full.size) { line.push(`${at()}s: ${now.size}`); full = now; if (line.length === 1) { await sleep(1500); await snap('first-days'); } }
+          if (r.trip.days !== days) { bad.push(`${name}: asked for ${days} days, the trip has ${r.trip.days}`); break; }
+          if (full.size >= days) break;
+        }
+        const bar = pc.locator('#next-week-bar');
+        said = await bar.count().catch(() => 0) ? (await bar.innerText().catch(() => '')).replace(/\s+/g, ' ') : '';
+        const stopped = said && !(await pc.locator('#next-week-bar.is-building').count().catch(() => 1));
+        quiet = stopped ? quiet + 1 : 0;
+        if (quiet >= 5) break; // ten seconds of a bar that builds nothing
+        await sleep(2000);
+      }
+      await sleep(2500); await snap('end', { check: name === names[0] });
+      const empty = []; for (let d = 1; d <= days; d++) if (!full.has(d)) empty.push(d);
+      console.log(`long trip ${name}, ${days} days: ${line.join(', ')}; asked ${asked}×; ${empty.length ? `EMPTY ${empty.join(',')} after ${at()}s, the page says: ${said || 'nothing'}` : 'every day is written'}`);
+      if (empty.length) bad.push(`${name}: ${empty.length} of ${days} days were never written`);
+    } catch (err) {
+      await snap('failed').catch(() => {}); bad.push(`${name}: ${err.message.split('\n')[0]}`);
+    } finally {
+      const token = await pc.evaluate(() => localStorage.getItem('tripmaker_token')).catch(() => null);
+      if (token) await api('/api/me/delete', { method: 'POST', token, body: { confirm: true } }).catch((e) => bad.push(`${name}: not deleted, ${e.message}`));
+      for (const t of made) { const r = await fetch(`${BASE}/api/trips/code/${t.share_code}`, { headers: { 'x-tripmaker-test': '1' } }); console.log(`the test trip after deleting: ${r.status}`); if (r.status !== 404) bad.push(`${name}: the test trip is still there (${r.status})`); }
+      await ctx.close().catch(() => {});
+    }
+  }));
+  if (bad.length) throw new Error(bad.join(' | '));
+};
 
 // ---- running one scene -----------------------------------------------------------------
 // the walk's own two trips for the "screens" scene, made as the same guest and deleted with it
