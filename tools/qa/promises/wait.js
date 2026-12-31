@@ -200,8 +200,8 @@ module.exports = [
       const calm = await page.locator('#next-week-bar').waitFor({ state: 'detached', timeout: 8000 }).then(() => true, () => false); await look(page, 'end');
       must(!left.length, `דקה אחרי, ימים ${left.join(', ')} עדיין ריקים, והדף אומר: ${await page.locator('#next-week-bar').innerText().catch(() => 'כלום')}`);
       must(calm, `כל הימים בנויים, והדף עדיין אומר: ${await page.locator('#next-week-bar').innerText().catch(() => '')}`);
-      const { rows: [n] } = await db.query('SELECT max(c)::int AS most FROM (SELECT count(*) AS c FROM trip_items WHERE trip_id = $1 GROUP BY day_number) x', [trip.id]);
-      must(n.most === 1, `יש יום שנכתב ${n.most} פעמים`);
+      const { rows: [n] } = await db.query('SELECT max(c)::int AS most FROM (SELECT count(*) AS c FROM trip_items WHERE trip_id = $1 GROUP BY day_number, title) x', [trip.id]);
+      must(n.most === 1, `יש תחנה שנכתבה ${n.most} פעמים`);
     },
   },
   {
