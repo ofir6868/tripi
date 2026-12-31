@@ -191,12 +191,17 @@ module.exports = [
     // stopped at day 12 for good
     name: 'wait-long-hole', slow: 3, said: 'טיול ארוך שבו ה-AI לא מצא כלום ליום אחד באמצע: כל שאר הימים נבנים, וגם ליום ההוא יש משהו',
     async run({ BASE, api, person, phone, db, says, look, must, sleep }) {
-      const towns = ['קורינתוס', 'ארתה']; longScript(says, towns, { mute: [6] });
+      const towns = ['קורינתוס', 'ארתה']; longScript(says, towns, { mute: [6], wait: 2500 });
       const me = await person('נועה לוי'); const trip = await longDraft(api, me, towns); const page = await phone(me);
       await page.setViewportSize({ width: 1536, height: 730 });
       await enter(page, BASE, trip);
-      let left = null;
-      for (let i = 0; i < 60; i++) { left = await missing(db, trip.share_code); if (!left.length) break; await sleep(1000); }
+      let left = null; let early = 0;
+      for (let i = 0; i < 60; i++) {
+        early = await page.getByText('המסלול מוכן', { exact: true }).locator('visible=true').count().catch(() => 0);
+        left = await missing(db, trip.share_code); if (!left.length) break;
+        must(!early, `הדף אומר שהמסלול מוכן, וימים ${left.join(', ')} עדיין לא בנויים`);
+        await sleep(500);
+      }
       const calm = await page.locator('#next-week-bar').waitFor({ state: 'detached', timeout: 8000 }).then(() => true, () => false); await look(page, 'end');
       must(!left.length, `דקה אחרי, ימים ${left.join(', ')} עדיין ריקים, והדף אומר: ${await page.locator('#next-week-bar').innerText().catch(() => 'כלום')}`);
       must(calm, `כל הימים בנויים, והדף עדיין אומר: ${await page.locator('#next-week-bar').innerText().catch(() => '')}`);

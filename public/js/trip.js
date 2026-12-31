@@ -3177,6 +3177,9 @@
       const KEY = 'tm_share_asked_' + trip.share_code;
       try { if (localStorage.getItem(KEY)) return; } catch { return; }
       setTimeout(() => {
+        // "the route is ready" is said of a whole route: over the first five days of three weeks
+        // it told the visitor that this was the trip (Dec 24 2026)
+        if (restDue(firstEmptyDay())) { if (!restNote) landingShare(3000, tries); return; }
         // something else is up (a page, a sheet): a few more looks, then the route alone
         if (!shareSheet('landing_prompt', 'המסלול מוכן', 'מי נוסע איתכם? שלחו להם אותו, הם רואים הכל בלי להירשם.')) {
           if (tries < 6) landingShare(3000, tries + 1);
