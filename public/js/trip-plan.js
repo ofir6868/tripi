@@ -1617,7 +1617,12 @@ const TripPlan = (() => {
         pick: pickTitle(), exit: opts.exit || null,
       });
       // the screen held for this one (trip.js) lifts off once this one has been drawn
-      if (booted) requestAnimationFrame(() => requestAnimationFrame(() => window.tmCurtainOff?.()));
+      // (or half a second later, when the browser is too busy to hand out frames: it stood over
+      // the finished screen and its way out for as long as it took, Dec 31)
+      if (booted) {
+        requestAnimationFrame(() => requestAnimationFrame(() => window.tmCurtainOff?.()));
+        setTimeout(() => window.tmCurtainOff?.(), 500);
+      }
       else window.tmCurtainOff?.();
       return {
         ...screen,
