@@ -40,8 +40,8 @@ function longScript(says, towns, { mute = [], wait = 400 } = {}) {
   const day = (d) => `נושא ${d} של ${towns[0]}`;
   const all = Array.from({ length: LONG_DAYS }, (_, i) => i + 1);
   for (const town of towns) says('outline', `באזור \\"${town}`, { days: all.map((d) => ({ day_number: d, focus: day(d), places: [`${town} place ${d}`] })) }, { wait });
-  for (const d of all) {
-    says('itinerary', `${day(d)}: `, { items: [{ day_number: d, time_label: '10:00', title: `תחנה של יום ${d}`, note: '', place_query: `spot ${d}, Greece`, category: 'תרבות', area: towns[d > LONG_DAYS / 2 ? 1 : 0], cost: null, cost_currency: null }] }, { wait });
+  for (const d of all) for (const when of [`${day(d)}: `, `לימים ${d} עד ${d} (כולל) באזור \\"${towns[d > LONG_DAYS / 2 ? 1 : 0]}`]) {
+    says('itinerary', when, { items: [{ day_number: d, time_label: '10:00', title: `תחנה של יום ${d}`, note: '', place_query: `spot ${d}, Greece`, category: 'תרבות', area: towns[d > LONG_DAYS / 2 ? 1 : 0], cost: null, cost_currency: null }] }, { wait });
   }
   // (what is said last is looked at first)
   for (const town of towns) for (const d of mute) says('itinerary', `לימים ${d} עד ${d} (כולל) באזור \\"${town}`, { items: [] });
