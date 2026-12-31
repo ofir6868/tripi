@@ -1965,8 +1965,13 @@ async function watchBuild(page, shot) {
   try {
     await page.locator('.pc-w #ai-full').click();
     await page.waitForURL(/\/trip\//, { timeout: 20000 });
-    if (await told('.bs-exit', 9000)) { await sleep(1500); await shot(`screen-${at()}s`); await page.locator('.bs-exit').click({ timeout: 3000 }).catch(() => {}); }
-    if (!(await told('.first-build .fb-day, .cal-devt[data-item]', 9000))) throw new Error('out of the build screen, and the trip is empty');
+    if (await told('.bs-exit', 9000)) { await sleep(1500); await shot(`screen-${at()}s`); await page.locator('.bs-exit').click({ timeout: 3000 }).catch((e) => console.log(`watched build: the way out did not answer — ${String(e.message).split('\n').slice(0, 6).join(' ').slice(0, 400)}`)); }
+    if (!(await told('.first-build .fb-day, .cal-devt[data-item]', 9000))) {
+      // what stands there instead, for whoever reads this in the morning
+      const now = await page.evaluate(async () => ({ html: document.documentElement.className, boot: (document.getElementById('build-boot') || {}).className, overlay: (document.querySelector('.ai-overlay') || {}).className, exit: (document.querySelector('.bs-exit') || {}).className, body: document.body.className, hash: location.hash, vis: document.visibilityState, frames: await new Promise((ok) => { let n = 0; const f = () => { n++; requestAnimationFrame(f); }; requestAnimationFrame(f); setTimeout(() => ok(n), 1000); }), run: !!FirstBuild.of(location.pathname.split('/')[2]) })).catch((e) => e.message);
+      console.log(`watched build, stuck: ${JSON.stringify(now)}`); await shot('stuck');
+      throw new Error('out of the build screen, and the trip is empty');
+    }
     await sleep(700); await shot(`trip-${at()}s`, { check: true });
     if (!(await told('.first-build .fb-about, .cal-devt[data-item]', 15000))) throw new Error('fifteen seconds on, nothing of the trip is on the screen');
     await sleep(700); await shot(`days-${at()}s`, { check: true });
