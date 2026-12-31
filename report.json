@@ -1,0 +1,381 @@
+{
+  "base": "https://tripmaker.co.il",
+  "engine": "chromium",
+  "startedAt": "2026-12-31T09:41:48.002Z",
+  "finishedAt": "2026-12-31T09:43:58.637Z",
+  "ownerTrip": "459996",
+  "results": [
+    {
+      "scene": "long-china-two",
+      "path": "/plan",
+      "shots": [
+        {
+          "tag": "china-two-typed",
+          "file": "long-china-two--china-two-typed.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-ready",
+          "file": "long-china-two--china-two-ready.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-wait-9s",
+          "file": "long-china-two--china-two-wait-9s.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-wait-19s",
+          "file": "long-china-two--china-two-wait-19s.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-wait-26s",
+          "file": "long-china-two--china-two-wait-26s.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-wait-31s",
+          "file": "long-china-two--china-two-wait-31s.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-wait-37s",
+          "file": "long-china-two--china-two-wait-37s.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-first-days-0",
+          "file": "long-china-two--china-two-first-days-0.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-first-days-1",
+          "file": "long-china-two--china-two-first-days-1.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-first-days-2",
+          "file": "long-china-two--china-two-first-days-2.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-first-days-3",
+          "file": "long-china-two--china-two-first-days-3.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-first-days-4",
+          "file": "long-china-two--china-two-first-days-4.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-first-days-5",
+          "file": "long-china-two--china-two-first-days-5.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-first-days-6",
+          "file": "long-china-two--china-two-first-days-6.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-first-days-7",
+          "file": "long-china-two--china-two-first-days-7.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-first-days-8",
+          "file": "long-china-two--china-two-first-days-8.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-first-days-9",
+          "file": "long-china-two--china-two-first-days-9.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-first-days-10",
+          "file": "long-china-two--china-two-first-days-10.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-first-days-11",
+          "file": "long-china-two--china-two-first-days-11.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        },
+        {
+          "tag": "china-two-end",
+          "file": "long-china-two--china-two-end.jpg",
+          "probe": {
+            "scrollY": 26,
+            "h1": [
+              58,
+              38
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": null,
+            "ask": null,
+            "tabset": null
+          }
+        }
+      ],
+      "console": [],
+      "failedRequests": [],
+      "findings": [],
+      "broken": [],
+      "steps": [],
+      "webgl": true
+    }
+  ]
+}
