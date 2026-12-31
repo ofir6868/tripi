@@ -1,0 +1,25 @@
+FILE e01.mp3 | hi-NE hi-NE, akh-SHAV ze a-NI | הנה הנה, עכשיו זה אני | קול של גבר | 9
+FILE e02.mp3 | RE-ga RE-ga, mi-ta-EM? ZE le-KHUL, LO? | רגע רגע, מתאם? זה לחו"ל, לא? | קול של גבר | 9
+FILE e03.mp3 | RE-ga, MA? a-NI, a-NI TAS? | רגע, מה? אני, אני טס? | קול של גבר | 9
+FILE e04.mp3 | sha-MA-ti she-ha-YA mad-HIM | שמעתי שהיה מדהים | קול של גבר | 9
+FILE e05.mp3 | ZE shel ha-kum-KUM | זה של הקומקום | קול של אישה | 9
+FILE e06.mp3 | sha-MU o-TI ba-ka-SE-fet | שמו אותי בכספת | קול של גבר | 9
+FILE e07.mp3 | dib-RU a-lay ya-PAN? | דיברו עלי יפן? | קול של אישה | 8
+FILE e08.mp3 | NU, ba-RUR. AF PA-am EN lakh e-NER-gya | נו, ברור. אף פעם אין לך אנרגיה | קול של גבר | 9
+FILE e09.mp3 | a-TA TAS, ya matz-HIK | אתה טס, יא מצחיק | קול של אישה | 9
+FILE e10.mp3 | ya-PAN? DAY! | יפן? די! | קול של אישה | 9
+FILE e11.mp3 | MA ZE sha-MA-ta? | מה זה שמעת? | קול של אישה | 9
+FILE e12.mp3 | WA-la, ZE kmo PO | וואלה, זה כמו פה | קול של אישה | 9
+FILE e13.mp3 | tir-GA, ya matz-HIK. HU RAK tza-RIKH mis-pa-RA-yim | תירגע, יא מצחיק. הוא רק צריך מספריים | קול של אישה | 9
+FILE e14.mp3 | NU, sap-RI MA ha-YA ve-ZE | נו, ספרי מה היה וזה | קול של גבר | 9
+FILE e15.mp3 | UF, HEM LO nor-ma-LI-yim | אוף, הם לא נורמליים | קול של גבר | 9
+FILE e16.mp3 | tir-ge-I | תרגעי | קול של גבר | 9
+FILE e17.mp3 | daf-DEF mi-ME-ni, NU | דפדף ממני, נו | קול של גבר | 9
+FILE e18.mp3 | shakh-RER mi-ME-ni | שחרר ממני | קול של אישה | 9
+FILE e19.mp3 | ZE-u, ta-SIM? | זהו, טסים? | קול של גבר | 9
+FILE e20.mp3 | LI nig-MAR be-al-PA-yim ve-SHESH-es-re | לי נגמר ב-2016 | קול של אישה | 9
+FILE e21.mp3 | she-ted-I LAKH, OD sha-NA nig-MAR LI ha-TO-kef | שתדעי לך, עוד שנה נגמר לי התוקף | קול של גבר | 9
+FILE e22.mp3 | MA, o-TA? a-NI dar-KON bi-yo-MET-ri! | מה, אותה? אני דרכון ביומטרי! | קול של גבר | 9
+FILE e23.mp3 | NU? | נו? | קול של גבר | 9
+FILE e24.mp3 | NU, sa-PER MA ha-YA ve-ZE | נו, ספר מה היה וזה | קול של אישה | 9
+FILE e25.mp3 | KEN, a-VAL LO ha-YA la-HEM KO-akh le-takh-NEN, AZ ba-SOF hiz-MI-nu SU-shi | כן, אבל לא היה להם כוח לתכנן, אז בסוף הזמינו סושי | קול של אישה | 9
