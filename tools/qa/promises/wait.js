@@ -34,6 +34,22 @@ const landed = (page, town, max, sleep) => page.locator('.cal-devt[data-item]', 
 const builds = (page) => { const n = { asked: 0 }; page.on('request', (r) => { if (r.method() === 'POST' && r.url().endsWith('/plan/build')) n.asked++; }); return n; };
 const db1 = async (db, code) => (await db.query('SELECT count(*)::int AS n FROM trip_items i JOIN trips t ON t.id = i.trip_id WHERE t.share_code = $1', [code])).rows[0].n;
 
+// two weeks in two towns, a stop a day; the model has nothing to say about the days in `mute`
+const LONG_DAYS = 14;
+function longScript(says, towns, { mute = [], wait = 400 } = {}) {
+  const day = (d) => `נושא ${d} של ${towns[0]}`;
+  const all = Array.from({ length: LONG_DAYS }, (_, i) => i + 1);
+  for (const town of towns) says('outline', `באזור \\"${town}`, { days: all.map((d) => ({ day_number: d, focus: day(d), places: [`${town} place ${d}`] })) }, { wait });
+  for (const d of all) {
+    says('itinerary', `${day(d)}: `, { items: [{ day_number: d, time_label: '10:00', title: `תחנה של יום ${d}`, note: '', place_query: `spot ${d}, Greece`, category: 'תרבות', area: towns[d > LONG_DAYS / 2 ? 1 : 0], cost: null, cost_currency: null }] }, { wait });
+  }
+  // (what is said last is looked at first)
+  for (const town of towns) for (const d of mute) says('itinerary', `לימים ${d} עד ${d} (כולל) באזור \\"${town}`, { items: [] });
+}
+const longDraft = (api, me, towns) => api(me, '/api/trips', { method: 'POST', body: { title: towns.join(' ו'), destination: towns.join(' · '), country: 'יוון', days: LONG_DAYS, draft: true, plan_state: { autobuild: true, quick: true, areas: [{ area: towns[0], from: 1, to: LONG_DAYS / 2, cities: [] }, { area: towns[1], from: LONG_DAYS / 2 + 1, to: LONG_DAYS, cities: [] }] }, destinations: towns.map((name, i) => ({ name, country: 'יוון', cc: 'gr', lat: 38 + i, lon: 22 })), items: [] } });
+const daysOf = async (db, code) => (await db.query('SELECT DISTINCT day_number AS d FROM trip_items i JOIN trips t ON t.id = i.trip_id WHERE t.share_code = $1 ORDER BY 1', [code])).rows.map((r) => r.d);
+const missing = async (db, code) => { const has = await daysOf(db, code); return Array.from({ length: LONG_DAYS }, (_, i) => i + 1).filter((d) => !has.includes(d)); };
+
 module.exports = [
   {
     name: 'wait-shows-days', slow: 3, said: 'בזמן שהטיול נבנה רואים אותו נבנה: קודם מה בכל יום, אחר כך התחנות, ואז המסלול נכנס במקום, בלי לטעון את הדף מחדש',
@@ -168,6 +184,41 @@ module.exports = [
       await Promise.all([a.waitForURL(/\/trip\//, { timeout: 20_000 }), b.waitForURL(/\/trip\//, { timeout: 20_000 })]);
       const two = await mine(a);
       must(guests === 1 && two.n === 2, `שני חלונות פתחו ${guests} אורחים, ולמי שמחובר עכשיו שייכים ${two.n} מהטיולים`);
+    },
+  },
+  {
+    // Dec 24 2026, a family's three weeks in China: day 6 came back without a stop, and the build
+    // stopped at day 12 for good
+    name: 'wait-long-hole', slow: 3, said: 'טיול ארוך שבו ה-AI לא מצא כלום ליום אחד באמצע: כל שאר הימים נבנים, וגם ליום ההוא יש משהו',
+    async run({ BASE, api, person, phone, db, says, look, must, sleep }) {
+      const towns = ['קורינתוס', 'ארתה']; longScript(says, towns, { mute: [6] });
+      const me = await person('נועה לוי'); const trip = await longDraft(api, me, towns); const page = await phone(me);
+      await page.setViewportSize({ width: 1536, height: 730 });
+      await enter(page, BASE, trip);
+      let left = null;
+      for (let i = 0; i < 60; i++) { left = await missing(db, trip.share_code); if (!left.length) break; await sleep(1000); }
+      await sleep(2500); await look(page, 'end');
+      must(!left.length, `דקה אחרי, ימים ${left.join(', ')} עדיין ריקים, והדף אומר: ${await page.locator('#next-week-bar').innerText().catch(() => 'כלום')}`);
+      must(!(await page.locator('#next-week-bar').count()), 'כל הימים בנויים, והדף עדיין אומר שבונים');
+      const { rows: [n] } = await db.query('SELECT max(c)::int AS most FROM (SELECT count(*) AS c FROM trip_items WHERE trip_id = $1 GROUP BY day_number) x', [trip.id]);
+      must(n.most === 1, `יש יום שנכתב ${n.most} פעמים`);
+    },
+  },
+  {
+    // four trips of 11-30 days between Dec 24 and 31 were left with most of their days empty by a tab that closed
+    name: 'wait-long-closed', slow: 3, said: 'סוגרים את הדף אחרי שהימים הראשונים נכנסו: שאר הטיול הארוך נכתב לבד, וכשחוזרים הוא שלם',
+    async run({ BASE, api, person, phone, db, says, look, must, sleep }) {
+      const towns = ['תבאי', 'וולוס']; longScript(says, towns, { wait: 1200 });
+      const me = await person('נועה לוי'); const trip = await longDraft(api, me, towns); const page = await phone(me);
+      await enter(page, BASE, trip);
+      for (let i = 0; i < 40 && !(await db1(db, trip.share_code)); i++) await sleep(250);
+      must((await missing(db, trip.share_code)).length, 'כל הימים נכנסו יחד, אין מה לבדוק כאן');
+      await page.context().close();
+      let left = null;
+      for (let i = 0; i < 60; i++) { left = await missing(db, trip.share_code); if (!left.length) break; await sleep(1000); }
+      must(!left.length, `הדף נסגר, ודקה אחרי ימים ${left.join(', ')} עדיין ריקים`);
+      const back = await phone(me); await enter(back, BASE, trip, ''); await back.locator('.cal-devt[data-item]').first().waitFor({ timeout: 15_000 }); await look(back, 'back');
+      must(!(await back.locator('#next-week-bar').count()), 'חזרו לטיול שלם, והדף אומר שחסרים ימים');
     },
   },
 ];
