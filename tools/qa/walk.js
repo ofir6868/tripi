@@ -779,6 +779,8 @@ async function buildWalk(page, shot) {
         tReady = Date.now();
         await page.locator('.bs-exit.ready').click({ timeout: 2000 }).catch(() => {});
       }
+      // the days can also land on a page that was left for already (trip.js showFirstBuild)
+      if (tResp && !tLand && !(await page.locator('.ai-overlay').count().catch(() => 1)) && await page.locator('.cal-devt[data-item]').count().catch(() => 0)) tLand = Date.now();
       await sleep(100);
     }
     if (!tResp) throw new Error('build: no answer from the build in 150 s');
