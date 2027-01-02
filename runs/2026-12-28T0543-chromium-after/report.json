@@ -1,0 +1,56 @@
+{
+  "base": "https://tripmaker.co.il",
+  "engine": "chromium",
+  "startedAt": "2026-12-28T05:42:30.466Z",
+  "finishedAt": "2026-12-28T05:43:03.381Z",
+  "ownerTrip": "618111",
+  "results": [
+    {
+      "scene": "chat-open-twice",
+      "path": "/",
+      "shots": [
+        {
+          "tag": "chat",
+          "file": "chat-open-twice--chat.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              306
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "console": [],
+      "failedRequests": [],
+      "findings": [],
+      "broken": [],
+      "steps": [
+        "/api/trips/code/358288 200 done 13256ms (headers 13256ms)",
+        "/api/trips/code/358288/photos 200 done 15728ms (headers 15715ms)",
+        "/api/trips/code/358288 200 done 23270ms (headers 23263ms)"
+      ],
+      "webgl": true
+    }
+  ]
+}

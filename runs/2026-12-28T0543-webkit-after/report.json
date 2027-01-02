@@ -1,0 +1,60 @@
+{
+  "base": "https://tripmaker.co.il",
+  "engine": "webkit",
+  "startedAt": "2026-12-28T05:42:17.319Z",
+  "finishedAt": "2026-12-28T05:43:20.414Z",
+  "ownerTrip": "684264",
+  "results": [
+    {
+      "scene": "chat-open-twice",
+      "path": "/",
+      "shots": [
+        {
+          "tag": "chat",
+          "file": "chat-open-twice--chat.jpg",
+          "probe": {
+            "scrollY": 0,
+            "h1": [
+              218,
+              30
+            ],
+            "header": [
+              10,
+              60
+            ],
+            "hero": [
+              0,
+              305
+            ],
+            "ask": {
+              "at": [
+                722,
+                112
+              ],
+              "tucked": true,
+              "shown": true
+            },
+            "tabset": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "console": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "failedRequests": [
+        "404 /api/trips/code/642955"
+      ],
+      "findings": [],
+      "broken": [],
+      "steps": [
+        "/api/trips/code/642955 200 done 11996ms (headers 11991ms)",
+        "/api/trips/code/642955/photos 200 done 12256ms (headers 12254ms)",
+        "/api/trips/code/642955 404 done 18927ms (headers 18926ms)"
+      ],
+      "webgl": true
+    }
+  ]
+}
